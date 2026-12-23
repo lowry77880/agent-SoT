@@ -41,7 +41,9 @@
         "status.changed",
         "decision.recorded",
         "issue.raised",
-        "issue.resolved"
+        "issue.resolved",
+        "calc.retired",
+        "view.updated"
       ]
     },
     "subject": {

@@ -1,0 +1,200 @@
+[
+  {
+    "type": "entity.created",
+    "subject": "structure.framing",
+    "actor": "se.lead",
+    "role": "structural_engineer",
+    "rationale": "Add canonical superstructure wood framing and primary header/carry-beam schedule for the ~3,500 sq ft single-story Brenham residence under 2021 IRC / ASCE 7-16 loads.",
+    "evidence": [
+      {
+        "kind": "code_citation",
+        "ref": "2021 IRC Table R301.2 / R602.7; NDS 2018 ASD",
+        "note": "Brenham / Washington County TX: 20 psf roof live load, 115 mph Vult wind, SYP #2 bearing plates (Fc_perp = 565 psi)",
+        "confidence": "verified_source"
+      },
+      {
+        "kind": "assumption",
+        "ref": "schematic framing plan (~3,500 sq ft 1-story, 28-32 ft truss spans, 10 ft plates)"
+      }
+    ],
+    "parents": [
+      "evt-0016",
+      "evt-0017"
+    ],
+    "input_set": null,
+    "status": "Preliminary",
+    "payload": {
+      "kind": "system",
+      "title": "Superstructure wood framing & primary header/beam schedule (Brenham 2021 IRC)",
+      "refs": [
+        "project.house",
+        "site.location",
+        "envelope.geometry"
+      ],
+      "tags": [
+        "structural",
+        "framing",
+        "headers",
+        "beams"
+      ],
+      "data": {
+        "code_basis": "2021 IRC R602.7 / NDS 2018 ASD",
+        "wind_vult_mph": 115,
+        "exposure_category": "B",
+        "seismic_design_category": "A",
+        "bearing_plate_species": "SYP #2",
+        "bearing_plate_fc_perp_psi": 565,
+        "gravity_loads": {
+          "roof_dead_psf": 15,
+          "roof_live_psf": 20,
+          "wall_dead_psf": 11,
+          "load_duration_factor_cd": 1.25
+        },
+        "deflection_limits": {
+          "live": 360,
+          "total": 240
+        },
+        "members": [
+          {
+            "id": "garage_door_16ft",
+            "location": "2-car garage main door header (east gable/eave)",
+            "clear_span_ft": 16,
+            "roof_tributary_width_ft": 14,
+            "wall_above_height_ft": 1.5,
+            "self_weight_plf": 20,
+            "live_defl_ratio": 360,
+            "total_defl_ratio": 240
+          },
+          {
+            "id": "great_room_rear_slider_12ft",
+            "location": "North great-room multi-slide glass wall header",
+            "clear_span_ft": 12,
+            "roof_tributary_width_ft": 16,
+            "wall_above_height_ft": 1.5,
+            "self_weight_plf": 18,
+            "live_defl_ratio": 480,
+            "total_defl_ratio": 360
+          },
+          {
+            "id": "front_entry_porch_beam_14ft",
+            "location": "South covered front entry porch carry beam",
+            "clear_span_ft": 14,
+            "roof_tributary_width_ft": 10,
+            "wall_above_height_ft": 0,
+            "self_weight_plf": 15,
+            "live_defl_ratio": 360,
+            "total_defl_ratio": 240
+          },
+          {
+            "id": "great_room_interior_ridge_18ft",
+            "location": "Interior open-concept great room / kitchen carry beam",
+            "clear_span_ft": 18,
+            "roof_tributary_width_ft": 15,
+            "wall_above_height_ft": 0,
+            "self_weight_plf": 25,
+            "live_defl_ratio": 360,
+            "total_defl_ratio": 240
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "decision.recorded",
+    "subject": "decision.builder_wall_override_disposition",
+    "actor": "owner.primary",
+    "role": "homeowner",
+    "rationale": "Decline builder's R-19 / no-CI wall override for permit-basis after reviewing Cycle 1 scenario comparison (+4,239 Btu/h cooling, +0.5 ton HVAC, -8.2 F winter sheathing temp). Retain R-6 continuous insulation and 2.0 ACH50 on permit-basis; keep builder wall exclusively inside builder-value-opt scenario.",
+    "evidence": [
+      {
+        "kind": "event",
+        "ref": "evt-0011",
+        "note": "Original builder override proposal (accepted_by_owner: null)"
+      },
+      {
+        "kind": "calculation",
+        "ref": "calc.envelope_ua.builder_value_opt / calc.manual_j_lite.builder_value_opt",
+        "note": "Quantified thermal, moisture, and HVAC tonnage penalty"
+      }
+    ],
+    "parents": [
+      "evt-0011",
+      "evt-0031",
+      "evt-0032"
+    ],
+    "input_set": null,
+    "status": "Preliminary",
+    "payload": {
+      "kind": "decision",
+      "title": "Disposition of builder exterior wall override (declined on permit-basis; isolated to builder-value-opt)",
+      "refs": [
+        "requirement.ext_wall.thermal_vapor_air",
+        "assembly.wall.ext.cz2a"
+      ],
+      "tags": [
+        "envelope",
+        "governance",
+        "override-disposition"
+      ],
+      "data": {
+        "target_requirement": "requirement.ext_wall.thermal_vapor_air",
+        "builder_override_accepted_on_permit_basis": false,
+        "scenario_retaining_override": "builder-value-opt",
+        "effective_permit_basis_wall": "2x6 R-21 cavity + R-6 mineral wool exterior continuous insulation, 2.0 ACH50"
+      }
+    }
+  },
+  {
+    "type": "status.changed",
+    "subject": "decision.jurisdiction_brenham",
+    "actor": "architect.lead",
+    "role": "architect",
+    "rationale": "Promote Brenham jurisdiction & 2021 IRC/IECC code edition decision to Verified based on City of Brenham Ordinance O-24-019 (adopted 2024-08-15).",
+    "evidence": [
+      {
+        "kind": "ordinance",
+        "ref": "City of Brenham Ord. O-24-019 (2024-08-15)",
+        "note": "Adopts 2021 IRC/IECC/NEC 2023",
+        "confidence": "verified_source"
+      }
+    ],
+    "parents": [
+      "evt-0009"
+    ],
+    "input_set": null,
+    "status": "Verified",
+    "payload": {
+      "status": "Verified"
+    }
+  },
+  {
+    "type": "input_set.defined",
+    "subject": "permit-basis-v3",
+    "actor": "architect.lead",
+    "role": "architect",
+    "rationale": "Pin immutable permit-basis-v3 extending permit-basis-v2 with canonical superstructure framing schedule (structure.framing@1) and owner disposition of the builder wall override.",
+    "evidence": [
+      {
+        "kind": "event",
+        "ref": "evt-0023",
+        "note": "Extends permit-basis-v2"
+      }
+    ],
+    "parents": [
+      "evt-0023"
+    ],
+    "input_set": null,
+    "status": "Preliminary",
+    "payload": {
+      "kind": "permit_basis",
+      "title": "Permit Basis v3 — Brenham 3,500 sq ft (Envelope + MEP + Superstructure Framing)",
+      "description": "Extends permit-basis-v2 with structure.framing@1 and decision.builder_wall_override_disposition@1.",
+      "extends": "permit-basis-v2",
+      "members": {
+        "structure.framing": 1,
+        "decision.builder_wall_override_disposition": 1
+      },
+      "overrides": {}
+    }
+  }
+]

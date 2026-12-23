@@ -1,6 +1,6 @@
 {
   "name": "house-sot",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "title": "Agent-optimized source of truth for house design and construction",
   "case_study": {
     "building": "high-performance single-family house, ~3,500 sq ft, single-story",
@@ -9,7 +9,7 @@
     "generalizes_to": "hard sciences and engineering: event-sourced facts, named input sets, layered requirements, external calc bindings, live projections"
   },
   "primary_record": "events/events.jsonl",
-  "default_input_set": "permit-basis-v2",
+  "default_input_set": "permit-basis-v3",
   "serialization": "JSON / JSONL (plain text, diffable, version-controllable). YAML is not used in v0 because parsing it needs a non-stdlib dependency.",
   "status_vocabulary": [
     "Preliminary",
@@ -36,7 +36,7 @@
     "2. python3 sot.py read [<id>] --input-set <set> --role <role> --purpose <why>  -> resolved state with read receipt",
     "3. python3 sot.py view <view-id> [--input-set <set>]  -> live projection",
     "4. python3 sot.py compare <setA> <setB> [--format markdown|json]  -> side-by-side scenario comparison",
-    "5. contribute only by appending events: propose (incl. issue.resolved) / bind-calc (incl. --rebind, --record-run)"
+    "5. contribute only by appending events: propose (incl. issue.resolved, view.updated, calc.retired) / bind-calc (incl. --rebind, --record-run)"
   ],
   "agent_contract": [
     {
@@ -53,7 +53,7 @@
     },
     {
       "op": "propose",
-      "usage": "python3 sot.py propose --type entity.created|entity.revised|requirement.defined|decision.recorded|issue.raised|issue.resolved|status.changed --subject <id> --role <role> --rationale <why> [--payload JSON] [--evidence kind:ref] [--parents evt-...] [--input-set <set>] [--status Preliminary] [--dry-run]",
+      "usage": "python3 sot.py propose --type entity.created|entity.revised|requirement.defined|decision.recorded|issue.raised|issue.resolved|view.updated|calc.retired|status.changed --subject <id> --role <role> --rationale <why> [--payload JSON] [--evidence kind:ref] [--parents evt-...] [--input-set <set|default>] [--status Preliminary] [--dry-run]",
       "writes": "appends one event",
       "effect": "propose a fact/decision/issue/status change as an event with full provenance; default status Preliminary"
     },
@@ -143,7 +143,7 @@
     "bindings/": "materialized calculation bindings with freshness (derived)",
     "views/": "materialized view specs + agent index (derived)",
     "projections/": "rendered projections (derived, disposable)",
-    "calcs/": "external deterministic calculation engines / adapters (contracts only in v0)",
+    "calcs/": "external deterministic calculation engines (stdlib-only: envelope_ua, manual_j_lite, nec_load, structural_header)",
     "examples/": "seed event bodies used to populate permit-basis-v0"
   },
   "schemas": {

@@ -1,0 +1,182 @@
+{
+  "id": "calc.manual_j_lite.permit_basis_v3",
+  "purpose": "Manual J Lite heating/cooling load and nominal HVAC tonnage on permit-basis-v3",
+  "input_set": "permit-basis-v3",
+  "engine": {
+    "name": "manual-j-lite",
+    "version": "0.2.0",
+    "path": "calcs/manual_j_lite.py"
+  },
+  "inputs": [
+    {
+      "selector": "id:assembly.wall.ext.cz2a"
+    },
+    {
+      "selector": "id:assembly.roof.cz2a"
+    },
+    {
+      "selector": "id:assembly.slab.cz2a"
+    },
+    {
+      "selector": "id:envelope.geometry"
+    },
+    {
+      "selector": "id:site.location"
+    },
+    {
+      "selector": "id:system.hvac"
+    }
+  ],
+  "expects": [],
+  "input_set_hash": "2e5709566a774d92bec28b61ca8e223ea59d243e6120980410760e3743dd2ae1",
+  "input_hash": "901c205763da654df11a4a65e3085426d6fb635adc665e5130ecec9f177f1b19",
+  "run_state": "complete",
+  "status": "Calculated",
+  "result": {
+    "engine": {
+      "name": "manual-j-lite",
+      "version": "0.2.0"
+    },
+    "summary": {
+      "cooling_sensible_btuh": 22482,
+      "cooling_latent_btuh": 3607,
+      "cooling_total_btuh": 26089,
+      "sensible_heat_ratio": 0.862,
+      "cooling_exact_tons": 2.17,
+      "recommended_nominal_tons": 2.5,
+      "design_supply_cfm": 1041,
+      "heating_total_btuh": 28505,
+      "cooling_sqft_per_ton": 1610
+    },
+    "details": {
+      "design_deltas": {
+        "dt_cool_f": 22,
+        "dt_heat_f": 43,
+        "delta_gr_lb": 40
+      },
+      "cooling_sensible_breakdown_btuh": {
+        "opaque_wall": 2550,
+        "roof": 4257,
+        "windows_conduction": 3234,
+        "windows_solar": 6417,
+        "doors": 264,
+        "infiltration": 1386,
+        "ventilation_erv": 624,
+        "internal_gains": 3750
+      },
+      "cooling_latent_breakdown_btuh": {
+        "infiltration": 1587,
+        "ventilation_erv": 1020,
+        "occupants": 1000
+      },
+      "heating_breakdown_btuh": {
+        "envelope_conduction": 24276,
+        "infiltration": 3010,
+        "ventilation_erv": 1219
+      },
+      "airflow": {
+        "infiltration_cfm_cool": 58.3,
+        "infiltration_cfm_heat": 64.8,
+        "erv_cfm": 75,
+        "design_supply_cfm": 1041
+      }
+    }
+  },
+  "runs": [
+    {
+      "event_id": "evt-0039",
+      "timestamp": "2026-12-23T13:55:19-06:00",
+      "engine": {
+        "name": "manual-j-lite",
+        "version": "0.2.0",
+        "path": "calcs/manual_j_lite.py"
+      },
+      "input_hash": "901c205763da654df11a4a65e3085426d6fb635adc665e5130ecec9f177f1b19",
+      "result": {
+        "engine": {
+          "name": "manual-j-lite",
+          "version": "0.2.0"
+        },
+        "summary": {
+          "cooling_sensible_btuh": 22482,
+          "cooling_latent_btuh": 3607,
+          "cooling_total_btuh": 26089,
+          "sensible_heat_ratio": 0.862,
+          "cooling_exact_tons": 2.17,
+          "recommended_nominal_tons": 2.5,
+          "design_supply_cfm": 1041,
+          "heating_total_btuh": 28505,
+          "cooling_sqft_per_ton": 1610
+        },
+        "details": {
+          "design_deltas": {
+            "dt_cool_f": 22,
+            "dt_heat_f": 43,
+            "delta_gr_lb": 40
+          },
+          "cooling_sensible_breakdown_btuh": {
+            "opaque_wall": 2550,
+            "roof": 4257,
+            "windows_conduction": 3234,
+            "windows_solar": 6417,
+            "doors": 264,
+            "infiltration": 1386,
+            "ventilation_erv": 624,
+            "internal_gains": 3750
+          },
+          "cooling_latent_breakdown_btuh": {
+            "infiltration": 1587,
+            "ventilation_erv": 1020,
+            "occupants": 1000
+          },
+          "heating_breakdown_btuh": {
+            "envelope_conduction": 24276,
+            "infiltration": 3010,
+            "ventilation_erv": 1219
+          },
+          "airflow": {
+            "infiltration_cfm_cool": 58.3,
+            "infiltration_cfm_heat": 64.8,
+            "erv_cfm": 75,
+            "design_supply_cfm": 1041
+          }
+        }
+      },
+      "run_state": "complete",
+      "status": "Calculated",
+      "provenance": {
+        "role": "energy_modeler",
+        "actor": "energy.modeler",
+        "timestamp": "2026-12-23T13:55:19-06:00",
+        "rationale": "Bind Manual J Lite cooling/heating load calculation to permit-basis-v3.",
+        "evidence": [
+          {
+            "kind": "calculation",
+            "ref": "calcs/manual_j_lite.py"
+          }
+        ]
+      }
+    }
+  ],
+  "provenance": {
+    "role": "energy_modeler",
+    "actor": "energy.modeler",
+    "timestamp": "2026-12-23T13:55:19-06:00",
+    "rationale": "Bind Manual J Lite cooling/heating load calculation to permit-basis-v3.",
+    "evidence": [
+      {
+        "kind": "calculation",
+        "ref": "calcs/manual_j_lite.py"
+      }
+    ]
+  },
+  "retired": false,
+  "retired_at_event": null,
+  "superseded_by": null,
+  "history": [
+    "evt-0039"
+  ],
+  "freshness": "fresh",
+  "missing_expected_inputs": [],
+  "materialized": true
+}

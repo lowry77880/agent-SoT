@@ -66,3 +66,45 @@ Audited cold CLI flows for `energy_modeler`, `general_contractor`, and `inspecto
 6. **Input-set immutability & status-hash consistency (Recorder gap log)**: Reject duplicate `input_set.defined` IDs during validation, and reconcile `status.changed` mutating pinned `input_set_hash` while calc binding `input_hash` ignores status.
 7. **Refresh `projections/*.md`**: Regenerate `projections/*.md` once `view.*` specs support `view.updated` / `"default"` input-set tracking.
 8. **`Verified` transition & builder-override disposition (Viewer v1)**: Advance at least one checked entity/calc through a `Verified` transition and explicitly document whether the builder wall-assembly override (`accepted_by_owner: null`) stays open on `permit-basis` or resolves in a scenario.
+---
+
+## Cycle 2 (v0.2.0 -> v0.3.0) — 2026-12-23 (America/Chicago)
+
+### 1. Core Upgrades (`sot.py`, `schemas/`, `manifest.json`)
+- **`view.updated` event type + `"default"` input-set tracking**: Added `view.updated` to `schemas/event.schema.json`, `schemas/view-spec.schema.json`, `manifest.json`, and `sot.py` (`replay`, `validate`, `propose`). View specs with `input_set: "default"` now dynamically resolve `manifest.default_input_set` at render and projection-write time (`projections/<view>.<resolved-set>.md`), eliminating stale v0 view pinning.
+- **`calc.retired` event type**: Added `calc.retired` with optional `superseded_by` lineage to `schemas/event.schema.json`, `schemas/binding.schema.json`, and `sot.py`. Retired bindings remain materialized with `freshness: "retired"` for auditability while being excluded from active `check-stale` flags, `compare` collisions, and `agent_brief` / `status_board` noise.
+- **Input-set immutability & status-hash consistency (plus replay-error severity fix)**:
+  - `replay()` now rejects duplicate `input_set.defined` IDs so named input sets are strictly immutable.
+  - `resolve()` now computes `input_set_hash` over `{version, data}` (matching `select_inputs()` / `input_hash`) and tracks governance state separately in `status_hash`, so `status.changed` promotions (e.g., `Preliminary` -> `Verified`) no longer mutate pinned `input_set_hash`.
+  - Fixed a latent bug in `validate(st)` where `st["errors"]` from `replay()` were routed to `warnings` instead of `errors`, ensuring pre-write validation blocks all replay violations.
+
+### 2. Brenham Case Study Expansion (`evt-0033`..`evt-0044`, `permit-basis-v3`)
+- Added canonical `structure.framing` entity (2021 IRC R602.7 / NDS 2018 ASD; 15 psf roof dead, 20 psf roof live, $C_D = 1.25$, 115 mph $V_{ult}$, SYP #2 bearing plates $F_{c\perp} = 565$ psi).
+- Added external deterministic structural calculator `calcs/structural_header.py` (`structural-header@0.1.0`, stdlib-only) evaluating ASD bending, reduced shear at $d$ from support face, live/total deflection, and jack-stud bearing across 4 primary headers/carry beams.
+- Recorded `decision.builder_wall_override_disposition` (owner declines builder R-19/no-CI wall override on `permit-basis`; isolates override to `builder-value-opt`).
+- Exercised first `Verified` status transitions: `decision.jurisdiction_brenham` (`architect`, Ord. O-24-019) and `calc.structural_header.permit_basis_v3` (`structural_engineer`).
+- Pinned immutable `permit-basis-v3` (12 entities), bound all 4 external calcs (`structural-header`, `envelope-ua`, `manual-j-lite`, `nec-220-load`), retired legacy `calc.envelope_ua_and_manual_j` (`superseded_by: calc.envelope_ua.permit_basis_v3`), updated `view.agent_brief` & `view.wall_assembly_spec` to `"default"`, and regenerated `projections/*.permit-basis-v3.md`.
+
+### 3. Structural Header & Beam Sizing Results (`permit-basis-v3`)
+
+| Member | Clear Span | Roof Trib. | Total Load (plf) | Recommended Section (2.0E LVL) | Max DCR (Governing) | End Reaction | Min Bearing / Jack Studs |
+|---|---:|---:|---:|---|---:|---:|---|
+| `garage_door_16ft` | 16 ft | 14 ft | 526.5 | 2-ply 1.75×11.875 | **0.993** (total defl.) | 4,212 lb | 2.13 in / 2 jacks |
+| `great_room_rear_slider_12ft` | 12 ft | 16 ft | 594.5 | 2-ply 1.75×11.875 | **0.710** (L/360 tot.) | 3,567 lb | 1.80 in / 2 jacks |
+| `front_entry_porch_beam_14ft` | 14 ft | 10 ft | 365.0 | 2-ply 1.75×11.875 | **0.461** (total defl.) | 2,555 lb | 1.50 in / 1 jack |
+| `great_room_interior_ridge_18ft` | 18 ft | 15 ft | 550.0 | **2-ply 1.75×14** | **0.902** (total defl.) | **4,950 lb** | 2.50 in / 2 jacks |
+
+**Key engineering takeaways:**
+- All 4 primary openings require 2.0E LVL (sawn SYP #2 fails bending/deflection); `garage_door_16ft` sits at 0.993 total-deflection DCR (tight—consider upgrading to 14" LVL for field margin).
+- `great_room_interior_ridge_18ft` delivers a **4,950 lb** point load per end onto the post-tensioned slab (`assembly.slab.cz2a`), requiring explicit thickened-slab / pier load-path coordination.
+
+### 4. Cold-Start Audit #2 Findings & Cycle 3 Backlog
+
+Audited cold CLI flows for `structural_engineer`, `general_contractor`, and `inspector` (`discover`, `read`, `view`, `compare`, `check-stale`, `validate`), plus 4 automated invariant tests (duplicate input-set rejection, status-hash stability, default view tracking, staleness propagation): `validate` exits 0 (44 events, 0 errors, 0 warnings) and `check-stale` reports 10 active bindings (1 retired), 0 flagged.
+
+Concrete friction items queued for Cycle 3:
+1. **P1 — `compare` cross-version baseline noise + scenario re-branching**: Comparing `permit-basis-v3` against `builder-value-opt` (branched from `permit-basis-v2`) flags `structure.framing` and `decision.builder_wall_override_disposition` as `removed_in_b`, and `assembly.wall.ext.cz2a.nominal_r_value` still carries stale prose mentioning `calc.envelope_ua_and_manual_j`.
+   - *Cycle 3 fix*: Add a `sot.py recompute --input-set <set>` external calc-runner helper (still calling scripts under `calcs/`) and re-branch scenarios or support `--only-shared` in `compare`; clean up stale prose in `assembly.wall.ext.cz2a`.
+2. **P2 — CZ 2A dew-point model calibration in `calcs/envelope_ua.py`**: Still flags R-6/R-8 CI as `elevated_winter_sheathing` against a brief 27°F freeze without IRC R702.7.1 CZ 2A exterior-to-total R ratio and seasonal drying-potential check.
+3. **P2 — Structural-to-foundation load-path binding & parametric cost delta**: Link `calc.structural_header` end reactions (4,950 lb max) into a post-tensioned slab pier/punching-shear check or `assembly.slab.cz2a` expectations, and add a deterministic `calcs/cost_delta.py` estimator for scenario trade-offs.
+4. **P3 — `requirement.ext_wall.thermal_vapor_air` conflict clearance**: Although `decision.builder_wall_override_disposition` recorded the owner's rejection of the builder override on `permit-basis`, `requirement.ext_wall.thermal_vapor_air` still reports 2 open layer conflicts because `accepted_by_owner` remains `null` on v2. Revise the requirement layer (`accepted_by_owner: false`) in `permit-basis-v4` (or support a formal `requirement.override_decided` event).

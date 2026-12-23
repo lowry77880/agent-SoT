@@ -27,8 +27,9 @@ ROLES = ["architect", "structural_engineer", "energy_modeler", "homeowner",
 ENTITY_KINDS = ["project", "site", "assembly", "wall", "opening", "space", "material",
                 "system", "requirement", "decision", "issue"]
 EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requirement.defined",
-               "input_set.defined", "calc.bound", "calc.run_recorded", "view.defined",
-               "status.changed", "decision.recorded", "issue.raised", "issue.resolved"]
+               "input_set.defined", "calc.bound", "calc.run_recorded", "calc.retired",
+               "view.defined", "view.updated", "status.changed", "decision.recorded",
+               "issue.raised", "issue.resolved"]
 RENDERERS = ["agent_brief", "wall_assembly_spec", "requirements", "status_board",
              "assumptions", "schedule", "staleness"]
 OPS5 = ["discover", "read", "propose", "bind-calc", "view"]
@@ -199,6 +200,9 @@ def replay(events):
             if t == "project.defined":
                 st["project"] = sid
         elif t == "input_set.defined":
+            if sid in st["input_sets"]:
+                st["errors"].append(f"{ev['event_id']}: duplicate input_set.defined for immutable input set '{sid}'")
+                continue
             st["input_sets"][sid] = {
                 "id": sid, "kind": p.get("kind", "baseline"), "title": p.get("title", sid),
                 "description": p.get("description", ""), "extends": p.get("extends"),
@@ -216,6 +220,7 @@ def replay(events):
                 "input_set_hash": p.get("input_set_hash"), "input_hash": p.get("input_hash"),
                 "run_state": p.get("run_state", "pending_run"), "status": ev["status"],
                 "result": p.get("result"), "runs": prev_runs, "provenance": _prov_of(ev),
+                "retired": False, "retired_at_event": None, "superseded_by": None,
                 "history": prev_hist + [ev["event_id"]]}
             if new_b["run_state"] == "complete" and new_b["result"] is not None:
                 new_b["runs"].append({"event_id": ev["event_id"], "timestamp": ev["timestamp"],
@@ -238,12 +243,42 @@ def replay(events):
             b["input_set_hash"] = p.get("input_set_hash", b["input_set_hash"])
             b["status"] = ev["status"]
             b["history"].append(ev["event_id"])
+        elif t == "calc.retired":
+            b = st["bindings"].get(sid)
+            if not b:
+                st["errors"].append(f"{ev['event_id']}: cannot retire unknown binding {sid}")
+                continue
+            b["retired"] = True
+            b["retired_at_event"] = ev["event_id"]
+            b["superseded_by"] = p.get("superseded_by")
+            b["provenance"] = _prov_of(ev)
+            b["history"].append(ev["event_id"])
         elif t == "view.defined":
             st["views"][sid] = {
                 "id": sid, "renderer": p.get("renderer"), "input_set": ev.get("input_set") or p.get("input_set"),
                 "select": p.get("select", []), "format": p.get("format", "markdown"),
                 "description": p.get("description", ""), "status": ev["status"],
-                "provenance": _prov_of(ev), "event_id": ev["event_id"]}
+                "provenance": _prov_of(ev), "event_id": ev["event_id"], "history": [ev["event_id"]]}
+        elif t == "view.updated":
+            v = st["views"].get(sid)
+            if not v:
+                st["errors"].append(f"{ev['event_id']}: cannot update unknown view {sid}")
+                continue
+            if p.get("renderer"):
+                v["renderer"] = p["renderer"]
+            new_is = ev.get("input_set") or p.get("input_set")
+            if new_is:
+                v["input_set"] = new_is
+            if "select" in p:
+                v["select"] = p["select"]
+            if "format" in p:
+                v["format"] = p["format"]
+            if "description" in p:
+                v["description"] = p["description"]
+            v["status"] = ev["status"]
+            v["provenance"] = _prov_of(ev)
+            v["event_id"] = ev["event_id"]
+            v.setdefault("history", []).append(ev["event_id"])
         elif t == "status.changed":
             tgt = _find_any(st, sid)
             if tgt is None:
@@ -345,7 +380,8 @@ def resolve(st, set_id, _stack=()):
     reqs = {eid: resolve_requirement(v) for eid, v in sorted(ents.items()) if v["kind"] == "requirement"}
     snap = {"input_set": set_id, "entities": {k: ents[k] for k in sorted(ents)}, "requirements": reqs}
     snap["input_set_hash"] = sha({"input_set": set_id, "entities": {
-        k: {"version": v["version"], "data": v["data"], "status": v["status"]} for k, v in sorted(ents.items())}})
+        k: {"version": v["version"], "data": v["data"]} for k, v in sorted(ents.items())}})
+    snap["status_hash"] = sha({k: v["status"] for k, v in sorted(ents.items())})
     return snap
 
 
@@ -461,7 +497,9 @@ def binding_state(st, b):
     snap = resolve(st, b["input_set"])
     cur_in = sha(select_inputs(snap, b["inputs"]))
     missing = [x for x in b.get("expects", []) if not _expected_present(snap, x)]
-    if b.get("input_hash") and b["input_hash"] != cur_in:
+    if b.get("retired"):
+        freshness = "retired"
+    elif b.get("input_hash") and b["input_hash"] != cur_in:
         freshness = "stale"
     elif b.get("run_state") != "complete":
         freshness = "unrun"
@@ -469,6 +507,7 @@ def binding_state(st, b):
         freshness = "fresh"
     return {"binding": b["id"], "input_set": b["input_set"], "engine": b["engine"],
             "run_state": b.get("run_state"), "status": b["status"], "freshness": freshness,
+            "retired": bool(b.get("retired")), "superseded_by": b.get("superseded_by"),
             "recorded_input_hash": b.get("input_hash"), "current_input_hash": cur_in,
             "recorded_input_set_hash": b.get("input_set_hash"), "current_input_set_hash": snap["input_set_hash"],
             "missing_expected_inputs": missing}
@@ -543,17 +582,22 @@ def build_index(st, binding_states):
     ev = st["events"]
     oi = open_issues(st)
     ri = resolved_issues(st)
+    active_bs = [b for b in binding_states if not b.get("retired")]
+    retired_bs = [b for b in binding_states if b.get("retired")]
+    def _fmt_b(b):
+        sup = f" -> {b['superseded_by']}" if b.get("superseded_by") else ""
+        return (f"{b['binding']} -> {b['input_set']} [{b['engine'].get('name')}@{b['engine'].get('version')}] "
+                f"{b['run_state']}/{b['freshness']}{sup}, {b['status']}")
     return {
         "generated_from": "events/events.jsonl",
         "log_head": ev[-1]["hash"] if ev else None,
         "counts": {"events": len(ev), "entities": len(st["entities"]), "input_sets": len(st["input_sets"]),
-                   "bindings": len(st["bindings"]), "views": len(st["views"]),
+                   "bindings": len(active_bs), "bindings_retired": len(retired_bs), "views": len(st["views"]),
                    "issues": len(oi), "issues_open": len(oi), "issues_resolved": len(ri)},
         "status_counts": _status_counts(st),
         "entities": [f"{k} ({v['kind']} v{v['version']}, {v['status']})" for k, v in sorted(st["entities"].items())],
         "input_sets": [f"{k} ({v['kind']}, {v['status']})" for k, v in sorted(st["input_sets"].items())],
-        "bindings": [f"{b['binding']} -> {b['input_set']} [{b['engine'].get('name')}@{b['engine'].get('version')}] "
-                     f"{b['run_state']}/{b['freshness']}, {b['status']}" for b in binding_states],
+        "bindings": [_fmt_b(b) for b in active_bs] + [_fmt_b(b) for b in retired_bs],
         "views": [f"{k} renderer={v['renderer']} input_set={v['input_set']}" for k, v in sorted(st["views"].items())],
         "issues": [f"{i['id']}: {i['summary']} ({i['status']})" for i in oi],
         "resolved_issues": [f"{i['id']}: {i['summary']} -> resolved ({i['resolution']['event_id']})" for i in ri],
@@ -583,6 +627,8 @@ def render(st, view_id, set_id=None, fmt=None):
     else:
         raise SotError(f"unknown view '{view_id}'. Defined: {', '.join(sorted(st['views'])) or '(none)'}; "
                        f"builtin renderers: {', '.join(RENDERERS)}")
+    if set_id == "default":
+        set_id = manifest().get("default_input_set")
     if not set_id:
         raise SotError("a named input set is required (--input-set)")
     snap = resolve(st, set_id)
@@ -695,7 +741,7 @@ def render_agent_brief(st, snap, vs):
         L += ["## Effective requirements (layered)", ""]
         for r in snap["requirements"].values():
             L += _req_lines(r)
-    bs = [b for b in st["bindings"].values() if b["input_set"] == snap["input_set"]]
+    bs = [b for b in st["bindings"].values() if b["input_set"] == snap["input_set"] and not b.get("retired")]
     L.append("## Calculation bindings")
     for b in bs:
         s = binding_state(st, b)
@@ -727,10 +773,10 @@ def render_status_board(st, snap, vs):
     for k, e in sorted(snap["entities"].items()):
         L.append(f"| {k} | {e['kind']} | {e['version']} | {e['status']} | {e['provenance']['role']}/{e['provenance']['actor']} |")
     for b in st["bindings"].values():
-        if b["input_set"] == snap["input_set"]:
+        if b["input_set"] == snap["input_set"] and not b.get("retired"):
             L.append(f"| {b['id']} | calc_binding | – | {b['status']} ({b['run_state']}) | {b['provenance']['role']}/{b['provenance']['actor']} |")
     for v in st["views"].values():
-        if v["input_set"] == snap["input_set"]:
+        if v["input_set"] in (snap["input_set"], "default"):
             L.append(f"| {v['id']} | view_spec | – | {v['status']} | {v['provenance']['role']}/{v['provenance']['actor']} |")
     for i in st["issues"]:
         st_lbl = f"{i['status']} ({i.get('state', 'open')})"
@@ -794,7 +840,7 @@ def write_projection(name, set_id, text, fmt):
 
 # ---------------------------------------------------------------- validation
 def validate(st):
-    errors, warnings = [], list(st["errors"])
+    errors, warnings = list(st["errors"]), []
     prev, seen = None, set()
     for i, ev in enumerate(st["events"], 1):
         eid = ev.get("event_id", f"line{i}")
@@ -828,7 +874,8 @@ def validate(st):
         if sha({k: v for k, v in ev.items() if k != "hash"}) != ev.get("hash"):
             errors.append(f"{eid}: hash mismatch (event altered after append?)")
         iset = ev.get("input_set")
-        if iset and iset not in st["input_sets"]:
+        is_view_default = iset == "default" and ev.get("type") in ("view.defined", "view.updated")
+        if iset and not is_view_default and iset not in st["input_sets"]:
             errors.append(f"{eid}: references unknown input set {iset}")
         if ev.get("type") in ("calc.bound", "view.defined") and not iset:
             errors.append(f"{eid}: {ev['type']} must be bound to a named input set")
@@ -863,6 +910,11 @@ def validate(st):
             continue
         if not b.get("engine", {}).get("name") or not b.get("engine", {}).get("version"):
             errors.append(f"{bid}: engine name and version required")
+        if b.get("retired"):
+            sup = b.get("superseded_by")
+            if sup and sup not in st["bindings"]:
+                errors.append(f"{bid}: superseded_by unknown binding {sup}")
+            continue
         try:
             s = binding_state(st, b)
             if s["freshness"] == "stale":
@@ -871,10 +923,14 @@ def validate(st):
                 warnings.append(f"{bid}: missing expected inputs: {', '.join(s['missing_expected_inputs'])}")
         except SotError as ex:
             errors.append(f"{bid}: {ex}")
+    default_is = manifest().get("default_input_set")
     for vid, v in st["views"].items():
         if v["renderer"] not in RENDERERS:
             errors.append(f"{vid}: unknown renderer {v['renderer']}")
-        if v["input_set"] not in st["input_sets"]:
+        if v["input_set"] == "default":
+            if not default_is or default_is not in st["input_sets"]:
+                errors.append(f"{vid}: input_set 'default' points to unknown manifest.default_input_set {default_is!r}")
+        elif v["input_set"] not in st["input_sets"]:
             errors.append(f"{vid}: bound to unknown input set {v['input_set']}")
         for s in v.get("select", []):
             if s not in st["entities"]:
@@ -1011,7 +1067,13 @@ def cmd_propose(a):
         if not any(i["id"] == a.subject for i in st["issues"]):
             raise SotError(f"cannot resolve unknown issue {a.subject}")
         payload.setdefault("summary", a.rationale)
-    if a.input_set and a.input_set not in st["input_sets"]:
+    elif a.type == "calc.retired":
+        if a.subject not in st["bindings"]:
+            raise SotError(f"cannot retire unknown binding {a.subject}")
+    elif a.type == "view.updated":
+        if a.subject not in st["views"]:
+            raise SotError(f"cannot update unknown view {a.subject}")
+    if a.input_set and not (a.input_set == "default" and a.type in ("view.defined", "view.updated")) and a.input_set not in st["input_sets"]:
         raise SotError(f"unknown input set {a.input_set}")
     parents = a.parents or []
     _parents_ok(parents)
@@ -1076,6 +1138,8 @@ def cmd_view(a):
     st = replay(load_events())
     text = render(st, a.name, a.input_set, a.format)
     set_id = a.input_set or (st["views"].get(a.name) or {}).get("input_set")
+    if set_id == "default":
+        set_id = manifest().get("default_input_set")
     fmt = a.format or (st["views"].get(a.name) or {}).get("format", "markdown")
     if not a.no_write:
         fn = write_projection(a.name, set_id, text, fmt)
@@ -1109,9 +1173,16 @@ def cmd_resolve(a):
 
 def cmd_check_stale(a):
     st = replay(load_events())
-    flagged = 0
+    flagged, active, retired = 0, 0, 0
     for b in st["bindings"].values():
         s = binding_state(st, b)
+        if s["retired"]:
+            retired += 1
+            sup = f" -> {s['superseded_by']}" if s.get("superseded_by") else ""
+            print(f"RET  {b['id']} [{b['input_set']}] engine={b['engine'].get('name')}@{b['engine'].get('version')} "
+                  f"retired{sup}")
+            continue
+        active += 1
         flag = s["freshness"] != "fresh"
         flagged += flag
         print(f"{'FLAG' if flag else 'OK  '} {b['id']} [{b['input_set']}] engine={b['engine'].get('name')}@{b['engine'].get('version')} "
@@ -1121,7 +1192,8 @@ def cmd_check_stale(a):
             print(f"       missing expected input: {m}")
     if not st["bindings"]:
         print("no calculation bindings")
-    print(f"check-stale: {len(st['bindings'])} bindings, {flagged} flagged (stale or unrun)")
+    ret_str = f" ({retired} retired)" if retired else ""
+    print(f"check-stale: {active} active bindings{ret_str}, {flagged} flagged (stale or unrun)")
     return 0
 
 
@@ -1202,8 +1274,8 @@ def compare_sets(st, set_a, set_b):
             "conflicts_b": len(rb.get("conflicts", [])),
             "parameters": rows,
         })
-    ba = {_calc_key(b): dict(b, state=binding_state(st, b)) for b in st["bindings"].values() if b["input_set"] == set_a}
-    bb = {_calc_key(b): dict(b, state=binding_state(st, b)) for b in st["bindings"].values() if b["input_set"] == set_b}
+    ba = {_calc_key(b): dict(b, state=binding_state(st, b)) for b in st["bindings"].values() if b["input_set"] == set_a and not b.get("retired")}
+    bb = {_calc_key(b): dict(b, state=binding_state(st, b)) for b in st["bindings"].values() if b["input_set"] == set_b and not b.get("retired")}
     calc_deltas = []
     for ck in sorted(set(ba) | set(bb)):
         xa, xb = ba.get(ck), bb.get(ck)

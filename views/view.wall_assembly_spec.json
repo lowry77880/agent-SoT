@@ -1,7 +1,7 @@
 {
   "id": "view.wall_assembly_spec",
   "renderer": "wall_assembly_spec",
-  "input_set": "permit-basis-v0",
+  "input_set": "default",
   "select": [
     "assembly.wall.ext.cz2a",
     "requirement.ext_wall.thermal_vapor_air"
@@ -12,15 +12,19 @@
   "provenance": {
     "role": "architect",
     "actor": "architect.lead",
-    "timestamp": "2026-12-23T09:00:00-06:00",
-    "rationale": "Define a live wall-assembly specification projection (assembly layers plus resolved layered requirements) bound to permit-basis-v0.",
+    "timestamp": "2026-12-23T13:55:19-06:00",
+    "rationale": "Update view.wall_assembly_spec to track manifest.default_input_set ('default' -> permit-basis-v3).",
     "evidence": [
       {
         "kind": "event",
-        "ref": "evt-0004"
+        "ref": "evt-0036"
       }
     ]
   },
-  "event_id": "evt-0006",
+  "event_id": "evt-0044",
+  "history": [
+    "evt-0006",
+    "evt-0044"
+  ],
   "materialized": true
 }

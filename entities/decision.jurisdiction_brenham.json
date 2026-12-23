@@ -4,7 +4,8 @@
   "history": [
     "evt-0009",
     "evt-0012",
-    "evt-0013"
+    "evt-0013",
+    "evt-0035"
   ],
   "versions": {
     "1": {
@@ -75,7 +76,7 @@
     },
     "3": {
       "version": 3,
-      "status": "Preliminary",
+      "status": "Verified",
       "data": {
         "jurisdiction": "City of Brenham, Washington County, Texas (city limits)",
         "governing_code_edition": "2021 IRC (City of Brenham Ord. O-24-019, eff. 2024-08-15) + Texas statewide energy code baseline (2015 IRC Ch. 11 / 2015 IECC)",
@@ -107,7 +108,7 @@
     }
   },
   "version": 3,
-  "status": "Preliminary",
+  "status": "Verified",
   "data": {
     "jurisdiction": "City of Brenham, Washington County, Texas (city limits)",
     "governing_code_edition": "2021 IRC (City of Brenham Ord. O-24-019, eff. 2024-08-15) + Texas statewide energy code baseline (2015 IRC Ch. 11 / 2015 IECC)",

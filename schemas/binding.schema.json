@@ -192,6 +192,23 @@
       "items": {
         "type": "string"
       }
+    },
+    "retired": {
+      "type": "boolean",
+      "description": "True once retired via calc.retired."
+    },
+    "retired_at_event": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "superseded_by": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Optional replacement calc.* binding ID."
     }
   }
 }

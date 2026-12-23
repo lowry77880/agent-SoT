@@ -178,21 +178,25 @@
   ],
   "provenance": {
     "role": "energy_modeler",
-    "actor": "energy_modeler.agent",
-    "timestamp": "2026-12-23T11:52:33-06:00",
-    "rationale": "Rebind v0 placeholder to permit-basis-v2 and record deterministic envelope-ua@0.2.0 run.",
+    "actor": "energy.modeler",
+    "timestamp": "2026-12-23T13:55:19-06:00",
+    "rationale": "Retire legacy v0 placeholder binding calc.envelope_ua_and_manual_j in favor of symmetric calc.envelope_ua.permit_basis_v3.",
     "evidence": [
       {
-        "kind": "script",
-        "ref": "calcs/envelope_ua.py"
+        "kind": "event",
+        "ref": "evt-0038"
       }
     ]
   },
+  "retired": true,
+  "retired_at_event": "evt-0042",
+  "superseded_by": "calc.envelope_ua.permit_basis_v3",
   "history": [
     "evt-0005",
-    "evt-0026"
+    "evt-0026",
+    "evt-0042"
   ],
-  "freshness": "fresh",
+  "freshness": "retired",
   "missing_expected_inputs": [],
   "materialized": true
 }

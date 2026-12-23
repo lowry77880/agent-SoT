@@ -1,0 +1,197 @@
+{
+  "id": "structure.framing",
+  "kind": "system",
+  "history": [
+    "evt-0033"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "code_basis": "2021 IRC R602.7 / NDS 2018 ASD",
+        "wind_vult_mph": 115,
+        "exposure_category": "B",
+        "seismic_design_category": "A",
+        "bearing_plate_species": "SYP #2",
+        "bearing_plate_fc_perp_psi": 565,
+        "gravity_loads": {
+          "roof_dead_psf": 15,
+          "roof_live_psf": 20,
+          "wall_dead_psf": 11,
+          "load_duration_factor_cd": 1.25
+        },
+        "deflection_limits": {
+          "live": 360,
+          "total": 240
+        },
+        "members": [
+          {
+            "id": "garage_door_16ft",
+            "location": "2-car garage main door header (east gable/eave)",
+            "clear_span_ft": 16,
+            "roof_tributary_width_ft": 14,
+            "wall_above_height_ft": 1.5,
+            "self_weight_plf": 20,
+            "live_defl_ratio": 360,
+            "total_defl_ratio": 240
+          },
+          {
+            "id": "great_room_rear_slider_12ft",
+            "location": "North great-room multi-slide glass wall header",
+            "clear_span_ft": 12,
+            "roof_tributary_width_ft": 16,
+            "wall_above_height_ft": 1.5,
+            "self_weight_plf": 18,
+            "live_defl_ratio": 480,
+            "total_defl_ratio": 360
+          },
+          {
+            "id": "front_entry_porch_beam_14ft",
+            "location": "South covered front entry porch carry beam",
+            "clear_span_ft": 14,
+            "roof_tributary_width_ft": 10,
+            "wall_above_height_ft": 0,
+            "self_weight_plf": 15,
+            "live_defl_ratio": 360,
+            "total_defl_ratio": 240
+          },
+          {
+            "id": "great_room_interior_ridge_18ft",
+            "location": "Interior open-concept great room / kitchen carry beam",
+            "clear_span_ft": 18,
+            "roof_tributary_width_ft": 15,
+            "wall_above_height_ft": 0,
+            "self_weight_plf": 25,
+            "live_defl_ratio": 360,
+            "total_defl_ratio": 240
+          }
+        ]
+      },
+      "title": "Superstructure wood framing & primary header/beam schedule (Brenham 2021 IRC)",
+      "refs": [
+        "project.house",
+        "site.location",
+        "envelope.geometry"
+      ],
+      "tags": [
+        "structural",
+        "framing",
+        "headers",
+        "beams"
+      ],
+      "provenance": {
+        "role": "structural_engineer",
+        "actor": "se.lead",
+        "timestamp": "2026-12-23T13:55:17-06:00",
+        "rationale": "Add canonical superstructure wood framing and primary header/carry-beam schedule for the ~3,500 sq ft single-story Brenham residence under 2021 IRC / ASCE 7-16 loads.",
+        "evidence": [
+          {
+            "kind": "code_citation",
+            "ref": "2021 IRC Table R301.2 / R602.7; NDS 2018 ASD",
+            "note": "Brenham / Washington County TX: 20 psf roof live load, 115 mph Vult wind, SYP #2 bearing plates (Fc_perp = 565 psi)",
+            "confidence": "verified_source"
+          },
+          {
+            "kind": "assumption",
+            "ref": "schematic framing plan (~3,500 sq ft 1-story, 28-32 ft truss spans, 10 ft plates)"
+          }
+        ]
+      },
+      "event_id": "evt-0033"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "code_basis": "2021 IRC R602.7 / NDS 2018 ASD",
+    "wind_vult_mph": 115,
+    "exposure_category": "B",
+    "seismic_design_category": "A",
+    "bearing_plate_species": "SYP #2",
+    "bearing_plate_fc_perp_psi": 565,
+    "gravity_loads": {
+      "roof_dead_psf": 15,
+      "roof_live_psf": 20,
+      "wall_dead_psf": 11,
+      "load_duration_factor_cd": 1.25
+    },
+    "deflection_limits": {
+      "live": 360,
+      "total": 240
+    },
+    "members": [
+      {
+        "id": "garage_door_16ft",
+        "location": "2-car garage main door header (east gable/eave)",
+        "clear_span_ft": 16,
+        "roof_tributary_width_ft": 14,
+        "wall_above_height_ft": 1.5,
+        "self_weight_plf": 20,
+        "live_defl_ratio": 360,
+        "total_defl_ratio": 240
+      },
+      {
+        "id": "great_room_rear_slider_12ft",
+        "location": "North great-room multi-slide glass wall header",
+        "clear_span_ft": 12,
+        "roof_tributary_width_ft": 16,
+        "wall_above_height_ft": 1.5,
+        "self_weight_plf": 18,
+        "live_defl_ratio": 480,
+        "total_defl_ratio": 360
+      },
+      {
+        "id": "front_entry_porch_beam_14ft",
+        "location": "South covered front entry porch carry beam",
+        "clear_span_ft": 14,
+        "roof_tributary_width_ft": 10,
+        "wall_above_height_ft": 0,
+        "self_weight_plf": 15,
+        "live_defl_ratio": 360,
+        "total_defl_ratio": 240
+      },
+      {
+        "id": "great_room_interior_ridge_18ft",
+        "location": "Interior open-concept great room / kitchen carry beam",
+        "clear_span_ft": 18,
+        "roof_tributary_width_ft": 15,
+        "wall_above_height_ft": 0,
+        "self_weight_plf": 25,
+        "live_defl_ratio": 360,
+        "total_defl_ratio": 240
+      }
+    ]
+  },
+  "title": "Superstructure wood framing & primary header/beam schedule (Brenham 2021 IRC)",
+  "refs": [
+    "project.house",
+    "site.location",
+    "envelope.geometry"
+  ],
+  "tags": [
+    "structural",
+    "framing",
+    "headers",
+    "beams"
+  ],
+  "provenance": {
+    "role": "structural_engineer",
+    "actor": "se.lead",
+    "timestamp": "2026-12-23T13:55:17-06:00",
+    "rationale": "Add canonical superstructure wood framing and primary header/carry-beam schedule for the ~3,500 sq ft single-story Brenham residence under 2021 IRC / ASCE 7-16 loads.",
+    "evidence": [
+      {
+        "kind": "code_citation",
+        "ref": "2021 IRC Table R301.2 / R602.7; NDS 2018 ASD",
+        "note": "Brenham / Washington County TX: 20 psf roof live load, 115 mph Vult wind, SYP #2 bearing plates (Fc_perp = 565 psi)",
+        "confidence": "verified_source"
+      },
+      {
+        "kind": "assumption",
+        "ref": "schematic framing plan (~3,500 sq ft 1-story, 28-32 ft truss spans, 10 ft plates)"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,7 +1,7 @@
 {
   "id": "view.agent_brief",
   "renderer": "agent_brief",
-  "input_set": "permit-basis-v0",
+  "input_set": "default",
   "select": [],
   "format": "markdown",
   "description": "Orientation brief for agents: project, entities, assemblies, effective requirements, calc bindings, open issues.",
@@ -9,15 +9,19 @@
   "provenance": {
     "role": "architect",
     "actor": "architect.lead",
-    "timestamp": "2026-12-23T09:01:00-06:00",
-    "rationale": "Define a live agent brief so an agent joining cold can see the resolved input set, bindings, and open issues in one projection.",
+    "timestamp": "2026-12-23T13:55:19-06:00",
+    "rationale": "Update view.agent_brief to track manifest.default_input_set ('default' -> permit-basis-v3) so cold view calls stay current.",
     "evidence": [
       {
         "kind": "event",
-        "ref": "evt-0004"
+        "ref": "evt-0036"
       }
     ]
   },
-  "event_id": "evt-0007",
+  "event_id": "evt-0043",
+  "history": [
+    "evt-0007",
+    "evt-0043"
+  ],
   "materialized": true
 }

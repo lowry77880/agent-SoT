@@ -27,7 +27,8 @@
       ]
     },
     "input_set": {
-      "type": "string"
+      "type": "string",
+      "description": "Named input set ID, or 'default' to dynamically track manifest.default_input_set."
     },
     "select": {
       "type": "array",
@@ -123,6 +124,13 @@
           }
         }
       }
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Event IDs that defined and updated this view."
     }
   }
 }

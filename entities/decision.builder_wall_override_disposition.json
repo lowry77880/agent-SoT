@@ -1,0 +1,85 @@
+{
+  "id": "decision.builder_wall_override_disposition",
+  "kind": "decision",
+  "history": [
+    "evt-0034"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target_requirement": "requirement.ext_wall.thermal_vapor_air",
+        "builder_override_accepted_on_permit_basis": false,
+        "scenario_retaining_override": "builder-value-opt",
+        "effective_permit_basis_wall": "2x6 R-21 cavity + R-6 mineral wool exterior continuous insulation, 2.0 ACH50"
+      },
+      "title": "Disposition of builder exterior wall override (declined on permit-basis; isolated to builder-value-opt)",
+      "refs": [
+        "requirement.ext_wall.thermal_vapor_air",
+        "assembly.wall.ext.cz2a"
+      ],
+      "tags": [
+        "envelope",
+        "governance",
+        "override-disposition"
+      ],
+      "provenance": {
+        "role": "homeowner",
+        "actor": "owner.primary",
+        "timestamp": "2026-12-23T13:55:17-06:00",
+        "rationale": "Decline builder's R-19 / no-CI wall override for permit-basis after reviewing Cycle 1 scenario comparison (+4,239 Btu/h cooling, +0.5 ton HVAC, -8.2 F winter sheathing temp). Retain R-6 continuous insulation and 2.0 ACH50 on permit-basis; keep builder wall exclusively inside builder-value-opt scenario.",
+        "evidence": [
+          {
+            "kind": "event",
+            "ref": "evt-0011",
+            "note": "Original builder override proposal (accepted_by_owner: null)"
+          },
+          {
+            "kind": "calculation",
+            "ref": "calc.envelope_ua.builder_value_opt / calc.manual_j_lite.builder_value_opt",
+            "note": "Quantified thermal, moisture, and HVAC tonnage penalty"
+          }
+        ]
+      },
+      "event_id": "evt-0034"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target_requirement": "requirement.ext_wall.thermal_vapor_air",
+    "builder_override_accepted_on_permit_basis": false,
+    "scenario_retaining_override": "builder-value-opt",
+    "effective_permit_basis_wall": "2x6 R-21 cavity + R-6 mineral wool exterior continuous insulation, 2.0 ACH50"
+  },
+  "title": "Disposition of builder exterior wall override (declined on permit-basis; isolated to builder-value-opt)",
+  "refs": [
+    "requirement.ext_wall.thermal_vapor_air",
+    "assembly.wall.ext.cz2a"
+  ],
+  "tags": [
+    "envelope",
+    "governance",
+    "override-disposition"
+  ],
+  "provenance": {
+    "role": "homeowner",
+    "actor": "owner.primary",
+    "timestamp": "2026-12-23T13:55:17-06:00",
+    "rationale": "Decline builder's R-19 / no-CI wall override for permit-basis after reviewing Cycle 1 scenario comparison (+4,239 Btu/h cooling, +0.5 ton HVAC, -8.2 F winter sheathing temp). Retain R-6 continuous insulation and 2.0 ACH50 on permit-basis; keep builder wall exclusively inside builder-value-opt scenario.",
+    "evidence": [
+      {
+        "kind": "event",
+        "ref": "evt-0011",
+        "note": "Original builder override proposal (accepted_by_owner: null)"
+      },
+      {
+        "kind": "calculation",
+        "ref": "calc.envelope_ua.builder_value_opt / calc.manual_j_lite.builder_value_opt",
+        "note": "Quantified thermal, moisture, and HVAC tonnage penalty"
+      }
+    ]
+  },
+  "materialized": true
+}
