@@ -1,0 +1,173 @@
+{
+  "id": "envelope.geometry",
+  "kind": "space",
+  "history": [
+    "evt-0017"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "conditioned_floor_area_sqft": 3500,
+        "stories": 1,
+        "avg_ceiling_height_ft": 10,
+        "conditioned_volume_cuft": 35000,
+        "bedrooms": 4,
+        "design_occupants": 5,
+        "gross_ext_wall_area_sqft": 2850,
+        "roof_ceiling_area_sqft": 3500,
+        "slab_area_sqft": 3500,
+        "slab_perimeter_lf": 285,
+        "target_airtightness_ach50": 2,
+        "window_schedule": {
+          "N": {
+            "area_sqft": 140,
+            "u_factor": 0.28,
+            "shgc": 0.23,
+            "count": 6,
+            "note": "rear living/porch view"
+          },
+          "S": {
+            "area_sqft": 175,
+            "u_factor": 0.28,
+            "shgc": 0.23,
+            "count": 7,
+            "note": "front facade, 3 ft overhang"
+          },
+          "E": {
+            "area_sqft": 115,
+            "u_factor": 0.28,
+            "shgc": 0.23,
+            "count": 5,
+            "note": "morning sun, bedrooms"
+          },
+          "W": {
+            "area_sqft": 95,
+            "u_factor": 0.28,
+            "shgc": 0.23,
+            "count": 4,
+            "note": "minimized west glazing for CZ 2A"
+          }
+        },
+        "door_schedule": {
+          "exterior_doors": {
+            "total_area_sqft": 60,
+            "u_factor": 0.2,
+            "count": 3,
+            "note": "insulated fiberglass front/rear/garage"
+          }
+        },
+        "assumptions": [
+          "Total glazing = 525 sq ft (15.0% of conditioned floor area); net opaque wall area = 2,265 sq ft.",
+          "Low-SHGC (0.23) double-pane low-E windows specified for hot-humid CZ 2A cooling control."
+        ]
+      },
+      "title": "Canonical envelope geometry, volume, and window/door schedule (~3,500 sq ft)",
+      "refs": [
+        "project.house",
+        "site.location"
+      ],
+      "tags": [
+        "envelope",
+        "geometry",
+        "manual-j",
+        "openings"
+      ],
+      "provenance": {
+        "role": "architect",
+        "actor": "architect.lead",
+        "timestamp": "2026-12-23T11:50:58-06:00",
+        "rationale": "Record canonical ~3,500 sq ft single-story spatial and envelope geometry, airtightness target, and oriented window/door schedule for envelope UA and Manual J calculations.",
+        "evidence": [
+          {
+            "kind": "assumption",
+            "ref": "schematic design massing (~3,500 sq ft single-story, 10 ft ceiling, 15% WWR)"
+          }
+        ]
+      },
+      "event_id": "evt-0017"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "conditioned_floor_area_sqft": 3500,
+    "stories": 1,
+    "avg_ceiling_height_ft": 10,
+    "conditioned_volume_cuft": 35000,
+    "bedrooms": 4,
+    "design_occupants": 5,
+    "gross_ext_wall_area_sqft": 2850,
+    "roof_ceiling_area_sqft": 3500,
+    "slab_area_sqft": 3500,
+    "slab_perimeter_lf": 285,
+    "target_airtightness_ach50": 2,
+    "window_schedule": {
+      "N": {
+        "area_sqft": 140,
+        "u_factor": 0.28,
+        "shgc": 0.23,
+        "count": 6,
+        "note": "rear living/porch view"
+      },
+      "S": {
+        "area_sqft": 175,
+        "u_factor": 0.28,
+        "shgc": 0.23,
+        "count": 7,
+        "note": "front facade, 3 ft overhang"
+      },
+      "E": {
+        "area_sqft": 115,
+        "u_factor": 0.28,
+        "shgc": 0.23,
+        "count": 5,
+        "note": "morning sun, bedrooms"
+      },
+      "W": {
+        "area_sqft": 95,
+        "u_factor": 0.28,
+        "shgc": 0.23,
+        "count": 4,
+        "note": "minimized west glazing for CZ 2A"
+      }
+    },
+    "door_schedule": {
+      "exterior_doors": {
+        "total_area_sqft": 60,
+        "u_factor": 0.2,
+        "count": 3,
+        "note": "insulated fiberglass front/rear/garage"
+      }
+    },
+    "assumptions": [
+      "Total glazing = 525 sq ft (15.0% of conditioned floor area); net opaque wall area = 2,265 sq ft.",
+      "Low-SHGC (0.23) double-pane low-E windows specified for hot-humid CZ 2A cooling control."
+    ]
+  },
+  "title": "Canonical envelope geometry, volume, and window/door schedule (~3,500 sq ft)",
+  "refs": [
+    "project.house",
+    "site.location"
+  ],
+  "tags": [
+    "envelope",
+    "geometry",
+    "manual-j",
+    "openings"
+  ],
+  "provenance": {
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-23T11:50:58-06:00",
+    "rationale": "Record canonical ~3,500 sq ft single-story spatial and envelope geometry, airtightness target, and oriented window/door schedule for envelope UA and Manual J calculations.",
+    "evidence": [
+      {
+        "kind": "assumption",
+        "ref": "schematic design massing (~3,500 sq ft single-story, 10 ft ceiling, 15% WWR)"
+      }
+    ]
+  },
+  "materialized": true
+}

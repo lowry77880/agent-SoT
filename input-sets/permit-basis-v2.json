@@ -1,0 +1,46 @@
+{
+  "id": "permit-basis-v2",
+  "kind": "permit_basis",
+  "title": "Permit basis v2 — complete computable Brenham CZ 2A baseline",
+  "description": "Full envelope, site/climate, geometry, and MEP baseline for external deterministic calculators and scenario branching.",
+  "extends": "permit-basis-v1",
+  "members": {
+    "assembly.wall.ext.cz2a": 2,
+    "site.location": 1,
+    "envelope.geometry": 1,
+    "assembly.roof.cz2a": 1,
+    "assembly.slab.cz2a": 1,
+    "system.hvac": 1,
+    "system.electrical": 1
+  },
+  "overrides": {},
+  "status": "Preliminary",
+  "provenance": {
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-23T11:50:58-06:00",
+    "rationale": "Pin complete computable Brenham 3,500 sq ft permit basis v2 (site, geometry, wall v2, roof, slab, HVAC, electrical, layered requirements, jurisdiction decision).",
+    "evidence": [
+      {
+        "kind": "event",
+        "ref": "evt-0014",
+        "note": "extends permit-basis-v1"
+      }
+    ]
+  },
+  "event_id": "evt-0023",
+  "resolved_input_set_hash": "95d3abfc8d0b1865e191f5c3d8c1007e21f3a0aabefe5b9f1ff55c07d3522df7",
+  "resolved_members": {
+    "assembly.roof.cz2a": 1,
+    "assembly.slab.cz2a": 1,
+    "assembly.wall.ext.cz2a": 2,
+    "decision.jurisdiction_brenham": 3,
+    "envelope.geometry": 1,
+    "project.house": 2,
+    "requirement.ext_wall.thermal_vapor_air": 2,
+    "site.location": 1,
+    "system.electrical": 1,
+    "system.hvac": 1
+  },
+  "materialized": true
+}

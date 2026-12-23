@@ -1,0 +1,139 @@
+{
+  "id": "decision.jurisdiction_brenham",
+  "kind": "decision",
+  "history": [
+    "evt-0009",
+    "evt-0012",
+    "evt-0013"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "jurisdiction": "City of Brenham, Washington County, Texas (city limits)",
+        "governing_code_edition": "2021 IRC (City of Brenham Ord. O-24-019, eff. 2024-08-15) + Texas statewide energy code baseline (2015 IRC Ch. 11 / 2015 IECC)",
+        "resolves_issue": "issue.jurisdiction_code_edition",
+        "note": "Exact Brenham local amendments (if any) still need verification against official ordinance text before marking Verified."
+      },
+      "title": "Parcel jurisdiction set to City of Brenham, TX",
+      "refs": [
+        "project.house",
+        "requirement.ext_wall.thermal_vapor_air",
+        "issue.jurisdiction_code_edition"
+      ],
+      "tags": [
+        "jurisdiction",
+        "code-edition"
+      ],
+      "provenance": {
+        "role": "homeowner",
+        "actor": "homeowner.owner",
+        "timestamp": "2026-12-23T11:36:44-06:00",
+        "rationale": "User selected City of Brenham, TX as the parcel jurisdiction for the case study.",
+        "evidence": [
+          {
+            "kind": "statement",
+            "ref": "user confirmed 'Use Brenham' in chat (2026-12-23)"
+          }
+        ]
+      },
+      "event_id": "evt-0009"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "jurisdiction": "City of Brenham, Washington County, Texas (city limits)",
+        "governing_code_edition": "2021 IRC (City of Brenham Ord. O-24-019, eff. 2024-08-15) + Texas statewide energy code baseline (2015 IRC Ch. 11 / 2015 IECC)",
+        "resolves_issue": "issue.jurisdiction_code_edition",
+        "note": "Exact Brenham local amendments (if any) still need verification against official ordinance text before marking Verified."
+      },
+      "title": "Parcel jurisdiction set to City of Brenham, TX",
+      "refs": [
+        "project.house",
+        "requirement.ext_wall.thermal_vapor_air",
+        "issue.jurisdiction_code_edition"
+      ],
+      "tags": [
+        "jurisdiction",
+        "code-edition"
+      ],
+      "provenance": {
+        "role": "architect",
+        "actor": "architect.lead",
+        "timestamp": "2026-12-23T11:36:51-06:00",
+        "rationale": "Remove issue ID from entity refs (validator checks refs against entity IDs; issue link remains in data.resolves_issue).",
+        "evidence": [
+          {
+            "kind": "event",
+            "ref": "evt-0009"
+          }
+        ]
+      },
+      "event_id": "evt-0012"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "jurisdiction": "City of Brenham, Washington County, Texas (city limits)",
+        "governing_code_edition": "2021 IRC (City of Brenham Ord. O-24-019, eff. 2024-08-15) + Texas statewide energy code baseline (2015 IRC Ch. 11 / 2015 IECC)",
+        "resolves_issue": "issue.jurisdiction_code_edition",
+        "note": "Exact Brenham local amendments (if any) still need verification against official ordinance text before marking Verified."
+      },
+      "title": "Parcel jurisdiction set to City of Brenham, TX",
+      "refs": [
+        "project.house",
+        "requirement.ext_wall.thermal_vapor_air"
+      ],
+      "tags": [
+        "jurisdiction",
+        "code-edition"
+      ],
+      "provenance": {
+        "role": "architect",
+        "actor": "architect.lead",
+        "timestamp": "2026-12-23T11:37:09-06:00",
+        "rationale": "Fix refs on decision.jurisdiction_brenham to reference entity IDs only (issue reference stays in data.resolves_issue).",
+        "evidence": [
+          {
+            "kind": "event",
+            "ref": "evt-0009"
+          }
+        ]
+      },
+      "event_id": "evt-0013"
+    }
+  },
+  "version": 3,
+  "status": "Preliminary",
+  "data": {
+    "jurisdiction": "City of Brenham, Washington County, Texas (city limits)",
+    "governing_code_edition": "2021 IRC (City of Brenham Ord. O-24-019, eff. 2024-08-15) + Texas statewide energy code baseline (2015 IRC Ch. 11 / 2015 IECC)",
+    "resolves_issue": "issue.jurisdiction_code_edition",
+    "note": "Exact Brenham local amendments (if any) still need verification against official ordinance text before marking Verified."
+  },
+  "title": "Parcel jurisdiction set to City of Brenham, TX",
+  "refs": [
+    "project.house",
+    "requirement.ext_wall.thermal_vapor_air"
+  ],
+  "tags": [
+    "jurisdiction",
+    "code-edition"
+  ],
+  "provenance": {
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-23T11:37:09-06:00",
+    "rationale": "Fix refs on decision.jurisdiction_brenham to reference entity IDs only (issue reference stays in data.resolves_issue).",
+    "evidence": [
+      {
+        "kind": "event",
+        "ref": "evt-0009"
+      }
+    ]
+  },
+  "materialized": true
+}

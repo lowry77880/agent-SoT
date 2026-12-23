@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "house-sot/schemas/view-spec.schema.json",
+  "title": "View spec: a live projection definition (rendered output is never primary)",
+  "type": "object",
+  "required": [
+    "id",
+    "renderer",
+    "input_set",
+    "status",
+    "provenance"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^view\\."
+    },
+    "renderer": {
+      "enum": [
+        "agent_brief",
+        "wall_assembly_spec",
+        "requirements",
+        "status_board",
+        "assumptions",
+        "schedule",
+        "staleness"
+      ]
+    },
+    "input_set": {
+      "type": "string"
+    },
+    "select": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "format": {
+      "enum": [
+        "markdown",
+        "json"
+      ]
+    },
+    "status": {
+      "enum": [
+        "Preliminary",
+        "Calculated",
+        "Verified"
+      ]
+    },
+    "provenance": {
+      "type": "object",
+      "description": "Provenance attached to every event and therefore every materialized fact.",
+      "required": [
+        "role",
+        "actor",
+        "timestamp",
+        "rationale",
+        "evidence"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "architect",
+            "structural_engineer",
+            "energy_modeler",
+            "homeowner",
+            "general_contractor",
+            "inspector",
+            "code_official",
+            "system"
+          ]
+        },
+        "actor": {
+          "type": "string",
+          "description": "Stable identifier of the person or agent acting in that role."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "ISO-8601 with UTC offset."
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "ref"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "code_citation",
+                  "statute",
+                  "ordinance",
+                  "web_source",
+                  "document",
+                  "drawing",
+                  "calculation",
+                  "event",
+                  "statement",
+                  "assumption"
+                ]
+              },
+              "ref": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "confidence": {
+                "enum": [
+                  "verified_source",
+                  "secondary_source",
+                  "unverified"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

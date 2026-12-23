@@ -1,0 +1,161 @@
+{
+  "id": "assembly.roof.cz2a",
+  "kind": "assembly",
+  "history": [
+    "evt-0019"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "climate_zone": "2A",
+        "attic_type": "unvented_conditioned",
+        "framing": "engineered roof trusses / 2x10 rafters @ 24 in o.c.",
+        "nominal_r_value": "R-38 nominal (2 in ccSPF R-13 + 7 in mineral wool R-25 at roof deck)",
+        "layers_outside_to_inside": [
+          {
+            "function": "roofing",
+            "material": "standing-seam cool metal roof (high SRI)",
+            "thickness": "24 ga",
+            "property": "reflective solar control"
+          },
+          {
+            "function": "underlayment",
+            "material": "high-temp synthetic underlayment",
+            "thickness": "membrane",
+            "property": "secondary water barrier"
+          },
+          {
+            "function": "roof deck",
+            "material": "5/8 in CDX plywood",
+            "thickness": "5/8 in",
+            "property": "structural sheathing"
+          },
+          {
+            "function": "air/vapor control + insulation",
+            "material": "closed-cell spray polyurethane foam (ccSPF)",
+            "thickness": "2 in",
+            "property": "R-13; air-impermeable, Class II vapor retarder"
+          },
+          {
+            "function": "cavity insulation",
+            "material": "blown or batt mineral wool below ccSPF",
+            "thickness": "7 in",
+            "property": "R-25 nominal"
+          }
+        ],
+        "thermal_params": {
+          "cavity_r": 38,
+          "ci_r": 0,
+          "framing_r": 11.5,
+          "framing_factor": 0.1,
+          "deck_r": 0.78,
+          "ext_air_film_r": 0.17,
+          "int_air_film_r": 0.61
+        },
+        "assumptions": [
+          "Attic space conditioned via small supply/return transfer (~50 CFM) and dehumidified air.",
+          "2 in ccSPF exceeds IRC R806.5 CZ 2A minimum R-5 air-impermeable insulation requirement."
+        ]
+      },
+      "title": "Unvented conditioned attic roof assembly, CZ 2A, hybrid R-38 at roof deck",
+      "refs": [
+        "project.house"
+      ],
+      "tags": [
+        "envelope",
+        "roof",
+        "thermal"
+      ],
+      "provenance": {
+        "role": "architect",
+        "actor": "architect.lead",
+        "timestamp": "2026-12-23T11:50:58-06:00",
+        "rationale": "Define high-performance CZ 2A unvented conditioned attic assembly (hybrid R-38 at roof deck: 2 in closed-cell SPF air/vapor control + 7 in mineral wool) so HVAC ducts and air handler remain inside the conditioned thermal and air boundary.",
+        "evidence": [
+          {
+            "kind": "standard",
+            "ref": "IRC 2021 R806.5 (unvented attic assemblies in CZ 2A, min R-5 air-impermeable insulation)"
+          }
+        ]
+      },
+      "event_id": "evt-0019"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "climate_zone": "2A",
+    "attic_type": "unvented_conditioned",
+    "framing": "engineered roof trusses / 2x10 rafters @ 24 in o.c.",
+    "nominal_r_value": "R-38 nominal (2 in ccSPF R-13 + 7 in mineral wool R-25 at roof deck)",
+    "layers_outside_to_inside": [
+      {
+        "function": "roofing",
+        "material": "standing-seam cool metal roof (high SRI)",
+        "thickness": "24 ga",
+        "property": "reflective solar control"
+      },
+      {
+        "function": "underlayment",
+        "material": "high-temp synthetic underlayment",
+        "thickness": "membrane",
+        "property": "secondary water barrier"
+      },
+      {
+        "function": "roof deck",
+        "material": "5/8 in CDX plywood",
+        "thickness": "5/8 in",
+        "property": "structural sheathing"
+      },
+      {
+        "function": "air/vapor control + insulation",
+        "material": "closed-cell spray polyurethane foam (ccSPF)",
+        "thickness": "2 in",
+        "property": "R-13; air-impermeable, Class II vapor retarder"
+      },
+      {
+        "function": "cavity insulation",
+        "material": "blown or batt mineral wool below ccSPF",
+        "thickness": "7 in",
+        "property": "R-25 nominal"
+      }
+    ],
+    "thermal_params": {
+      "cavity_r": 38,
+      "ci_r": 0,
+      "framing_r": 11.5,
+      "framing_factor": 0.1,
+      "deck_r": 0.78,
+      "ext_air_film_r": 0.17,
+      "int_air_film_r": 0.61
+    },
+    "assumptions": [
+      "Attic space conditioned via small supply/return transfer (~50 CFM) and dehumidified air.",
+      "2 in ccSPF exceeds IRC R806.5 CZ 2A minimum R-5 air-impermeable insulation requirement."
+    ]
+  },
+  "title": "Unvented conditioned attic roof assembly, CZ 2A, hybrid R-38 at roof deck",
+  "refs": [
+    "project.house"
+  ],
+  "tags": [
+    "envelope",
+    "roof",
+    "thermal"
+  ],
+  "provenance": {
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-23T11:50:58-06:00",
+    "rationale": "Define high-performance CZ 2A unvented conditioned attic assembly (hybrid R-38 at roof deck: 2 in closed-cell SPF air/vapor control + 7 in mineral wool) so HVAC ducts and air handler remain inside the conditioned thermal and air boundary.",
+    "evidence": [
+      {
+        "kind": "standard",
+        "ref": "IRC 2021 R806.5 (unvented attic assemblies in CZ 2A, min R-5 air-impermeable insulation)"
+      }
+    ]
+  },
+  "materialized": true
+}

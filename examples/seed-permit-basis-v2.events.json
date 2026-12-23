@@ -1,0 +1,608 @@
+[
+  {
+    "type": "issue.resolved",
+    "subject": "issue.jurisdiction_code_edition",
+    "actor": "architect.lead",
+    "role": "architect",
+    "rationale": "Resolved by homeowner decision decision.jurisdiction_brenham (evt-0009): parcel is within City of Brenham city limits; governing code is Brenham-adopted 2021 IRC (Ord. O-24-019) plus Texas statewide 2015 IECC baseline.",
+    "evidence": [
+      {
+        "kind": "event",
+        "ref": "evt-0009",
+        "note": "homeowner jurisdiction decision"
+      },
+      {
+        "kind": "entity",
+        "ref": "decision.jurisdiction_brenham",
+        "note": "v3 jurisdiction record"
+      }
+    ],
+    "parents": [
+      "evt-0008",
+      "evt-0009",
+      "evt-0013"
+    ],
+    "input_set": "permit-basis-v1",
+    "status": "Preliminary",
+    "payload": {
+      "resolved_by": "decision.jurisdiction_brenham (evt-0009)",
+      "summary": "City of Brenham (city limits) selected; 2021 IRC + TX 2015 IECC baseline pinned in state_local layer."
+    }
+  },
+  {
+    "type": "entity.created",
+    "subject": "site.location",
+    "actor": "energy_modeler.lead",
+    "role": "energy_modeler",
+    "rationale": "Record City of Brenham, TX geographic coordinates, front-south orientation, and Preliminary ASHRAE/Manual J CZ 2A 1% cooling / 99% heating design conditions.",
+    "evidence": [
+      {
+        "kind": "standard",
+        "ref": "IECC 2021 Climate Zone 2A (Washington County, TX)"
+      },
+      {
+        "kind": "assumption",
+        "ref": "ACCA Manual J Table 1A proxy (Brenham / College Station TX)",
+        "note": "Preliminary pending official ACCA Table 1A lookup"
+      }
+    ],
+    "parents": [
+      "evt-0010",
+      "evt-0014"
+    ],
+    "input_set": "permit-basis-v1",
+    "status": "Preliminary",
+    "payload": {
+      "kind": "site",
+      "title": "City of Brenham, TX site & CZ 2A design conditions",
+      "refs": [
+        "project.house",
+        "decision.jurisdiction_brenham"
+      ],
+      "tags": [
+        "site",
+        "climate",
+        "manual-j"
+      ],
+      "data": {
+        "city": "Brenham",
+        "county": "Washington",
+        "state": "TX",
+        "latitude": 30.1669,
+        "longitude": -96.3977,
+        "elevation_ft": 340,
+        "climate_zone": "2A",
+        "orientation": "south",
+        "orientation_note": "Front facade faces south (180 deg); rear covered porch faces north; west glazing minimized.",
+        "soil_note": "Expansive clay typical of Washington County, TX (requires geotechnical report for post-tensioned slab design).",
+        "design_conditions": {
+          "status_note": "Preliminary pending official ACCA Manual J Table 1A verification for Brenham/College Station.",
+          "summer_outdoor_db_f": 97,
+          "summer_outdoor_wb_f": 76,
+          "summer_outdoor_gr_lb": 105,
+          "summer_indoor_db_f": 75,
+          "summer_indoor_rh_pct": 50,
+          "summer_indoor_gr_lb": 65,
+          "winter_outdoor_db_f": 27,
+          "winter_indoor_db_f": 70,
+          "daily_temperature_range": "medium",
+          "ground_water_temp_f": 70
+        },
+        "assumptions": [
+          "1% cooling / 99% heating design values approximated from College Station / Austin-Houston CZ 2A corridor.",
+          "Indoor summer design at 75 F / 50% RH (65 gr/lb) assuming dedicated dehumidification."
+        ]
+      }
+    }
+  },
+  {
+    "type": "entity.created",
+    "subject": "envelope.geometry",
+    "actor": "architect.lead",
+    "role": "architect",
+    "rationale": "Record canonical ~3,500 sq ft single-story spatial and envelope geometry, airtightness target, and oriented window/door schedule for envelope UA and Manual J calculations.",
+    "evidence": [
+      {
+        "kind": "assumption",
+        "ref": "schematic design massing (~3,500 sq ft single-story, 10 ft ceiling, 15% WWR)"
+      }
+    ],
+    "parents": [
+      "evt-0010",
+      "evt-0014"
+    ],
+    "input_set": "permit-basis-v1",
+    "status": "Preliminary",
+    "payload": {
+      "kind": "space",
+      "title": "Canonical envelope geometry, volume, and window/door schedule (~3,500 sq ft)",
+      "refs": [
+        "project.house",
+        "site.location"
+      ],
+      "tags": [
+        "envelope",
+        "geometry",
+        "manual-j",
+        "openings"
+      ],
+      "data": {
+        "conditioned_floor_area_sqft": 3500,
+        "stories": 1,
+        "avg_ceiling_height_ft": 10,
+        "conditioned_volume_cuft": 35000,
+        "bedrooms": 4,
+        "design_occupants": 5,
+        "gross_ext_wall_area_sqft": 2850,
+        "roof_ceiling_area_sqft": 3500,
+        "slab_area_sqft": 3500,
+        "slab_perimeter_lf": 285,
+        "target_airtightness_ach50": 2,
+        "window_schedule": {
+          "N": {
+            "area_sqft": 140,
+            "u_factor": 0.28,
+            "shgc": 0.23,
+            "count": 6,
+            "note": "rear living/porch view"
+          },
+          "S": {
+            "area_sqft": 175,
+            "u_factor": 0.28,
+            "shgc": 0.23,
+            "count": 7,
+            "note": "front facade, 3 ft overhang"
+          },
+          "E": {
+            "area_sqft": 115,
+            "u_factor": 0.28,
+            "shgc": 0.23,
+            "count": 5,
+            "note": "morning sun, bedrooms"
+          },
+          "W": {
+            "area_sqft": 95,
+            "u_factor": 0.28,
+            "shgc": 0.23,
+            "count": 4,
+            "note": "minimized west glazing for CZ 2A"
+          }
+        },
+        "door_schedule": {
+          "exterior_doors": {
+            "total_area_sqft": 60,
+            "u_factor": 0.2,
+            "count": 3,
+            "note": "insulated fiberglass front/rear/garage"
+          }
+        },
+        "assumptions": [
+          "Total glazing = 525 sq ft (15.0% of conditioned floor area); net opaque wall area = 2,265 sq ft.",
+          "Low-SHGC (0.23) double-pane low-E windows specified for hot-humid CZ 2A cooling control."
+        ]
+      }
+    }
+  },
+  {
+    "type": "entity.revised",
+    "subject": "assembly.wall.ext.cz2a",
+    "actor": "architect.lead",
+    "role": "architect",
+    "rationale": "Add structured numeric thermal_params (cavity R-21, continuous insulation R-6, 20% framing factor, layer R-values) to support deterministic parallel-path UA and dew-point calculators and clean scenario overrides.",
+    "evidence": [
+      {
+        "kind": "standard",
+        "ref": "ASHRAE Handbook of Fundamentals Ch. 26 (parallel-path method)"
+      }
+    ],
+    "parents": [
+      "evt-0002"
+    ],
+    "input_set": "permit-basis-v1",
+    "status": "Preliminary",
+    "payload": {
+      "data": {
+        "thermal_params": {
+          "cavity_r": 21,
+          "ci_r": 6,
+          "ci_thickness_in": 1.5,
+          "stud_r": 6.88,
+          "framing_factor": 0.2,
+          "sheathing_r": 0.55,
+          "gypsum_r": 0.45,
+          "siding_rainscreen_r": 0.6,
+          "ext_air_film_r": 0.17,
+          "int_air_film_r": 0.68,
+          "interior_vapor_retarder_class": "Class III"
+        }
+      }
+    }
+  },
+  {
+    "type": "entity.created",
+    "subject": "assembly.roof.cz2a",
+    "actor": "architect.lead",
+    "role": "architect",
+    "rationale": "Define high-performance CZ 2A unvented conditioned attic assembly (hybrid R-38 at roof deck: 2 in closed-cell SPF air/vapor control + 7 in mineral wool) so HVAC ducts and air handler remain inside the conditioned thermal and air boundary.",
+    "evidence": [
+      {
+        "kind": "standard",
+        "ref": "IRC 2021 R806.5 (unvented attic assemblies in CZ 2A, min R-5 air-impermeable insulation)"
+      }
+    ],
+    "parents": [
+      "evt-0010"
+    ],
+    "input_set": "permit-basis-v1",
+    "status": "Preliminary",
+    "payload": {
+      "kind": "assembly",
+      "title": "Unvented conditioned attic roof assembly, CZ 2A, hybrid R-38 at roof deck",
+      "refs": [
+        "project.house"
+      ],
+      "tags": [
+        "envelope",
+        "roof",
+        "thermal"
+      ],
+      "data": {
+        "climate_zone": "2A",
+        "attic_type": "unvented_conditioned",
+        "framing": "engineered roof trusses / 2x10 rafters @ 24 in o.c.",
+        "nominal_r_value": "R-38 nominal (2 in ccSPF R-13 + 7 in mineral wool R-25 at roof deck)",
+        "layers_outside_to_inside": [
+          {
+            "function": "roofing",
+            "material": "standing-seam cool metal roof (high SRI)",
+            "thickness": "24 ga",
+            "property": "reflective solar control"
+          },
+          {
+            "function": "underlayment",
+            "material": "high-temp synthetic underlayment",
+            "thickness": "membrane",
+            "property": "secondary water barrier"
+          },
+          {
+            "function": "roof deck",
+            "material": "5/8 in CDX plywood",
+            "thickness": "5/8 in",
+            "property": "structural sheathing"
+          },
+          {
+            "function": "air/vapor control + insulation",
+            "material": "closed-cell spray polyurethane foam (ccSPF)",
+            "thickness": "2 in",
+            "property": "R-13; air-impermeable, Class II vapor retarder"
+          },
+          {
+            "function": "cavity insulation",
+            "material": "blown or batt mineral wool below ccSPF",
+            "thickness": "7 in",
+            "property": "R-25 nominal"
+          }
+        ],
+        "thermal_params": {
+          "cavity_r": 38,
+          "ci_r": 0,
+          "framing_r": 11.5,
+          "framing_factor": 0.1,
+          "deck_r": 0.78,
+          "ext_air_film_r": 0.17,
+          "int_air_film_r": 0.61
+        },
+        "assumptions": [
+          "Attic space conditioned via small supply/return transfer (~50 CFM) and dehumidified air.",
+          "2 in ccSPF exceeds IRC R806.5 CZ 2A minimum R-5 air-impermeable insulation requirement."
+        ]
+      }
+    }
+  },
+  {
+    "type": "entity.created",
+    "subject": "assembly.slab.cz2a",
+    "actor": "structural_engineer.lead",
+    "role": "structural_engineer",
+    "rationale": "Define post-tensioned slab-on-grade assembly typical for Washington County, TX expansive clay soils with 15-mil Class A sub-slab vapor retarder.",
+    "evidence": [
+      {
+        "kind": "standard",
+        "ref": "IRC 2021 R506.2.3 (vapor retarder); PTI DC10.5 (post-tensioned slab on expansive soils)"
+      }
+    ],
+    "parents": [
+      "evt-0010"
+    ],
+    "input_set": "permit-basis-v1",
+    "status": "Preliminary",
+    "payload": {
+      "kind": "assembly",
+      "title": "Post-tensioned slab-on-grade foundation, CZ 2A expansive clay",
+      "refs": [
+        "project.house",
+        "site.location"
+      ],
+      "tags": [
+        "envelope",
+        "foundation",
+        "structural"
+      ],
+      "data": {
+        "climate_zone": "2A",
+        "foundation_type": "post_tensioned_slab_on_grade",
+        "nominal_r_value": "Uninsulated slab edge (F-0.73 baseline; R-5 edge thermal break optional pending termite strip detail)",
+        "layers_outside_to_inside": [
+          {
+            "function": "subgrade",
+            "material": "engineered select fill pad per geotech report",
+            "thickness": "per geotech",
+            "property": "expansive clay mitigation"
+          },
+          {
+            "function": "vapor retarder",
+            "material": "15-mil Class A polyethylene (ASTM E1745)",
+            "thickness": "15 mil",
+            "property": "<0.01 perm; taped seams, sealed penetrations"
+          },
+          {
+            "function": "structure",
+            "material": "post-tensioned concrete slab with grade beams",
+            "thickness": "4-5 in slab / beams per SE",
+            "property": "3,000+ psi concrete"
+          }
+        ],
+        "thermal_params": {
+          "f_factor": 0.73,
+          "edge_insulation_r": 0
+        },
+        "assumptions": [
+          "Site-specific geotechnical report and structural post-tension design pending.",
+          "IECC 2021 CZ 2 does not mandate slab-edge insulation; termite inspection clearance governs any optional R-5 edge detail."
+        ]
+      }
+    }
+  },
+  {
+    "type": "entity.created",
+    "subject": "system.hvac",
+    "actor": "energy_modeler.lead",
+    "role": "energy_modeler",
+    "rationale": "Define high-performance CZ 2A HVAC system: variable-capacity inverter heat pump with ducts in conditioned attic, dedicated ventilating dehumidifier for shoulder-season latent loads, and ERV for ASHRAE 62.2 ventilation.",
+    "evidence": [
+      {
+        "kind": "standard",
+        "ref": "ASHRAE 62.2-2019 (continuous ventilation); ACCA Manual J / S"
+      }
+    ],
+    "parents": [
+      "evt-0010",
+      "evt-0019"
+    ],
+    "input_set": "permit-basis-v1",
+    "status": "Preliminary",
+    "payload": {
+      "kind": "system",
+      "title": "Variable-capacity inverter heat pump + dedicated dehumidifier + ERV",
+      "refs": [
+        "project.house",
+        "assembly.roof.cz2a"
+      ],
+      "tags": [
+        "mep",
+        "hvac",
+        "manual-j"
+      ],
+      "data": {
+        "primary_system": "variable-capacity inverter air-source heat pump (ducted)",
+        "duct_location": "conditioned_attic",
+        "duct_loss_factor": 0,
+        "backup_heat_kw": 10,
+        "dehumidifier": {
+          "type": "dedicated whole-house ducted dehumidifier",
+          "nominal_capacity_pints_day": 98,
+          "purpose": "independent latent control during mild/humid Brenham shoulder seasons"
+        },
+        "ventilation": {
+          "type": "ERV (Energy Recovery Ventilator)",
+          "continuous_cfm": 75,
+          "sensible_recovery_eff": 0.65,
+          "latent_recovery_eff": 0.5,
+          "basis": "ASHRAE 62.2 estimate for 3,500 sq ft, 4 bedrooms (0.03*3500 + 7.5*(4+1) = 142.5 CFM total; ~75 CFM balanced ERV with infiltration credit/tightness)"
+        },
+        "filtration": "MERV-13 media cabinet",
+        "assumptions": [
+          "Nominal heat pump tonnage and design CFM to be sized from calc.manual_j_lite.",
+          "Zero duct thermal loss assumed because all ducts run inside the conditioned unvented attic."
+        ]
+      }
+    }
+  },
+  {
+    "type": "entity.created",
+    "subject": "system.electrical",
+    "actor": "architect.lead",
+    "role": "architect",
+    "rationale": "Define all-electric residential load inventory per NEC Article 220 to size service panel (200A vs 320A/400A).",
+    "evidence": [
+      {
+        "kind": "standard",
+        "ref": "NEC 2020/2023 Article 220 (Standard Method residential load calculation)"
+      }
+    ],
+    "parents": [
+      "evt-0010",
+      "evt-0021"
+    ],
+    "input_set": "permit-basis-v1",
+    "status": "Preliminary",
+    "payload": {
+      "kind": "system",
+      "title": "All-electric residential service & NEC 220 load inventory",
+      "refs": [
+        "project.house",
+        "system.hvac"
+      ],
+      "tags": [
+        "mep",
+        "electrical",
+        "nec-220"
+      ],
+      "data": {
+        "voltage_v": 240,
+        "phase": 1,
+        "candidate_service_amps": [
+          200,
+          320,
+          400
+        ],
+        "small_appliance_circuits": 2,
+        "laundry_circuits": 1,
+        "fixed_appliances_va": {
+          "heat_pump_water_heater": 4500,
+          "dishwasher": 1500,
+          "disposal": 900,
+          "microwave_built_in": 1500,
+          "dedicated_dehumidifier": 1200,
+          "erv": 200
+        },
+        "range_nameplate_va": 12000,
+        "dryer_nameplate_va": 5000,
+        "hvac_cooling_va": 7200,
+        "hvac_heating_va": 10000,
+        "ev_charger_va": 11520,
+        "ev_charger_note": "48A continuous Level 2 EVSE on 60A circuit (NEC 220.57 -> 100% demand)",
+        "assumptions": [
+          "Municipal water/sewer in City of Brenham (no well or septic pump load).",
+          "All-electric house (induction range, HPWH, heat pump + 10 kW aux heat, 48A EV charger)."
+        ]
+      }
+    }
+  },
+  {
+    "type": "input_set.defined",
+    "subject": "permit-basis-v2",
+    "actor": "architect.lead",
+    "role": "architect",
+    "rationale": "Pin complete computable Brenham 3,500 sq ft permit basis v2 (site, geometry, wall v2, roof, slab, HVAC, electrical, layered requirements, jurisdiction decision).",
+    "evidence": [
+      {
+        "kind": "event",
+        "ref": "evt-0014",
+        "note": "extends permit-basis-v1"
+      }
+    ],
+    "parents": [
+      "evt-0014",
+      "evt-0016",
+      "evt-0017",
+      "evt-0018",
+      "evt-0019",
+      "evt-0020",
+      "evt-0021",
+      "evt-0022"
+    ],
+    "status": "Preliminary",
+    "payload": {
+      "kind": "permit_basis",
+      "title": "Permit basis v2 — complete computable Brenham CZ 2A baseline",
+      "description": "Full envelope, site/climate, geometry, and MEP baseline for external deterministic calculators and scenario branching.",
+      "extends": "permit-basis-v1",
+      "members": {
+        "assembly.wall.ext.cz2a": 2,
+        "site.location": 1,
+        "envelope.geometry": 1,
+        "assembly.roof.cz2a": 1,
+        "assembly.slab.cz2a": 1,
+        "system.hvac": 1,
+        "system.electrical": 1
+      },
+      "overrides": {}
+    }
+  },
+  {
+    "type": "input_set.defined",
+    "subject": "high-r-envelope",
+    "actor": "energy_modeler.lead",
+    "role": "energy_modeler",
+    "rationale": "Branch high-R envelope scenario from permit-basis-v2: upgrade exterior mineral wool CI to 2 in (R-8), windows to U-0.24 / SHGC 0.20, and airtightness target to 1.0 ACH50.",
+    "evidence": [
+      {
+        "kind": "assumption",
+        "ref": "high-performance envelope sensitivity study"
+      }
+    ],
+    "parents": [
+      "evt-0023"
+    ],
+    "status": "Preliminary",
+    "payload": {
+      "kind": "scenario",
+      "title": "Scenario: High-R Envelope (R-8 CI, U-0.24/SHGC-0.20, 1.0 ACH50)",
+      "description": "Upgraded envelope scenario testing lower cooling load and improved sheathing condensation margin.",
+      "extends": "permit-basis-v2",
+      "members": {},
+      "overrides": {
+        "assembly.wall.ext.cz2a": {
+          "thermal_params.ci_r": 8,
+          "thermal_params.ci_thickness_in": 2,
+          "nominal_r_value": "~R-29 nominal (R-21 cavity + R-8 ci), before framing factor"
+        },
+        "envelope.geometry": {
+          "target_airtightness_ach50": 1,
+          "window_schedule.N.u_factor": 0.24,
+          "window_schedule.N.shgc": 0.2,
+          "window_schedule.S.u_factor": 0.24,
+          "window_schedule.S.shgc": 0.2,
+          "window_schedule.E.u_factor": 0.24,
+          "window_schedule.E.shgc": 0.2,
+          "window_schedule.W.u_factor": 0.24,
+          "window_schedule.W.shgc": 0.2
+        }
+      }
+    }
+  },
+  {
+    "type": "input_set.defined",
+    "subject": "builder-value-opt",
+    "actor": "general_contractor.lead",
+    "role": "general_contractor",
+    "rationale": "Branch builder value-engineering scenario from permit-basis-v2: R-19 cavity-only 2x6 wall (no continuous exterior insulation), standard U-0.32 / SHGC 0.27 windows, and 3.0 ACH50 airtightness.",
+    "evidence": [
+      {
+        "kind": "assumption",
+        "ref": "builder value-engineering proposal (parallels builder layer in requirement.ext_wall.thermal_vapor_air)"
+      }
+    ],
+    "parents": [
+      "evt-0023"
+    ],
+    "status": "Preliminary",
+    "payload": {
+      "kind": "scenario",
+      "title": "Scenario: Builder Value-Opt (R-19 cavity only, U-0.32/SHGC-0.27, 3.0 ACH50)",
+      "description": "Value-engineering scenario evaluating code/owner compliance and HVAC sizing impact of dropping continuous insulation.",
+      "extends": "permit-basis-v2",
+      "members": {},
+      "overrides": {
+        "assembly.wall.ext.cz2a": {
+          "thermal_params.cavity_r": 19,
+          "thermal_params.ci_r": 0,
+          "thermal_params.ci_thickness_in": 0,
+          "nominal_r_value": "~R-19 nominal (R-19 cavity only, no continuous exterior insulation)"
+        },
+        "envelope.geometry": {
+          "target_airtightness_ach50": 3,
+          "window_schedule.N.u_factor": 0.32,
+          "window_schedule.N.shgc": 0.27,
+          "window_schedule.S.u_factor": 0.32,
+          "window_schedule.S.shgc": 0.27,
+          "window_schedule.E.u_factor": 0.32,
+          "window_schedule.E.shgc": 0.27,
+          "window_schedule.W.u_factor": 0.32,
+          "window_schedule.W.shgc": 0.27
+        }
+      }
+    }
+  }
+]

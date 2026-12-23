@@ -1,0 +1,119 @@
+{
+  "id": "system.electrical",
+  "kind": "system",
+  "history": [
+    "evt-0022"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "voltage_v": 240,
+        "phase": 1,
+        "candidate_service_amps": [
+          200,
+          320,
+          400
+        ],
+        "small_appliance_circuits": 2,
+        "laundry_circuits": 1,
+        "fixed_appliances_va": {
+          "heat_pump_water_heater": 4500,
+          "dishwasher": 1500,
+          "disposal": 900,
+          "microwave_built_in": 1500,
+          "dedicated_dehumidifier": 1200,
+          "erv": 200
+        },
+        "range_nameplate_va": 12000,
+        "dryer_nameplate_va": 5000,
+        "hvac_cooling_va": 7200,
+        "hvac_heating_va": 10000,
+        "ev_charger_va": 11520,
+        "ev_charger_note": "48A continuous Level 2 EVSE on 60A circuit (NEC 220.57 -> 100% demand)",
+        "assumptions": [
+          "Municipal water/sewer in City of Brenham (no well or septic pump load).",
+          "All-electric house (induction range, HPWH, heat pump + 10 kW aux heat, 48A EV charger)."
+        ]
+      },
+      "title": "All-electric residential service & NEC 220 load inventory",
+      "refs": [
+        "project.house",
+        "system.hvac"
+      ],
+      "tags": [
+        "mep",
+        "electrical",
+        "nec-220"
+      ],
+      "provenance": {
+        "role": "architect",
+        "actor": "architect.lead",
+        "timestamp": "2026-12-23T11:50:58-06:00",
+        "rationale": "Define all-electric residential load inventory per NEC Article 220 to size service panel (200A vs 320A/400A).",
+        "evidence": [
+          {
+            "kind": "standard",
+            "ref": "NEC 2020/2023 Article 220 (Standard Method residential load calculation)"
+          }
+        ]
+      },
+      "event_id": "evt-0022"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "voltage_v": 240,
+    "phase": 1,
+    "candidate_service_amps": [
+      200,
+      320,
+      400
+    ],
+    "small_appliance_circuits": 2,
+    "laundry_circuits": 1,
+    "fixed_appliances_va": {
+      "heat_pump_water_heater": 4500,
+      "dishwasher": 1500,
+      "disposal": 900,
+      "microwave_built_in": 1500,
+      "dedicated_dehumidifier": 1200,
+      "erv": 200
+    },
+    "range_nameplate_va": 12000,
+    "dryer_nameplate_va": 5000,
+    "hvac_cooling_va": 7200,
+    "hvac_heating_va": 10000,
+    "ev_charger_va": 11520,
+    "ev_charger_note": "48A continuous Level 2 EVSE on 60A circuit (NEC 220.57 -> 100% demand)",
+    "assumptions": [
+      "Municipal water/sewer in City of Brenham (no well or septic pump load).",
+      "All-electric house (induction range, HPWH, heat pump + 10 kW aux heat, 48A EV charger)."
+    ]
+  },
+  "title": "All-electric residential service & NEC 220 load inventory",
+  "refs": [
+    "project.house",
+    "system.hvac"
+  ],
+  "tags": [
+    "mep",
+    "electrical",
+    "nec-220"
+  ],
+  "provenance": {
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-23T11:50:58-06:00",
+    "rationale": "Define all-electric residential load inventory per NEC Article 220 to size service panel (200A vs 320A/400A).",
+    "evidence": [
+      {
+        "kind": "standard",
+        "ref": "NEC 2020/2023 Article 220 (Standard Method residential load calculation)"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,42 @@
+{
+  "id": "permit-basis-v0",
+  "kind": "permit_basis",
+  "title": "Permit basis v0",
+  "description": "Initial pinned basis for the Washington County, TX case study. Immutable selection of entity versions.",
+  "extends": null,
+  "members": {
+    "project.house": 1,
+    "assembly.wall.ext.cz2a": 1,
+    "requirement.ext_wall.thermal_vapor_air": 1
+  },
+  "overrides": {},
+  "status": "Preliminary",
+  "provenance": {
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-23T08:50:00-06:00",
+    "rationale": "Freeze the first named input set for permit-basis work by pinning the current versions of the project, wall assembly and requirement chain.",
+    "evidence": [
+      {
+        "kind": "event",
+        "ref": "evt-0001"
+      },
+      {
+        "kind": "event",
+        "ref": "evt-0002"
+      },
+      {
+        "kind": "event",
+        "ref": "evt-0003"
+      }
+    ]
+  },
+  "event_id": "evt-0004",
+  "resolved_input_set_hash": "9cef243bddcb542400b88221a38bd53d7d3daf9ba90dbcbc45db52e8a9e99be9",
+  "resolved_members": {
+    "assembly.wall.ext.cz2a": 1,
+    "project.house": 1,
+    "requirement.ext_wall.thermal_vapor_air": 1
+  },
+  "materialized": true
+}

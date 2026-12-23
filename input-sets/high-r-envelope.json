@@ -1,0 +1,54 @@
+{
+  "id": "high-r-envelope",
+  "kind": "scenario",
+  "title": "Scenario: High-R Envelope (R-8 CI, U-0.24/SHGC-0.20, 1.0 ACH50)",
+  "description": "Upgraded envelope scenario testing lower cooling load and improved sheathing condensation margin.",
+  "extends": "permit-basis-v2",
+  "members": {},
+  "overrides": {
+    "assembly.wall.ext.cz2a": {
+      "thermal_params.ci_r": 8,
+      "thermal_params.ci_thickness_in": 2,
+      "nominal_r_value": "~R-29 nominal (R-21 cavity + R-8 ci), before framing factor"
+    },
+    "envelope.geometry": {
+      "target_airtightness_ach50": 1,
+      "window_schedule.N.u_factor": 0.24,
+      "window_schedule.N.shgc": 0.2,
+      "window_schedule.S.u_factor": 0.24,
+      "window_schedule.S.shgc": 0.2,
+      "window_schedule.E.u_factor": 0.24,
+      "window_schedule.E.shgc": 0.2,
+      "window_schedule.W.u_factor": 0.24,
+      "window_schedule.W.shgc": 0.2
+    }
+  },
+  "status": "Preliminary",
+  "provenance": {
+    "role": "energy_modeler",
+    "actor": "energy_modeler.lead",
+    "timestamp": "2026-12-23T11:50:58-06:00",
+    "rationale": "Branch high-R envelope scenario from permit-basis-v2: upgrade exterior mineral wool CI to 2 in (R-8), windows to U-0.24 / SHGC 0.20, and airtightness target to 1.0 ACH50.",
+    "evidence": [
+      {
+        "kind": "assumption",
+        "ref": "high-performance envelope sensitivity study"
+      }
+    ]
+  },
+  "event_id": "evt-0024",
+  "resolved_input_set_hash": "d730a8db881f13449cbbc75cfac2a3af2e41b189470dd045b234b4325260d82f",
+  "resolved_members": {
+    "assembly.roof.cz2a": 1,
+    "assembly.slab.cz2a": 1,
+    "assembly.wall.ext.cz2a": 2,
+    "decision.jurisdiction_brenham": 3,
+    "envelope.geometry": 1,
+    "project.house": 2,
+    "requirement.ext_wall.thermal_vapor_air": 2,
+    "site.location": 1,
+    "system.electrical": 1,
+    "system.hvac": 1
+  },
+  "materialized": true
+}

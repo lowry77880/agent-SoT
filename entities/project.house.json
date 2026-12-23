@@ -1,0 +1,104 @@
+{
+  "id": "project.house",
+  "kind": "project",
+  "history": [
+    "evt-0001",
+    "evt-0010"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "building_type": "single-family house",
+        "conditioned_area_sqft": 3500,
+        "stories": 1,
+        "location": "Washington County, Texas, USA",
+        "climate_zone": "2A (hot-humid)",
+        "performance_goal": "high-performance envelope and low cooling/latent loads",
+        "jurisdiction_status": "parcel jurisdiction (City of Brenham / ETJ / unincorporated county) not yet recorded"
+      },
+      "title": "Washington County, TX high-performance residence (case study)",
+      "refs": [],
+      "tags": [
+        "case-study"
+      ],
+      "provenance": {
+        "role": "architect",
+        "actor": "architect.lead",
+        "timestamp": "2026-12-23T08:30:00-06:00",
+        "rationale": "Open the case-study project: a high-performance single-family house used to exercise the source of truth.",
+        "evidence": [
+          {
+            "kind": "statement",
+            "ref": "case study brief",
+            "note": "High-performance single-family, ~3,500 sq ft, single-story, hot-humid, Washington County, TX (IECC CZ 2A)."
+          }
+        ]
+      },
+      "event_id": "evt-0001"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "building_type": "single-family house",
+        "conditioned_area_sqft": 3500,
+        "stories": 1,
+        "location": "City of Brenham, Washington County, Texas, USA",
+        "climate_zone": "2A (hot-humid)",
+        "performance_goal": "high-performance envelope and low cooling/latent loads",
+        "jurisdiction_status": "City of Brenham confirmed (Ord. O-24-019, 2021 IRC)",
+        "jurisdiction": "City of Brenham (city limits)"
+      },
+      "title": "Washington County, TX high-performance residence (case study)",
+      "refs": [],
+      "tags": [
+        "case-study"
+      ],
+      "provenance": {
+        "role": "architect",
+        "actor": "architect.lead",
+        "timestamp": "2026-12-23T11:36:44-06:00",
+        "rationale": "Update project.house location and jurisdiction to City of Brenham, TX per decision.jurisdiction_brenham.",
+        "evidence": [
+          {
+            "kind": "event",
+            "ref": "evt-0009"
+          }
+        ]
+      },
+      "event_id": "evt-0010"
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "building_type": "single-family house",
+    "conditioned_area_sqft": 3500,
+    "stories": 1,
+    "location": "City of Brenham, Washington County, Texas, USA",
+    "climate_zone": "2A (hot-humid)",
+    "performance_goal": "high-performance envelope and low cooling/latent loads",
+    "jurisdiction_status": "City of Brenham confirmed (Ord. O-24-019, 2021 IRC)",
+    "jurisdiction": "City of Brenham (city limits)"
+  },
+  "title": "Washington County, TX high-performance residence (case study)",
+  "refs": [],
+  "tags": [
+    "case-study"
+  ],
+  "provenance": {
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-23T11:36:44-06:00",
+    "rationale": "Update project.house location and jurisdiction to City of Brenham, TX per decision.jurisdiction_brenham.",
+    "evidence": [
+      {
+        "kind": "event",
+        "ref": "evt-0009"
+      }
+    ]
+  },
+  "materialized": true
+}

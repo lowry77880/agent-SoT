@@ -1,0 +1,129 @@
+{
+  "id": "site.location",
+  "kind": "site",
+  "history": [
+    "evt-0016"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "city": "Brenham",
+        "county": "Washington",
+        "state": "TX",
+        "latitude": 30.1669,
+        "longitude": -96.3977,
+        "elevation_ft": 340,
+        "climate_zone": "2A",
+        "orientation": "south",
+        "orientation_note": "Front facade faces south (180 deg); rear covered porch faces north; west glazing minimized.",
+        "soil_note": "Expansive clay typical of Washington County, TX (requires geotechnical report for post-tensioned slab design).",
+        "design_conditions": {
+          "status_note": "Preliminary pending official ACCA Manual J Table 1A verification for Brenham/College Station.",
+          "summer_outdoor_db_f": 97,
+          "summer_outdoor_wb_f": 76,
+          "summer_outdoor_gr_lb": 105,
+          "summer_indoor_db_f": 75,
+          "summer_indoor_rh_pct": 50,
+          "summer_indoor_gr_lb": 65,
+          "winter_outdoor_db_f": 27,
+          "winter_indoor_db_f": 70,
+          "daily_temperature_range": "medium",
+          "ground_water_temp_f": 70
+        },
+        "assumptions": [
+          "1% cooling / 99% heating design values approximated from College Station / Austin-Houston CZ 2A corridor.",
+          "Indoor summer design at 75 F / 50% RH (65 gr/lb) assuming dedicated dehumidification."
+        ]
+      },
+      "title": "City of Brenham, TX site & CZ 2A design conditions",
+      "refs": [
+        "project.house",
+        "decision.jurisdiction_brenham"
+      ],
+      "tags": [
+        "site",
+        "climate",
+        "manual-j"
+      ],
+      "provenance": {
+        "role": "energy_modeler",
+        "actor": "energy_modeler.lead",
+        "timestamp": "2026-12-23T11:50:58-06:00",
+        "rationale": "Record City of Brenham, TX geographic coordinates, front-south orientation, and Preliminary ASHRAE/Manual J CZ 2A 1% cooling / 99% heating design conditions.",
+        "evidence": [
+          {
+            "kind": "standard",
+            "ref": "IECC 2021 Climate Zone 2A (Washington County, TX)"
+          },
+          {
+            "kind": "assumption",
+            "ref": "ACCA Manual J Table 1A proxy (Brenham / College Station TX)",
+            "note": "Preliminary pending official ACCA Table 1A lookup"
+          }
+        ]
+      },
+      "event_id": "evt-0016"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "city": "Brenham",
+    "county": "Washington",
+    "state": "TX",
+    "latitude": 30.1669,
+    "longitude": -96.3977,
+    "elevation_ft": 340,
+    "climate_zone": "2A",
+    "orientation": "south",
+    "orientation_note": "Front facade faces south (180 deg); rear covered porch faces north; west glazing minimized.",
+    "soil_note": "Expansive clay typical of Washington County, TX (requires geotechnical report for post-tensioned slab design).",
+    "design_conditions": {
+      "status_note": "Preliminary pending official ACCA Manual J Table 1A verification for Brenham/College Station.",
+      "summer_outdoor_db_f": 97,
+      "summer_outdoor_wb_f": 76,
+      "summer_outdoor_gr_lb": 105,
+      "summer_indoor_db_f": 75,
+      "summer_indoor_rh_pct": 50,
+      "summer_indoor_gr_lb": 65,
+      "winter_outdoor_db_f": 27,
+      "winter_indoor_db_f": 70,
+      "daily_temperature_range": "medium",
+      "ground_water_temp_f": 70
+    },
+    "assumptions": [
+      "1% cooling / 99% heating design values approximated from College Station / Austin-Houston CZ 2A corridor.",
+      "Indoor summer design at 75 F / 50% RH (65 gr/lb) assuming dedicated dehumidification."
+    ]
+  },
+  "title": "City of Brenham, TX site & CZ 2A design conditions",
+  "refs": [
+    "project.house",
+    "decision.jurisdiction_brenham"
+  ],
+  "tags": [
+    "site",
+    "climate",
+    "manual-j"
+  ],
+  "provenance": {
+    "role": "energy_modeler",
+    "actor": "energy_modeler.lead",
+    "timestamp": "2026-12-23T11:50:58-06:00",
+    "rationale": "Record City of Brenham, TX geographic coordinates, front-south orientation, and Preliminary ASHRAE/Manual J CZ 2A 1% cooling / 99% heating design conditions.",
+    "evidence": [
+      {
+        "kind": "standard",
+        "ref": "IECC 2021 Climate Zone 2A (Washington County, TX)"
+      },
+      {
+        "kind": "assumption",
+        "ref": "ACCA Manual J Table 1A proxy (Brenham / College Station TX)",
+        "note": "Preliminary pending official ACCA Table 1A lookup"
+      }
+    ]
+  },
+  "materialized": true
+}

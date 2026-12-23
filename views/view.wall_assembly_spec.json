@@ -1,0 +1,26 @@
+{
+  "id": "view.wall_assembly_spec",
+  "renderer": "wall_assembly_spec",
+  "input_set": "permit-basis-v0",
+  "select": [
+    "assembly.wall.ext.cz2a",
+    "requirement.ext_wall.thermal_vapor_air"
+  ],
+  "format": "markdown",
+  "description": "Wall assembly layers and governing requirement chain with winning layer per parameter.",
+  "status": "Preliminary",
+  "provenance": {
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-23T09:00:00-06:00",
+    "rationale": "Define a live wall-assembly specification projection (assembly layers plus resolved layered requirements) bound to permit-basis-v0.",
+    "evidence": [
+      {
+        "kind": "event",
+        "ref": "evt-0004"
+      }
+    ]
+  },
+  "event_id": "evt-0006",
+  "materialized": true
+}

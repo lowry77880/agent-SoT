@@ -1,0 +1,55 @@
+{
+  "id": "builder-value-opt",
+  "kind": "scenario",
+  "title": "Scenario: Builder Value-Opt (R-19 cavity only, U-0.32/SHGC-0.27, 3.0 ACH50)",
+  "description": "Value-engineering scenario evaluating code/owner compliance and HVAC sizing impact of dropping continuous insulation.",
+  "extends": "permit-basis-v2",
+  "members": {},
+  "overrides": {
+    "assembly.wall.ext.cz2a": {
+      "thermal_params.cavity_r": 19,
+      "thermal_params.ci_r": 0,
+      "thermal_params.ci_thickness_in": 0,
+      "nominal_r_value": "~R-19 nominal (R-19 cavity only, no continuous exterior insulation)"
+    },
+    "envelope.geometry": {
+      "target_airtightness_ach50": 3,
+      "window_schedule.N.u_factor": 0.32,
+      "window_schedule.N.shgc": 0.27,
+      "window_schedule.S.u_factor": 0.32,
+      "window_schedule.S.shgc": 0.27,
+      "window_schedule.E.u_factor": 0.32,
+      "window_schedule.E.shgc": 0.27,
+      "window_schedule.W.u_factor": 0.32,
+      "window_schedule.W.shgc": 0.27
+    }
+  },
+  "status": "Preliminary",
+  "provenance": {
+    "role": "general_contractor",
+    "actor": "general_contractor.lead",
+    "timestamp": "2026-12-23T11:50:58-06:00",
+    "rationale": "Branch builder value-engineering scenario from permit-basis-v2: R-19 cavity-only 2x6 wall (no continuous exterior insulation), standard U-0.32 / SHGC 0.27 windows, and 3.0 ACH50 airtightness.",
+    "evidence": [
+      {
+        "kind": "assumption",
+        "ref": "builder value-engineering proposal (parallels builder layer in requirement.ext_wall.thermal_vapor_air)"
+      }
+    ]
+  },
+  "event_id": "evt-0025",
+  "resolved_input_set_hash": "0681c5115633b89cb7b7744cda74e7bca1344149cb240bb51ff4a04247f66420",
+  "resolved_members": {
+    "assembly.roof.cz2a": 1,
+    "assembly.slab.cz2a": 1,
+    "assembly.wall.ext.cz2a": 2,
+    "decision.jurisdiction_brenham": 3,
+    "envelope.geometry": 1,
+    "project.house": 2,
+    "requirement.ext_wall.thermal_vapor_air": 2,
+    "site.location": 1,
+    "system.electrical": 1,
+    "system.hvac": 1
+  },
+  "materialized": true
+}

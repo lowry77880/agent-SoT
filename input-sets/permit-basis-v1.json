@@ -1,0 +1,43 @@
+{
+  "id": "permit-basis-v1",
+  "kind": "permit_basis",
+  "title": "Permit basis v1 (City of Brenham)",
+  "description": "Extends permit-basis-v0 with confirmed City of Brenham jurisdiction and 2021 IRC state_local layer.",
+  "extends": "permit-basis-v0",
+  "members": {
+    "project.house": 2,
+    "requirement.ext_wall.thermal_vapor_air": 2,
+    "decision.jurisdiction_brenham": 3
+  },
+  "overrides": {},
+  "status": "Preliminary",
+  "provenance": {
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-23T11:37:09-06:00",
+    "rationale": "Advance permit basis to v1 incorporating City of Brenham jurisdiction decision and updated state_local code layer.",
+    "evidence": [
+      {
+        "kind": "event",
+        "ref": "evt-0009"
+      },
+      {
+        "kind": "event",
+        "ref": "evt-0010"
+      },
+      {
+        "kind": "event",
+        "ref": "evt-0011"
+      }
+    ]
+  },
+  "event_id": "evt-0014",
+  "resolved_input_set_hash": "58161e3ed230ad792ef0bdab5516dbdf698fc178444c1a44c0e94dba71f42538",
+  "resolved_members": {
+    "assembly.wall.ext.cz2a": 1,
+    "decision.jurisdiction_brenham": 3,
+    "project.house": 2,
+    "requirement.ext_wall.thermal_vapor_air": 2
+  },
+  "materialized": true
+}

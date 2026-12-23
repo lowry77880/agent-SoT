@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "house-sot/schemas/event.schema.json",
+  "title": "Event (the only primary record)",
+  "type": "object",
+  "required": [
+    "seq",
+    "event_id",
+    "type",
+    "subject",
+    "actor",
+    "role",
+    "timestamp",
+    "rationale",
+    "evidence",
+    "parents",
+    "status",
+    "payload",
+    "prev_hash",
+    "hash"
+  ],
+  "properties": {
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "event_id": {
+      "type": "string",
+      "pattern": "^evt-[0-9]{4,}$"
+    },
+    "type": {
+      "enum": [
+        "project.defined",
+        "entity.created",
+        "entity.revised",
+        "requirement.defined",
+        "input_set.defined",
+        "calc.bound",
+        "calc.run_recorded",
+        "view.defined",
+        "status.changed",
+        "decision.recorded",
+        "issue.raised",
+        "issue.resolved"
+      ]
+    },
+    "subject": {
+      "type": "string",
+      "description": "ID of the entity/input set/binding/view/requirement the event is about."
+    },
+    "actor": {
+      "type": "string",
+      "description": "Stable identifier of the person or agent acting in that role."
+    },
+    "role": {
+      "enum": [
+        "architect",
+        "structural_engineer",
+        "energy_modeler",
+        "homeowner",
+        "general_contractor",
+        "inspector",
+        "code_official",
+        "system"
+      ]
+    },
+    "timestamp": {
+      "type": "string",
+      "description": "ISO-8601 with UTC offset."
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "ref"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "code_citation",
+              "statute",
+              "ordinance",
+              "web_source",
+              "document",
+              "drawing",
+              "calculation",
+              "event",
+              "statement",
+              "assumption"
+            ]
+          },
+          "ref": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "confidence": {
+            "enum": [
+              "verified_source",
+              "secondary_source",
+              "unverified"
+            ]
+          }
+        }
+      }
+    },
+    "parents": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Causal parent event_ids (must be earlier events)."
+    },
+    "input_set": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Named input set this event is bound to, if any."
+    },
+    "status": {
+      "enum": [
+        "Preliminary",
+        "Calculated",
+        "Verified"
+      ]
+    },
+    "payload": {
+      "type": "object"
+    },
+    "prev_hash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "hash of previous event (tamper-evident chain)."
+    },
+    "hash": {
+      "type": "string",
+      "description": "sha256 of canonical JSON of this event without the hash field."
+    }
+  }
+}

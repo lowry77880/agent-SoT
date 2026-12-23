@@ -1,0 +1,127 @@
+{
+  "id": "assembly.slab.cz2a",
+  "kind": "assembly",
+  "history": [
+    "evt-0020"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "climate_zone": "2A",
+        "foundation_type": "post_tensioned_slab_on_grade",
+        "nominal_r_value": "Uninsulated slab edge (F-0.73 baseline; R-5 edge thermal break optional pending termite strip detail)",
+        "layers_outside_to_inside": [
+          {
+            "function": "subgrade",
+            "material": "engineered select fill pad per geotech report",
+            "thickness": "per geotech",
+            "property": "expansive clay mitigation"
+          },
+          {
+            "function": "vapor retarder",
+            "material": "15-mil Class A polyethylene (ASTM E1745)",
+            "thickness": "15 mil",
+            "property": "<0.01 perm; taped seams, sealed penetrations"
+          },
+          {
+            "function": "structure",
+            "material": "post-tensioned concrete slab with grade beams",
+            "thickness": "4-5 in slab / beams per SE",
+            "property": "3,000+ psi concrete"
+          }
+        ],
+        "thermal_params": {
+          "f_factor": 0.73,
+          "edge_insulation_r": 0
+        },
+        "assumptions": [
+          "Site-specific geotechnical report and structural post-tension design pending.",
+          "IECC 2021 CZ 2 does not mandate slab-edge insulation; termite inspection clearance governs any optional R-5 edge detail."
+        ]
+      },
+      "title": "Post-tensioned slab-on-grade foundation, CZ 2A expansive clay",
+      "refs": [
+        "project.house",
+        "site.location"
+      ],
+      "tags": [
+        "envelope",
+        "foundation",
+        "structural"
+      ],
+      "provenance": {
+        "role": "structural_engineer",
+        "actor": "structural_engineer.lead",
+        "timestamp": "2026-12-23T11:50:58-06:00",
+        "rationale": "Define post-tensioned slab-on-grade assembly typical for Washington County, TX expansive clay soils with 15-mil Class A sub-slab vapor retarder.",
+        "evidence": [
+          {
+            "kind": "standard",
+            "ref": "IRC 2021 R506.2.3 (vapor retarder); PTI DC10.5 (post-tensioned slab on expansive soils)"
+          }
+        ]
+      },
+      "event_id": "evt-0020"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "climate_zone": "2A",
+    "foundation_type": "post_tensioned_slab_on_grade",
+    "nominal_r_value": "Uninsulated slab edge (F-0.73 baseline; R-5 edge thermal break optional pending termite strip detail)",
+    "layers_outside_to_inside": [
+      {
+        "function": "subgrade",
+        "material": "engineered select fill pad per geotech report",
+        "thickness": "per geotech",
+        "property": "expansive clay mitigation"
+      },
+      {
+        "function": "vapor retarder",
+        "material": "15-mil Class A polyethylene (ASTM E1745)",
+        "thickness": "15 mil",
+        "property": "<0.01 perm; taped seams, sealed penetrations"
+      },
+      {
+        "function": "structure",
+        "material": "post-tensioned concrete slab with grade beams",
+        "thickness": "4-5 in slab / beams per SE",
+        "property": "3,000+ psi concrete"
+      }
+    ],
+    "thermal_params": {
+      "f_factor": 0.73,
+      "edge_insulation_r": 0
+    },
+    "assumptions": [
+      "Site-specific geotechnical report and structural post-tension design pending.",
+      "IECC 2021 CZ 2 does not mandate slab-edge insulation; termite inspection clearance governs any optional R-5 edge detail."
+    ]
+  },
+  "title": "Post-tensioned slab-on-grade foundation, CZ 2A expansive clay",
+  "refs": [
+    "project.house",
+    "site.location"
+  ],
+  "tags": [
+    "envelope",
+    "foundation",
+    "structural"
+  ],
+  "provenance": {
+    "role": "structural_engineer",
+    "actor": "structural_engineer.lead",
+    "timestamp": "2026-12-23T11:50:58-06:00",
+    "rationale": "Define post-tensioned slab-on-grade assembly typical for Washington County, TX expansive clay soils with 15-mil Class A sub-slab vapor retarder.",
+    "evidence": [
+      {
+        "kind": "standard",
+        "ref": "IRC 2021 R506.2.3 (vapor retarder); PTI DC10.5 (post-tensioned slab on expansive soils)"
+      }
+    ]
+  },
+  "materialized": true
+}

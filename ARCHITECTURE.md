@@ -1,0 +1,158 @@
+# House Source of Truth — v0 Architecture
+
+## Purpose
+
+A central, agent-optimized source of truth (SoT) for house design and construction. The case study is a high-performance single-family house of about 3,500 sq ft, single-story, in a hot-humid climate: Washington County, TX, IECC Climate Zone 2A. The patterns are meant to carry over to other hard-science and engineering work.
+
+The design goal is that an agent (architect, structural engineer, energy modeler, homeowner, general contractor, inspector) can join with no prior context and, in one or two reads, learn what exists, what is settled, what is stale, and what it is allowed to do. It should be able to do this without parsing a monolith or an opaque CAD binary.
+
+## 1. Event sourcing: the log is the only primary record
+
+- `events/events.jsonl` is the single primary record. It is append-only, and `history/events.jsonl` is a symlink to it.
+- Every event carries:
+  - identity and order: `seq`, `event_id`
+  - what happened: `type`, `subject`, `payload`, and `input_set` where relevant
+  - provenance: `actor`, `role`, `timestamp`, `rationale`, `evidence[]`
+  - causality: `parents[]`, the event ids this event depends on
+  - lifecycle: `status`
+  - integrity: `prev_hash` and `hash`, which form a sha256 chain over canonical JSON
+- Event types: `project.defined`, `entity.created`, `entity.revised`, `requirement.defined`, `input_set.defined`, `calc.bound`, `calc.run_recorded`, `view.defined`, `status.changed`, `decision.recorded`, `issue.raised`.
+- Current state is a deterministic fold (`replay`) of the log. The folders `entities/`, `input-sets/`, `bindings/` and `views/` (including `views/index.json|md`) are **materialized** from the log and marked `"materialized": true`. `projections/` holds rendered output. All of these can be deleted and regenerated with `sot.py materialize`. Agents never edit them.
+- Nothing is overwritten. A correction is a new `entity.revised` event, which creates version n+1, or a `status.changed` event. The full history stays in the log.
+
+## 2. Representations
+
+The store uses plain-text JSON and JSONL, which are diffable and version-controllable. YAML was left out of v0 because parsing it would need a dependency outside the Python standard library.
+
+| Thing | Shape | Schema |
+|---|---|---|
+| Event | one JSON object per line | `schemas/event.schema.json` |
+| Entity envelope | `id`, `kind`, `version`, `status`, `data`, `refs`, `tags`, `provenance`, `history`, `versions` | `schemas/entity.schema.json` |
+| Named input set | `id`, `kind`, `extends`, `members` (pinned versions), `overrides`, `status`, `provenance` | `schemas/input-set.schema.json` |
+| Layered requirement | `parameters` (with comparison direction) + `layers[]`, each with claims, override declaration and provenance | `schemas/requirement.schema.json` |
+| Calculation binding | input set, engine name/version, selectors, hashes, run_state, result, runs[] | `schemas/binding.schema.json` |
+| View spec | `renderer`, `input_set`, `select`, `format` | `schemas/view-spec.schema.json` |
+
+Entity ids are namespaced by kind, for example `project.house`, `assembly.wall.ext.cz2a` and `requirement.ext_wall.thermal_vapor_air`.
+
+## 3. Status and provenance lifecycle
+
+The status vocabulary is **`Preliminary` → `Calculated` → `Verified`**. Provenance is always attached.
+
+- **Preliminary**: proposed, assumed or awaiting analysis. This is the default for `propose`.
+- **Calculated**: produced or confirmed by an external deterministic calculation. `bind-calc --result ...` and `--record-run` set this status.
+- **Verified**: checked by a role that holds the `verify` permission (architect, structural engineer, inspector, code official). The CLI refuses `Verified` from other roles.
+
+Every status is carried by the event that set it, so the status history can be reconstructed from the log. Code-derived requirement layers stay `Preliminary` until the governing code edition and the cited text have been checked against primary sources.
+
+## 4. Named input sets
+
+- A named input set is an **immutable selection of entity versions**. For example, `permit-basis-v0` pins `project.house@1`, `assembly.wall.ext.cz2a@1` and `requirement.ext_wall.thermal_vapor_air@1`.
+- Later revisions of an entity do not change an existing set. A new basis becomes a new named set, such as `permit-basis-v1`.
+- Scenarios branch without copying the model. A scenario uses `extends: <parent>` to inherit the parent's members. It can pin different versions through `members`, and it can apply sparse `overrides` of the form `{entity_id: {"path.to.field": value}}`. Examples of scenario names are `high-r-envelope` and `budget-opt`.
+- Resolution produces a snapshot with an `input_set_hash`, computed as the sha256 of the resolved entity versions, data and status. Every calculation, view and decision names the input set it is bound to.
+- `sot.py resolve <set>` prints the snapshot, including resolved layered requirements.
+
+## 5. Layered requirements with explicit overrides
+
+Requirement entities hold a chain of layers, ordered from lowest to highest precedence:
+
+`national_code` (IRC/IECC) → `state_local` (Texas / Washington County / county-seat amendments) → `owner` (homeowner requirements) → `builder` (builder practices)
+
+Each layer records its claims per parameter, with a value, a display string and an intent (`baseline`, `adopt`, `clarify`, `target`, `override`, `practice`). It also records an optional override declaration (`declared`, `accepted_by_owner`, `reason`), its status, and its own provenance.
+
+Resolution runs per parameter and is deterministic:
+
+1. The first claim sets the baseline.
+2. A **stricter** claim wins. "Stricter" is judged by the parameter's `direction`: `min`, `max`, or allowed-set semantics for lists.
+3. A code layer (`state_local`) that adopts a different value supersedes the model-code value, because it is the adopted code.
+4. A **declared override** is applied only if it does not go below the mandatory code floor. A builder override also needs recorded owner acceptance (`accepted_by_owner: true`).
+5. Otherwise the earlier governing layer stays in force, and the attempt is reported as a conflict or open override question.
+
+The output for each parameter gives:
+- the effective value
+- the winning layer
+- the mandatory code floor
+- a trace that explains, for each layer, why it won or lost
+
+See `sot.py view requirements --input-set permit-basis-v0`.
+
+## 6. External deterministic calculations and staleness
+
+Engines stay outside the store. Examples are structural sizing, envelope UA, Manual J-equivalent loads, HVAC capacity, electrical loads, cost estimates and code checks. The store records a **binding**:
+
+`input_set` + `engine{name, version}` + `inputs` (selectors such as `kind:assembly`, `id:...`, `tag:...`, `requirements`) + `input_set_hash` + `input_hash` + `result` (inline, pointer, or `null` placeholder) + `run_state` (`pending_run` | `complete` | `failed`) + `status`, plus the full run history.
+
+- `input_hash` is the sha256 of the selected inputs as resolved from the bound input set. Requirement inputs include their resolved effective values.
+- Freshness:
+  - `stale`: the current input hash differs from the recorded one.
+  - `unrun`: the binding has not completed a run.
+  - `fresh`: the binding has completed and its inputs are unchanged.
+- `expects[]` lists inputs the engine needs that are not yet in the store. `check-stale` and `validate` report them as missing.
+- `bind-calc` creates a binding. `bind-calc --record-run` appends a `calc.run_recorded` event.
+
+## 7. Live views and projections
+
+- A view is a **view spec** (`view.defined` event) that names a renderer and an input set. Rendered output is never a primary record.
+- `sot.py view <view-id | renderer> [--input-set S]` renders on demand and writes a disposable copy to `projections/<view>.<set>.md`.
+- Built-in renderers:
+  - `agent_brief`
+  - `wall_assembly_spec`
+  - `requirements`
+  - `status_board`
+  - `assumptions`
+  - `schedule` (assembly and opening schedules)
+  - `staleness`
+- Every projection header records the view, the input set and the `input_set_hash`, so a reader can tell exactly which state it reflects.
+- Floor plans and wall sections are planned renderers. They will consume geometry entities once those exist.
+
+## 8. Discovery protocol
+
+1. Run `python3 sot.py discover [--role R]`. As an alternative, read `manifest.json` and then `views/index.json`. Together these give the project, counts, schemas, entities, input sets, bindings with freshness, views, issues, status counts, the 5-op contract and permissions by role.
+2. Run `read` against a named input set to get the resolved state.
+3. Run `view` to get human-readable or agent-readable projections.
+4. Contribute only by appending events, using `propose` or `bind-calc`.
+
+## 9. Minimal agent contract (5 operations)
+
+| Op | Command | Effect |
+|---|---|---|
+| `discover` | `sot.py discover [--role R] [--json]` | Orientation summary. Regenerates only the materialized index. |
+| `read` | `sot.py read [id] --input-set S --role R --purpose WHY` | Resolved state or one object. Requires a role and a purpose, checks the permission, and returns a read receipt with `input_set_hash` and `log_head`. |
+| `propose` | `sot.py propose --subject ID --role R --rationale WHY [...] [--dry-run]` | Appends a proposed event, `Preliminary` by default, with provenance and causal parents. |
+| `bind-calc` | `sot.py bind-calc --id calc.X --input-set S --tool T --tool-version V --role R --rationale WHY [...] [--dry-run]` | Appends `calc.bound`, or `calc.run_recorded` with `--record-run`. Computes the hashes and sets the status to `Calculated` when a result is given. |
+| `view` | `sot.py view NAME [--input-set S] [--role R]` | Renders a live projection of a named input set. |
+
+Supporting commands: `validate`, `resolve`, `check-stale`, `project` (an alias of `view`), `materialize`, and `append` (for seeding).
+
+Permissions are an advisory contract for cooperating agents, enforced by role name. They are not a security boundary. See `manifest.json → permissions_by_role`.
+
+## 10. Role-play workflow
+
+1. The **architect** seeds the project, assemblies, requirement layers and `permit-basis-v0`, and defines the view specs.
+2. The **homeowner** and **general contractor** contribute requirement layers through their own events, including declared overrides. Resolution shows which layer wins and why.
+3. The **energy modeler** joins cold and runs `discover`. It then runs `read --role energy_modeler --purpose manual-j-load-prep` on `permit-basis-v0`, and `view view.agent_brief`. It fills missing inputs with `propose`, and records runs with `bind-calc --record-run`.
+4. The **structural engineer** binds sizing calculations to the same or a later input set.
+5. The **inspector** or **code official** moves checked facts to `Verified` with `status.changed`.
+6. Scenario sets branch from a basis so options can be compared, each with its own bound calculations.
+
+## 11. Generalizing beyond houses
+
+None of the core machinery is specific to houses:
+- an append-only, hash-chained event log with provenance and causal links
+- materialized state
+- immutable, content-hashed named input sets
+- layered normative requirements with explicit override resolution
+- bindings to external deterministic engines, with staleness detection
+- live projections defined by specs
+- a five-operation agent contract
+
+For another engineering domain, only these change: the entity `kind` vocabulary, the requirement layer names (for example regulation → standard → client → manufacturer), the renderers, and the external engines.
+
+## 12. Known v0 limits
+
+- Requirement comparison handles numbers and allowed sets. Nominal text values count as incomparable unless they are equal.
+- Permissions are advisory.
+- There are no geometry entities yet, so there are no plan or section renderers.
+- Read receipts are returned to the caller but not logged.
+- Schema files are documentation. `validate` enforces equivalent checks directly in stdlib code.
