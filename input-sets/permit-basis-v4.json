@@ -1,0 +1,43 @@
+{
+  "id": "permit-basis-v4",
+  "kind": "baseline",
+  "title": "Permit Basis v4 (CZ 2A Brenham — load-path linked, 0 req conflicts, calibrated dew-point + cost delta)",
+  "description": "Extends permit-basis-v3 with assembly.wall.ext.cz2a v3, assembly.slab.cz2a v2, and requirement.ext_wall.thermal_vapor_air v3.",
+  "extends": "permit-basis-v3",
+  "members": {
+    "assembly.wall.ext.cz2a": 3,
+    "assembly.slab.cz2a": 2,
+    "requirement.ext_wall.thermal_vapor_air": 3
+  },
+  "overrides": {},
+  "status": "Preliminary",
+  "provenance": {
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-23T16:52:00-06:00",
+    "rationale": "Freeze permit-basis-v4 incorporating cleaned wall prose (v3), structural-to-slab load-path expectations (v2), and owner-rejected builder wall override conflict clearance (v3).",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "Cycle 3 baseline freeze"
+      }
+    ]
+  },
+  "event_id": "evt-0048",
+  "resolved_input_set_hash": "ab83657fcb0913133ce531c6ef679c0601786109bbce35980bd0bab1af8dd42f",
+  "resolved_members": {
+    "assembly.roof.cz2a": 1,
+    "assembly.slab.cz2a": 2,
+    "assembly.wall.ext.cz2a": 3,
+    "decision.builder_wall_override_disposition": 1,
+    "decision.jurisdiction_brenham": 3,
+    "envelope.geometry": 1,
+    "project.house": 2,
+    "requirement.ext_wall.thermal_vapor_air": 3,
+    "site.location": 1,
+    "structure.framing": 1,
+    "system.electrical": 1,
+    "system.hvac": 1
+  },
+  "materialized": true
+}

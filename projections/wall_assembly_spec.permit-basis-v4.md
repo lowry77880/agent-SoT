@@ -1,0 +1,74 @@
+<!-- live projection: view.wall_assembly_spec | renderer=wall_assembly_spec | input_set=permit-basis-v4 | input_set_hash=ab83657fcb09 | derived, not a primary record -->
+
+# Wall assembly spec — permit-basis-v4
+
+### assembly.wall.ext.cz2a — Exterior wall assembly, CZ 2A hot-humid, 2x6 with continuous exterior insulation and rainscreen
+version 3 · status **Preliminary** · architect/architect.lead @ 2026-12-23T16:52:00-06:00
+
+| # | Function (outside → inside) | Material | Thickness | Property |
+|---|---|---|---|---|
+| 1 | cladding | fiber-cement lap siding (Preliminary) | 5/16 in | ventilated behind |
+| 2 | rainscreen / drainage & ventilation gap | vertical furring strips | 3/4 in | drained and vented cavity |
+| 3 | continuous exterior insulation | mineral wool board (vapor-open, hydrophobic) | 1-1/2 in | R-6 nominal |
+| 4 | water-resistive barrier + air barrier | vapor-open mechanically attached WRB, taped | membrane | >20 perm; continuous air barrier |
+| 5 | structural sheathing | plywood or OSB | 7/16 in | shear; ~1-2 perm (OSB, dry) |
+| 6 | structure + cavity insulation | 2x6 framing with mineral wool or dense-pack cellulose cavity fill | 5-1/2 in | R-21 (mineral wool) / R-20+ (cellulose) |
+| 7 | interior finish | 1/2 in gypsum board, latex paint | 1/2 in | Class III vapor retarder if paint rated <=10 perm |
+
+- **nominal_r_value**: ~R-27 nominal (R-21 cavity + R-6 ci), before framing factor; effective whole-wall R/U computed by calc.envelope_ua
+- **framing**: 2x6 SPF/SYP studs @ 16 in o.c. (Preliminary)
+- **climate_zone**: 2A
+- **control_layers**:
+  - water: cladding + rainscreen gap + WRB
+  - air: taped vapor-open WRB on sheathing (primary air barrier)
+  - vapor: vapor-open exterior layers; interior limited to Class III; assembly dries inward
+  - thermal: R-21 cavity + R-6 continuous exterior, reduces thermal bridging
+- **assumptions**:
+  - Material brands and exact permeance ratings not yet selected.
+  - Whole-wall U-factor not yet calculated.
+- **open_questions**:
+  - Confirm cladding attachment through 1-1/2 in mineral wool ci (fastener schedule).
+  - Confirm air-barrier continuity details at rim, openings and top plate.
+- rationale: Clean up stale nominal_r_value prose referencing retired calc.envelope_ua_and_manual_j; point to active calc.envelope_ua.
+
+## Governing requirements (layered, resolved)
+
+### requirement.ext_wall.thermal_vapor_air — Exterior wall thermal, vapor-retarder and air-barrier performance
+applies to: assembly.wall.ext.cz2a
+layer order (low → high precedence): national_code → state_local → owner → builder
+
+**wall_insulation_min_r** — minimum wood-frame wall insulation, prescriptive (direction=min)
+- effective: **R-20 cavity minimum plus continuous exterior insulation (high-performance target)** ← won by `owner` (Preliminary)
+- mandatory code floor: R-13 cavity (or R-10 continuous) (`national_code`)
+  - `national_code` [baseline, Preliminary] R-13 cavity (or R-10 continuous) — sets baseline — source: IECC 2021 Table R402.1.2/R402.1.3 (CZ 2); IRC 2021 R702.7; IECC 2021 R402.4
+  - `state_local` [adopt, Preliminary] R-13 cavity or R-10 ci (Brenham 2021 IRC / TX 2015 IECC CZ 2A) — confirms national_code (no change) — source: City of Brenham, TX: 2021 IRC (Ord. O-24-019, eff. 2024-08-15); Texas statewide residential energy code floor (2015 IRC Ch. 11 / 2015 IECC)
+  - `owner` [target, Preliminary] R-20 cavity minimum plus continuous exterior insulation (high-performance target) — tightens: supersedes national_code — source: homeowner high-performance brief
+  - `builder` [override, Preliminary] R-19 cavity, no continuous insulation (builder standard practice) — REJECTED BY OWNER: builder override declined; owner governs — source: builder standard practice (proposed)
+
+**wall_u_max** — maximum wood-frame wall U-factor (alternate path) (direction=max)
+- effective: **U-0.050 whole-wall target** ← won by `owner` (Preliminary)
+- mandatory code floor: U-0.084 (`national_code`)
+  - `national_code` [baseline, Preliminary] U-0.084 — sets baseline — source: IECC 2021 Table R402.1.2/R402.1.3 (CZ 2); IRC 2021 R702.7; IECC 2021 R402.4
+  - `owner` [target, Preliminary] U-0.050 whole-wall target — tightens: supersedes national_code — source: homeowner high-performance brief
+
+**interior_vapor_retarder_allowed** — interior vapor retarder classes allowed (smaller allowed set = stricter) (direction=max)
+- effective: **Class III only (Class I/II not permitted in CZ 1-2)** ← won by `national_code` (Preliminary)
+- mandatory code floor: Class III only (Class I/II not permitted in CZ 1-2) (`national_code`)
+  - `national_code` [baseline, Preliminary] Class III only (Class I/II not permitted in CZ 1-2) — sets baseline — source: IECC 2021 Table R402.1.2/R402.1.3 (CZ 2); IRC 2021 R702.7; IECC 2021 R402.4
+  - `state_local` [clarify, Preliminary] Class III only (Brenham 2021 IRC R702.7, CZ 1-2) — confirms national_code (no change) — source: City of Brenham, TX: 2021 IRC (Ord. O-24-019, eff. 2024-08-15); Texas statewide residential energy code floor (2015 IRC Ch. 11 / 2015 IECC)
+  - `owner` [target, Preliminary] Class III only; no interior polyethylene or vinyl wallcovering — confirms national_code (no change) — source: homeowner high-performance brief
+
+**air_barrier** — continuous air barrier: required method/assembly (nominal) (direction=nominal)
+- effective: **continuous air barrier required; installation per Table R402.4.1.1** ← won by `national_code` (Preliminary)
+- mandatory code floor: continuous air barrier required; installation per Table R402.4.1.1 (`national_code`)
+  - `national_code` [baseline, Preliminary] continuous air barrier required; installation per Table R402.4.1.1 — sets baseline — source: IECC 2021 Table R402.1.2/R402.1.3 (CZ 2); IRC 2021 R702.7; IECC 2021 R402.4
+  - `owner` [clarify, Preliminary] continuous air barrier (as code), detailed at all penetrations — confirms national_code (no change) — source: homeowner high-performance brief
+  - `builder` [override, Preliminary] taped OSB sheathing as air/water barrier (builder practice) — REJECTED BY OWNER: builder override declined; national_code governs — source: builder standard practice (proposed)
+
+**envelope_air_leakage_max_ach50** — whole-house airtightness, maximum air changes per hour at 50 Pa (direction=max)
+- effective: **<= 2.0 ACH50 whole-house target** ← won by `owner` (Preliminary)
+- mandatory code floor: 5.0 ACH50 (IECC 2021, CZ 0-2) (`national_code`)
+  - `national_code` [baseline, Preliminary] 5.0 ACH50 (IECC 2021, CZ 0-2) — sets baseline — source: IECC 2021 Table R402.1.2/R402.1.3 (CZ 2); IRC 2021 R702.7; IECC 2021 R402.4
+  - `state_local` [adopt, Preliminary] 5.0 ACH50 (Brenham 2021 IRC / IECC CZ 0-2) — confirms national_code (no change) — source: City of Brenham, TX: 2021 IRC (Ord. O-24-019, eff. 2024-08-15); Texas statewide residential energy code floor (2015 IRC Ch. 11 / 2015 IECC)
+  - `owner` [target, Preliminary] <= 2.0 ACH50 whole-house target — tightens: supersedes national_code — source: homeowner high-performance brief
+

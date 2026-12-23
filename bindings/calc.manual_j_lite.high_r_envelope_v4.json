@@ -1,0 +1,178 @@
+{
+  "id": "calc.manual_j_lite.high_r_envelope_v4",
+  "purpose": "Manual J Lite heating/cooling load on high-r-envelope-v4",
+  "input_set": "high-r-envelope-v4",
+  "engine": {
+    "name": "manual-j-lite",
+    "version": "0.2.0",
+    "path": "calcs/manual_j_lite.py"
+  },
+  "inputs": [
+    {
+      "selector": "id:assembly.wall.ext.cz2a"
+    },
+    {
+      "selector": "id:assembly.roof.cz2a"
+    },
+    {
+      "selector": "id:assembly.slab.cz2a"
+    },
+    {
+      "selector": "id:envelope.geometry"
+    },
+    {
+      "selector": "id:site.location"
+    },
+    {
+      "selector": "id:system.hvac"
+    }
+  ],
+  "expects": [],
+  "input_set_hash": "ea41392433b0f3af0c0d47dec56323a57045fa9c2be2ba4fb782d5bc36296467",
+  "input_hash": "bbf109c9996082c04f3642372550c18e0874236e0ffdad4596e721a679d71c71",
+  "run_state": "complete",
+  "status": "Calculated",
+  "result": {
+    "engine": {
+      "name": "manual-j-lite",
+      "version": "0.2.0"
+    },
+    "summary": {
+      "cooling_sensible_btuh": 20285,
+      "cooling_latent_btuh": 2813,
+      "cooling_total_btuh": 23098,
+      "sensible_heat_ratio": 0.878,
+      "cooling_exact_tons": 1.92,
+      "recommended_nominal_tons": 2.0,
+      "design_supply_cfm": 939,
+      "heating_total_btuh": 25782,
+      "cooling_sqft_per_ton": 1818
+    },
+    "details": {
+      "design_deltas": {
+        "dt_cool_f": 22,
+        "dt_heat_f": 43,
+        "delta_gr_lb": 40
+      },
+      "cooling_sensible_breakdown_btuh": {
+        "opaque_wall": 2345,
+        "roof": 4257,
+        "windows_conduction": 2772,
+        "windows_solar": 5580,
+        "doors": 264,
+        "infiltration": 693,
+        "ventilation_erv": 624,
+        "internal_gains": 3750
+      },
+      "cooling_latent_breakdown_btuh": {
+        "infiltration": 793,
+        "ventilation_erv": 1020,
+        "occupants": 1000
+      },
+      "heating_breakdown_btuh": {
+        "envelope_conduction": 23058,
+        "infiltration": 1505,
+        "ventilation_erv": 1219
+      },
+      "airflow": {
+        "infiltration_cfm_cool": 29.2,
+        "infiltration_cfm_heat": 32.4,
+        "erv_cfm": 75,
+        "design_supply_cfm": 939
+      }
+    }
+  },
+  "runs": [
+    {
+      "event_id": "evt-0072",
+      "timestamp": "2026-12-23T16:53:17-06:00",
+      "engine": {
+        "name": "manual-j-lite",
+        "version": "0.2.0",
+        "path": "calcs/manual_j_lite.py"
+      },
+      "input_hash": "bbf109c9996082c04f3642372550c18e0874236e0ffdad4596e721a679d71c71",
+      "result": {
+        "engine": {
+          "name": "manual-j-lite",
+          "version": "0.2.0"
+        },
+        "summary": {
+          "cooling_sensible_btuh": 20285,
+          "cooling_latent_btuh": 2813,
+          "cooling_total_btuh": 23098,
+          "sensible_heat_ratio": 0.878,
+          "cooling_exact_tons": 1.92,
+          "recommended_nominal_tons": 2.0,
+          "design_supply_cfm": 939,
+          "heating_total_btuh": 25782,
+          "cooling_sqft_per_ton": 1818
+        },
+        "details": {
+          "design_deltas": {
+            "dt_cool_f": 22,
+            "dt_heat_f": 43,
+            "delta_gr_lb": 40
+          },
+          "cooling_sensible_breakdown_btuh": {
+            "opaque_wall": 2345,
+            "roof": 4257,
+            "windows_conduction": 2772,
+            "windows_solar": 5580,
+            "doors": 264,
+            "infiltration": 693,
+            "ventilation_erv": 624,
+            "internal_gains": 3750
+          },
+          "cooling_latent_breakdown_btuh": {
+            "infiltration": 793,
+            "ventilation_erv": 1020,
+            "occupants": 1000
+          },
+          "heating_breakdown_btuh": {
+            "envelope_conduction": 23058,
+            "infiltration": 1505,
+            "ventilation_erv": 1219
+          },
+          "airflow": {
+            "infiltration_cfm_cool": 29.2,
+            "infiltration_cfm_heat": 32.4,
+            "erv_cfm": 75,
+            "design_supply_cfm": 939
+          }
+        }
+      },
+      "run_state": "complete",
+      "status": "Calculated",
+      "provenance": {
+        "role": "energy_modeler",
+        "actor": "energy_modeler.agent",
+        "timestamp": "2026-12-23T16:53:17-06:00",
+        "rationale": "Run all pending external calculators on high-r-envelope-v4 via sot.py recompute",
+        "evidence": [
+          {
+            "kind": "calc_run",
+            "ref": "calcs/manual_j_lite.py@0.2.0"
+          }
+        ]
+      }
+    }
+  ],
+  "provenance": {
+    "role": "energy_modeler",
+    "actor": "energy_modeler.agent",
+    "timestamp": "2026-12-23T16:53:14-06:00",
+    "rationale": "Bind manual-j-lite v0.2.0 to high-r-envelope-v4",
+    "evidence": []
+  },
+  "retired": false,
+  "retired_at_event": null,
+  "superseded_by": null,
+  "history": [
+    "evt-0060",
+    "evt-0072"
+  ],
+  "freshness": "fresh",
+  "missing_expected_inputs": [],
+  "materialized": true
+}

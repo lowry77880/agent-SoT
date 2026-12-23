@@ -1,0 +1,564 @@
+[
+  {
+    "type": "entity.revised",
+    "subject": "assembly.wall.ext.cz2a",
+    "actor": "architect.lead",
+    "role": "architect",
+    "timestamp": "2026-12-23T16:52:00-06:00",
+    "rationale": "Clean up stale nominal_r_value prose referencing retired calc.envelope_ua_and_manual_j; point to active calc.envelope_ua.",
+    "evidence": [
+      {
+        "kind": "event",
+        "ref": "evt-0042",
+        "note": "calc.envelope_ua_and_manual_j retired in Cycle 2"
+      }
+    ],
+    "parents": [
+      "evt-0018",
+      "evt-0042"
+    ],
+    "input_set": null,
+    "status": "Preliminary",
+    "payload": {
+      "data": {
+        "climate_zone": "2A",
+        "framing": "2x6 SPF/SYP studs @ 16 in o.c. (Preliminary)",
+        "layers_outside_to_inside": [
+          {
+            "function": "cladding",
+            "material": "fiber-cement lap siding (Preliminary)",
+            "thickness": "5/16 in",
+            "property": "ventilated behind"
+          },
+          {
+            "function": "rainscreen / drainage & ventilation gap",
+            "material": "vertical furring strips",
+            "thickness": "3/4 in",
+            "property": "drained and vented cavity"
+          },
+          {
+            "function": "continuous exterior insulation",
+            "material": "mineral wool board (vapor-open, hydrophobic)",
+            "thickness": "1-1/2 in",
+            "property": "R-6 nominal"
+          },
+          {
+            "function": "water-resistive barrier + air barrier",
+            "material": "vapor-open mechanically attached WRB, taped",
+            "thickness": "membrane",
+            "property": ">20 perm; continuous air barrier"
+          },
+          {
+            "function": "structural sheathing",
+            "material": "plywood or OSB",
+            "thickness": "7/16 in",
+            "property": "shear; ~1-2 perm (OSB, dry)"
+          },
+          {
+            "function": "structure + cavity insulation",
+            "material": "2x6 framing with mineral wool or dense-pack cellulose cavity fill",
+            "thickness": "5-1/2 in",
+            "property": "R-21 (mineral wool) / R-20+ (cellulose)"
+          },
+          {
+            "function": "interior finish",
+            "material": "1/2 in gypsum board, latex paint",
+            "thickness": "1/2 in",
+            "property": "Class III vapor retarder if paint rated <=10 perm"
+          }
+        ],
+        "nominal_r_value": "~R-27 nominal (R-21 cavity + R-6 ci), before framing factor; effective whole-wall R/U computed by calc.envelope_ua",
+        "control_layers": {
+          "water": "cladding + rainscreen gap + WRB",
+          "air": "taped vapor-open WRB on sheathing (primary air barrier)",
+          "vapor": "vapor-open exterior layers; interior limited to Class III; assembly dries inward",
+          "thermal": "R-21 cavity + R-6 continuous exterior, reduces thermal bridging"
+        },
+        "assumptions": [
+          "Material brands and exact permeance ratings not yet selected.",
+          "Whole-wall U-factor not yet calculated."
+        ],
+        "open_questions": [
+          "Confirm cladding attachment through 1-1/2 in mineral wool ci (fastener schedule).",
+          "Confirm air-barrier continuity details at rim, openings and top plate."
+        ],
+        "thermal_params": {
+          "cavity_r": 21,
+          "ci_r": 6,
+          "ci_thickness_in": 1.5,
+          "stud_r": 6.88,
+          "framing_factor": 0.2,
+          "sheathing_r": 0.55,
+          "gypsum_r": 0.45,
+          "siding_rainscreen_r": 0.6,
+          "ext_air_film_r": 0.17,
+          "int_air_film_r": 0.68,
+          "interior_vapor_retarder_class": "Class III"
+        }
+      }
+    }
+  },
+  {
+    "type": "entity.revised",
+    "subject": "assembly.slab.cz2a",
+    "actor": "se.lead",
+    "role": "structural_engineer",
+    "timestamp": "2026-12-23T16:52:00-06:00",
+    "rationale": "Link calc.structural_header end reactions (4,950 lb max at 18 ft great-room carry beam) into post-tensioned slab interior pier/grade-beam bearing and punching-shear expectations.",
+    "evidence": [
+      {
+        "kind": "calc_binding",
+        "ref": "calc.structural_header.permit_basis_v3",
+        "note": "4,950 lb max ASD end reaction"
+      },
+      {
+        "kind": "standard",
+        "ref": "PTI DC10.5; 2021 IRC Table R401.4.1 (2,500 psf presumptive clay bearing pending geotech)"
+      }
+    ],
+    "parents": [
+      "evt-0020",
+      "evt-0037"
+    ],
+    "input_set": null,
+    "status": "Preliminary",
+    "payload": {
+      "data": {
+        "climate_zone": "2A",
+        "foundation_type": "post_tensioned_slab_on_grade",
+        "nominal_r_value": "Uninsulated slab edge (F-0.73 baseline; R-5 edge thermal break optional pending termite strip detail)",
+        "layers_outside_to_inside": [
+          {
+            "function": "subgrade",
+            "material": "engineered select fill pad per geotech report",
+            "thickness": "per geotech",
+            "property": "expansive clay mitigation"
+          },
+          {
+            "function": "vapor retarder",
+            "material": "15-mil Class A polyethylene (ASTM E1745)",
+            "thickness": "15 mil",
+            "property": "<0.01 perm; taped seams, sealed penetrations"
+          },
+          {
+            "function": "structure",
+            "material": "post-tensioned concrete slab with grade beams",
+            "thickness": "4-5 in slab / beams per SE",
+            "property": "3,000+ psi concrete"
+          }
+        ],
+        "thermal_params": {
+          "f_factor": 0.73,
+          "edge_insulation_r": 0
+        },
+        "assumptions": [
+          "Site-specific geotechnical report and structural post-tension design pending.",
+          "IECC 2021 CZ 2 does not mandate slab-edge insulation; termite inspection clearance governs any optional R-5 edge detail.",
+          "Concentrated roof/carry-beam point loads up to 4,950 lb (per calc.structural_header) transfer into perimeter grade beams and an interior 24x24x18 in thickened pad/grade-beam pier pending site geotech bearing report and PTI DC10.5 SE punching-shear check."
+        ],
+        "structural_load_path": {
+          "linked_framing_entity": "structure.framing",
+          "linked_calc_binding": "calc.structural_header.permit_basis_v3",
+          "governing_point_loads_lb": [
+            {
+              "member_id": "great_room_interior_ridge_18ft",
+              "location": "Interior open-concept great room / kitchen carry beam end posts",
+              "end_reaction_lb": 4950,
+              "support_type": "interior thickened slab pad / grade-beam pier"
+            },
+            {
+              "member_id": "garage_door_16ft",
+              "location": "2-car garage main door header king/jack posts",
+              "end_reaction_lb": 4650,
+              "support_type": "perimeter grade beam"
+            },
+            {
+              "member_id": "great_room_slider_12ft",
+              "location": "West patio 12 ft sliding glass door header posts",
+              "end_reaction_lb": 3315,
+              "support_type": "perimeter grade beam"
+            }
+          ],
+          "presumptive_clay_bearing_capacity_psf": 2500,
+          "min_interior_pad_area_sqft": 2,
+          "preliminary_interior_pier_pad": "24 in x 24 in x 18 in thickened concrete pad tied into interior PT grade beam (min 3,000 psi, #4 rebar grid bottom; SE punching-shear & geotech bearing verification required)"
+        }
+      }
+    }
+  },
+  {
+    "type": "entity.revised",
+    "subject": "requirement.ext_wall.thermal_vapor_air",
+    "actor": "homeowner.owner",
+    "role": "homeowner",
+    "timestamp": "2026-12-23T16:52:00-06:00",
+    "rationale": "Record accepted_by_owner: false on builder wall override layer per decision.builder_wall_override_disposition, clearing open requirement conflicts on permit-basis.",
+    "evidence": [
+      {
+        "kind": "decision",
+        "ref": "decision.builder_wall_override_disposition"
+      }
+    ],
+    "parents": [
+      "evt-0011"
+    ],
+    "input_set": null,
+    "status": "Preliminary",
+    "payload": {
+      "data": {
+        "applies_to": [
+          "assembly.wall.ext.cz2a"
+        ],
+        "layer_order": [
+          "national_code",
+          "state_local",
+          "owner",
+          "builder"
+        ],
+        "parameters": {
+          "wall_insulation_min_r": {
+            "direction": "min",
+            "unit": "h*ft2*F/Btu (nominal cavity R)",
+            "description": "minimum wood-frame wall insulation, prescriptive"
+          },
+          "wall_u_max": {
+            "direction": "max",
+            "unit": "Btu/h*ft2*F",
+            "description": "maximum wood-frame wall U-factor (alternate path)"
+          },
+          "interior_vapor_retarder_allowed": {
+            "direction": "max",
+            "description": "interior vapor retarder classes allowed (smaller allowed set = stricter)"
+          },
+          "air_barrier": {
+            "direction": "nominal",
+            "description": "continuous air barrier: required method/assembly (nominal)"
+          },
+          "envelope_air_leakage_max_ach50": {
+            "direction": "max",
+            "unit": "ACH50",
+            "description": "whole-house airtightness, maximum air changes per hour at 50 Pa"
+          }
+        },
+        "layers": [
+          {
+            "layer": "national_code",
+            "role": "architect",
+            "source": "IECC 2021 Table R402.1.2/R402.1.3 (CZ 2); IRC 2021 R702.7; IECC 2021 R402.4",
+            "status": "Preliminary",
+            "claims": {
+              "wall_insulation_min_r": {
+                "value": 13,
+                "display": "R-13 cavity (or R-10 continuous)",
+                "intent": "baseline"
+              },
+              "wall_u_max": {
+                "value": 0.084,
+                "display": "U-0.084",
+                "intent": "baseline"
+              },
+              "interior_vapor_retarder_allowed": {
+                "value": [
+                  "Class III"
+                ],
+                "display": "Class III only (Class I/II not permitted in CZ 1-2)",
+                "intent": "baseline"
+              },
+              "air_barrier": {
+                "value": "continuous air barrier per IECC R402.4",
+                "display": "continuous air barrier required; installation per Table R402.4.1.1",
+                "intent": "baseline"
+              },
+              "envelope_air_leakage_max_ach50": {
+                "value": 5,
+                "display": "5.0 ACH50 (IECC 2021, CZ 0-2)",
+                "intent": "baseline"
+              }
+            },
+            "provenance": {
+              "role": "architect",
+              "actor": "architect.lead",
+              "timestamp": "2026-12-23T08:40:00-06:00",
+              "rationale": "Model-code baseline for Climate Zone 2 from the 2021 IECC/IRC as cited in the case study brief.",
+              "evidence": [
+                {
+                  "kind": "web_source",
+                  "ref": "https://calcpacket.com/rescheck/insulation-requirements",
+                  "note": "2021 IECC CZ2 wood-framed wall R-13 or 0+10ci.",
+                  "confidence": "secondary_source"
+                },
+                {
+                  "kind": "web_source",
+                  "ref": "https://intelligentmembranes.com/blogs/us-technical-guides/vapor-retarder-class-by-climate-zone",
+                  "note": "IRC 2021 R702.7 zones 1-2: Class III permitted; Class I/II not permitted.",
+                  "confidence": "secondary_source"
+                }
+              ]
+            },
+            "event_id": "evt-0003"
+          },
+          {
+            "layer": "state_local",
+            "role": "architect",
+            "source": "City of Brenham, TX: 2021 IRC (Ord. O-24-019, eff. 2024-08-15); Texas statewide residential energy code floor (2015 IRC Ch. 11 / 2015 IECC)",
+            "status": "Preliminary",
+            "claims": {
+              "wall_insulation_min_r": {
+                "value": 13,
+                "display": "R-13 cavity or R-10 ci (Brenham 2021 IRC / TX 2015 IECC CZ 2A)",
+                "intent": "adopt"
+              },
+              "interior_vapor_retarder_allowed": {
+                "value": [
+                  "Class III"
+                ],
+                "display": "Class III only (Brenham 2021 IRC R702.7, CZ 1-2)",
+                "intent": "clarify"
+              },
+              "envelope_air_leakage_max_ach50": {
+                "value": 5,
+                "display": "5.0 ACH50 (Brenham 2021 IRC / IECC CZ 0-2)",
+                "intent": "adopt"
+              }
+            },
+            "provenance": {
+              "role": "architect",
+              "actor": "architect.lead",
+              "timestamp": "2026-12-23T11:36:00-06:00",
+              "rationale": "Parcel jurisdiction confirmed as City of Brenham (decision.jurisdiction_brenham); Brenham Ord. O-24-019 adopts 2021 IRC. Stays Preliminary until checked against primary ordinance text for any local amendments.",
+              "evidence": [
+                {
+                  "kind": "web_source",
+                  "ref": "https://www.iccsafe.org/about/periodicals-and-newsroom/texas-adopts-2015-irc-energy-provisions-with-amendments-statewide/",
+                  "confidence": "secondary_source"
+                },
+                {
+                  "kind": "statute",
+                  "ref": "https://texas.public.law/statutes/tex._local_gov%27t_code_section_233.153",
+                  "note": "Unincorporated county residential construction conforms to IRC as of May 1, 2008 or the version applicable in the county seat."
+                },
+                {
+                  "kind": "ordinance",
+                  "ref": "https://ecode360.com/45985174",
+                  "note": "Brenham adopts 2021 IRC (O-24-019, 8/15/2024)."
+                }
+              ],
+              "open": "Confirm whether Brenham Ord. O-24-019 includes local amendments to 2021 IRC/IECC envelope tables."
+            },
+            "event_id": "evt-0003"
+          },
+          {
+            "layer": "owner",
+            "role": "homeowner",
+            "source": "homeowner high-performance brief",
+            "status": "Preliminary",
+            "claims": {
+              "wall_insulation_min_r": {
+                "value": 20,
+                "display": "R-20 cavity minimum plus continuous exterior insulation (high-performance target)",
+                "intent": "target"
+              },
+              "wall_u_max": {
+                "value": 0.05,
+                "display": "U-0.050 whole-wall target",
+                "intent": "target"
+              },
+              "interior_vapor_retarder_allowed": {
+                "value": [
+                  "Class III"
+                ],
+                "display": "Class III only; no interior polyethylene or vinyl wallcovering",
+                "intent": "target"
+              },
+              "air_barrier": {
+                "value": "continuous air barrier per IECC R402.4",
+                "display": "continuous air barrier (as code), detailed at all penetrations",
+                "intent": "clarify"
+              },
+              "envelope_air_leakage_max_ach50": {
+                "value": 2,
+                "display": "<= 2.0 ACH50 whole-house target",
+                "intent": "target"
+              }
+            },
+            "provenance": {
+              "role": "homeowner",
+              "actor": "homeowner.owner",
+              "timestamp": "2026-12-23T08:42:00-06:00",
+              "rationale": "Owner wants a high-performance hot-humid envelope that exceeds code for comfort, humidity control and cooling energy.",
+              "evidence": [
+                {
+                  "kind": "statement",
+                  "ref": "owner brief (case study)",
+                  "note": "Numeric targets are placeholders pending owner confirmation."
+                }
+              ]
+            },
+            "event_id": "evt-0003"
+          },
+          {
+            "layer": "builder",
+            "role": "general_contractor",
+            "source": "builder standard practice (proposed)",
+            "status": "Preliminary",
+            "override": {
+              "declared": true,
+              "of_layers": [
+                "owner"
+              ],
+              "accepted_by_owner": false,
+              "reason": "Builder proposes its standard wall for cost and crew familiarity: 2x6 with R-19 cavity, 7/16 in OSB with taped seams acting as WRB, no continuous exterior insulation.",
+              "disposition_ref": "decision.builder_wall_override_disposition",
+              "disposition_note": "Owner explicitly rejected builder R-19 cavity-only wall override on permit-basis; preserved only in builder-value-opt scenario for VE comparison."
+            },
+            "claims": {
+              "wall_insulation_min_r": {
+                "value": 19,
+                "display": "R-19 cavity, no continuous insulation (builder standard practice)",
+                "intent": "override"
+              },
+              "air_barrier": {
+                "value": "taped OSB sheathing as air barrier",
+                "display": "taped OSB sheathing as air/water barrier (builder practice)",
+                "intent": "override"
+              }
+            },
+            "provenance": {
+              "role": "general_contractor",
+              "actor": "gc.builder",
+              "timestamp": "2026-12-23T08:44:00-06:00",
+              "rationale": "Builder offers a familiar, lower-cost assembly; recorded as an explicit override proposal pending owner decision.",
+              "evidence": [
+                {
+                  "kind": "statement",
+                  "ref": "builder practice proposal (case study placeholder)"
+                }
+              ]
+            },
+            "event_id": "evt-0003"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "input_set.defined",
+    "subject": "permit-basis-v4",
+    "actor": "architect.lead",
+    "role": "architect",
+    "timestamp": "2026-12-23T16:52:00-06:00",
+    "rationale": "Freeze permit-basis-v4 incorporating cleaned wall prose (v3), structural-to-slab load-path expectations (v2), and owner-rejected builder wall override conflict clearance (v3).",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "Cycle 3 baseline freeze"
+      }
+    ],
+    "parents": [
+      "evt-0036"
+    ],
+    "input_set": null,
+    "status": "Preliminary",
+    "payload": {
+      "kind": "baseline",
+      "title": "Permit Basis v4 (CZ 2A Brenham — load-path linked, 0 req conflicts, calibrated dew-point + cost delta)",
+      "description": "Extends permit-basis-v3 with assembly.wall.ext.cz2a v3, assembly.slab.cz2a v2, and requirement.ext_wall.thermal_vapor_air v3.",
+      "extends": "permit-basis-v3",
+      "members": {
+        "assembly.wall.ext.cz2a": 3,
+        "assembly.slab.cz2a": 2,
+        "requirement.ext_wall.thermal_vapor_air": 3
+      },
+      "overrides": {}
+    }
+  },
+  {
+    "type": "input_set.defined",
+    "subject": "builder-value-opt-v4",
+    "actor": "general_contractor.lead",
+    "role": "general_contractor",
+    "timestamp": "2026-12-23T16:52:00-06:00",
+    "rationale": "Re-branch builder value-engineering scenario from permit-basis-v4 so cross-scenario comparisons share structural framing, slab load-path, and requirement versions.",
+    "evidence": [
+      {
+        "kind": "assumption",
+        "ref": "builder value-engineering proposal re-branched onto permit-basis-v4"
+      }
+    ],
+    "parents": [
+      "evt-0025"
+    ],
+    "input_set": null,
+    "status": "Preliminary",
+    "payload": {
+      "kind": "scenario",
+      "title": "Scenario v4: Builder Value-Opt (R-19 cavity only, U-0.32/SHGC-0.27, 3.0 ACH50)",
+      "description": "Builder VE scenario branched from permit-basis-v4 for apples-to-apples thermal, load, and cost-delta comparison.",
+      "extends": "permit-basis-v4",
+      "members": {},
+      "overrides": {
+        "assembly.wall.ext.cz2a": {
+          "thermal_params.cavity_r": 19,
+          "thermal_params.ci_r": 0,
+          "thermal_params.ci_thickness_in": 0,
+          "nominal_r_value": "~R-19 nominal (R-19 cavity only, no continuous exterior insulation)"
+        },
+        "envelope.geometry": {
+          "target_airtightness_ach50": 3,
+          "window_schedule.N.u_factor": 0.32,
+          "window_schedule.N.shgc": 0.27,
+          "window_schedule.S.u_factor": 0.32,
+          "window_schedule.S.shgc": 0.27,
+          "window_schedule.E.u_factor": 0.32,
+          "window_schedule.E.shgc": 0.27,
+          "window_schedule.W.u_factor": 0.32,
+          "window_schedule.W.shgc": 0.27
+        }
+      }
+    }
+  },
+  {
+    "type": "input_set.defined",
+    "subject": "high-r-envelope-v4",
+    "actor": "energy_modeler.lead",
+    "role": "energy_modeler",
+    "timestamp": "2026-12-23T16:52:00-06:00",
+    "rationale": "Re-branch high-R envelope scenario from permit-basis-v4 for apples-to-apples thermal, load, and cost-delta comparison.",
+    "evidence": [
+      {
+        "kind": "assumption",
+        "ref": "high-performance envelope sensitivity study re-branched onto permit-basis-v4"
+      }
+    ],
+    "parents": [
+      "evt-0024"
+    ],
+    "input_set": null,
+    "status": "Preliminary",
+    "payload": {
+      "kind": "scenario",
+      "title": "Scenario v4: High-R Envelope (R-8 CI, U-0.24/SHGC-0.20, 1.0 ACH50)",
+      "description": "Upgraded envelope scenario branched from permit-basis-v4 for apples-to-apples thermal, load, and cost-delta comparison.",
+      "extends": "permit-basis-v4",
+      "members": {},
+      "overrides": {
+        "assembly.wall.ext.cz2a": {
+          "thermal_params.ci_r": 8,
+          "thermal_params.ci_thickness_in": 2,
+          "nominal_r_value": "~R-29 nominal (R-21 cavity + R-8 ci), before framing factor"
+        },
+        "envelope.geometry": {
+          "target_airtightness_ach50": 1,
+          "window_schedule.N.u_factor": 0.24,
+          "window_schedule.N.shgc": 0.2,
+          "window_schedule.S.u_factor": 0.24,
+          "window_schedule.S.shgc": 0.2,
+          "window_schedule.E.u_factor": 0.24,
+          "window_schedule.E.shgc": 0.2,
+          "window_schedule.W.u_factor": 0.24,
+          "window_schedule.W.shgc": 0.2
+        }
+      }
+    }
+  }
+]

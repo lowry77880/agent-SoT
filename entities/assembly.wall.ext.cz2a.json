@@ -3,7 +3,8 @@
   "kind": "assembly",
   "history": [
     "evt-0002",
-    "evt-0018"
+    "evt-0018",
+    "evt-0045"
   ],
   "versions": {
     "1": {
@@ -203,9 +204,112 @@
         ]
       },
       "event_id": "evt-0018"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "climate_zone": "2A",
+        "framing": "2x6 SPF/SYP studs @ 16 in o.c. (Preliminary)",
+        "layers_outside_to_inside": [
+          {
+            "function": "cladding",
+            "material": "fiber-cement lap siding (Preliminary)",
+            "thickness": "5/16 in",
+            "property": "ventilated behind"
+          },
+          {
+            "function": "rainscreen / drainage & ventilation gap",
+            "material": "vertical furring strips",
+            "thickness": "3/4 in",
+            "property": "drained and vented cavity"
+          },
+          {
+            "function": "continuous exterior insulation",
+            "material": "mineral wool board (vapor-open, hydrophobic)",
+            "thickness": "1-1/2 in",
+            "property": "R-6 nominal"
+          },
+          {
+            "function": "water-resistive barrier + air barrier",
+            "material": "vapor-open mechanically attached WRB, taped",
+            "thickness": "membrane",
+            "property": ">20 perm; continuous air barrier"
+          },
+          {
+            "function": "structural sheathing",
+            "material": "plywood or OSB",
+            "thickness": "7/16 in",
+            "property": "shear; ~1-2 perm (OSB, dry)"
+          },
+          {
+            "function": "structure + cavity insulation",
+            "material": "2x6 framing with mineral wool or dense-pack cellulose cavity fill",
+            "thickness": "5-1/2 in",
+            "property": "R-21 (mineral wool) / R-20+ (cellulose)"
+          },
+          {
+            "function": "interior finish",
+            "material": "1/2 in gypsum board, latex paint",
+            "thickness": "1/2 in",
+            "property": "Class III vapor retarder if paint rated <=10 perm"
+          }
+        ],
+        "nominal_r_value": "~R-27 nominal (R-21 cavity + R-6 ci), before framing factor; effective whole-wall R/U computed by calc.envelope_ua",
+        "control_layers": {
+          "water": "cladding + rainscreen gap + WRB",
+          "air": "taped vapor-open WRB on sheathing (primary air barrier)",
+          "vapor": "vapor-open exterior layers; interior limited to Class III; assembly dries inward",
+          "thermal": "R-21 cavity + R-6 continuous exterior, reduces thermal bridging"
+        },
+        "assumptions": [
+          "Material brands and exact permeance ratings not yet selected.",
+          "Whole-wall U-factor not yet calculated."
+        ],
+        "open_questions": [
+          "Confirm cladding attachment through 1-1/2 in mineral wool ci (fastener schedule).",
+          "Confirm air-barrier continuity details at rim, openings and top plate."
+        ],
+        "thermal_params": {
+          "cavity_r": 21,
+          "ci_r": 6,
+          "ci_thickness_in": 1.5,
+          "stud_r": 6.88,
+          "framing_factor": 0.2,
+          "sheathing_r": 0.55,
+          "gypsum_r": 0.45,
+          "siding_rainscreen_r": 0.6,
+          "ext_air_film_r": 0.17,
+          "int_air_film_r": 0.68,
+          "interior_vapor_retarder_class": "Class III"
+        }
+      },
+      "title": "Exterior wall assembly, CZ 2A hot-humid, 2x6 with continuous exterior insulation and rainscreen",
+      "refs": [
+        "project.house"
+      ],
+      "tags": [
+        "envelope",
+        "exterior-wall",
+        "thermal"
+      ],
+      "provenance": {
+        "role": "architect",
+        "actor": "architect.lead",
+        "timestamp": "2026-12-23T16:52:00-06:00",
+        "rationale": "Clean up stale nominal_r_value prose referencing retired calc.envelope_ua_and_manual_j; point to active calc.envelope_ua.",
+        "evidence": [
+          {
+            "kind": "event",
+            "ref": "evt-0042",
+            "note": "calc.envelope_ua_and_manual_j retired in Cycle 2"
+          }
+        ]
+      },
+      "event_id": "evt-0045"
     }
   },
-  "version": 2,
+  "version": 3,
   "status": "Preliminary",
   "data": {
     "climate_zone": "2A",
@@ -254,7 +358,7 @@
         "property": "Class III vapor retarder if paint rated <=10 perm"
       }
     ],
-    "nominal_r_value": "~R-27 nominal (R-21 cavity + R-6 ci), before framing factor; whole-wall R/U to come from calc.envelope_ua_and_manual_j",
+    "nominal_r_value": "~R-27 nominal (R-21 cavity + R-6 ci), before framing factor; effective whole-wall R/U computed by calc.envelope_ua",
     "control_layers": {
       "water": "cladding + rainscreen gap + WRB",
       "air": "taped vapor-open WRB on sheathing (primary air barrier)",
@@ -295,12 +399,13 @@
   "provenance": {
     "role": "architect",
     "actor": "architect.lead",
-    "timestamp": "2026-12-23T11:50:58-06:00",
-    "rationale": "Add structured numeric thermal_params (cavity R-21, continuous insulation R-6, 20% framing factor, layer R-values) to support deterministic parallel-path UA and dew-point calculators and clean scenario overrides.",
+    "timestamp": "2026-12-23T16:52:00-06:00",
+    "rationale": "Clean up stale nominal_r_value prose referencing retired calc.envelope_ua_and_manual_j; point to active calc.envelope_ua.",
     "evidence": [
       {
-        "kind": "standard",
-        "ref": "ASHRAE Handbook of Fundamentals Ch. 26 (parallel-path method)"
+        "kind": "event",
+        "ref": "evt-0042",
+        "note": "calc.envelope_ua_and_manual_j retired in Cycle 2"
       }
     ]
   },

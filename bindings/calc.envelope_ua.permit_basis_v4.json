@@ -1,0 +1,200 @@
+{
+  "id": "calc.envelope_ua.permit_basis_v4",
+  "purpose": "Whole-envelope parallel-path UA and calibrated CZ 2A dew-point check on permit-basis-v4",
+  "input_set": "permit-basis-v4",
+  "engine": {
+    "name": "envelope-ua",
+    "version": "0.3.0",
+    "path": "calcs/envelope_ua.py"
+  },
+  "inputs": [
+    {
+      "selector": "id:assembly.wall.ext.cz2a"
+    },
+    {
+      "selector": "id:assembly.roof.cz2a"
+    },
+    {
+      "selector": "id:assembly.slab.cz2a"
+    },
+    {
+      "selector": "id:envelope.geometry"
+    },
+    {
+      "selector": "id:site.location"
+    },
+    {
+      "selector": "id:requirement.ext_wall.thermal_vapor_air"
+    }
+  ],
+  "expects": [],
+  "input_set_hash": "ab83657fcb0913133ce531c6ef679c0601786109bbce35980bd0bab1af8dd42f",
+  "input_hash": "cecab83b9505d8599b824155e805016442fa342a2c1b5b9c9cba4df72805b421",
+  "run_state": "complete",
+  "status": "Calculated",
+  "result": {
+    "engine": {
+      "name": "envelope-ua",
+      "version": "0.3.0"
+    },
+    "summary": {
+      "wall_effective_r": 24.87,
+      "wall_u_factor": 0.0402,
+      "roof_effective_r": 32.89,
+      "roof_u_factor": 0.0304,
+      "avg_window_u": 0.28,
+      "total_envelope_ua_btu_hr_f": 564.6,
+      "passes_code_requirements": true,
+      "passes_owner_requirements": true,
+      "winter_sheathing_temp_f": 37.3,
+      "winter_condensation_margin_f": -7.3,
+      "ci_to_total_insulation_ratio": 0.222,
+      "irc_r702_7_1_cz2a_ratio_ok": true,
+      "condensation_risk": "low"
+    },
+    "details": {
+      "wall_cavity_path_r": 29.45,
+      "wall_framing_path_r": 15.33,
+      "net_opaque_wall_area_sqft": 2265,
+      "window_area_sqft": 525,
+      "door_area_sqft": 60,
+      "ua_breakdown_btu_hr_f": {
+        "wall": 91.1,
+        "roof": 106.4,
+        "windows": 147.0,
+        "doors": 12.0,
+        "slab_perimeter": 208.0,
+        "total": 564.6
+      },
+      "compliance": {
+        "code_u_max": 0.084,
+        "owner_u_max": 0.05,
+        "code_min_r": 13,
+        "owner_min_r": 20,
+        "code_ach50_max": 5,
+        "owner_ach50_max": 2,
+        "actual_ach50": 2,
+        "passes_code": true,
+        "passes_owner": true
+      },
+      "condensation_check": {
+        "winter_outdoor_db_f": 27,
+        "winter_indoor_dew_point_f_at_40rh": 44.6,
+        "winter_sheathing_temp_f": 37.3,
+        "winter_margin_f": -7.3,
+        "summer_outdoor_dew_point_f": 68.6,
+        "summer_int_gypsum_cavity_temp_f": 75.8,
+        "summer_margin_f": 7.3,
+        "interior_vapor_retarder_class": "Class III",
+        "inward_drying_permitted": true,
+        "ci_to_total_insulation_ratio": 0.222,
+        "irc_r702_7_1_cz2a_ratio_ok": true,
+        "risk_rating": "low"
+      }
+    }
+  },
+  "runs": [
+    {
+      "event_id": "evt-0063",
+      "timestamp": "2026-12-23T16:53:15-06:00",
+      "engine": {
+        "name": "envelope-ua",
+        "version": "0.3.0",
+        "path": "calcs/envelope_ua.py"
+      },
+      "input_hash": "cecab83b9505d8599b824155e805016442fa342a2c1b5b9c9cba4df72805b421",
+      "result": {
+        "engine": {
+          "name": "envelope-ua",
+          "version": "0.3.0"
+        },
+        "summary": {
+          "wall_effective_r": 24.87,
+          "wall_u_factor": 0.0402,
+          "roof_effective_r": 32.89,
+          "roof_u_factor": 0.0304,
+          "avg_window_u": 0.28,
+          "total_envelope_ua_btu_hr_f": 564.6,
+          "passes_code_requirements": true,
+          "passes_owner_requirements": true,
+          "winter_sheathing_temp_f": 37.3,
+          "winter_condensation_margin_f": -7.3,
+          "ci_to_total_insulation_ratio": 0.222,
+          "irc_r702_7_1_cz2a_ratio_ok": true,
+          "condensation_risk": "low"
+        },
+        "details": {
+          "wall_cavity_path_r": 29.45,
+          "wall_framing_path_r": 15.33,
+          "net_opaque_wall_area_sqft": 2265,
+          "window_area_sqft": 525,
+          "door_area_sqft": 60,
+          "ua_breakdown_btu_hr_f": {
+            "wall": 91.1,
+            "roof": 106.4,
+            "windows": 147.0,
+            "doors": 12.0,
+            "slab_perimeter": 208.0,
+            "total": 564.6
+          },
+          "compliance": {
+            "code_u_max": 0.084,
+            "owner_u_max": 0.05,
+            "code_min_r": 13,
+            "owner_min_r": 20,
+            "code_ach50_max": 5,
+            "owner_ach50_max": 2,
+            "actual_ach50": 2,
+            "passes_code": true,
+            "passes_owner": true
+          },
+          "condensation_check": {
+            "winter_outdoor_db_f": 27,
+            "winter_indoor_dew_point_f_at_40rh": 44.6,
+            "winter_sheathing_temp_f": 37.3,
+            "winter_margin_f": -7.3,
+            "summer_outdoor_dew_point_f": 68.6,
+            "summer_int_gypsum_cavity_temp_f": 75.8,
+            "summer_margin_f": 7.3,
+            "interior_vapor_retarder_class": "Class III",
+            "inward_drying_permitted": true,
+            "ci_to_total_insulation_ratio": 0.222,
+            "irc_r702_7_1_cz2a_ratio_ok": true,
+            "risk_rating": "low"
+          }
+        }
+      },
+      "run_state": "complete",
+      "status": "Calculated",
+      "provenance": {
+        "role": "energy_modeler",
+        "actor": "energy_modeler.agent",
+        "timestamp": "2026-12-23T16:53:15-06:00",
+        "rationale": "Run all pending external calculators on permit-basis-v4 via sot.py recompute",
+        "evidence": [
+          {
+            "kind": "calc_run",
+            "ref": "calcs/envelope_ua.py@0.3.0"
+          }
+        ]
+      }
+    }
+  ],
+  "provenance": {
+    "role": "energy_modeler",
+    "actor": "energy_modeler.agent",
+    "timestamp": "2026-12-23T16:53:13-06:00",
+    "rationale": "Bind calibrated envelope-ua v0.3.0 to permit-basis-v4",
+    "evidence": []
+  },
+  "retired": false,
+  "retired_at_event": null,
+  "superseded_by": null,
+  "history": [
+    "evt-0051",
+    "evt-0063"
+  ],
+  "freshness": "fresh",
+  "missing_expected_inputs": [],
+  "materialized": true
+}

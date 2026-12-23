@@ -1,0 +1,196 @@
+{
+  "id": "calc.cost_delta.builder_value_opt_v4",
+  "purpose": "Parametric CapEx and energy cost baseline on builder-value-opt-v4",
+  "input_set": "builder-value-opt-v4",
+  "engine": {
+    "name": "cost-delta",
+    "version": "0.1.0",
+    "path": "calcs/cost_delta.py"
+  },
+  "inputs": [
+    {
+      "selector": "id:assembly.wall.ext.cz2a"
+    },
+    {
+      "selector": "id:assembly.roof.cz2a"
+    },
+    {
+      "selector": "id:assembly.slab.cz2a"
+    },
+    {
+      "selector": "id:envelope.geometry"
+    },
+    {
+      "selector": "id:site.location"
+    },
+    {
+      "selector": "id:system.hvac"
+    }
+  ],
+  "expects": [],
+  "input_set_hash": "dc70cb07633188fd23a6d689d311bdbe9e3dc83a1f7d021cb9e2eda77cd78594",
+  "input_hash": "5c53c7d345a8604bb6b488ea3f0e211441ce85dc18022a34729cfe1fe08a8869",
+  "run_state": "complete",
+  "status": "Calculated",
+  "result": {
+    "engine": {
+      "name": "cost-delta",
+      "version": "0.1.0"
+    },
+    "summary": {
+      "incremental_capex_vs_builder_usd": 0.0,
+      "envelope_cost_per_sqft_delta_usd": 0.0,
+      "est_nominal_hvac_tons": 4.5,
+      "annual_hvac_kwh": 7866.0,
+      "annual_hvac_cost_usd": 1140.0,
+      "annual_savings_vs_builder_usd": 0.0,
+      "simple_payback_years": null
+    },
+    "details": {
+      "capex_breakdown_usd": {
+        "wall_cavity_upgrade": 0.0,
+        "exterior_mineral_wool_ci_and_furring": 0.0,
+        "window_glazing_upgrade": 0.0,
+        "airtightness_detailing": 0.0,
+        "hvac_sizing_delta": 0.0,
+        "total_delta": 0.0
+      },
+      "energy_breakdown_kwh": {
+        "heating_kwh": 3502.0,
+        "cooling_and_latent_kwh": 4364.0,
+        "total_kwh": 7866.0,
+        "builder_baseline_kwh": 7866.0,
+        "kwh_saved_per_year": 0.0
+      },
+      "unit_cost_basis": {
+        "electricity_rate_usd_per_kwh": 0.145,
+        "hdd65_brenham": 1750.0,
+        "cdd65_brenham": 2750.0,
+        "cooling_solar_equiv_hrs": 850.0,
+        "cooling_solar_avg_btu_hr_sqft": 70.0,
+        "hp_seer2": 17.0,
+        "hp_hspf2": 9.0,
+        "baseline": {
+          "cavity_r": 19.0,
+          "ci_r": 0.0,
+          "ci_thickness_in": 0.0,
+          "window_u": 0.32,
+          "window_shgc": 0.27,
+          "ach50": 3.0,
+          "nominal_hvac_tons": 4.0
+        },
+        "unit_costs": {
+          "cavity_r19_to_r21_usd_per_sqft_wall": 0.45,
+          "mineral_wool_ci_usd_per_sqft_per_inch": 2.4,
+          "ci_furring_fasteners_usd_per_sqft": 0.85,
+          "window_u028_shgc023_delta_usd_per_sqft": 18.0,
+          "window_u024_shgc020_delta_usd_per_sqft": 34.0,
+          "airtightness_usd_per_ach50_reduction": 1600.0,
+          "hvac_usd_per_half_ton": 900.0
+        }
+      }
+    }
+  },
+  "runs": [
+    {
+      "event_id": "evt-0067",
+      "timestamp": "2026-12-23T16:53:16-06:00",
+      "engine": {
+        "name": "cost-delta",
+        "version": "0.1.0",
+        "path": "calcs/cost_delta.py"
+      },
+      "input_hash": "5c53c7d345a8604bb6b488ea3f0e211441ce85dc18022a34729cfe1fe08a8869",
+      "result": {
+        "engine": {
+          "name": "cost-delta",
+          "version": "0.1.0"
+        },
+        "summary": {
+          "incremental_capex_vs_builder_usd": 0.0,
+          "envelope_cost_per_sqft_delta_usd": 0.0,
+          "est_nominal_hvac_tons": 4.5,
+          "annual_hvac_kwh": 7866.0,
+          "annual_hvac_cost_usd": 1140.0,
+          "annual_savings_vs_builder_usd": 0.0,
+          "simple_payback_years": null
+        },
+        "details": {
+          "capex_breakdown_usd": {
+            "wall_cavity_upgrade": 0.0,
+            "exterior_mineral_wool_ci_and_furring": 0.0,
+            "window_glazing_upgrade": 0.0,
+            "airtightness_detailing": 0.0,
+            "hvac_sizing_delta": 0.0,
+            "total_delta": 0.0
+          },
+          "energy_breakdown_kwh": {
+            "heating_kwh": 3502.0,
+            "cooling_and_latent_kwh": 4364.0,
+            "total_kwh": 7866.0,
+            "builder_baseline_kwh": 7866.0,
+            "kwh_saved_per_year": 0.0
+          },
+          "unit_cost_basis": {
+            "electricity_rate_usd_per_kwh": 0.145,
+            "hdd65_brenham": 1750.0,
+            "cdd65_brenham": 2750.0,
+            "cooling_solar_equiv_hrs": 850.0,
+            "cooling_solar_avg_btu_hr_sqft": 70.0,
+            "hp_seer2": 17.0,
+            "hp_hspf2": 9.0,
+            "baseline": {
+              "cavity_r": 19.0,
+              "ci_r": 0.0,
+              "ci_thickness_in": 0.0,
+              "window_u": 0.32,
+              "window_shgc": 0.27,
+              "ach50": 3.0,
+              "nominal_hvac_tons": 4.0
+            },
+            "unit_costs": {
+              "cavity_r19_to_r21_usd_per_sqft_wall": 0.45,
+              "mineral_wool_ci_usd_per_sqft_per_inch": 2.4,
+              "ci_furring_fasteners_usd_per_sqft": 0.85,
+              "window_u028_shgc023_delta_usd_per_sqft": 18.0,
+              "window_u024_shgc020_delta_usd_per_sqft": 34.0,
+              "airtightness_usd_per_ach50_reduction": 1600.0,
+              "hvac_usd_per_half_ton": 900.0
+            }
+          }
+        }
+      },
+      "run_state": "complete",
+      "status": "Calculated",
+      "provenance": {
+        "role": "energy_modeler",
+        "actor": "energy_modeler.agent",
+        "timestamp": "2026-12-23T16:53:16-06:00",
+        "rationale": "Run all pending external calculators on builder-value-opt-v4 via sot.py recompute",
+        "evidence": [
+          {
+            "kind": "calc_run",
+            "ref": "calcs/cost_delta.py@0.1.0"
+          }
+        ]
+      }
+    }
+  ],
+  "provenance": {
+    "role": "general_contractor",
+    "actor": "general_contractor.agent",
+    "timestamp": "2026-12-23T16:53:14-06:00",
+    "rationale": "Bind cost-delta v0.1.0 to builder-value-opt-v4",
+    "evidence": []
+  },
+  "retired": false,
+  "retired_at_event": null,
+  "superseded_by": null,
+  "history": [
+    "evt-0058",
+    "evt-0067"
+  ],
+  "freshness": "fresh",
+  "missing_expected_inputs": [],
+  "materialized": true
+}

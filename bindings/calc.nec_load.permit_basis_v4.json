@@ -1,0 +1,124 @@
+{
+  "id": "calc.nec_load.permit_basis_v4",
+  "purpose": "NEC 220 Optional residential service load calculation on permit-basis-v4",
+  "input_set": "permit-basis-v4",
+  "engine": {
+    "name": "nec-220-load",
+    "version": "0.2.0",
+    "path": "calcs/nec_load.py"
+  },
+  "inputs": [
+    {
+      "selector": "id:envelope.geometry"
+    },
+    {
+      "selector": "id:system.electrical"
+    }
+  ],
+  "expects": [],
+  "input_set_hash": "ab83657fcb0913133ce531c6ef679c0601786109bbce35980bd0bab1af8dd42f",
+  "input_hash": "336585e98224b6bc044978eaeec5c1fef8d84f572031080fbfec5ea9e3bfd04e",
+  "run_state": "complete",
+  "status": "Calculated",
+  "result": {
+    "engine": {
+      "name": "nec-220-load",
+      "version": "0.2.0"
+    },
+    "summary": {
+      "total_calculated_va": 49445,
+      "required_amps_at_240v": 206.0,
+      "recommended_service_panel": "320A/400A",
+      "fits_200a_without_load_mgmt": false,
+      "hvac_governing_mode": "heating"
+    },
+    "details": {
+      "general_lighting_va": 10500,
+      "small_appliance_va": 3000,
+      "laundry_va": 1500,
+      "general_subtotal_va": 15000,
+      "general_demand_va": 7200,
+      "fixed_appliances_count": 6,
+      "fixed_appliances_raw_va": 9800,
+      "fixed_appliances_demand_factor": 0.75,
+      "fixed_appliances_demand_va": 7350,
+      "dryer_demand_va": 5000,
+      "range_demand_va": 8000,
+      "hvac_demand_va": 10000,
+      "ev_charger_demand_va": 11520,
+      "largest_motor_25pct_va": 375
+    }
+  },
+  "runs": [
+    {
+      "event_id": "evt-0065",
+      "timestamp": "2026-12-23T16:53:15-06:00",
+      "engine": {
+        "name": "nec-220-load",
+        "version": "0.2.0",
+        "path": "calcs/nec_load.py"
+      },
+      "input_hash": "336585e98224b6bc044978eaeec5c1fef8d84f572031080fbfec5ea9e3bfd04e",
+      "result": {
+        "engine": {
+          "name": "nec-220-load",
+          "version": "0.2.0"
+        },
+        "summary": {
+          "total_calculated_va": 49445,
+          "required_amps_at_240v": 206.0,
+          "recommended_service_panel": "320A/400A",
+          "fits_200a_without_load_mgmt": false,
+          "hvac_governing_mode": "heating"
+        },
+        "details": {
+          "general_lighting_va": 10500,
+          "small_appliance_va": 3000,
+          "laundry_va": 1500,
+          "general_subtotal_va": 15000,
+          "general_demand_va": 7200,
+          "fixed_appliances_count": 6,
+          "fixed_appliances_raw_va": 9800,
+          "fixed_appliances_demand_factor": 0.75,
+          "fixed_appliances_demand_va": 7350,
+          "dryer_demand_va": 5000,
+          "range_demand_va": 8000,
+          "hvac_demand_va": 10000,
+          "ev_charger_demand_va": 11520,
+          "largest_motor_25pct_va": 375
+        }
+      },
+      "run_state": "complete",
+      "status": "Calculated",
+      "provenance": {
+        "role": "energy_modeler",
+        "actor": "energy_modeler.agent",
+        "timestamp": "2026-12-23T16:53:15-06:00",
+        "rationale": "Run all pending external calculators on permit-basis-v4 via sot.py recompute",
+        "evidence": [
+          {
+            "kind": "calc_run",
+            "ref": "calcs/nec_load.py@0.2.0"
+          }
+        ]
+      }
+    }
+  ],
+  "provenance": {
+    "role": "architect",
+    "actor": "architect.agent",
+    "timestamp": "2026-12-23T16:53:13-06:00",
+    "rationale": "Bind nec-220-load v0.2.0 to permit-basis-v4",
+    "evidence": []
+  },
+  "retired": false,
+  "retired_at_event": null,
+  "superseded_by": null,
+  "history": [
+    "evt-0053",
+    "evt-0065"
+  ],
+  "freshness": "fresh",
+  "missing_expected_inputs": [],
+  "materialized": true
+}

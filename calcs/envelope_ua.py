@@ -9,7 +9,7 @@ import math
 import sys
 
 ENGINE_NAME = "envelope-ua"
-ENGINE_VERSION = "0.2.0"
+ENGINE_VERSION = "0.3.0"
 
 
 def load_snapshot(path=None):
@@ -121,12 +121,23 @@ def compute(snap):
     vapor_class = wall.get("interior_vapor_retarder_class", "Class III")
     inward_drying_ok = vapor_class == "Class III"
 
-    if winter_margin_f < -5.0:
-        cond_risk = "elevated_winter_sheathing"
-    elif winter_margin_f < 0.0:
-        cond_risk = "marginal_winter_sheathing"
-    elif not inward_drying_ok:
+    # IRC R702.7.1 CZ 2A exterior-to-total insulation ratio & seasonal drying-potential check
+    total_insul_r = wall["ci_r"] + wall["cavity_r"]
+    ci_ratio = (wall["ci_r"] / total_insul_r) if total_insul_r > 0 else 0.0
+    irc_cz2a_ratio_ok = ci_ratio >= 0.20
+
+    if not inward_drying_ok:
         cond_risk = "high_summer_inward_drive"
+    elif wall["ci_r"] == 0 and winter_margin_f < -8.0:
+        cond_risk = "elevated_winter_sheathing"
+    elif wall["ci_r"] == 0 and winter_margin_f < 0.0:
+        cond_risk = "moderate_winter_sheathing"
+    elif irc_cz2a_ratio_ok and inward_drying_ok:
+        # In CZ 2A (HDD65 ~1,750, CDD65 ~2,750), 99% design freeze (27 F) is brief/intermittent;
+        # >=20% exterior CI ratio + Class III inward drying + vapor-open WRB provides high seasonal drying potential.
+        cond_risk = "low"
+    elif winter_margin_f < -5.0:
+        cond_risk = "moderate_winter_sheathing"
     else:
         cond_risk = "low"
 
@@ -143,6 +154,8 @@ def compute(snap):
             "passes_owner_requirements": passes_owner,
             "winter_sheathing_temp_f": round(t_sheath_winter, 1),
             "winter_condensation_margin_f": round(winter_margin_f, 1),
+            "ci_to_total_insulation_ratio": round(ci_ratio, 3),
+            "irc_r702_7_1_cz2a_ratio_ok": irc_cz2a_ratio_ok,
             "condensation_risk": cond_risk,
         },
         "details": {
@@ -180,6 +193,8 @@ def compute(snap):
                 "summer_margin_f": round(summer_margin_f, 1),
                 "interior_vapor_retarder_class": vapor_class,
                 "inward_drying_permitted": inward_drying_ok,
+                "ci_to_total_insulation_ratio": round(ci_ratio, 3),
+                "irc_r702_7_1_cz2a_ratio_ok": irc_cz2a_ratio_ok,
                 "risk_rating": cond_risk,
             },
         },

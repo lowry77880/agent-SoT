@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""house-sot: agent-optimized, event-sourced source of truth (v0.2).
+"""house-sot: agent-optimized, event-sourced source of truth (v0.4).
 
 Python 3 standard library only. The event log (events/events.jsonl) is the only
 primary record; everything under entities/, input-sets/, bindings/, views/ and
 projections/ is materialized or rendered from it.
 
 Agent contract (5 operations): discover, read, propose, bind-calc, view.
-Supporting: compare, validate, resolve, check-stale, materialize, append (seed/maintenance).
+Supporting: compare, recompute, validate, resolve, check-stale, materialize, append (seed/maintenance).
 """
 import argparse
 import copy
@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 import hashlib
 import json
 import os
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -408,7 +409,7 @@ def resolve_requirement(req):
     params = d.get("parameters", {})
     layers = sorted(d.get("layers", []), key=lambda L: LAYERS.index(L["layer"]) if L["layer"] in LAYERS else 99)
     out = {"requirement": req["id"], "title": req.get("title"), "applies_to": d.get("applies_to", []),
-           "layer_order": LAYERS, "layers_present": [L["layer"] for L in layers], "parameters": {}, "conflicts": []}
+           "layer_order": LAYERS, "layers_present": [L["layer"] for L in layers], "parameters": {}, "conflicts": [], "resolved_overrides": []}
     for pname, pdef in params.items():
         direction = pdef.get("direction", "nominal")
         gov, floor, trace = None, None, []
@@ -439,6 +440,10 @@ def resolve_requirement(req):
                 elif declared and below_floor:
                     entry["outcome"] = f"REJECTED: {lname} override weaker than mandatory {floor['layer']} floor"
                     out["conflicts"].append({"parameter": pname, "layer": lname, "reason": entry["outcome"]})
+                elif declared and lname == "builder" and ov.get("accepted_by_owner") is False:
+                    entry["outcome"] = f"REJECTED BY OWNER: builder override declined; {gov['layer']} governs"
+                    out["resolved_overrides"].append({"parameter": pname, "layer": lname, "disposition": "rejected_by_owner",
+                                                      "governing_layer": gov["layer"]})
                 elif declared and lname == "builder" and ov.get("accepted_by_owner") is not True:
                     entry["outcome"] = (f"NOT APPLIED: builder override {'relaxes' if rel == 'weaker' else 'changes'} "
                                         f"{gov['layer']} without recorded owner acceptance; {gov['layer']} governs")
@@ -1228,18 +1233,25 @@ def _calc_key(b):
     return b.get("engine", {}).get("name") or b["id"]
 
 
-def compare_sets(st, set_a, set_b):
+def compare_sets(st, set_a, set_b, only_shared=False):
     sa = resolve(st, set_a)
     sb = resolve(st, set_b)
     all_eids = sorted(set(sa["entities"]) | set(sb["entities"]))
     entity_deltas = []
+    excluded_a, excluded_b = [], []
     for eid in all_eids:
         ea = sa["entities"].get(eid)
         eb = sb["entities"].get(eid)
         if ea is None:
-            entity_deltas.append({"entity": eid, "change": "added_in_b", "version_a": None, "version_b": eb["version"], "diffs": []})
+            if only_shared:
+                excluded_b.append(eid)
+            else:
+                entity_deltas.append({"entity": eid, "change": "added_in_b", "version_a": None, "version_b": eb["version"], "diffs": []})
         elif eb is None:
-            entity_deltas.append({"entity": eid, "change": "removed_in_b", "version_a": ea["version"], "version_b": None, "diffs": []})
+            if only_shared:
+                excluded_a.append(eid)
+            else:
+                entity_deltas.append({"entity": eid, "change": "removed_in_b", "version_a": ea["version"], "version_b": None, "diffs": []})
         else:
             d = _diff_data(ea["data"], eb["data"])
             if ea["version"] != eb["version"] or d:
@@ -1304,6 +1316,8 @@ def compare_sets(st, set_a, set_b):
     return {
         "set_a": {"id": set_a, "hash": sa["input_set_hash"], "members": len(sa["entities"])},
         "set_b": {"id": set_b, "hash": sb["input_set_hash"], "members": len(sb["entities"])},
+        "only_shared": only_shared,
+        "excluded_unshared_entities": {"only_in_a": excluded_a, "only_in_b": excluded_b},
         "entity_deltas": entity_deltas,
         "requirement_deltas": req_deltas,
         "calculation_deltas": calc_deltas,
@@ -1312,7 +1326,7 @@ def compare_sets(st, set_a, set_b):
 
 def cmd_compare(a):
     st = replay(load_events())
-    cmp = compare_sets(st, a.set_a, a.set_b)
+    cmp = compare_sets(st, a.set_a, a.set_b, only_shared=getattr(a, "only_shared", False))
     if a.format == "json":
         print(json.dumps(cmp, indent=2, ensure_ascii=False))
         return 0
@@ -1324,6 +1338,14 @@ def cmd_compare(a):
         "",
         "## Entity deltas",
     ]
+    ex = cmp.get("excluded_unshared_entities") or {}
+    if cmp.get("only_shared") and (ex.get("only_in_a") or ex.get("only_in_b")):
+        parts = []
+        if ex.get("only_in_a"):
+            parts.append(f"only in {sa['id']}: {', '.join(ex['only_in_a'])}")
+        if ex.get("only_in_b"):
+            parts.append(f"only in {sb['id']}: {', '.join(ex['only_in_b'])}")
+        L.append(f"- _(filtered --only-shared; excluded {'; '.join(parts)})_")
     if not cmp["entity_deltas"]:
         L.append("- (no entity differences)")
     for ed in cmp["entity_deltas"]:
@@ -1353,6 +1375,79 @@ def cmd_compare(a):
         L.append("")
     print("\n".join(L))
     return 0
+
+def cmd_recompute(a):
+    check_role(a.role, "bind-calc")
+    status = a.status or "Calculated"
+    if status not in STATUSES:
+        raise SotError(f"status must be one of {STATUSES}")
+    if status == "Verified" and "verify" not in PERMISSIONS[a.role]:
+        raise SotError(f"role '{a.role}' may not set status Verified")
+    st = replay(load_events())
+    if a.input_set not in st["input_sets"]:
+        raise SotError(f"unknown input set {a.input_set}")
+    snap = resolve(st, a.input_set)
+    targets = [b for b in st["bindings"].values() if b["input_set"] == a.input_set and not b.get("retired")]
+    if a.binding:
+        targets = [b for b in targets if b["id"] == a.binding]
+        if not targets:
+            raise SotError(f"no active binding '{a.binding}' on input set '{a.input_set}'")
+    targets.sort(key=lambda b: b["id"])
+    calcs_dir = os.path.realpath(os.path.join(ROOT, "calcs"))
+    snap_json = json.dumps(snap, ensure_ascii=False)
+    actions = []
+    for b in targets:
+        eng = b.get("engine") or {}
+        epath = eng.get("path")
+        if not epath:
+            actions.append({"binding": b["id"], "action": "skipped", "reason": "no_engine_path"})
+            continue
+        script_abs = os.path.realpath(os.path.join(ROOT, epath))
+        if not script_abs.startswith(calcs_dir + os.sep) or not os.path.isfile(script_abs):
+            actions.append({"binding": b["id"], "action": "skipped", "reason": f"script_not_in_calcs:{epath}"})
+            continue
+        bs = binding_state(st, b)
+        if not a.force and bs["freshness"] == "fresh":
+            actions.append({"binding": b["id"], "action": "skipped", "reason": "already_fresh"})
+            continue
+        proc = subprocess.run([sys.executable, script_abs], input=snap_json, capture_output=True, text=True, check=False)
+        if proc.returncode != 0:
+            raise SotError(f"external calc {epath} failed (exit {proc.returncode}): {proc.stderr.strip()}")
+        result = json.loads(proc.stdout)
+        res_eng = result.get("engine") if isinstance(result, dict) else {}
+        eng_name = (res_eng or {}).get("name") or eng.get("name") or b["id"]
+        eng_ver = (res_eng or {}).get("version") or eng.get("version") or "0.0.0"
+        payload = {
+            "purpose": b.get("purpose", ""),
+            "engine": {"name": eng_name, "version": eng_ver, "path": epath},
+            "inputs": b["inputs"],
+            "expects": b.get("expects", []),
+            "input_set_hash": snap["input_set_hash"],
+            "input_hash": sha(select_inputs(snap, b["inputs"])),
+            "run_state": "complete",
+            "result": result,
+        }
+        ev = {
+            "type": "calc.run_recorded",
+            "subject": b["id"],
+            "actor": a.actor or f"{a.role}.agent",
+            "role": a.role,
+            "timestamp": now_iso(),
+            "rationale": a.rationale,
+            "evidence": _evidence(a.evidence) if a.evidence else [{"kind": "calc_run", "ref": f"{epath}@{eng_ver}"}],
+            "parents": [b["history"][-1]],
+            "input_set": a.input_set,
+            "status": status,
+            "payload": payload,
+        }
+        sealed = append_event(ev, dry_run=a.dry_run)
+        actions.append({"binding": b["id"], "action": "dry_run" if a.dry_run else "recorded",
+                        "event_id": sealed["event_id"], "engine": f"{eng_name}@{eng_ver}"})
+        if not a.dry_run:
+            st = replay(load_events())
+    print(json.dumps({"input_set": a.input_set, "dry_run": a.dry_run, "actions": actions}, indent=2, ensure_ascii=False))
+    return 0
+
 
 def cmd_append(a):
     """Append fully formed event bodies (seed/maintenance). Validates atomically and seals seq/event_id/hashes."""
@@ -1425,6 +1520,18 @@ def main(argv=None):
     cp.add_argument("set_a")
     cp.add_argument("set_b")
     cp.add_argument("--format", choices=["markdown", "json"], default="markdown")
+    cp.add_argument("--only-shared", action="store_true", help="omit entities present in only one input set")
+
+    rc = sp.add_parser("recompute", help="re-run external calcs under calcs/ for an input set and record calc.run_recorded")
+    rc.add_argument("--input-set", "-s", required=True)
+    rc.add_argument("--binding", help="optional single binding id to recompute")
+    rc.add_argument("--role", required=True)
+    rc.add_argument("--actor")
+    rc.add_argument("--rationale", required=True)
+    rc.add_argument("--evidence", action="append")
+    rc.add_argument("--status", choices=STATUSES)
+    rc.add_argument("--force", action="store_true", help="re-run even if binding is currently fresh")
+    rc.add_argument("--dry-run", action="store_true")
 
     sp.add_parser("validate")
     rs = sp.add_parser("resolve")
@@ -1439,7 +1546,7 @@ def main(argv=None):
         a.name = a.name.replace("-", "_") if a.name.replace("-", "_") in RENDERERS else a.name
     fn = {"discover": cmd_discover, "read": cmd_read, "propose": cmd_propose, "bind-calc": cmd_bind_calc,
           "view": cmd_view, "project": cmd_view, "validate": cmd_validate, "resolve": cmd_resolve,
-          "compare": cmd_compare, "check-stale": cmd_check_stale, "materialize": cmd_materialize, "append": cmd_append}[a.cmd]
+          "compare": cmd_compare, "recompute": cmd_recompute, "check-stale": cmd_check_stale, "materialize": cmd_materialize, "append": cmd_append}[a.cmd]
     try:
         return fn(a)
     except SotError as e:

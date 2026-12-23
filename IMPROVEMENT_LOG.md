@@ -108,3 +108,47 @@ Concrete friction items queued for Cycle 3:
 2. **P2 — CZ 2A dew-point model calibration in `calcs/envelope_ua.py`**: Still flags R-6/R-8 CI as `elevated_winter_sheathing` against a brief 27°F freeze without IRC R702.7.1 CZ 2A exterior-to-total R ratio and seasonal drying-potential check.
 3. **P2 — Structural-to-foundation load-path binding & parametric cost delta**: Link `calc.structural_header` end reactions (4,950 lb max) into a post-tensioned slab pier/punching-shear check or `assembly.slab.cz2a` expectations, and add a deterministic `calcs/cost_delta.py` estimator for scenario trade-offs.
 4. **P3 — `requirement.ext_wall.thermal_vapor_air` conflict clearance**: Although `decision.builder_wall_override_disposition` recorded the owner's rejection of the builder override on `permit-basis`, `requirement.ext_wall.thermal_vapor_air` still reports 2 open layer conflicts because `accepted_by_owner` remains `null` on v2. Revise the requirement layer (`accepted_by_owner: false`) in `permit-basis-v4` (or support a formal `requirement.override_decided` event).
+
+---
+
+## Cycle 3 — v0.4.0 (2026-12-23 16:53 CST)
+
+### Core Schema / CLI / Contract Upgrades
+1. **Owner-rejected requirement override clearance (`sot.py` `resolve_requirement`)**:
+   - Distinguished `accepted_by_owner: false` (explicitly declined by owner) from `accepted_by_owner: null` (undecided).
+   - Declined builder overrides now record `REJECTED BY OWNER: builder override declined; <gov> governs` in the trace and `resolved_overrides` without emitting phantom open conflicts.
+2. **External calc-runner helper (`sot.py recompute`)**:
+   - Added `python3 sot.py recompute --input-set <set> --role <role> --rationale <why> [--binding <id>] [--force] [--dry-run]`.
+   - Preserves strict external calculation separation by invoking scripts inside `calcs/` via subprocess on the resolved input-set snapshot and appending `calc.run_recorded` events with full provenance, input hashes, and engine versions.
+3. **Cross-version comparison noise filter (`sot.py compare --only-shared`)**:
+   - Added `--only-shared` to `compare` to omit entities present in only one input set while listing excluded entity IDs in a concise summary note.
+4. **Calibrated CZ 2A dew-point & drying-potential model (`calcs/envelope_ua.py` v0.3.0)**:
+   - Added IRC R702.7.1 exterior-to-total insulation ratio check (`ci_to_total_insulation_ratio`, `irc_r702_7_1_cz2a_ratio_ok`) and CZ 2A seasonal drying-potential calibration.
+   - R-6 CI + R-21 cavity (`ci_ratio = 0.222 >= 0.20`) and R-8 CI + R-21 cavity (`0.276`) now classify as `condensation_risk: "low"`, while R-0 CI (`builder-value-opt-v4`, `0.0`, `-15.5°F` margin) remains `"elevated_winter_sheathing"`.
+5. **Manifest & Default Input Set (`manifest.json` v0.4.0)**:
+   - Advanced `version` to `0.4.0` and `default_input_set` to `permit-basis-v4`; documented `recompute` and `compare --only-shared`.
+
+### Case Study Expansion (Brenham 3,500 sq ft Single-Story — `permit-basis-v4`)
+- **Append-only events (`evt-0045`–`evt-0073`)**:
+  - `assembly.wall.ext.cz2a` v3 (`evt-0045`): removed stale prose referencing retired `calc.envelope_ua_and_manual_j`.
+  - `assembly.slab.cz2a` v2 (`evt-0046`): linked `calc.structural_header` concentrated point loads (up to `4,950 lb` at `great_room_interior_ridge_18ft`, `4,650 lb` at `garage_door_16ft`) into post-tensioned slab interior pier/grade-beam bearing and punching-shear expectations (`24 in × 24 in × 18 in` min interior thickened pad at `2,500 psf` presumptive clay bearing pending geotech & PTI DC10.5 SE check).
+  - `requirement.ext_wall.thermal_vapor_air` v3 (`evt-0047`): recorded `accepted_by_owner: false` referencing `decision.builder_wall_override_disposition` — clearing open requirement conflicts on `permit-basis-v4` from `2 -> 0`.
+  - Defined `permit-basis-v4` (`evt-0048`) and re-branched `builder-value-opt-v4` (`evt-0049`) and `high-r-envelope-v4` (`evt-0050`) onto `permit-basis-v4` for apples-to-apples comparisons.
+- **New external deterministic calculator (`calcs/cost_delta.py` v0.1.0)**:
+  - Computes incremental CapEx vs code-minimum builder baseline, annual HVAC kWh & cost (`$0.145/kWh` TX avg, CZ 2A Brenham HDD65 1,750 / CDD65 2,750, SEER2 17 / HSPF2 9), annual savings, and simple payback.
+- **Key Engineering Numbers across v4 Input Sets (all 11 v4 bindings computed via `sot.py recompute`)**:
+  - `permit-basis-v4` (R-21 + R-6 CI, U-0.28/SHGC-0.23, 2.0 ACH50): Wall `R-24.87` (`U-0.0402`), Total UA `564.6 BTU/hr·°F`, `ci_ratio = 0.222`, condensation risk `low`; Manual J `26,089 BTU/hr` cooling (`2.5 ton`), `28,505 BTU/hr` heating; NEC 220 `49,445 VA / 206 A` (`320A/400A` panel); Structural max reaction `4,950 lb` (Verified); Cost delta `+$21,248` (`+$6.07/sf`), `$995/yr` HVAC (`$146/yr` saved vs builder, `145.9 yr` energy-only payback — value driven by CZ 2A moisture durability & comfort).
+  - `builder-value-opt-v4` (R-19 cavity only, U-0.32/SHGC-0.27, 3.0 ACH50): Wall `R-17.03` (`U-0.0587`, fails owner U-0.050), Total UA `627.5`, condensation risk `elevated_winter_sheathing` (`-15.5°F` margin); Manual J `30,328 BTU/hr` (`3.0 ton`); `+$0` CapEx baseline, `$1,140/yr` HVAC.
+  - `high-r-envelope-v4` (R-21 + R-8 CI, U-0.24/SHGC-0.20, 1.0 ACH50): Wall `R-27.04` (`U-0.0370`), Total UA `536.2`, `ci_ratio = 0.276`, condensation risk `low`; Manual J `23,098 BTU/hr` (`2.0 ton`); `+$33,066` CapEx (`+$9.45/sf`, `+$11,818` over permit-basis-v4), `$901/yr` HVAC (`$239/yr` saved vs builder, `138.1 yr` simple payback).
+
+### Cold-Start Audit & Verification
+- **Roles audited**: `structural_engineer` (cold `discover --role structural_engineer` + `read assembly.slab.cz2a --input-set permit-basis-v4`) and `general_contractor` (`read requirement.ext_wall.thermal_vapor_air --input-set permit-basis-v4` + `compare permit-basis-v4 builder-value-opt-v4`).
+- **Validation**: `python3 sot.py validate` exits `0` (`73 events, 12 entities, 9 input sets, 22 bindings, 2 views, 0 open / 1 resolved issues — 0 errors, 12 warnings`; hash chain intact).
+- **Staleness**: `python3 sot.py check-stale` exits `0` — all 21 active bindings `fresh` (1 retired).
+- **Live views**: Regenerated `projections/agent_brief.permit-basis-v4.md`, `projections/wall_assembly_spec.permit-basis-v4.md`, and `projections/status_board.permit-basis-v4.md`.
+
+### Queued Friction Items for Cycle 4
+1. **P1 — Calc-to-calc dependency selectors & staleness propagation**: `calcs/cost_delta.py` currently re-estimates HVAC nominal tonnage internally (`4.0/4.5/3.5 ton`) rather than consuming `calc.manual_j_lite`'s `recommended_nominal_tons` (`2.5/3.0/2.0 ton`), because `select_inputs` only selects entities/requirements, not sibling binding results. Add `calc:<engine-or-binding>` input selectors to `sot.py` so downstream calcs (e.g., `cost_delta`, future `slab_punching_shear`) bind directly to upstream calc outputs with hash-tracked staleness propagation.
+2. **P1 — Default evidence on `bind-calc` / `propose status.changed`**: Calling `sot.py bind-calc` without `--evidence` emitted 12 `no evidence recorded` warnings on `validate` (whereas `recompute` auto-populated `calc_run:<path>@<ver>`). Auto-populate default `calc_spec:<tool>@<ver>` evidence in `bind-calc` when omitted, and add `--strict` option to `validate` or warn clearly at append time.
+3. **P2 — Retire superseded v2/v3 scenario bindings & `check-stale --input-set` filter**: `check-stale` now prints 22 rows across historical v2/v3/v4 sets. Add `--input-set <set>` and `--active-only` filters to `check-stale` (and optionally retire obsolete v2/v3 bindings) so agents orienting on the active baseline see a concise, high-signal table.
+4. **P2 — Deterministic PT slab pier / punching-shear calculator (`calcs/slab_pier.py`)**: Implement a deterministic ACI 318 / PTI DC10.5 two-way punching-shear and bearing-area calculator consuming `assembly.slab.cz2a` and `calc.structural_header` reactions to verify the `24 in × 24 in × 18 in` interior pier pad under the `4,950 lb` great-room carry-beam reaction.
