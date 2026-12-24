@@ -289,3 +289,48 @@ Concrete friction items queued for Cycle 3:
 1. **P1 — Manifest-scoped `roles` & `next reads` in `cmd_discover` (exposed by `fixtures/microgrid/`)**: `cmd_discover` currently prints all residential `ROLES` (including `homeowner`, `general_contractor`, `structural_engineer`) and hardcodes `ARCHITECTURE.md` in `next reads:` even when a non-house fixture's `manifest.json` defines a smaller `roles` list or omits `ARCHITECTURE.md`. Scope `permissions by role:` to `manifest().get("roles")` and check file existence for `next reads:`.
 2. **P1 — Deterministic `calcs/plumbing_dhw.py` calculator + `mep_schedule` plumbing section**: Add a deterministic heat-pump water heater (HPWH) / IPC WSFU fixture-unit & hot-water recirculation-loss calculator to complete the residential MEP suite, and surface it in `view.mep_schedule`.
 3. **P2 — Scenario refresh (`builder-value-opt-v5` / `high-r-envelope-v5`)**: The two active comparison scenarios still extend `permit-basis-v4` (75 CFM ERV, slab v2), creating 4 entity diffs vs `permit-basis-v5` in `compare`; rebase them onto `permit-basis-v5` so scenario comparisons isolate envelope choices cleanly.
+
+### Cross-Agent Cycle 7 Item (from Viewer Builder via Orchestrator)
+- **P1 — Persist `depends_on` & `stale_upstream` in materialized `bindings/*.json`**: Update `materialize()` so each `bindings/*.json` file includes `depends_on` and `stale_upstream`, making static consumers (like the interactive viewer) fully self-contained without having to call `sot.binding_state()`.
+
+---
+
+## Cycle 7 (v0.8.0) — 2026-12-24
+
+### Upgrades Completed
+1. **Cross-Agent P1 — Persist `depends_on` & `stale_upstream` in materialized `bindings/*.json`**:
+   - Updated `materialize()` in `sot.py` to write `depends_on` and `stale_upstream` directly into every materialized `bindings/*.json` file (and documented both properties in `schemas/binding.schema.json`). Static consumers (including the interactive viewer) no longer need to call `sot.binding_state()` to inspect the calc DAG or upstream staleness.
+2. **P1 — Manifest-scoped `roles` & existence-checked `next reads` in `cmd_discover`**:
+   - Scoped `permissions by role:` in `cmd_discover` to `manifest().get("roles")` (fallback `ROLES[:-1]`) and checked file existence under `ROOT` for `next reads:`.
+   - Verified on `fixtures/microgrid/`: `discover` now prints only the 4 microgrid roles (`architect, energy_modeler, inspector, system`) with zero residential leakage, and `next reads:` prints only `views/index.json` (omitting absent `ARCHITECTURE.md`).
+3. **P1 — Deterministic `calcs/plumbing_dhw.py` (`plumbing-dhw@0.1.0`) + `view.mep_schedule` Section 4**:
+   - Added stdlib-only `calcs/plumbing_dhw.py` implementing 2021 IPC Appendix E Tables E103.3(2)-(3) private WSFU & Hunter's curve peak GPM, Hazen-Williams PEX-A velocity & pressure-drop budget, 80-gal hybrid HPWH First-Hour Rating (FHR) / annual energy / CZ 2A ambient cooling credit, 2021 IECC R403.5 demand-controlled recirc loop loss, and `system.electrical` HPWH VA cross-check.
+   - Extended `render_mep_schedule()` in `sot.py` with Section 4 (`Plumbing, IPC WSFU & HPWH hot-water sizing`).
+4. **Case Study Expansion (append-only events `evt-0126`..`evt-0171`) & Scenario Refresh**:
+   - Created `system.plumbing@v1` (4-bed / 3.5-bath Brenham fixture inventory, 1" PEX-A main, 80-gal UEF 3.75 HPWH @ 4500 VA, R-4 demand-controlled recirc loop) and froze `permit-basis-v6` as `manifest.json` `default_input_set` (`v0.8.0`).
+   - Rebased `builder-value-opt-v6` and `high-r-envelope-v6` onto `permit-basis-v6`, bound & recomputed all 14 active calcs (8 on `permit-basis-v6` + 3 each on the two v6 scenarios), and cleanly retired all 13 superseded `v5`/`v4` bindings.
+   - Updated `bench.py` Q3 to compare `default_input_set` against matching `builder-value-opt-<ver>`.
+
+### Key Engineering Numbers (`permit-basis-v6`)
+- **Plumbing Hydraulics (2021 IPC Appendix E)**: **32.3 WSFU** -> **24.04 GPM** peak demand.
+  - **DEFECT CAUGHT**: 1" PEX-A main (ID 0.862") yields **13.22 fps** (limit `<= 8.0 fps`, **FAIL**) and **13.61 psi** residual pressure at critical fixture (from 65.0 psi static, 51.39 psi total loss; limit `>= 25.0 psi`, **FAIL**).
+  - Raised `issue.plumbing_main_undersized` (`evt-0171`, role `inspector`) recommending upsizing main to 1.25" or 1.5" PEX-A in `permit-basis-v7`.
+- **HPWH & DHW (2021 IECC R403.5)**: 80-gal UEF 3.75 hybrid HPWH FHR **87.0 GPH** vs **72.0 GPH** peak (**+15.0 GPH margin, PASS**); annual DHW energy **1,037.9 kWh/yr** with **-441.7 kWh/yr** CZ 2A conditioned-space cooling credit; demand-controlled recirc wait **25.2 s** (vs 52.0 s unrecirculated), standby loss **42.1 kWh/yr** (vs 673.4 kWh/yr continuous 24/7); electrical VA sync **4,500 VA == 4,500 VA (PASS)**.
+- **Scenario Isolation (`compare permit-basis-v6 builder-value-opt-v6`)**: Entity deltas dropped from **4 -> 2** (`assembly.wall.ext.cz2a` and `envelope.geometry` only), confirming clean envelope-only isolation (HVAC +1,004 kWh/yr / +$146/yr, +0.5 ton in builder VE).
+
+### Cold-Start Two-Role Audit & Verification
+- **`inspector` role**: `sot.py discover --role inspector` -> `sot.py view view.mep_schedule` immediately surfaced both plumbing hydraulic FAIL checks in Section 4, enabling provenance-linked `issue.plumbing_main_undersized` (`evt-0171`).
+- **`general_contractor` role**: `sot.py read calc.plumbing_dhw.permit_basis_v6` + `sot.py compare permit-basis-v6 builder-value-opt-v6 --only-shared` verified clean 2-entity envelope diff and HPWH/PEX-A procurement specs.
+- **Validation & Staleness**:
+  - `python3 sot.py validate`: **exit 0, 0 errors, 12 historical warnings** (171 events, 13 entities, 13 input sets, 45 bindings, 4 views, 1 open / 2 resolved issues; hash chain intact).
+  - `python3 sot.py --root fixtures/microgrid validate`: **exit 0, 0 errors, 0 warnings** (6 events).
+  - `python3 sot.py check-stale --active-only`: **14 active bindings (31 retired), 0 flagged**.
+- **Benchmark (`bench.py`)**:
+  - Cold-start onboarding: **12,528 B (~3,132 tokens)** [discover=4,615 B, manifest=1,801 B, views/index=6,112 B].
+  - 5 standard queries: **8 ops total (avg 1.6/query, 662.2 ms)**; Q3 now shows `entity_diffs=2`.
+  - Full 8-calc recompute (`permit-basis-v6`, `--force --dry-run`): **1,302.0 ms**.
+
+### Queued Friction Items for Cycle 8
+1. **P1 — Resolve `issue.plumbing_main_undersized` via `permit-basis-v7`**: Revise `system.plumbing` (`main_supply_nominal_in: 1.0 -> 1.25` or `1.5` in PEX-A), define `permit-basis-v7`, recompute `plumbing-dhw` (verify velocity `<= 8.0 fps` & residual `>= 25.0 psi`), and close `issue.plumbing_main_undersized` via `issue.resolved`.
+2. **P1 — Support `input_set.defined` in `sot.py propose`**: `sot.py propose --type` currently rejects `input_set.defined`, forcing agents to fall back to `sot.py append -` with raw event JSON. Adding `input_set.defined` to `cmd_propose` closes this gap in the 5-op agent contract.
+3. **P2 — Trim `views/index.json` (`retired_bindings` growth) & filter non-shared calcs in `compare --only-shared`**: `views/index.json` reached `6,112 B` (49% of onboarding) due to listing 31 retired binding IDs; summarize retired bindings by count to push onboarding back below `11,000 B`, and make `compare --only-shared` omit `not_bound` calc tables as well as unshared entities.

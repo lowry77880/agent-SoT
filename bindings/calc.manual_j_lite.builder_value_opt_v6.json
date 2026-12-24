@@ -1,0 +1,185 @@
+{
+  "id": "calc.manual_j_lite.builder_value_opt_v6",
+  "purpose": "Manual J Lite heating/cooling load and nominal HVAC tonnage on builder-value-opt-v6",
+  "input_set": "builder-value-opt-v6",
+  "engine": {
+    "name": "manual-j-lite",
+    "version": "0.2.0",
+    "path": "calcs/manual_j_lite.py"
+  },
+  "inputs": [
+    {
+      "selector": "id:assembly.wall.ext.cz2a"
+    },
+    {
+      "selector": "id:assembly.roof.cz2a"
+    },
+    {
+      "selector": "id:assembly.slab.cz2a"
+    },
+    {
+      "selector": "id:envelope.geometry"
+    },
+    {
+      "selector": "id:site.location"
+    },
+    {
+      "selector": "id:system.hvac"
+    }
+  ],
+  "expects": [],
+  "input_set_hash": "d3ca9638d5d57555635bb87411b6e673bc2dd7a3d7fcfaccc2c21877e175fcd7",
+  "input_hash": "9b1d62f9c46bb3fc7a84fbc4014e39de62ae10a501a15e6ac18a3d7275d36786",
+  "run_state": "complete",
+  "status": "Calculated",
+  "result": {
+    "engine": {
+      "name": "manual-j-lite",
+      "version": "0.2.0"
+    },
+    "summary": {
+      "cooling_sensible_btuh": 26260,
+      "cooling_latent_btuh": 4944,
+      "cooling_total_btuh": 31204,
+      "sensible_heat_ratio": 0.842,
+      "cooling_exact_tons": 2.6,
+      "recommended_nominal_tons": 3.0,
+      "design_supply_cfm": 1216,
+      "heating_total_btuh": 33367,
+      "cooling_sqft_per_ton": 1346
+    },
+    "details": {
+      "design_deltas": {
+        "dt_cool_f": 22,
+        "dt_heat_f": 43,
+        "delta_gr_lb": 40
+      },
+      "cooling_sensible_breakdown_btuh": {
+        "opaque_wall": 3725,
+        "roof": 4257,
+        "windows_conduction": 3696,
+        "windows_solar": 7533,
+        "doors": 264,
+        "infiltration": 2079,
+        "ventilation_erv": 956,
+        "internal_gains": 3750
+      },
+      "cooling_latent_breakdown_btuh": {
+        "infiltration": 2380,
+        "ventilation_erv": 1564,
+        "occupants": 1000
+      },
+      "heating_breakdown_btuh": {
+        "envelope_conduction": 26983,
+        "infiltration": 4515,
+        "ventilation_erv": 1869
+      },
+      "airflow": {
+        "infiltration_cfm_cool": 87.5,
+        "infiltration_cfm_heat": 97.2,
+        "erv_cfm": 115,
+        "design_supply_cfm": 1216
+      }
+    }
+  },
+  "runs": [
+    {
+      "event_id": "evt-0152",
+      "timestamp": "2026-12-24T16:54:48-06:00",
+      "engine": {
+        "name": "manual-j-lite",
+        "version": "0.2.0",
+        "path": "calcs/manual_j_lite.py"
+      },
+      "input_hash": "9b1d62f9c46bb3fc7a84fbc4014e39de62ae10a501a15e6ac18a3d7275d36786",
+      "result": {
+        "engine": {
+          "name": "manual-j-lite",
+          "version": "0.2.0"
+        },
+        "summary": {
+          "cooling_sensible_btuh": 26260,
+          "cooling_latent_btuh": 4944,
+          "cooling_total_btuh": 31204,
+          "sensible_heat_ratio": 0.842,
+          "cooling_exact_tons": 2.6,
+          "recommended_nominal_tons": 3.0,
+          "design_supply_cfm": 1216,
+          "heating_total_btuh": 33367,
+          "cooling_sqft_per_ton": 1346
+        },
+        "details": {
+          "design_deltas": {
+            "dt_cool_f": 22,
+            "dt_heat_f": 43,
+            "delta_gr_lb": 40
+          },
+          "cooling_sensible_breakdown_btuh": {
+            "opaque_wall": 3725,
+            "roof": 4257,
+            "windows_conduction": 3696,
+            "windows_solar": 7533,
+            "doors": 264,
+            "infiltration": 2079,
+            "ventilation_erv": 956,
+            "internal_gains": 3750
+          },
+          "cooling_latent_breakdown_btuh": {
+            "infiltration": 2380,
+            "ventilation_erv": 1564,
+            "occupants": 1000
+          },
+          "heating_breakdown_btuh": {
+            "envelope_conduction": 26983,
+            "infiltration": 4515,
+            "ventilation_erv": 1869
+          },
+          "airflow": {
+            "infiltration_cfm_cool": 87.5,
+            "infiltration_cfm_heat": 97.2,
+            "erv_cfm": 115,
+            "design_supply_cfm": 1216
+          }
+        }
+      },
+      "run_state": "complete",
+      "status": "Calculated",
+      "provenance": {
+        "role": "architect",
+        "actor": "architect.agent",
+        "timestamp": "2026-12-24T16:54:48-06:00",
+        "rationale": "Execute full topological calc suite on builder-value-opt-v6 (Cycle 7 v0.8.0).",
+        "evidence": [
+          {
+            "kind": "calc_run",
+            "ref": "calcs/manual_j_lite.py@0.2.0"
+          }
+        ]
+      }
+    }
+  ],
+  "provenance": {
+    "role": "general_contractor",
+    "actor": "general_contractor.agent",
+    "timestamp": "2026-12-24T16:54:40-06:00",
+    "rationale": "Bind manual-j-lite@0.2.0 onto builder-value-opt-v6 for clean apples-to-apples scenario comparison.",
+    "evidence": [
+      {
+        "kind": "calc_spec",
+        "ref": "calcs/manual_j_lite.py@0.2.0"
+      }
+    ]
+  },
+  "retired": false,
+  "retired_at_event": null,
+  "superseded_by": null,
+  "history": [
+    "evt-0139",
+    "evt-0152"
+  ],
+  "freshness": "fresh",
+  "depends_on": [],
+  "stale_upstream": [],
+  "missing_expected_inputs": [],
+  "materialized": true
+}

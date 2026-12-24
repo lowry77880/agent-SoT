@@ -159,20 +159,28 @@
     }
   ],
   "provenance": {
-    "role": "energy_modeler",
-    "actor": "energy_modeler.agent",
-    "timestamp": "2026-12-23T16:53:14-06:00",
-    "rationale": "Bind manual-j-lite v0.2.0 to high-r-envelope-v4",
-    "evidence": []
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-24T16:54:59-06:00",
+    "rationale": "Superseded by calc.manual_j_lite.high_r_envelope_v6 on Cycle 7 v6 input sets.",
+    "evidence": [
+      {
+        "kind": "binding",
+        "ref": "calc.manual_j_lite.high_r_envelope_v6"
+      }
+    ]
   },
-  "retired": false,
-  "retired_at_event": null,
-  "superseded_by": null,
+  "retired": true,
+  "retired_at_event": "evt-0169",
+  "superseded_by": "calc.manual_j_lite.high_r_envelope_v6",
   "history": [
     "evt-0060",
-    "evt-0072"
+    "evt-0072",
+    "evt-0169"
   ],
-  "freshness": "fresh",
+  "freshness": "retired",
+  "depends_on": [],
+  "stale_upstream": [],
   "missing_expected_inputs": [],
   "materialized": true
 }

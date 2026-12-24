@@ -1,9 +1,9 @@
 {
   "name": "house-sot",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "title": "Agent-optimized event-sourced source of truth",
   "primary_record": "events/events.jsonl",
-  "default_input_set": "permit-basis-v5",
+  "default_input_set": "permit-basis-v6",
   "live_index": "views/index.json",
   "status_vocabulary": [
     "Preliminary",

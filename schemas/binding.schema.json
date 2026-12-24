@@ -228,6 +228,20 @@
     },
     "materialized": {
       "type": "boolean"
+    },
+    "depends_on": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Materialized upstream calc binding IDs resolved from calc:* input selectors."
+    },
+    "stale_upstream": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Materialized upstream calc binding IDs whose freshness is not fresh."
     }
   }
 }

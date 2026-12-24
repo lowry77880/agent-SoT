@@ -1,0 +1,42 @@
+{
+  "id": "permit-basis-v6",
+  "kind": "baseline",
+  "title": "Permit Basis v6 (CZ 2A Brenham — full MEP suite with IPC/HPWH plumbing)",
+  "description": "Extends permit-basis-v5 with system.plumbing v1.",
+  "extends": "permit-basis-v5",
+  "members": {
+    "system.plumbing": 1
+  },
+  "overrides": {},
+  "status": "Preliminary",
+  "provenance": {
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-24T22:54:34+00:00",
+    "rationale": "Freeze permit-basis-v6 baseline extending permit-basis-v5 with system.plumbing@v1 to complete the residential MEP suite.",
+    "evidence": [
+      {
+        "kind": "event",
+        "ref": "evt-0126 (system.plumbing v1)"
+      }
+    ]
+  },
+  "event_id": "evt-0127",
+  "resolved_input_set_hash": "0f91440b9373fa4318092d725460e08e3daa643e3a89622fcb1b2903d1f6f4ca",
+  "resolved_members": {
+    "assembly.roof.cz2a": 1,
+    "assembly.slab.cz2a": 3,
+    "assembly.wall.ext.cz2a": 3,
+    "decision.builder_wall_override_disposition": 1,
+    "decision.jurisdiction_brenham": 3,
+    "envelope.geometry": 1,
+    "project.house": 2,
+    "requirement.ext_wall.thermal_vapor_air": 3,
+    "site.location": 1,
+    "structure.framing": 1,
+    "system.electrical": 1,
+    "system.hvac": 2,
+    "system.plumbing": 1
+  },
+  "materialized": true
+}

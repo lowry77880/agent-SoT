@@ -181,20 +181,28 @@
     }
   ],
   "provenance": {
-    "role": "energy_modeler",
-    "actor": "energy_modeler.agent",
-    "timestamp": "2026-12-23T16:53:14-06:00",
-    "rationale": "Bind calibrated envelope-ua v0.3.0 to builder-value-opt-v4",
-    "evidence": []
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-24T16:54:56-06:00",
+    "rationale": "Superseded by calc.envelope_ua.builder_value_opt_v6 on Cycle 7 v6 input sets.",
+    "evidence": [
+      {
+        "kind": "binding",
+        "ref": "calc.envelope_ua.builder_value_opt_v6"
+      }
+    ]
   },
-  "retired": false,
-  "retired_at_event": null,
-  "superseded_by": null,
+  "retired": true,
+  "retired_at_event": "evt-0165",
+  "superseded_by": "calc.envelope_ua.builder_value_opt_v6",
   "history": [
     "evt-0056",
-    "evt-0068"
+    "evt-0068",
+    "evt-0165"
   ],
-  "freshness": "fresh",
+  "freshness": "retired",
+  "depends_on": [],
+  "stale_upstream": [],
   "missing_expected_inputs": [],
   "materialized": true
 }

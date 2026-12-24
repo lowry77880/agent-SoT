@@ -244,25 +244,28 @@
     }
   ],
   "provenance": {
-    "role": "structural_engineer",
-    "actor": "structural_engineer.agent",
-    "timestamp": "2026-12-24T13:52:30-06:00",
-    "rationale": "Bind structural-header@0.1.0 on permit-basis-v5",
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-24T16:54:54-06:00",
+    "rationale": "Superseded by calc.structural_header.permit_basis_v6 on Cycle 7 v6 input sets.",
     "evidence": [
       {
-        "kind": "calc_spec",
-        "ref": "calcs/structural_header.py@0.1.0"
+        "kind": "binding",
+        "ref": "calc.structural_header.permit_basis_v6"
       }
     ]
   },
-  "retired": false,
-  "retired_at_event": null,
-  "superseded_by": null,
+  "retired": true,
+  "retired_at_event": "evt-0161",
+  "superseded_by": "calc.structural_header.permit_basis_v6",
   "history": [
     "evt-0106",
-    "evt-0115"
+    "evt-0115",
+    "evt-0161"
   ],
-  "freshness": "fresh",
+  "freshness": "retired",
+  "depends_on": [],
+  "stale_upstream": [],
   "missing_expected_inputs": [],
   "materialized": true
 }

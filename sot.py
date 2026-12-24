@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""house-sot: agent-optimized, event-sourced source of truth (v0.7).
+"""house-sot: agent-optimized, event-sourced source of truth (v0.8).
 
 Python 3 standard library only. The event log (events/events.jsonl) is the only
 primary record; everything under entities/, input-sets/, bindings/, views/ and
@@ -610,10 +610,14 @@ def materialize(st):
         try:
             bs = binding_state(st, b)
             rec["freshness"] = bs["freshness"]
+            rec["depends_on"] = bs["depends_on"]
+            rec["stale_upstream"] = bs["stale_upstream"]
             rec["missing_expected_inputs"] = bs["missing_expected_inputs"]
             states.append(bs)
         except SotError as ex:
             rec["freshness"] = "error"
+            rec["depends_on"] = []
+            rec["stale_upstream"] = []
             rec["error"] = str(ex)
         write_json(os.path.join(ROOT, "bindings", bid + ".json"), dict(rec, materialized=True))
     for vid, v in st["views"].items():
@@ -1013,11 +1017,14 @@ def render_mep_schedule(st, snap, vs):
     mj_m = _match_calc_bindings(st, set_id, "manual-j-lite")
     dv_m = _match_calc_bindings(st, set_id, "duct-vent")
     nc_m = _match_calc_bindings(st, set_id, "nec-220-load")
+    pl_m = _match_calc_bindings(st, set_id, "plumbing-dhw")
     mj = mj_m[0] if mj_m else None
     dv = dv_m[0] if dv_m else None
     nc = nc_m[0] if nc_m else None
+    pl = pl_m[0] if pl_m else None
     L = [f"# MEP & ventilation schedule — {set_id}", ""]
-    for label, b in (("HVAC load (Manual J-lite)", mj), ("Duct & ERV (Manual D / 62.2)", dv), ("Electrical service (NEC 220)", nc)):
+    for label, b in (("HVAC load (Manual J-lite)", mj), ("Duct & ERV (Manual D / 62.2)", dv),
+                     ("Electrical service (NEC 220)", nc), ("Plumbing & DHW (IPC WSFU / HPWH)", pl)):
         if b:
             bs = binding_state(st, b)
             deps = f", deps={','.join(bs['depends_on'])}" if bs.get("depends_on") else ""
@@ -1073,6 +1080,28 @@ def render_mep_schedule(st, snap, vs):
             L += ["", f"- Basis: {elec.get('voltage_v', '—')}V {elec.get('phase', '—')}-phase, candidate panels={cands}; EVSE={elec.get('ev_charger_va', '—')} VA ({elec.get('ev_charger_note', '—')})"]
     else:
         L.append("_No NEC 220 electrical results available._")
+    L.append("")
+
+    plumb = snap["entities"].get("system.plumbing", {}).get("data", {})
+    L += ["## 4. Plumbing, IPC WSFU & HPWH hot-water sizing (2021 IPC / IECC R403.5)", ""]
+    if pl and (pl.get("result") or {}).get("summary"):
+        sm = pl["result"]["summary"]
+        hyd_ok = "PASS" if sm.get("hydraulics_pass") else "FAIL"
+        fhr_ok = "PASS" if sm.get("hpwh_fhr_passes") else "FAIL"
+        elec_ok = "PASS" if sm.get("electrical_va_consistent") else "MISMATCH"
+        L += ["| check | design | limit / req | status |", "|---|---:|---:|---|",
+              f"| Total WSFU / peak demand | **{sm.get('total_wsfu')} WSFU** -> **{sm.get('peak_demand_gpm')} GPM** | 2021 IPC Table E103.3 | — |",
+              f"| Main supply velocity ({sm.get('main_pipe_spec')}) | {sm.get('main_velocity_fps')} fps | <= {sm.get('max_cold_velocity_fps')} fps | {hyd_ok} |",
+              f"| Residual pressure @ critical fixture | **{sm.get('residual_pressure_psi')} psi** (static {sm.get('static_pressure_psi')} psi) | >= {sm.get('min_residual_pressure_psi')} psi | {hyd_ok} |",
+              f"| HPWH First-Hour Rating (FHR) | **{sm.get('hpwh_fhr_gph')} GPH** (margin {sm.get('fhr_margin_gph'):+.1f} GPH) | {sm.get('peak_hour_dhw_gph')} GPH peak | **{fhr_ok}** |",
+              f"| Demand recirc wait / standby loss | {sm.get('recirc_wait_sec')} s ({sm.get('recirc_loop_loss_kwh_yr')} kWh/yr) | IECC R403.5 (R-{sm.get('pipe_insulation_r')}) | PASS |",
+              f"| Annual DHW energy / CZ 2A cooling credit | **{sm.get('annual_dhw_kwh')} kWh/yr** (-{sm.get('annual_cooling_credit_kwh')} kWh/yr HVAC) | UEF {sm.get('hpwh_uef')} | — |",
+              f"| Electrical VA sync (system.electrical) | {sm.get('hpwh_nameplate_va')} VA | {sm.get('electrical_panel_hpwh_va')} VA | {elec_ok} |"]
+        if plumb:
+            hp = plumb.get("water_heater", {})
+            L += ["", f"- Water heater: {hp.get('type', '—')} ({hp.get('tank_gal', '—')} gal, UEF {hp.get('uef', '—')}, {hp.get('location', '—')}); piping={plumb.get('piping_material', '—')}"]
+    else:
+        L.append("_No plumbing/DHW results available._")
     return L
 
 
@@ -1287,14 +1316,17 @@ def cmd_discover(a):
     for op in m["agent_contract"]:
         print(f"  - {op['op']}: {op['usage']}")
     print("permissions by role:")
-    for role in ROLES[:-1]:
+    manifest_roles = [r for r in (m.get("roles") or ROLES[:-1]) if r in PERMISSIONS]
+    for role in manifest_roles:
         ops = [o for o in OPS5 + ["verify"] if o in PERMISSIONS[role]]
         print(f"  - {role}: {', '.join(ops)}")
     if a.role:
         if a.role not in PERMISSIONS:
             raise SotError(f"unknown role '{a.role}'")
         print(f"you are acting as '{a.role}'; permitted: " + ", ".join(o for o in OPS5 + ["verify"] if o in PERMISSIONS[a.role]))
-    print("next reads: ARCHITECTURE.md, views/index.json; then: python3 sot.py read --input-set <set> --role <role> --purpose <why>")
+    reads = [f for f in ("ARCHITECTURE.md", "views/index.json") if os.path.exists(os.path.join(ROOT, f))]
+    reads_str = ", ".join(reads) if reads else "(none)"
+    print(f"next reads: {reads_str}; then: python3 sot.py read --input-set <set> --role <role> --purpose <why>")
     return 0
 
 

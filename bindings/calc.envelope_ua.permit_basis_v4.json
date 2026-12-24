@@ -201,6 +201,8 @@
     "evt-0119"
   ],
   "freshness": "retired",
+  "depends_on": [],
+  "stale_upstream": [],
   "missing_expected_inputs": [],
   "materialized": true
 }

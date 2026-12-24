@@ -1,0 +1,58 @@
+{
+  "id": "builder-value-opt-v6",
+  "kind": "scenario",
+  "title": "Scenario v6: Builder Value-Opt (R-19 cavity only, U-0.32/SHGC-0.27, 3.0 ACH50)",
+  "description": "Builder VE scenario branched from permit-basis-v6 for apples-to-apples thermal, load, and cost-delta comparison.",
+  "extends": "permit-basis-v6",
+  "members": {},
+  "overrides": {
+    "assembly.wall.ext.cz2a": {
+      "thermal_params.cavity_r": 19,
+      "thermal_params.ci_r": 0,
+      "thermal_params.ci_thickness_in": 0,
+      "nominal_r_value": "~R-19 nominal (R-19 cavity only, no continuous exterior insulation)"
+    },
+    "envelope.geometry": {
+      "target_airtightness_ach50": 3,
+      "window_schedule.N.u_factor": 0.32,
+      "window_schedule.N.shgc": 0.27,
+      "window_schedule.S.u_factor": 0.32,
+      "window_schedule.S.shgc": 0.27,
+      "window_schedule.E.u_factor": 0.32,
+      "window_schedule.E.shgc": 0.27,
+      "window_schedule.W.u_factor": 0.32,
+      "window_schedule.W.shgc": 0.27
+    }
+  },
+  "status": "Preliminary",
+  "provenance": {
+    "role": "general_contractor",
+    "actor": "general_contractor.lead",
+    "timestamp": "2026-12-24T22:54:34+00:00",
+    "rationale": "Rebase builder value-engineering scenario onto permit-basis-v6 so cross-scenario compare isolates envelope choices cleanly without HVAC/slab/plumbing drift.",
+    "evidence": [
+      {
+        "kind": "assumption",
+        "ref": "builder VE proposal rebased onto permit-basis-v6"
+      }
+    ]
+  },
+  "event_id": "evt-0128",
+  "resolved_input_set_hash": "d3ca9638d5d57555635bb87411b6e673bc2dd7a3d7fcfaccc2c21877e175fcd7",
+  "resolved_members": {
+    "assembly.roof.cz2a": 1,
+    "assembly.slab.cz2a": 3,
+    "assembly.wall.ext.cz2a": 3,
+    "decision.builder_wall_override_disposition": 1,
+    "decision.jurisdiction_brenham": 3,
+    "envelope.geometry": 1,
+    "project.house": 2,
+    "requirement.ext_wall.thermal_vapor_air": 3,
+    "site.location": 1,
+    "structure.framing": 1,
+    "system.electrical": 1,
+    "system.hvac": 2,
+    "system.plumbing": 1
+  },
+  "materialized": true
+}

@@ -267,27 +267,30 @@
     }
   ],
   "provenance": {
-    "role": "energy_modeler",
-    "actor": "energy_modeler.agent",
-    "timestamp": "2026-12-24T07:52:55-06:00",
-    "rationale": "Upgrade calc.cost_delta.high_r_envelope_v4 to cost-delta@0.2.0 with explicit calc:manual-j-lite dependency selector to eliminate internal HVAC tonnage divergence",
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-24T16:55:00-06:00",
+    "rationale": "Superseded by calc.cost_delta.high_r_envelope_v6 on Cycle 7 v6 input sets.",
     "evidence": [
       {
-        "kind": "calc_spec",
-        "ref": "calcs/cost_delta.py@0.2.0"
+        "kind": "binding",
+        "ref": "calc.cost_delta.high_r_envelope_v6"
       }
     ]
   },
-  "retired": false,
-  "retired_at_event": null,
-  "superseded_by": null,
+  "retired": true,
+  "retired_at_event": "evt-0170",
+  "superseded_by": "calc.cost_delta.high_r_envelope_v6",
   "history": [
     "evt-0061",
     "evt-0070",
     "evt-0080",
-    "evt-0081"
+    "evt-0081",
+    "evt-0170"
   ],
-  "freshness": "fresh",
+  "freshness": "retired",
+  "depends_on": [],
+  "stale_upstream": [],
   "missing_expected_inputs": [],
   "materialized": true
 }

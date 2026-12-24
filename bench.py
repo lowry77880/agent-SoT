@@ -88,7 +88,9 @@ def measure_queries():
 
     # Q3: General Contractor — cost delta & HVAC tonnage delta vs builder-value-opt-v4
     t0 = time.perf_counter()
-    rc1, o1, _, _ = run_sot(["compare", def_set, "builder-value-opt-v4", "--only-shared", "--format", "json"])
+    ver_tag = def_set.rsplit("-", 1)[-1] if "-v" in def_set else "v6"
+    bvo_set = f"builder-value-opt-{ver_tag}"
+    rc1, o1, _, _ = run_sot(["compare", def_set, bvo_set, "--only-shared", "--format", "json"])
     dt = (time.perf_counter() - t0) * 1000.0
     cmp_data = json.loads(o1)
     assert rc1 == 0 and "calculation_deltas" in cmp_data
