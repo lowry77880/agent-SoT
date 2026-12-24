@@ -159,24 +159,25 @@
     }
   ],
   "provenance": {
-    "role": "energy_modeler",
-    "actor": "energy.modeler",
-    "timestamp": "2026-12-23T13:55:19-06:00",
-    "rationale": "Bind Manual J Lite cooling/heating load calculation to permit-basis-v3.",
+    "role": "system",
+    "actor": "system.maintenance",
+    "timestamp": "2026-12-24T10:55:00-06:00",
+    "rationale": "Retire superseded pre-v4 calculation binding calc.manual_j_lite.permit_basis_v3; active successor on v4 scenario is calc.manual_j_lite.permit_basis_v4.",
     "evidence": [
       {
-        "kind": "calculation",
-        "ref": "calcs/manual_j_lite.py"
+        "kind": "calc_binding",
+        "ref": "calc.manual_j_lite.permit_basis_v4"
       }
     ]
   },
-  "retired": false,
-  "retired_at_event": null,
-  "superseded_by": null,
+  "retired": true,
+  "retired_at_event": "evt-0095",
+  "superseded_by": "calc.manual_j_lite.permit_basis_v4",
   "history": [
-    "evt-0039"
+    "evt-0039",
+    "evt-0095"
   ],
-  "freshness": "fresh",
+  "freshness": "retired",
   "missing_expected_inputs": [],
   "materialized": true
 }

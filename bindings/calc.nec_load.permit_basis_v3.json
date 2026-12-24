@@ -105,24 +105,25 @@
     }
   ],
   "provenance": {
-    "role": "general_contractor",
-    "actor": "gc.estimator",
-    "timestamp": "2026-12-23T13:55:19-06:00",
-    "rationale": "Bind NEC 220 service load calculation to permit-basis-v3.",
+    "role": "system",
+    "actor": "system.maintenance",
+    "timestamp": "2026-12-24T10:55:00-06:00",
+    "rationale": "Retire superseded pre-v4 calculation binding calc.nec_load.permit_basis_v3; active successor on v4 scenario is calc.nec_load.permit_basis_v4.",
     "evidence": [
       {
-        "kind": "calculation",
-        "ref": "calcs/nec_load.py"
+        "kind": "calc_binding",
+        "ref": "calc.nec_load.permit_basis_v4"
       }
     ]
   },
-  "retired": false,
-  "retired_at_event": null,
-  "superseded_by": null,
+  "retired": true,
+  "retired_at_event": "evt-0096",
+  "superseded_by": "calc.nec_load.permit_basis_v4",
   "history": [
-    "evt-0040"
+    "evt-0040",
+    "evt-0096"
   ],
-  "freshness": "fresh",
+  "freshness": "retired",
   "missing_expected_inputs": [],
   "materialized": true
 }

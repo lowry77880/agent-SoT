@@ -1,0 +1,33 @@
+{
+  "id": "view.structural_schedule",
+  "renderer": "structural_schedule",
+  "input_set": "default",
+  "select": [
+    "assembly.slab.cz2a",
+    "structure.framing"
+  ],
+  "format": "markdown",
+  "description": "Combined framing header & foundation pier/PT grade-beam schedule for GC and SE coordination.",
+  "status": "Calculated",
+  "provenance": {
+    "role": "general_contractor",
+    "actor": "gc.lead",
+    "timestamp": "2026-12-24T10:55:00-06:00",
+    "rationale": "Register GC-ready combined framing header + foundation pier/grade-beam live projection sourced from calc:structural-header and calc:slab-pier.",
+    "evidence": [
+      {
+        "kind": "calc_binding",
+        "ref": "calc.structural_header.permit_basis_v4"
+      },
+      {
+        "kind": "calc_binding",
+        "ref": "calc.slab_pier.permit_basis_v4"
+      }
+    ]
+  },
+  "event_id": "evt-0085",
+  "history": [
+    "evt-0085"
+  ],
+  "materialized": true
+}

@@ -3,7 +3,8 @@
   "kind": "assembly",
   "history": [
     "evt-0020",
-    "evt-0046"
+    "evt-0046",
+    "evt-0084"
   ],
   "versions": {
     "1": {
@@ -158,9 +159,90 @@
         ]
       },
       "event_id": "evt-0046"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "climate_zone": "2A",
+        "foundation_type": "post_tensioned_slab_on_grade",
+        "nominal_r_value": "Uninsulated slab edge (F-0.73 baseline; R-5 edge thermal break optional pending termite strip detail)",
+        "layers_outside_to_inside": [
+          {
+            "function": "subgrade",
+            "material": "engineered select fill pad per geotech report",
+            "thickness": "per geotech",
+            "property": "expansive clay mitigation"
+          },
+          {
+            "function": "vapor retarder",
+            "material": "15-mil Class A polyethylene (ASTM E1745)",
+            "thickness": "15 mil",
+            "property": "<0.01 perm; taped seams, sealed penetrations"
+          },
+          {
+            "function": "structure",
+            "material": "post-tensioned concrete slab with grade beams",
+            "thickness": "4-5 in slab / beams per SE",
+            "property": "3,000+ psi concrete"
+          }
+        ],
+        "thermal_params": {
+          "f_factor": 0.73,
+          "edge_insulation_r": 0
+        },
+        "assumptions": [
+          "Site-specific geotechnical report and structural post-tension design pending.",
+          "IECC 2021 CZ 2 does not mandate slab-edge insulation; termite inspection clearance governs any optional R-5 edge detail.",
+          "Concentrated roof/carry-beam point loads up to 4,950 lb (per calc.structural_header) transfer into perimeter grade beams and an interior 24x24x18 in thickened pad/grade-beam pier pending site geotech bearing report and PTI DC10.5 SE punching-shear check."
+        ],
+        "structural_load_path": {
+          "source_calcs": [
+            "calc:structural-header",
+            "calc:slab-pier"
+          ],
+          "note": "Point-load reactions and pier/grade-beam checks are computed dynamically via calc:structural-header -> calc:slab-pier; no static reaction numbers duplicated here.",
+          "presumptive_clay_bearing_capacity_psf": 2500,
+          "min_interior_pad_area_sqft": 2,
+          "pier_pad_params": {
+            "fc_psi": 3000,
+            "pad_width_in": 24,
+            "pad_length_in": 24,
+            "pad_depth_in": 18
+          },
+          "preliminary_interior_pier_pad": "24 in x 24 in x 18 in thickened concrete pad tied into interior PT grade beam (min 3,000 psi, #4 rebar grid bottom; verified via calc:slab-pier pending site geotech)"
+        }
+      },
+      "title": "Post-tensioned slab-on-grade foundation, CZ 2A expansive clay",
+      "refs": [
+        "project.house",
+        "site.location"
+      ],
+      "tags": [
+        "envelope",
+        "foundation",
+        "structural"
+      ],
+      "provenance": {
+        "role": "structural_engineer",
+        "actor": "se.lead",
+        "timestamp": "2026-12-24T10:55:00-06:00",
+        "rationale": "Replace stale duplicated v3 point-load numbers (4,650 / 3,315 lb) in assembly.slab.cz2a with symbolic calc:structural-header / calc:slab-pier references and explicit pier_pad_params.",
+        "evidence": [
+          {
+            "kind": "calc_binding",
+            "ref": "calc.structural_header.permit_basis_v4"
+          },
+          {
+            "kind": "calc_binding",
+            "ref": "calc.slab_pier.permit_basis_v4"
+          }
+        ]
+      },
+      "event_id": "evt-0084"
     }
   },
-  "version": 2,
+  "version": 3,
   "status": "Preliminary",
   "data": {
     "climate_zone": "2A",
@@ -196,31 +278,20 @@
       "Concentrated roof/carry-beam point loads up to 4,950 lb (per calc.structural_header) transfer into perimeter grade beams and an interior 24x24x18 in thickened pad/grade-beam pier pending site geotech bearing report and PTI DC10.5 SE punching-shear check."
     ],
     "structural_load_path": {
-      "linked_framing_entity": "structure.framing",
-      "linked_calc_binding": "calc.structural_header.permit_basis_v3",
-      "governing_point_loads_lb": [
-        {
-          "member_id": "great_room_interior_ridge_18ft",
-          "location": "Interior open-concept great room / kitchen carry beam end posts",
-          "end_reaction_lb": 4950,
-          "support_type": "interior thickened slab pad / grade-beam pier"
-        },
-        {
-          "member_id": "garage_door_16ft",
-          "location": "2-car garage main door header king/jack posts",
-          "end_reaction_lb": 4650,
-          "support_type": "perimeter grade beam"
-        },
-        {
-          "member_id": "great_room_slider_12ft",
-          "location": "West patio 12 ft sliding glass door header posts",
-          "end_reaction_lb": 3315,
-          "support_type": "perimeter grade beam"
-        }
+      "source_calcs": [
+        "calc:structural-header",
+        "calc:slab-pier"
       ],
+      "note": "Point-load reactions and pier/grade-beam checks are computed dynamically via calc:structural-header -> calc:slab-pier; no static reaction numbers duplicated here.",
       "presumptive_clay_bearing_capacity_psf": 2500,
       "min_interior_pad_area_sqft": 2,
-      "preliminary_interior_pier_pad": "24 in x 24 in x 18 in thickened concrete pad tied into interior PT grade beam (min 3,000 psi, #4 rebar grid bottom; SE punching-shear & geotech bearing verification required)"
+      "pier_pad_params": {
+        "fc_psi": 3000,
+        "pad_width_in": 24,
+        "pad_length_in": 24,
+        "pad_depth_in": 18
+      },
+      "preliminary_interior_pier_pad": "24 in x 24 in x 18 in thickened concrete pad tied into interior PT grade beam (min 3,000 psi, #4 rebar grid bottom; verified via calc:slab-pier pending site geotech)"
     }
   },
   "title": "Post-tensioned slab-on-grade foundation, CZ 2A expansive clay",
@@ -236,17 +307,16 @@
   "provenance": {
     "role": "structural_engineer",
     "actor": "se.lead",
-    "timestamp": "2026-12-23T16:52:00-06:00",
-    "rationale": "Link calc.structural_header end reactions (4,950 lb max at 18 ft great-room carry beam) into post-tensioned slab interior pier/grade-beam bearing and punching-shear expectations.",
+    "timestamp": "2026-12-24T10:55:00-06:00",
+    "rationale": "Replace stale duplicated v3 point-load numbers (4,650 / 3,315 lb) in assembly.slab.cz2a with symbolic calc:structural-header / calc:slab-pier references and explicit pier_pad_params.",
     "evidence": [
       {
         "kind": "calc_binding",
-        "ref": "calc.structural_header.permit_basis_v3",
-        "note": "4,950 lb max ASD end reaction"
+        "ref": "calc.structural_header.permit_basis_v4"
       },
       {
-        "kind": "standard",
-        "ref": "PTI DC10.5; 2021 IRC Table R401.4.1 (2,500 psf presumptive clay bearing pending geotech)"
+        "kind": "calc_binding",
+        "ref": "calc.slab_pier.permit_basis_v4"
       }
     ]
   },

@@ -190,3 +190,57 @@ Concrete friction items queued for Cycle 3:
 2. **P1 — GC-ready `structural_schedule` live projection**: Add a `structural_schedule` renderer to `sot.py` (and register `view.structural_schedule`) that projects a combined framing-header + foundation-pier/grade-beam schedule directly from `calc:structural-header` and `calc:slab-pier`.
 3. **P2 — Retire superseded v2/v3 bindings & clean stale static calc copies in `assembly.slab.cz2a`**: Formally retire obsolete v2/v3 calc bindings via `calc.retired` events so unfiltered `check-stale` stays focused on v4 scenarios, and revise `assembly.slab.cz2a` so it references `calc:structural-header` / `calc:slab-pier` symbolically instead of duplicating outdated v3 point-load numbers (`4,650 / 3,315 lb`).
 4. **P2 — Deterministic HVAC duct & ventilation sizing or water-heater / plumbing load calculator (`calcs/duct_vent.py` or `calcs/plumbing_dhw.py`)**: Extend the Brenham case study with a new deterministic calculator consuming `calc:manual-j-lite` (`design_supply_cfm = 1,041 cfm`) and `system.hvac` to verify trunk/branch duct sizing, static pressure, and ASHRAE 62.2 ERV balance.
+
+### Strategic & Cross-Agent Guidance for Cycle 5+ (from House SoT Orchestrator)
+- **Architectural pivots explicitly welcome**: Do not stay locked into earlier v0/v1 design choices if cold-start audits or friction reveal a cleaner, more generalizable core model.
+- **P1/P2 — Objective agent-readability benchmark (Cycle 5)**: Add a lightweight, repeatable benchmark script tracked per cycle measuring: (1) cold-start onboarding byte/token footprint (`discover` + `manifest.json` + `views/index.json`), (2) number of contract ops needed to answer 5 standard engineering queries, (3) `validate` error/warning counts, and (4) full calc-chain `recompute` wall-clock time.
+- **P2/P3 — Domain-generality fixture (Cycles 5–6+)**: Build a tiny second non-house test fixture (e.g., a small solar/battery microgrid or hardware build) running on the exact same `sot.py` engine to expose and eliminate any residential-specific coupling.
+---
+
+## Cycle 5 — v0.6.0 (2026-12-24)
+
+### Core Schema / CLI / Contract Upgrades
+1. **Scoped `discover` output & calc dependency visibility** (`sot.py`, `manifest.json`):
+   - `python3 sot.py discover` now scopes `input_sets` to active sets and `bindings` to `default_input_set` (`permit-basis-v4`) with inline `deps=` links and a compact 1-line summary of other active scenario sets and retired counts (pass `--all` for full historical output).
+   - `build_index()` (`views/index.json`) separates active `bindings` (with `deps=`) from `retired_bindings`, and `render_agent_brief()` now displays `deps=` and `stale_upstream=` edges for every active calc binding.
+   - Reduced `discover` stdout by **23.0%** (`6,157 B -> 4,743 B`) even after adding a 7th calc, a 3rd view, an open issue, and inline dependency edges.
+2. **GC-ready `structural_schedule` live projection** (`sot.py`, `schemas/view-spec.schema.json`, `manifest.json`):
+   - Added `render_structural_schedule` to `RENDERERS` and registered `view.structural_schedule` (`evt-0085`), projecting a combined framing-header + foundation-pier/PT grade-beam schedule directly from `calc:structural-header` and `calc:slab-pier` into `projections/structural_schedule.permit-basis-v4.md`.
+3. **Objective agent-readability & performance benchmark (`bench.py`)**:
+   - Added lightweight, non-mutating `python3 bench.py [--json]` measuring cold-start onboarding bytes/tokens, contract ops for 5 standard engineering queries, `validate` health, and full calc-chain `recompute --force --dry-run` wall-clock time.
+
+| Metric | Cycle 4 (v0.5.0) | Cycle 5 (v0.6.0) | Delta |
+|---|---:|---:|---|
+| Cold-start onboarding (`discover` + `manifest` + `views/index`) | 17,689 B (~4,422 tok) | **16,205 B (~4,051 tok)** | **-1,484 B (-8.4%)** |
+| `discover` stdout alone | 6,157 B | **4,743 B** | **-1,414 B (-23.0%)** |
+| 5 standard engineering queries | 8 ops (1.6/query) | **8 ops (1.6/query)** | unchanged (all verified) |
+| `validate` errors / warnings | 0 / 12 (81 events) | **0 / 12 (100 events)** | **+0 new warnings** |
+| Active / retired calc bindings | 22 active / 1 retired | **13 active / 11 retired** | -9 historical active rows |
+| Full calc-chain `recompute` (`permit-basis-v4`) | 6 calcs in 742.9 ms | **7 calcs in 811.8 ms** | +1 calc (`duct_vent`) |
+
+### Brenham 3,500 sq ft Case Study Increment (append-only, `evt-0082`–`evt-0100`)
+- **New deterministic calculator `calcs/duct_vent.py` (`duct-vent@0.1.0`)** bound as `calc.duct_vent.permit_basis_v4` consuming `id:system.hvac`, `id:envelope.geometry`, `id:project.house`, and `calc:manual-j-lite` (`design_supply_cfm = 1,041 cfm`, `2.5 ton`, `416.4 cfm/ton`):
+  - **ACCA Manual D duct sizing PASSES** (`actual_tesp = 0.467 in wg` vs `0.50 in wg` rated, `DCR = 0.934`):
+    - Supply trunks (galvanized sheet metal in conditioned attic): West 55% (`572.6 cfm`) **12×10 in** (`687.1 fpm`, `0.0691 in wg/100ft`); East 45% (`468.4 cfm`) **10×10 in** (`674.5 fpm`, `0.0745 in wg/100ft`).
+    - Central return trunk (100%, `1,041 cfm`): **22×12 in** (`567.8 fpm`, `0.0314 in wg/100ft`).
+    - Supply branches: 4 main-zone **7 in** round (`104.1 cfm`, `389.5 fpm`) + 8 room-zone **6 in** round (`78.1 cfm`, `397.8 fpm`).
+    - Static pressure budget: components `0.360 in wg` (MERV-13 `0.14` + wet coil `0.15` + grilles `0.05` + dampers `0.02`) + duct `0.107 in wg` = `0.467 in wg`.
+  - **ASHRAE 62.2-2019 ERV ventilation SHORTFALL caught deterministically**:
+    - `Q_tot = 142.5 cfm` (3,500 sq ft, 4 BR); infiltration credit at `2.0 ACH50` (`1,166.7 cfm50`, `wsf = 0.48` CZ 2A) = **31.5 cfm** -> required mechanical fan flow **`Q_fan = 111.0 cfm`**.
+    - Specified ERV in `system.hvac` (`75.0 cfm`) is **-36.0 cfm short** (`erv_meets_62_2 = false`); requires upsizing to `>= 115 cfm` (7 in round ERV ducts, `415.3 fpm`).
+    - Logged formally as open issue `issue.erv_ashrae_62_2_shortfall` (`evt-0086`).
+- **Symbolic load-path cleanup & v2/v3 binding retirement**:
+  - Revised `assembly.slab.cz2a` to v3 (`evt-0084`) removing stale duplicated v3 point-load numbers (`4,650 / 3,315 lb`) in favor of symbolic `calc:structural-header` / `calc:slab-pier` references and explicit `pier_pad_params` (ready to pin in `permit-basis-v5`).
+  - Retired all 10 superseded pre-v4 bindings (`evt-0087`–`evt-0096`) with explicit `superseded_by` links to their v4 successors.
+
+### Cold-Start Audit & Verification
+- Audited cold as **`energy_modeler`** (`discover --role energy_modeler`, `read calc.duct_vent.permit_basis_v4`, `check-stale --active-only`) and **`general_contractor`** (`discover --role general_contractor`, `view view.structural_schedule`, `view status_board`).
+- `python3 sot.py validate`: **exit 0 — 100 events, 12 entities, 9 input sets, 24 bindings (13 active, 11 retired), 3 views, 1 open / 1 resolved issues — 0 errors, 12 warnings** (0 new warnings; hash chain intact).
+- `python3 sot.py check-stale --active-only`: **13 active bindings (11 retired), 0 flagged (all fresh)**, 0 missing expected inputs.
+- Regenerated `projections/agent_brief.permit-basis-v4.md`, `projections/wall_assembly_spec.permit-basis-v4.md`, `projections/status_board.permit-basis-v4.md`, and `projections/structural_schedule.permit-basis-v4.md`.
+
+### Queued Friction Items for Cycle 6
+1. **P1 — Resolve `issue.erv_ashrae_62_2_shortfall` via `permit-basis-v5` & cascade recompute**: Revise `system.hvac` (`continuous_cfm: 75 -> 115`), define `permit-basis-v5` pinning `system.hvac@v2` + `assembly.slab.cz2a@v3`, rebind/recompute `manual_j_lite` -> `duct_vent` + `cost_delta` and `slab_pier`, verify `erv_meets_62_2 = true`, and close `issue.erv_ashrae_62_2_shortfall` via `issue.resolved`.
+2. **P1 — Domain-generality fixture (`fixtures/microgrid/` or `sot.py --root <dir>`)**: Parameterize `sot.py` (`--root` / `SOT_ROOT`) so the exact same engine runs on a tiny non-house fixture (e.g., a small solar/battery microgrid) to expose and eliminate any residential-specific coupling in `sot.py` (`discover`, `agent_brief`, `validate`).
+3. **P2 — Trim `manifest.json` & `views/index.json` onboarding footprint + `mep_schedule` view**: `manifest.json` (`6,933 B`) is now the single largest piece of cold-start onboarding; separate verbose narrative/examples out of `manifest.json` to push total cold-start onboarding under `12,000 B (~3,000 tokens)`, and add a `mep_schedule` renderer combining `calc:manual-j-lite`, `calc:duct-vent`, and `calc:nec-220-load`.
+4. **P2 — Deterministic `calcs/plumbing_dhw.py` calculator**: Add a deterministic heat-pump water heater (HPWH) / fixture-unit (IPC WSFU) & recirculation-loss calculator to complete the residential MEP suite.

@@ -1,6 +1,6 @@
 {
   "name": "house-sot",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "title": "Agent-optimized source of truth for house design and construction",
   "case_study": {
     "building": "high-performance single-family house, ~3,500 sq ft, single-story",
@@ -41,7 +41,7 @@
   "agent_contract": [
     {
       "op": "discover",
-      "usage": "python3 sot.py discover [--role <role>] [--json]",
+      "usage": "python3 sot.py discover [--role <role>] [--all] [--json]",
       "writes": "regenerates materialized views/index.* only",
       "effect": "orient cold: project, counts, schemas, entities, input sets, bindings + staleness, views, issues, status counts, 5-op contract, permissions by role"
     },

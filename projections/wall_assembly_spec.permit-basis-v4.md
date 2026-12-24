@@ -1,42 +1,6 @@
-<!-- live projection: wall_assembly_spec | renderer=wall_assembly_spec | input_set=permit-basis-v4 | input_set_hash=ab83657fcb09 | derived, not a primary record -->
+<!-- live projection: view.wall_assembly_spec | renderer=wall_assembly_spec | input_set=permit-basis-v4 | input_set_hash=ab83657fcb09 | derived, not a primary record -->
 
 # Wall assembly spec — permit-basis-v4
-
-### assembly.roof.cz2a — Unvented conditioned attic roof assembly, CZ 2A, hybrid R-38 at roof deck
-version 1 · status **Preliminary** · architect/architect.lead @ 2026-12-23T11:50:58-06:00
-
-| # | Function (outside → inside) | Material | Thickness | Property |
-|---|---|---|---|---|
-| 1 | roofing | standing-seam cool metal roof (high SRI) | 24 ga | reflective solar control |
-| 2 | underlayment | high-temp synthetic underlayment | membrane | secondary water barrier |
-| 3 | roof deck | 5/8 in CDX plywood | 5/8 in | structural sheathing |
-| 4 | air/vapor control + insulation | closed-cell spray polyurethane foam (ccSPF) | 2 in | R-13; air-impermeable, Class II vapor retarder |
-| 5 | cavity insulation | blown or batt mineral wool below ccSPF | 7 in | R-25 nominal |
-
-- **nominal_r_value**: R-38 nominal (2 in ccSPF R-13 + 7 in mineral wool R-25 at roof deck)
-- **framing**: engineered roof trusses / 2x10 rafters @ 24 in o.c.
-- **climate_zone**: 2A
-- **assumptions**:
-  - Attic space conditioned via small supply/return transfer (~50 CFM) and dehumidified air.
-  - 2 in ccSPF exceeds IRC R806.5 CZ 2A minimum R-5 air-impermeable insulation requirement.
-- rationale: Define high-performance CZ 2A unvented conditioned attic assembly (hybrid R-38 at roof deck: 2 in closed-cell SPF air/vapor control + 7 in mineral wool) so HVAC ducts and air handler remain inside the conditioned thermal and air boundary.
-
-### assembly.slab.cz2a — Post-tensioned slab-on-grade foundation, CZ 2A expansive clay
-version 2 · status **Preliminary** · structural_engineer/se.lead @ 2026-12-23T16:52:00-06:00
-
-| # | Function (outside → inside) | Material | Thickness | Property |
-|---|---|---|---|---|
-| 1 | subgrade | engineered select fill pad per geotech report | per geotech | expansive clay mitigation |
-| 2 | vapor retarder | 15-mil Class A polyethylene (ASTM E1745) | 15 mil | <0.01 perm; taped seams, sealed penetrations |
-| 3 | structure | post-tensioned concrete slab with grade beams | 4-5 in slab / beams per SE | 3,000+ psi concrete |
-
-- **nominal_r_value**: Uninsulated slab edge (F-0.73 baseline; R-5 edge thermal break optional pending termite strip detail)
-- **climate_zone**: 2A
-- **assumptions**:
-  - Site-specific geotechnical report and structural post-tension design pending.
-  - IECC 2021 CZ 2 does not mandate slab-edge insulation; termite inspection clearance governs any optional R-5 edge detail.
-  - Concentrated roof/carry-beam point loads up to 4,950 lb (per calc.structural_header) transfer into perimeter grade beams and an interior 24x24x18 in thickened pad/grade-beam pier pending site geotech bearing report and PTI DC10.5 SE punching-shear check.
-- rationale: Link calc.structural_header end reactions (4,950 lb max at 18 ft great-room carry beam) into post-tensioned slab interior pier/grade-beam bearing and punching-shear expectations.
 
 ### assembly.wall.ext.cz2a — Exterior wall assembly, CZ 2A hot-humid, 2x6 with continuous exterior insulation and rainscreen
 version 3 · status **Preliminary** · architect/architect.lead @ 2026-12-23T16:52:00-06:00

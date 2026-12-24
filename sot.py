@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""house-sot: agent-optimized, event-sourced source of truth (v0.4).
+"""house-sot: agent-optimized, event-sourced source of truth (v0.6).
 
 Python 3 standard library only. The event log (events/events.jsonl) is the only
 primary record; everything under entities/, input-sets/, bindings/, views/ and
@@ -32,7 +32,7 @@ EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requireme
                "view.defined", "view.updated", "status.changed", "decision.recorded",
                "issue.raised", "issue.resolved"]
 RENDERERS = ["agent_brief", "wall_assembly_spec", "requirements", "status_board",
-             "assumptions", "schedule", "staleness"]
+             "assumptions", "schedule", "structural_schedule", "staleness"]
 OPS5 = ["discover", "read", "propose", "bind-calc", "view"]
 
 # Role permissions for the 5-op contract. "verify" governs who may move a fact to Verified.
@@ -651,18 +651,21 @@ def build_index(st, binding_states):
     retired_bs = [b for b in binding_states if b.get("retired")]
     def _fmt_b(b):
         sup = f" -> {b['superseded_by']}" if b.get("superseded_by") else ""
+        deps = f" deps={','.join(b['depends_on'])}" if b.get("depends_on") else ""
         return (f"{b['binding']} -> {b['input_set']} [{b['engine'].get('name')}@{b['engine'].get('version')}] "
-                f"{b['run_state']}/{b['freshness']}{sup}, {b['status']}")
+                f"{b['run_state']}/{b['freshness']}{sup}, {b['status']}{deps}")
     return {
         "generated_from": "events/events.jsonl",
         "log_head": ev[-1]["hash"] if ev else None,
+        "default_input_set": manifest().get("default_input_set"),
         "counts": {"events": len(ev), "entities": len(st["entities"]), "input_sets": len(st["input_sets"]),
                    "bindings": len(active_bs), "bindings_retired": len(retired_bs), "views": len(st["views"]),
                    "issues": len(oi), "issues_open": len(oi), "issues_resolved": len(ri)},
         "status_counts": _status_counts(st),
         "entities": [f"{k} ({v['kind']} v{v['version']}, {v['status']})" for k, v in sorted(st["entities"].items())],
         "input_sets": [f"{k} ({v['kind']}, {v['status']})" for k, v in sorted(st["input_sets"].items())],
-        "bindings": [_fmt_b(b) for b in active_bs] + [_fmt_b(b) for b in retired_bs],
+        "bindings": [_fmt_b(b) for b in active_bs],
+        "retired_bindings": [b["binding"] for b in retired_bs],
         "views": [f"{k} renderer={v['renderer']} input_set={v['input_set']}" for k, v in sorted(st["views"].items())],
         "issues": [f"{i['id']}: {i['summary']} ({i['status']})" for i in oi],
         "resolved_issues": [f"{i['id']}: {i['summary']} -> resolved ({i['resolution']['event_id']})" for i in ri],
@@ -810,8 +813,10 @@ def render_agent_brief(st, snap, vs):
     L.append("## Calculation bindings")
     for b in bs:
         s = binding_state(st, b)
+        deps_s = f", deps={','.join(s['depends_on'])}" if s.get("depends_on") else ""
+        stale_u = f", stale_upstream={','.join(s['stale_upstream'])}" if s.get("stale_upstream") else ""
         L.append(f"- `{b['id']}` {b['engine'].get('name')}@{b['engine'].get('version')} — run_state={b['run_state']}, "
-                 f"freshness={s['freshness']}, status={b['status']}, input_hash={short(b['input_hash'])}")
+                 f"freshness={s['freshness']}, status={b['status']}, input_hash={short(b['input_hash'])}{deps_s}{stale_u}")
         if s["missing_expected_inputs"]:
             L.append(f"  - missing expected inputs: {', '.join(s['missing_expected_inputs'])}")
     if not bs:
@@ -877,6 +882,92 @@ def render_schedule(st, snap, vs):
     L += ["", "## Opening schedule (windows/doors)", ""]
     ops = [e for e in snap["entities"].values() if e["kind"] == "opening"]
     L += [f"- {e['id']}: {e.get('title')}" for e in ops] or ["_No openings recorded yet._"]
+    return L
+
+
+def render_structural_schedule(st, snap, vs):
+    set_id = snap["input_set"]
+    sh_matches = _match_calc_bindings(st, set_id, "structural-header")
+    sp_matches = _match_calc_bindings(st, set_id, "slab-pier")
+    sh = sh_matches[0] if sh_matches else None
+    sp = sp_matches[0] if sp_matches else None
+    L = [f"# Structural framing & foundation schedule — {set_id}", ""]
+    if sh:
+        sh_s = binding_state(st, sh)
+        L.append(f"- **Framing header calc**: `{sh['id']}` ({sh['engine'].get('name')}@{sh['engine'].get('version')}) — "
+                 f"status={sh['status']}, freshness={sh_s['freshness']}, input_hash={short(sh['input_hash'])}")
+    else:
+        L.append("- **Framing header calc**: _none bound on this input set_")
+    if sp:
+        sp_s = binding_state(st, sp)
+        deps = f", deps={','.join(sp_s['depends_on'])}" if sp_s.get("depends_on") else ""
+        L.append(f"- **Foundation pier/grade-beam calc**: `{sp['id']}` ({sp['engine'].get('name')}@{sp['engine'].get('version')}) — "
+                 f"status={sp['status']}, freshness={sp_s['freshness']}, input_hash={short(sp['input_hash'])}{deps}")
+    else:
+        L.append("- **Foundation pier/grade-beam calc**: _none bound on this input set_")
+    L.append("")
+
+    L += ["## 1. Framing header & carry-beam schedule", ""]
+    if sh and (sh.get("result") or {}).get("members"):
+        res = sh["result"]
+        basis = res.get("basis", {})
+        L.append(f"_Basis: {basis.get('code', '')}; roof D={basis.get('roof_dead_psf')} psf, Lr={basis.get('roof_live_psf')} psf, Cd={basis.get('cd')}._")
+        L += ["", "| member | location | span (ft) | total load (plf) | recommended section | max DCR | end reaction (lb) | min bearing (in) / jacks | status |",
+              "|---|---|---:|---:|---|---:|---:|---|---|"]
+        for m in res["members"]:
+            ok = "PASS" if m.get("passes") else "FAIL"
+            L.append(f"| `{m['id']}` | {m.get('location', '')} | {m.get('clear_span_ft')} | {m.get('w_total_plf')} | "
+                     f"{m.get('recommended_section', '')} | {m.get('max_dcr')} | {m.get('end_reaction_lb')} | "
+                     f"{m.get('min_bearing_in')} in / {m.get('min_jack_studs_per_end')} jack(s) | {ok} |")
+        sm = res.get("summary", {})
+        L += ["", f"**Summary**: {sm.get('member_count', len(res['members']))} members, "
+              f"max end reaction = **{sm.get('max_end_reaction_lb')} lb**, all pass = {sm.get('all_members_pass', all(m.get('passes') for m in res['members']))}."]
+    else:
+        L.append("_No framing header results available._")
+    L.append("")
+
+    L += ["## 2. Foundation pier pad & PT grade-beam schedule", ""]
+    if sp and (sp.get("result") or {}).get("supports"):
+        res = sp["result"]
+        basis = res.get("basis", {})
+        L.append(f"_Basis: {basis.get('code', '')}; f'c={basis.get('fc_psi')} psi, q_allow={basis.get('q_allow_psf')} psf._")
+        L += ["", "| member | support type | R_svc / P_u (lb) | pad / beam (in) | soil bearing | concrete bearing DCR | punching shear DCR (φVc) | gov DCR | status |",
+              "|---|---|---:|---|---|---:|---|---:|---|"]
+        for sup in res["supports"]:
+            ok = "PASS" if sup.get("passes") else "FAIL"
+            cb = sup.get("concrete_bearing_aci_22_8") or {}
+            sb = sup.get("soil_bearing") or {}
+            gb = sup.get("grade_beam_bearing") or {}
+            ps = sup.get("punching_shear_aci_22_6") or {}
+            if sup.get("pad_geometry_in"):
+                geom_s = "×".join(str(x) for x in sup["pad_geometry_in"]) + " pad"
+            elif gb.get("beam_section_in"):
+                geom_s = "×".join(str(x) for x in gb["beam_section_in"]) + " PT beam"
+            else:
+                geom_s = "–"
+            if sb:
+                soil_s = f"{sb.get('q_actual_psf')} psf (DCR {sb.get('dcr')})"
+            elif gb:
+                soil_s = f"req dist {gb.get('required_distribution_length_ft')} ft @ {gb.get('net_soil_capacity_plf')} plf"
+            else:
+                soil_s = "–"
+            punch_s = f"{ps.get('dcr_gross')} ({int(ps.get('phi_vc_lb', 0)):,} lb)" if ps else "n/a (grade beam)"
+            L.append(f"| `{sup['member_id']}` | {sup.get('support_type', '')} | {sup.get('r_service_lb')} / {sup.get('pu_factored_lb')} | "
+                     f"{geom_s} | {soil_s} | {cb.get('dcr', '–')} | {punch_s} | {sup.get('governing_dcr')} | {ok} |")
+        sm = res.get("summary", {})
+        L += ["", f"**Summary**: {sm.get('supports_checked', len(res['supports']))} supports checked, "
+              f"max governing DCR = **{sm.get('max_governing_dcr')}**, all pass = {sm.get('all_supports_pass')}."]
+        if sm.get("unthickened_4in_slab_punching_dcr") is not None:
+            L.append(f"- _Control check_: unthickened 4.0 in slab punching shear DCR = **{sm['unthickened_4in_slab_punching_dcr']}** — confirms {sm.get('interior_pier_pad_in')} in thickened interior pier pad is required.")
+    else:
+        L.append("_No foundation pier/grade-beam results available._")
+
+    slab = snap["entities"].get("assembly.slab.cz2a")
+    if slab:
+        L += ["", "## 3. Foundation assembly notes & provenance",
+              f"- `assembly.slab.cz2a` v{slab['version']} ({slab['status']}) — {_p(slab['provenance'])}"]
+        for x in (slab.get("data", {}).get("assumptions") or [])[:4]:
+            L.append(f"  - {_fmt_val(x)}")
     return L
 
 
@@ -1028,11 +1119,47 @@ def cmd_discover(a):
     print("status vocabulary: " + " | ".join(STATUSES) + "   counts: "
           + ", ".join(f"{k}={v}" for k, v in index["status_counts"].items()))
     print("schemas: " + ", ".join(sorted(os.listdir(os.path.join(ROOT, "schemas")))))
+    def_set = m.get("default_input_set")
+    show_all = bool(getattr(a, "all", False))
+    print(f"default_input_set: {def_set}")
+    active_sets = {b["input_set"] for b in st["bindings"].values() if not b.get("retired")}
+    if def_set:
+        active_sets.add(def_set)
     for label in ("entities", "input_sets", "bindings", "views", "issues"):
+        if label == "input_sets" and not show_all:
+            shown = [x for x in index["input_sets"] if x.split(" ", 1)[0] in active_sets]
+            hidden = len(index["input_sets"]) - len(shown)
+            print(f"input_sets (active; {hidden} historical omitted, pass --all):")
+            for x in shown:
+                tag = " [default]" if x.split(" ", 1)[0] == def_set else ""
+                print("  - " + x + tag)
+            continue
+        if label == "bindings" and not show_all and def_set:
+            shown = [x for x in index["bindings"] if f" -> {def_set} " in x]
+            other = {}
+            for x in index["bindings"]:
+                if f" -> {def_set} " not in x:
+                    sname = x.split(" -> ", 1)[1].split(" ", 1)[0]
+                    other[sname] = other.get(sname, 0) + 1
+            ret_n = index["counts"].get("bindings_retired", 0)
+            print(f"bindings ({def_set}):")
+            for x in shown:
+                print("  - " + x)
+            if not shown:
+                print("  - (none)")
+            if other or ret_n:
+                parts = [f"{k} ({v})" for k, v in sorted(other.items())]
+                if ret_n:
+                    parts.append(f"retired ({ret_n})")
+                print(f"  [other sets: {', '.join(parts)}; pass --all to list]")
+            continue
         print(f"{label}:")
-        for x in index[label]:
+        rows = index[label]
+        if label == "bindings" and show_all and index.get("retired_bindings"):
+            rows = list(rows) + [f"{rid} [retired]" for rid in index["retired_bindings"]]
+        for x in rows:
             print("  - " + x)
-        if not index[label]:
+        if not rows:
             print("  - (none)")
     prelim = sorted(k for k, e in st["entities"].items() if e["status"] == "Preliminary")
     print(f"open Preliminary entities ({len(prelim)}): {', '.join(prelim) or '(none)'}")
@@ -1579,6 +1706,7 @@ def main(argv=None):
     d = sp.add_parser("discover", help="orient cold")
     d.add_argument("--role")
     d.add_argument("--json", action="store_true")
+    d.add_argument("--all", action="store_true", help="include historical input sets and all scenario/retired bindings")
 
     r = sp.add_parser("read", help="read resolved state or one object under a role and purpose")
     r.add_argument("target", nargs="?")

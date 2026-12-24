@@ -173,24 +173,25 @@
     }
   ],
   "provenance": {
-    "role": "energy_modeler",
-    "actor": "energy.modeler",
-    "timestamp": "2026-12-23T13:55:19-06:00",
-    "rationale": "Bind canonical symmetric envelope-ua calculation to permit-basis-v3, superseding legacy calc.envelope_ua_and_manual_j.",
+    "role": "system",
+    "actor": "system.maintenance",
+    "timestamp": "2026-12-24T10:55:00-06:00",
+    "rationale": "Retire superseded pre-v4 calculation binding calc.envelope_ua.permit_basis_v3; active successor on v4 scenario is calc.envelope_ua.permit_basis_v4.",
     "evidence": [
       {
-        "kind": "calculation",
-        "ref": "calcs/envelope_ua.py"
+        "kind": "calc_binding",
+        "ref": "calc.envelope_ua.permit_basis_v4"
       }
     ]
   },
-  "retired": false,
-  "retired_at_event": null,
-  "superseded_by": null,
+  "retired": true,
+  "retired_at_event": "evt-0094",
+  "superseded_by": "calc.envelope_ua.permit_basis_v4",
   "history": [
-    "evt-0038"
+    "evt-0038",
+    "evt-0094"
   ],
-  "freshness": "fresh",
+  "freshness": "retired",
   "missing_expected_inputs": [],
   "materialized": true
 }

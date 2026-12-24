@@ -1,4 +1,4 @@
-<!-- live projection: agent_brief | renderer=agent_brief | input_set=permit-basis-v4 | input_set_hash=ab83657fcb09 | derived, not a primary record -->
+<!-- live projection: view.agent_brief | renderer=agent_brief | input_set=permit-basis-v4 | input_set_hash=ab83657fcb09 | derived, not a primary record -->
 
 # Agent brief — permit-basis-v4
 
@@ -133,11 +133,12 @@ layer order (low → high precedence): national_code → state_local → owner �
 - `calc.manual_j_lite.permit_basis_v4` manual-j-lite@0.2.0 — run_state=complete, freshness=fresh, status=Calculated, input_hash=c6591d465735
 - `calc.nec_load.permit_basis_v4` nec-220-load@0.2.0 — run_state=complete, freshness=fresh, status=Calculated, input_hash=336585e98224
 - `calc.structural_header.permit_basis_v4` structural-header@0.1.0 — run_state=complete, freshness=fresh, status=Verified, input_hash=58d795dac337
-- `calc.cost_delta.permit_basis_v4` cost-delta@0.2.0 — run_state=complete, freshness=fresh, status=Calculated, input_hash=841671523923
-- `calc.slab_pier.permit_basis_v4` slab-pier@0.1.0 — run_state=complete, freshness=fresh, status=Calculated, input_hash=62c8b688b3a2
+- `calc.cost_delta.permit_basis_v4` cost-delta@0.2.0 — run_state=complete, freshness=fresh, status=Calculated, input_hash=841671523923, deps=calc.manual_j_lite.permit_basis_v4
+- `calc.slab_pier.permit_basis_v4` slab-pier@0.1.0 — run_state=complete, freshness=fresh, status=Calculated, input_hash=62c8b688b3a2, deps=calc.structural_header.permit_basis_v4
+- `calc.duct_vent.permit_basis_v4` duct-vent@0.1.0 — run_state=complete, freshness=fresh, status=Calculated, input_hash=01d690f8005d, deps=calc.manual_j_lite.permit_basis_v4
 
 ## Open issues
-- none
+- `issue.erv_ashrae_62_2_shortfall`: Specified 75 cfm ERV in system.hvac is 36 cfm short of ASHRAE 62.2-2019 continuous ventilation requirement (111.0 cfm required at 2.0 ACH50); upsize to >=115 cfm and re-run Manual J. (Preliminary, raised by energy_modeler)
 
 ## Resolved issues
 - `issue.jurisdiction_code_edition`: Determine parcel jurisdiction (Brenham city limits / ETJ / unincorporated Washington County) and the governing IRC/IECC edition; state_local requirement layer stays Preliminary until then. — resolved (evt-0015 via decision.jurisdiction_brenham (evt-0009)): City of Brenham (city limits) selected; 2021 IRC + TX 2015 IECC baseline pinned in state_local layer.

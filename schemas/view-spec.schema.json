@@ -23,7 +23,8 @@
         "status_board",
         "assumptions",
         "schedule",
-        "staleness"
+        "staleness",
+        "structural_schedule"
       ]
     },
     "input_set": {

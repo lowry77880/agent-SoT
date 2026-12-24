@@ -22,6 +22,9 @@
 | calc.structural_header.permit_basis_v4 | calc_binding | – | Verified (complete) | structural_engineer/structural_engineer.agent |
 | calc.cost_delta.permit_basis_v4 | calc_binding | – | Calculated (complete) | energy_modeler/energy_modeler.agent |
 | calc.slab_pier.permit_basis_v4 | calc_binding | – | Calculated (complete) | structural_engineer/structural_engineer.agent |
+| calc.duct_vent.permit_basis_v4 | calc_binding | – | Calculated (complete) | energy_modeler/energy_modeler.lead |
 | view.wall_assembly_spec | view_spec | – | Preliminary | architect/architect.lead |
 | view.agent_brief | view_spec | – | Preliminary | architect/architect.lead |
+| view.structural_schedule | view_spec | – | Calculated | general_contractor/gc.lead |
 | issue.jurisdiction_code_edition | issue | – | Preliminary (resolved) | architect/architect.lead |
+| issue.erv_ashrae_62_2_shortfall | issue | – | Preliminary (open) | energy_modeler/energy_modeler.lead |
