@@ -12,7 +12,7 @@ import math
 import sys
 
 ENGINE_NAME = "cost-delta"
-ENGINE_VERSION = "0.1.0"
+ENGINE_VERSION = "0.2.0"
 
 # Transparent 2026 Brenham / Central TX parametric unit-cost & climate basis
 BASIS = {
@@ -30,7 +30,7 @@ BASIS = {
         "window_u": 0.32,
         "window_shgc": 0.27,
         "ach50": 3.0,
-        "nominal_hvac_tons": 4.0,
+        "nominal_hvac_tons": 3.0,
     },
     "unit_costs": {
         "cavity_r19_to_r21_usd_per_sqft_wall": 0.45,
@@ -144,8 +144,18 @@ def compute(snap):
     capex_windows = win_delta_per_sf * win_area
     capex_air = max(0.0, b["ach50"] - ach50) * uc["airtightness_usd_per_ach50_reduction"]
 
-    tons_cur = _est_nominal_tons(ua_cur, win_area, avg_shgc, volume_cuft, ach50, erv_cfm, erv_sens_eff, dt_cool)
-    tons_base = _est_nominal_tons(ua_base, win_area, b["window_shgc"], volume_cuft, b["ach50"], erv_cfm, erv_sens_eff, dt_cool)
+    calcs = snap.get("calcs") or {}
+    mj = calcs.get("manual-j-lite") or calcs.get("manual_j_lite")
+    if mj and isinstance(mj.get("result"), dict) and "recommended_nominal_tons" in (mj["result"].get("summary") or {}):
+        tons_cur = float(mj["result"]["summary"]["recommended_nominal_tons"])
+        tons_base = float(b["nominal_hvac_tons"])
+        hvac_sizing_source = "calc:manual-j-lite"
+        upstream_mj = {"binding_id": mj.get("binding_id"), "input_hash": mj.get("input_hash")}
+    else:
+        tons_cur = _est_nominal_tons(ua_cur, win_area, avg_shgc, volume_cuft, ach50, erv_cfm, erv_sens_eff, dt_cool)
+        tons_base = _est_nominal_tons(ua_base, win_area, b["window_shgc"], volume_cuft, b["ach50"], erv_cfm, erv_sens_eff, dt_cool)
+        hvac_sizing_source = "internal_fallback"
+        upstream_mj = None
     capex_hvac = ((tons_cur - tons_base) / 0.5) * uc["hvac_usd_per_half_ton"]
 
     total_capex_delta = capex_cavity + capex_ci + capex_windows + capex_air + capex_hvac
@@ -189,6 +199,8 @@ def compute(snap):
                 "builder_baseline_kwh": round(kwh_base, 0),
                 "kwh_saved_per_year": round(kwh_base - kwh_cur, 0),
             },
+            "hvac_sizing_source": hvac_sizing_source,
+            "upstream_manual_j": upstream_mj,
             "unit_cost_basis": BASIS,
         },
     }

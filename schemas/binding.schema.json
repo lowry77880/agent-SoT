@@ -58,7 +58,7 @@
         "properties": {
           "selector": {
             "type": "string",
-            "description": "'*', 'kind:<kind>', 'id:<id>', 'tag:<tag>', 'requirements'"
+            "description": "'*', 'kind:<kind>', 'id:<id>', 'tag:<tag>', 'requirements', 'calc:<engine-or-binding>'"
           },
           "fields": {
             "type": "array",
@@ -198,17 +198,3 @@
       "description": "True once retired via calc.retired."
     },
     "retired_at_event": {
-      "type": [
-        "string",
-        "null"
-      ]
-    },
-    "superseded_by": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "description": "Optional replacement calc.* binding ID."
-    }
-  }
-}

@@ -1,6 +1,6 @@
 {
   "name": "house-sot",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Agent-optimized source of truth for house design and construction",
   "case_study": {
     "building": "high-performance single-family house, ~3,500 sq ft, single-story",
@@ -61,7 +61,7 @@
       "op": "bind-calc",
       "usage": "python3 sot.py bind-calc --id calc.<name> --input-set <set> --tool <engine> --tool-version <v> --role <role> --rationale <why> [--inputs JSON selectors] [--expects <entity:path>...] [--result JSON] [--record-run] [--rebind] [--dry-run]",
       "writes": "appends calc.bound or calc.run_recorded",
-      "effect": "bind an external deterministic calculation to a named input set; records engine/version, input selectors, input_set_hash, input_hash, result or pending placeholder, status"
+      "effect": "bind an external deterministic calc (supports calc:<engine-or-binding> dependency selectors and auto-populates default calc_spec/calc_run evidence)"
     },
     {
       "op": "view",

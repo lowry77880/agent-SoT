@@ -1,7 +1,7 @@
 # Agent index (materialized from events/events.jsonl; do not edit)
 
-- events: 73
-- head: c37ff35b1f9e41499cc91b83763f839530b6279771720c15addf5dcf79fda874
+- events: 81
+- head: 706992d5fd32af7c5cdef3fe8c238fde5f157e437618750784dc08ba7390c70f
 
 ## entities
 - assembly.roof.cz2a (assembly v1, Preliminary)
@@ -43,13 +43,14 @@
 - calc.manual_j_lite.permit_basis_v4 -> permit-basis-v4 [manual-j-lite@0.2.0] complete/fresh, Calculated
 - calc.nec_load.permit_basis_v4 -> permit-basis-v4 [nec-220-load@0.2.0] complete/fresh, Calculated
 - calc.structural_header.permit_basis_v4 -> permit-basis-v4 [structural-header@0.1.0] complete/fresh, Verified
-- calc.cost_delta.permit_basis_v4 -> permit-basis-v4 [cost-delta@0.1.0] complete/fresh, Calculated
+- calc.cost_delta.permit_basis_v4 -> permit-basis-v4 [cost-delta@0.2.0] complete/fresh, Calculated
 - calc.envelope_ua.builder_value_opt_v4 -> builder-value-opt-v4 [envelope-ua@0.3.0] complete/fresh, Calculated
 - calc.manual_j_lite.builder_value_opt_v4 -> builder-value-opt-v4 [manual-j-lite@0.2.0] complete/fresh, Calculated
-- calc.cost_delta.builder_value_opt_v4 -> builder-value-opt-v4 [cost-delta@0.1.0] complete/fresh, Calculated
+- calc.cost_delta.builder_value_opt_v4 -> builder-value-opt-v4 [cost-delta@0.2.0] complete/fresh, Calculated
 - calc.envelope_ua.high_r_envelope_v4 -> high-r-envelope-v4 [envelope-ua@0.3.0] complete/fresh, Calculated
 - calc.manual_j_lite.high_r_envelope_v4 -> high-r-envelope-v4 [manual-j-lite@0.2.0] complete/fresh, Calculated
-- calc.cost_delta.high_r_envelope_v4 -> high-r-envelope-v4 [cost-delta@0.1.0] complete/fresh, Calculated
+- calc.cost_delta.high_r_envelope_v4 -> high-r-envelope-v4 [cost-delta@0.2.0] complete/fresh, Calculated
+- calc.slab_pier.permit_basis_v4 -> permit-basis-v4 [slab-pier@0.1.0] complete/fresh, Calculated
 - calc.envelope_ua_and_manual_j -> permit-basis-v2 [envelope-ua@0.2.0] complete/retired -> calc.envelope_ua.permit_basis_v3, Calculated
 
 ## views

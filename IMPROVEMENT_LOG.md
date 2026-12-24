@@ -152,3 +152,41 @@ Concrete friction items queued for Cycle 3:
 2. **P1 — Default evidence on `bind-calc` / `propose status.changed`**: Calling `sot.py bind-calc` without `--evidence` emitted 12 `no evidence recorded` warnings on `validate` (whereas `recompute` auto-populated `calc_run:<path>@<ver>`). Auto-populate default `calc_spec:<tool>@<ver>` evidence in `bind-calc` when omitted, and add `--strict` option to `validate` or warn clearly at append time.
 3. **P2 — Retire superseded v2/v3 scenario bindings & `check-stale --input-set` filter**: `check-stale` now prints 22 rows across historical v2/v3/v4 sets. Add `--input-set <set>` and `--active-only` filters to `check-stale` (and optionally retire obsolete v2/v3 bindings) so agents orienting on the active baseline see a concise, high-signal table.
 4. **P2 — Deterministic PT slab pier / punching-shear calculator (`calcs/slab_pier.py`)**: Implement a deterministic ACI 318 / PTI DC10.5 two-way punching-shear and bearing-area calculator consuming `assembly.slab.cz2a` and `calc.structural_header` reactions to verify the `24 in × 24 in × 18 in` interior pier pad under the `4,950 lb` great-room carry-beam reaction.
+
+---
+
+## Cycle 4 — v0.5.0 (2026-12-24)
+
+### Core Schema / CLI / Contract Upgrades
+1. **Calc-to-calc dependency selectors (`calc:<engine-or-binding>`), transitive staleness propagation & topological `recompute`** (`sot.py`, `schemas/binding.schema.json`, `manifest.json`):
+   - `select_inputs()` now resolves `calc:<engine-or-binding>` selectors against active sibling bindings on the same input set, hashing upstream `binding_id`, `engine`, `input_hash`, `run_state`, and `result` directly into the downstream `input_hash`.
+   - `binding_state()` detects dependency cycles, tracks `depends_on` and `stale_upstream`, and propagates staleness transitively whenever an upstream calc is stale or unrun.
+   - `cmd_recompute()` topologically sorts target bindings by `calc:` dependencies and injects a live `calcs` map into the resolved snapshot passed on stdin so downstream calculators consume freshly computed upstream outputs in a single `recompute` pass.
+2. **Default provenance evidence on `bind-calc` & `validate --strict`** (`sot.py`):
+   - `cmd_bind_calc()` auto-populates default evidence (`calc_spec:<path-or-tool>@<ver>` on `calc.bound`, `calc_run:<path-or-tool>@<ver>` on `calc.run_recorded`) when `--evidence` is omitted — all 8 Cycle 4 events (`evt-0074`–`evt-0081`) produced **0 new validation warnings**.
+   - Added `python3 sot.py validate --strict` (exits non-zero if any warnings are present).
+3. **Scoped `check-stale` filters** (`sot.py`):
+   - Added `--input-set <set|default>` (`-s`) and `--active-only` flags to `check-stale`, plus inline `deps=` and `stale_upstream=` annotations so agents orienting on `permit-basis-v4` see a concise 6-row table instead of 23 historical rows.
+
+### Brenham 3,500 sq ft Case Study Increment (append-only, `evt-0074`–`evt-0081`)
+- **New deterministic calculator `calcs/slab_pier.py` (`slab-pier@0.1.0`)** bound as `calc.slab_pier.permit_basis_v4` consuming `id:assembly.slab.cz2a` + `calc:structural-header`:
+  - **All 4 supports pass** (`max_governing_dcr = 0.585`):
+    - Interior 24×24×18 in thickened pier pad (`great_room_interior_ridge_18ft`, `R_svc = 4,950 lb`, `P_u = 7,020 lb`): ASD soil bearing `1,462.5 psf` vs `2,500 psf` (`DCR = 0.585`); ACI 318-19 §22.6.5.2 two-way punching shear (`d = 14.5 in`, `b_o = 78.0 in`, `λ_s = 0.9035`) `φV_c = 167,910 lb` (`DCR_gross = 0.0418`, `DCR_net = 0.0142`); concrete bearing `φB_n = 41,023 lb` (`DCR = 0.171`).
+    - Unthickened slab control check: a 4.0 in slab reaches `DCR_gross = 0.9042` (`φV_c = 7,764 lb`), quantitatively confirming why the thickened pier pad is required.
+    - Perimeter 12×24 in PT grade beams (`garage_door_16ft` 4,212 lb, `great_room_rear_slider_12ft` 3,567 lb, `front_entry_porch_beam_14ft` 2,555 lb): concrete bearing `DCR = 0.114–0.145`; required linear distribution length `1.16–1.91 ft` at `2,200 plf` net soil capacity.
+- **Upgraded `calcs/cost_delta.py` to `cost-delta@0.2.0`** and rebound across all three v4 scenarios (`permit-basis-v4`, `builder-value-opt-v4`, `high-r-envelope-v4`) with `calc:manual-j-lite` dependency selector:
+  - Eliminated the Cycle 3 HVAC tonnage contradiction: `est_nominal_hvac_tons` now matches `manual_j_lite` exactly (`2.5 / 3.0 / 2.0 ton`, `hvac_sizing_source = "calc:manual-j-lite"`).
+  - Scenario economics vs `builder-value-opt-v4` (3.0 ton, 7,866 kWh/yr, $1,140/yr):
+    - `permit-basis-v4`: +$21,248 (+$6.07/sf, -$900 HVAC credit), 2.5 ton, 6,861 kWh/yr ($995/yr), $146/yr savings, 145.9 yr simple payback.
+    - `high-r-envelope-v4`: +$33,066 (+$9.45/sf, -$1,800 HVAC credit), 2.0 ton, 6,214 kWh/yr ($901/yr), $239/yr savings, 138.1 yr simple payback.
+
+### Cold-Start Audit & Verification
+- Audited cold as **`structural_engineer`** (`discover`, `read assembly.slab.cz2a`, `check-stale --input-set permit-basis-v4 --active-only`) and **`general_contractor`** (`discover`, `compare --only-shared`, `view status_board`).
+- `python3 sot.py validate`: **exit 0 — 81 events, 12 entities, 9 input sets, 23 bindings, 2 views, 0 errors, 12 warnings** (all 12 warnings are pre-Cycle-4 immutable historical events; 0 new warnings).
+- `python3 sot.py check-stale --input-set default --active-only`: **6 active bindings on `permit-basis-v4`, 0 flagged (all fresh)**.
+
+### Queued Friction Items for Cycle 5
+1. **P1 — Scoped `discover` output & dependency visibility**: `python3 sot.py discover --role <role>` still prints all 22 active bindings across historical v2/v3/v4 sets and omits `deps=` links. Group or filter `discover` around `default_input_set` (with a compact count of historical sets) and show calc dependency edges in `discover` and `agent_brief`.
+2. **P1 — GC-ready `structural_schedule` live projection**: Add a `structural_schedule` renderer to `sot.py` (and register `view.structural_schedule`) that projects a combined framing-header + foundation-pier/grade-beam schedule directly from `calc:structural-header` and `calc:slab-pier`.
+3. **P2 — Retire superseded v2/v3 bindings & clean stale static calc copies in `assembly.slab.cz2a`**: Formally retire obsolete v2/v3 calc bindings via `calc.retired` events so unfiltered `check-stale` stays focused on v4 scenarios, and revise `assembly.slab.cz2a` so it references `calc:structural-header` / `calc:slab-pier` symbolically instead of duplicating outdated v3 point-load numbers (`4,650 / 3,315 lb`).
+4. **P2 — Deterministic HVAC duct & ventilation sizing or water-heater / plumbing load calculator (`calcs/duct_vent.py` or `calcs/plumbing_dhw.py`)**: Extend the Brenham case study with a new deterministic calculator consuming `calc:manual-j-lite` (`design_supply_cfm = 1,041 cfm`) and `system.hvac` to verify trunk/branch duct sizing, static pressure, and ASHRAE 62.2 ERV balance.

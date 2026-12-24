@@ -1,21 +1,15 @@
 {
   "id": "calc.cost_delta.high_r_envelope_v4",
-  "purpose": "Parametric CapEx delta, annual energy cost, and payback on high-r-envelope-v4",
+  "purpose": "Parametric envelope + HVAC incremental CapEx and simple payback vs builder baseline, consuming upstream calc:manual-j-lite nominal tonnage",
   "input_set": "high-r-envelope-v4",
   "engine": {
     "name": "cost-delta",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "path": "calcs/cost_delta.py"
   },
   "inputs": [
     {
-      "selector": "id:assembly.wall.ext.cz2a"
-    },
-    {
-      "selector": "id:assembly.roof.cz2a"
-    },
-    {
-      "selector": "id:assembly.slab.cz2a"
+      "selector": "kind:assembly"
     },
     {
       "selector": "id:envelope.geometry"
@@ -25,22 +19,25 @@
     },
     {
       "selector": "id:system.hvac"
+    },
+    {
+      "selector": "calc:manual-j-lite"
     }
   ],
   "expects": [],
   "input_set_hash": "ea41392433b0f3af0c0d47dec56323a57045fa9c2be2ba4fb782d5bc36296467",
-  "input_hash": "bbf109c9996082c04f3642372550c18e0874236e0ffdad4596e721a679d71c71",
+  "input_hash": "21038b00c5878496d5c57121e0b5d9ca6c533de1d958046f58837821968b5620",
   "run_state": "complete",
   "status": "Calculated",
   "result": {
     "engine": {
       "name": "cost-delta",
-      "version": "0.1.0"
+      "version": "0.2.0"
     },
     "summary": {
       "incremental_capex_vs_builder_usd": 33066.0,
       "envelope_cost_per_sqft_delta_usd": 9.45,
-      "est_nominal_hvac_tons": 3.5,
+      "est_nominal_hvac_tons": 2.0,
       "annual_hvac_kwh": 6214.0,
       "annual_hvac_cost_usd": 901.0,
       "annual_savings_vs_builder_usd": 239.0,
@@ -62,6 +59,11 @@
         "builder_baseline_kwh": 7866.0,
         "kwh_saved_per_year": 1651.0
       },
+      "hvac_sizing_source": "calc:manual-j-lite",
+      "upstream_manual_j": {
+        "binding_id": "calc.manual_j_lite.high_r_envelope_v4",
+        "input_hash": "bbf109c9996082c04f3642372550c18e0874236e0ffdad4596e721a679d71c71"
+      },
       "unit_cost_basis": {
         "electricity_rate_usd_per_kwh": 0.145,
         "hdd65_brenham": 1750.0,
@@ -77,7 +79,7 @@
           "window_u": 0.32,
           "window_shgc": 0.27,
           "ach50": 3.0,
-          "nominal_hvac_tons": 4.0
+          "nominal_hvac_tons": 3.0
         },
         "unit_costs": {
           "cavity_r19_to_r21_usd_per_sqft_wall": 0.45,
@@ -174,21 +176,116 @@
           }
         ]
       }
+    },
+    {
+      "event_id": "evt-0081",
+      "timestamp": "2026-12-24T07:52:56-06:00",
+      "engine": {
+        "name": "cost-delta",
+        "version": "0.2.0",
+        "path": "calcs/cost_delta.py"
+      },
+      "input_hash": "21038b00c5878496d5c57121e0b5d9ca6c533de1d958046f58837821968b5620",
+      "result": {
+        "engine": {
+          "name": "cost-delta",
+          "version": "0.2.0"
+        },
+        "summary": {
+          "incremental_capex_vs_builder_usd": 33066.0,
+          "envelope_cost_per_sqft_delta_usd": 9.45,
+          "est_nominal_hvac_tons": 2.0,
+          "annual_hvac_kwh": 6214.0,
+          "annual_hvac_cost_usd": 901.0,
+          "annual_savings_vs_builder_usd": 239.0,
+          "simple_payback_years": 138.1
+        },
+        "details": {
+          "capex_breakdown_usd": {
+            "wall_cavity_upgrade": 1019.0,
+            "exterior_mineral_wool_ci_and_furring": 12797.0,
+            "window_glazing_upgrade": 17850.0,
+            "airtightness_detailing": 3200.0,
+            "hvac_sizing_delta": -1800.0,
+            "total_delta": 33066.0
+          },
+          "energy_breakdown_kwh": {
+            "heating_kwh": 2782.0,
+            "cooling_and_latent_kwh": 3433.0,
+            "total_kwh": 6214.0,
+            "builder_baseline_kwh": 7866.0,
+            "kwh_saved_per_year": 1651.0
+          },
+          "hvac_sizing_source": "calc:manual-j-lite",
+          "upstream_manual_j": {
+            "binding_id": "calc.manual_j_lite.high_r_envelope_v4",
+            "input_hash": "bbf109c9996082c04f3642372550c18e0874236e0ffdad4596e721a679d71c71"
+          },
+          "unit_cost_basis": {
+            "electricity_rate_usd_per_kwh": 0.145,
+            "hdd65_brenham": 1750.0,
+            "cdd65_brenham": 2750.0,
+            "cooling_solar_equiv_hrs": 850.0,
+            "cooling_solar_avg_btu_hr_sqft": 70.0,
+            "hp_seer2": 17.0,
+            "hp_hspf2": 9.0,
+            "baseline": {
+              "cavity_r": 19.0,
+              "ci_r": 0.0,
+              "ci_thickness_in": 0.0,
+              "window_u": 0.32,
+              "window_shgc": 0.27,
+              "ach50": 3.0,
+              "nominal_hvac_tons": 3.0
+            },
+            "unit_costs": {
+              "cavity_r19_to_r21_usd_per_sqft_wall": 0.45,
+              "mineral_wool_ci_usd_per_sqft_per_inch": 2.4,
+              "ci_furring_fasteners_usd_per_sqft": 0.85,
+              "window_u028_shgc023_delta_usd_per_sqft": 18.0,
+              "window_u024_shgc020_delta_usd_per_sqft": 34.0,
+              "airtightness_usd_per_ach50_reduction": 1600.0,
+              "hvac_usd_per_half_ton": 900.0
+            }
+          }
+        }
+      },
+      "run_state": "complete",
+      "status": "Calculated",
+      "provenance": {
+        "role": "energy_modeler",
+        "actor": "energy_modeler.agent",
+        "timestamp": "2026-12-24T07:52:56-06:00",
+        "rationale": "Recompute calc.cost_delta.high_r_envelope_v4 with cost-delta@0.2.0 consuming live calc:manual-j-lite recommended_nominal_tons",
+        "evidence": [
+          {
+            "kind": "calc_run",
+            "ref": "calcs/cost_delta.py@0.2.0"
+          }
+        ]
+      }
     }
   ],
   "provenance": {
-    "role": "general_contractor",
-    "actor": "general_contractor.agent",
-    "timestamp": "2026-12-23T16:53:15-06:00",
-    "rationale": "Bind cost-delta v0.1.0 to high-r-envelope-v4",
-    "evidence": []
+    "role": "energy_modeler",
+    "actor": "energy_modeler.agent",
+    "timestamp": "2026-12-24T07:52:55-06:00",
+    "rationale": "Upgrade calc.cost_delta.high_r_envelope_v4 to cost-delta@0.2.0 with explicit calc:manual-j-lite dependency selector to eliminate internal HVAC tonnage divergence",
+    "evidence": [
+      {
+        "kind": "calc_spec",
+        "ref": "calcs/cost_delta.py@0.2.0"
+      }
+    ]
   },
   "retired": false,
   "retired_at_event": null,
   "superseded_by": null,
   "history": [
     "evt-0061",
-    "evt-0070"
+    "evt-0070",
+    "evt-0080",
+    "evt-0081"
   ],
   "freshness": "fresh",
   "missing_expected_inputs": [],

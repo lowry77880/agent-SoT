@@ -1,4 +1,4 @@
-<!-- live projection: view.agent_brief | renderer=agent_brief | input_set=permit-basis-v4 | input_set_hash=ab83657fcb09 | derived, not a primary record -->
+<!-- live projection: agent_brief | renderer=agent_brief | input_set=permit-basis-v4 | input_set_hash=ab83657fcb09 | derived, not a primary record -->
 
 # Agent brief — permit-basis-v4
 
@@ -133,7 +133,8 @@ layer order (low → high precedence): national_code → state_local → owner �
 - `calc.manual_j_lite.permit_basis_v4` manual-j-lite@0.2.0 — run_state=complete, freshness=fresh, status=Calculated, input_hash=c6591d465735
 - `calc.nec_load.permit_basis_v4` nec-220-load@0.2.0 — run_state=complete, freshness=fresh, status=Calculated, input_hash=336585e98224
 - `calc.structural_header.permit_basis_v4` structural-header@0.1.0 — run_state=complete, freshness=fresh, status=Verified, input_hash=58d795dac337
-- `calc.cost_delta.permit_basis_v4` cost-delta@0.1.0 — run_state=complete, freshness=fresh, status=Calculated, input_hash=c6591d465735
+- `calc.cost_delta.permit_basis_v4` cost-delta@0.2.0 — run_state=complete, freshness=fresh, status=Calculated, input_hash=841671523923
+- `calc.slab_pier.permit_basis_v4` slab-pier@0.1.0 — run_state=complete, freshness=fresh, status=Calculated, input_hash=62c8b688b3a2
 
 ## Open issues
 - none

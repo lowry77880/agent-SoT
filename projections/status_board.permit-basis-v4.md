@@ -20,7 +20,8 @@
 | calc.manual_j_lite.permit_basis_v4 | calc_binding | – | Calculated (complete) | energy_modeler/energy_modeler.agent |
 | calc.nec_load.permit_basis_v4 | calc_binding | – | Calculated (complete) | architect/architect.agent |
 | calc.structural_header.permit_basis_v4 | calc_binding | – | Verified (complete) | structural_engineer/structural_engineer.agent |
-| calc.cost_delta.permit_basis_v4 | calc_binding | – | Calculated (complete) | general_contractor/general_contractor.agent |
+| calc.cost_delta.permit_basis_v4 | calc_binding | – | Calculated (complete) | energy_modeler/energy_modeler.agent |
+| calc.slab_pier.permit_basis_v4 | calc_binding | – | Calculated (complete) | structural_engineer/structural_engineer.agent |
 | view.wall_assembly_spec | view_spec | – | Preliminary | architect/architect.lead |
 | view.agent_brief | view_spec | – | Preliminary | architect/architect.lead |
 | issue.jurisdiction_code_edition | issue | – | Preliminary (resolved) | architect/architect.lead |

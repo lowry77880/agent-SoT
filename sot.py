@@ -472,12 +472,56 @@ def resolve_requirement(req):
 
 
 # ---------------------------------------------------------------- calculation bindings
-def select_inputs(snap, selectors):
+def _match_calc_bindings(st, set_id, target, exclude_id=None):
+    norm = target.replace("-", "_")
+    matches = []
+    for bid, ob in st["bindings"].items():
+        if bid == exclude_id or ob.get("retired") or ob.get("input_set") != set_id:
+            continue
+        ename = (ob.get("engine") or {}).get("name") or ""
+        if bid == target or ename == target or ename.replace("-", "_") == norm:
+            matches.append(ob)
+    matches.sort(key=lambda x: x["id"])
+    return matches
+
+
+def calc_dependencies(st, b):
+    dep_ids, unresolved = [], []
+    for sel in b.get("inputs") or []:
+        s = sel.get("selector", "")
+        if not s.startswith("calc:"):
+            continue
+        target = s[5:]
+        matches = _match_calc_bindings(st, b["input_set"], target, exclude_id=b["id"])
+        if not matches:
+            unresolved.append(target)
+        else:
+            for m in matches:
+                if m["id"] not in dep_ids:
+                    dep_ids.append(m["id"])
+    return dep_ids, unresolved
+
+
+def select_inputs(snap, selectors, st=None, exclude_binding_id=None):
     ents = snap["entities"]
     picked = {}
     for sel in selectors or [{"selector": "*"}]:
         s = sel.get("selector", "*")
         fields = sel.get("fields")
+        if s.startswith("calc:"):
+            if st is not None:
+                target = s[5:]
+                for mb in _match_calc_bindings(st, snap["input_set"], target, exclude_id=exclude_binding_id):
+                    res = mb.get("result")
+                    res_val = {f: _get_path(res or {}, f) for f in fields} if fields else res
+                    picked[f"calc:{mb['id']}"] = {
+                        "binding_id": mb["id"],
+                        "engine": mb.get("engine"),
+                        "input_hash": mb.get("input_hash"),
+                        "run_state": mb.get("run_state"),
+                        "result": res_val,
+                    }
+            continue
         for eid, e in ents.items():
             ok = (s == "*" or (s.startswith("kind:") and e["kind"] == s[5:]) or
                   (s.startswith("id:") and eid == s[3:]) or
@@ -498,13 +542,28 @@ def _expected_present(snap, dotted):
     return e is not None and (not path or _get_path(e["data"], path) is not None)
 
 
-def binding_state(st, b):
+def binding_state(st, b, _seen=None):
+    seen = set() if _seen is None else set(_seen)
+    if b["id"] in seen:
+        raise SotError(f"calc dependency cycle involving {b['id']}")
+    seen.add(b["id"])
     snap = resolve(st, b["input_set"])
-    cur_in = sha(select_inputs(snap, b["inputs"]))
+    cur_in = sha(select_inputs(snap, b["inputs"], st=st, exclude_binding_id=b["id"]))
     missing = [x for x in b.get("expects", []) if not _expected_present(snap, x)]
+    dep_ids, unresolved = calc_dependencies(st, b)
+    stale_upstream = []
+    if not b.get("retired"):
+        for did in dep_ids:
+            dbs = binding_state(st, st["bindings"][did], _seen=seen)
+            if dbs["freshness"] != "fresh":
+                stale_upstream.append(did)
+        for ut in unresolved:
+            missing.append(f"calc:{ut}")
     if b.get("retired"):
         freshness = "retired"
     elif b.get("input_hash") and b["input_hash"] != cur_in:
+        freshness = "stale"
+    elif stale_upstream:
         freshness = "stale"
     elif b.get("run_state") != "complete":
         freshness = "unrun"
@@ -513,6 +572,7 @@ def binding_state(st, b):
     return {"binding": b["id"], "input_set": b["input_set"], "engine": b["engine"],
             "run_state": b.get("run_state"), "status": b["status"], "freshness": freshness,
             "retired": bool(b.get("retired")), "superseded_by": b.get("superseded_by"),
+            "depends_on": dep_ids, "stale_upstream": stale_upstream,
             "recorded_input_hash": b.get("input_hash"), "current_input_hash": cur_in,
             "recorded_input_set_hash": b.get("input_set_hash"), "current_input_set_hash": snap["input_set_hash"],
             "missing_expected_inputs": missing}
@@ -923,7 +983,10 @@ def validate(st):
         try:
             s = binding_state(st, b)
             if s["freshness"] == "stale":
-                warnings.append(f"{bid}: STALE — recorded input hash {short(b['input_hash'])} != current {short(s['current_input_hash'])}")
+                if s.get("stale_upstream"):
+                    warnings.append(f"{bid}: STALE via upstream calc(s): {', '.join(s['stale_upstream'])}")
+                else:
+                    warnings.append(f"{bid}: STALE — recorded input hash {short(b['input_hash'])} != current {short(s['current_input_hash'])}")
             if s["missing_expected_inputs"]:
                 warnings.append(f"{bid}: missing expected inputs: {', '.join(s['missing_expected_inputs'])}")
         except SotError as ex:
@@ -1125,12 +1188,15 @@ def cmd_bind_calc(a):
     else:
         parents = [st["bindings"][a.id]["history"][-1]]
     _parents_ok(parents)
+    ev_kind = "calc_run" if etype == "calc.run_recorded" else "calc_spec"
+    ev_ref = f"{a.tool_path or a.tool}@{a.tool_version}"
+    evidence = _evidence(a.evidence) if a.evidence else [{"kind": ev_kind, "ref": ev_ref}]
     payload = {"purpose": a.purpose or "", "engine": {"name": a.tool, "version": a.tool_version, "path": a.tool_path},
                "inputs": selectors, "expects": a.expects if a.expects is not None else (st["bindings"][a.id].get("expects", []) if a.record_run and a.id in st["bindings"] else []), "input_set_hash": snap["input_set_hash"],
-               "input_hash": sha(select_inputs(snap, selectors)),
+               "input_hash": sha(select_inputs(snap, selectors, st=st, exclude_binding_id=a.id)),
                "run_state": "complete" if result is not None else "pending_run", "result": result}
     ev = {"type": etype, "subject": a.id, "actor": a.actor or f"{a.role}.agent", "role": a.role,
-          "timestamp": now_iso(), "rationale": a.rationale, "evidence": _evidence(a.evidence),
+          "timestamp": now_iso(), "rationale": a.rationale, "evidence": evidence,
           "parents": parents, "input_set": a.input_set, "status": status, "payload": payload}
     sealed = append_event(ev, dry_run=a.dry_run)
     print(json.dumps({"dry_run": a.dry_run, "appended": not a.dry_run, "event": sealed}, indent=2, ensure_ascii=False))
@@ -1167,7 +1233,9 @@ def cmd_validate(a):
     if not errors:
         materialize(st)
         print("hash chain: intact; materialized state regenerated")
-    return 1 if errors else 0
+    if errors or (getattr(a, "strict", False) and warnings):
+        return 1
+    return 0
 
 
 def cmd_resolve(a):
@@ -1178,27 +1246,42 @@ def cmd_resolve(a):
 
 def cmd_check_stale(a):
     st = replay(load_events())
-    flagged, active, retired = 0, 0, 0
+    filter_set = getattr(a, "input_set", None)
+    if filter_set == "default":
+        filter_set = manifest().get("default_input_set")
+    if filter_set and filter_set not in st["input_sets"]:
+        raise SotError(f"unknown input set {filter_set}")
+    active_only = getattr(a, "active_only", False)
+    flagged, active, retired, shown = 0, 0, 0, 0
     for b in st["bindings"].values():
+        if filter_set and b["input_set"] != filter_set:
+            continue
         s = binding_state(st, b)
         if s["retired"]:
             retired += 1
+            if active_only:
+                continue
+            shown += 1
             sup = f" -> {s['superseded_by']}" if s.get("superseded_by") else ""
             print(f"RET  {b['id']} [{b['input_set']}] engine={b['engine'].get('name')}@{b['engine'].get('version')} "
                   f"retired{sup}")
             continue
         active += 1
+        shown += 1
         flag = s["freshness"] != "fresh"
         flagged += flag
+        deps = f" deps={','.join(s['depends_on'])}" if s.get("depends_on") else ""
+        up = f" stale_upstream={','.join(s['stale_upstream'])}" if s.get("stale_upstream") else ""
         print(f"{'FLAG' if flag else 'OK  '} {b['id']} [{b['input_set']}] engine={b['engine'].get('name')}@{b['engine'].get('version')} "
               f"run_state={s['run_state']} freshness={s['freshness']} status={b['status']} "
-              f"input_hash={short(s['current_input_hash'])}")
+              f"input_hash={short(s['current_input_hash'])}{deps}{up}")
         for m in s["missing_expected_inputs"]:
             print(f"       missing expected input: {m}")
-    if not st["bindings"]:
-        print("no calculation bindings")
+    if shown == 0:
+        print("no matching calculation bindings")
     ret_str = f" ({retired} retired)" if retired else ""
-    print(f"check-stale: {active} active bindings{ret_str}, {flagged} flagged (stale or unrun)")
+    scope = f" [{filter_set}]" if filter_set else ""
+    print(f"check-stale{scope}: {active} active bindings{ret_str}, {flagged} flagged (stale or unrun)")
     return 0
 
 
@@ -1392,11 +1475,28 @@ def cmd_recompute(a):
         targets = [b for b in targets if b["id"] == a.binding]
         if not targets:
             raise SotError(f"no active binding '{a.binding}' on input set '{a.input_set}'")
-    targets.sort(key=lambda b: b["id"])
+    # Topological sort by calc: dependencies so upstream calcs run before downstream calcs
+    tmap = {b["id"]: b for b in targets}
+    ordered, temp, perm = [], set(), set()
+    def _visit(bid):
+        if bid in perm:
+            return
+        if bid in temp:
+            raise SotError(f"calc dependency cycle involving {bid}")
+        temp.add(bid)
+        deps, _ = calc_dependencies(st, tmap[bid])
+        for d in sorted(deps):
+            if d in tmap:
+                _visit(d)
+        temp.remove(bid)
+        perm.add(bid)
+        ordered.append(tmap[bid])
+    for bid in sorted(tmap):
+        _visit(bid)
     calcs_dir = os.path.realpath(os.path.join(ROOT, "calcs"))
-    snap_json = json.dumps(snap, ensure_ascii=False)
     actions = []
-    for b in targets:
+    for b_init in ordered:
+        b = st["bindings"][b_init["id"]]
         eng = b.get("engine") or {}
         epath = eng.get("path")
         if not epath:
@@ -1410,7 +1510,20 @@ def cmd_recompute(a):
         if not a.force and bs["freshness"] == "fresh":
             actions.append({"binding": b["id"], "action": "skipped", "reason": "already_fresh"})
             continue
-        proc = subprocess.run([sys.executable, script_abs], input=snap_json, capture_output=True, text=True, check=False)
+        calcs_ctx = {}
+        for ob in st["bindings"].values():
+            if ob["id"] == b["id"] or ob.get("retired") or ob["input_set"] != a.input_set or ob.get("run_state") != "complete":
+                continue
+            entry = {"binding_id": ob["id"], "engine": ob.get("engine"), "input_hash": ob.get("input_hash"),
+                     "status": ob.get("status"), "result": ob.get("result")}
+            calcs_ctx[ob["id"]] = entry
+            oname = (ob.get("engine") or {}).get("name")
+            if oname:
+                calcs_ctx[oname] = entry
+                calcs_ctx[oname.replace("-", "_")] = entry
+        snap_for_calc = dict(snap, calcs=calcs_ctx)
+        proc = subprocess.run([sys.executable, script_abs], input=json.dumps(snap_for_calc, ensure_ascii=False),
+                              capture_output=True, text=True, check=False)
         if proc.returncode != 0:
             raise SotError(f"external calc {epath} failed (exit {proc.returncode}): {proc.stderr.strip()}")
         result = json.loads(proc.stdout)
@@ -1423,7 +1536,7 @@ def cmd_recompute(a):
             "inputs": b["inputs"],
             "expects": b.get("expects", []),
             "input_set_hash": snap["input_set_hash"],
-            "input_hash": sha(select_inputs(snap, b["inputs"])),
+            "input_hash": sha(select_inputs(snap, b["inputs"], st=st, exclude_binding_id=b["id"])),
             "run_state": "complete",
             "result": result,
         }
@@ -1533,10 +1646,13 @@ def main(argv=None):
     rc.add_argument("--force", action="store_true", help="re-run even if binding is currently fresh")
     rc.add_argument("--dry-run", action="store_true")
 
-    sp.add_parser("validate")
+    vl = sp.add_parser("validate")
+    vl.add_argument("--strict", action="store_true", help="exit non-zero if any warnings are present")
     rs = sp.add_parser("resolve")
     rs.add_argument("input_set")
-    sp.add_parser("check-stale")
+    cs = sp.add_parser("check-stale")
+    cs.add_argument("--input-set", "-s", help="filter to one input set (or 'default')")
+    cs.add_argument("--active-only", action="store_true", help="omit retired bindings")
     sp.add_parser("materialize")
     apn = sp.add_parser("append")
     apn.add_argument("file")
