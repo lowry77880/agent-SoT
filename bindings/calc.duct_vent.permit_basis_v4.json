@@ -564,29 +564,30 @@
     }
   ],
   "provenance": {
-    "role": "energy_modeler",
-    "actor": "energy_modeler.lead",
-    "timestamp": "2026-12-24T10:54:45-06:00",
-    "rationale": "Use entity_id:path syntax for --expects on calc.duct_vent.permit_basis_v4",
+    "role": "system",
+    "actor": "system",
+    "timestamp": "2026-12-24T13:53:01-06:00",
+    "rationale": "Retire superseded permit-basis-v4 baseline binding calc.duct_vent.permit_basis_v4; active successor on default permit-basis-v5 is calc.duct_vent.permit_basis_v5.",
     "evidence": [
       {
-        "kind": "calc_spec",
-        "ref": "calcs/duct_vent.py@0.1.0"
+        "kind": "event",
+        "ref": "evt-0102 (permit-basis-v5)"
       }
     ]
   },
-  "retired": false,
-  "retired_at_event": null,
-  "superseded_by": null,
+  "retired": true,
+  "retired_at_event": "evt-0125",
+  "superseded_by": "calc.duct_vent.permit_basis_v5",
   "history": [
     "evt-0082",
     "evt-0083",
     "evt-0097",
     "evt-0098",
     "evt-0099",
-    "evt-0100"
+    "evt-0100",
+    "evt-0125"
   ],
-  "freshness": "fresh",
+  "freshness": "retired",
   "missing_expected_inputs": [],
   "materialized": true
 }

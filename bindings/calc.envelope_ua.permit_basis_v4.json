@@ -181,20 +181,26 @@
     }
   ],
   "provenance": {
-    "role": "energy_modeler",
-    "actor": "energy_modeler.agent",
-    "timestamp": "2026-12-23T16:53:13-06:00",
-    "rationale": "Bind calibrated envelope-ua v0.3.0 to permit-basis-v4",
-    "evidence": []
+    "role": "system",
+    "actor": "system",
+    "timestamp": "2026-12-24T13:53:01-06:00",
+    "rationale": "Retire superseded permit-basis-v4 baseline binding calc.envelope_ua.permit_basis_v4; active successor on default permit-basis-v5 is calc.envelope_ua.permit_basis_v5.",
+    "evidence": [
+      {
+        "kind": "event",
+        "ref": "evt-0102 (permit-basis-v5)"
+      }
+    ]
   },
-  "retired": false,
-  "retired_at_event": null,
-  "superseded_by": null,
+  "retired": true,
+  "retired_at_event": "evt-0119",
+  "superseded_by": "calc.envelope_ua.permit_basis_v5",
   "history": [
     "evt-0051",
-    "evt-0063"
+    "evt-0063",
+    "evt-0119"
   ],
-  "freshness": "fresh",
+  "freshness": "retired",
   "missing_expected_inputs": [],
   "materialized": true
 }

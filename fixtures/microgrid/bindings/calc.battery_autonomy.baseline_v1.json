@@ -1,0 +1,97 @@
+{
+  "id": "calc.battery_autonomy.baseline_v1",
+  "purpose": "Verify LFP battery autonomy and winter PV coverage",
+  "input_set": "baseline-v1",
+  "engine": {
+    "name": "battery-autonomy",
+    "version": "0.1.0",
+    "path": "calcs/battery_autonomy.py"
+  },
+  "inputs": [
+    {
+      "selector": "id:system.microgrid"
+    },
+    {
+      "selector": "id:site.remote_outpost"
+    }
+  ],
+  "expects": [],
+  "input_set_hash": "f68cb12a3aa1081d595a4551332552d26de117c08ab7276b17a72d5a78139eab",
+  "input_hash": "8beb91ae0df59feb4a9e3137084fcdc81ab6e642479c150df6877a05ae8dcd1a",
+  "run_state": "complete",
+  "status": "Calculated",
+  "result": {
+    "engine": {
+      "name": "battery-autonomy",
+      "version": "0.1.0"
+    },
+    "summary": {
+      "usable_storage_kwh": 35.95,
+      "autonomy_days": 3.0,
+      "winter_pv_kwh_per_day": 22.96,
+      "winter_solar_coverage_ratio": 1.91,
+      "meets_autonomy_target": false
+    }
+  },
+  "runs": [
+    {
+      "event_id": "evt-0006",
+      "timestamp": "2026-12-24T13:53:38-06:00",
+      "engine": {
+        "name": "battery-autonomy",
+        "version": "0.1.0",
+        "path": "calcs/battery_autonomy.py"
+      },
+      "input_hash": "8beb91ae0df59feb4a9e3137084fcdc81ab6e642479c150df6877a05ae8dcd1a",
+      "result": {
+        "engine": {
+          "name": "battery-autonomy",
+          "version": "0.1.0"
+        },
+        "summary": {
+          "usable_storage_kwh": 35.95,
+          "autonomy_days": 3.0,
+          "winter_pv_kwh_per_day": 22.96,
+          "winter_solar_coverage_ratio": 1.91,
+          "meets_autonomy_target": false
+        }
+      },
+      "run_state": "complete",
+      "status": "Calculated",
+      "provenance": {
+        "role": "energy_modeler",
+        "actor": "energy_modeler.agent",
+        "timestamp": "2026-12-24T13:53:38-06:00",
+        "rationale": "Run battery-autonomy on baseline-v1",
+        "evidence": [
+          {
+            "kind": "calc_run",
+            "ref": "battery-autonomy baseline-v1"
+          }
+        ]
+      }
+    }
+  ],
+  "provenance": {
+    "role": "energy_modeler",
+    "actor": "energy_modeler.agent",
+    "timestamp": "2026-12-24T13:53:38-06:00",
+    "rationale": "Bind battery-autonomy calc on microgrid baseline-v1",
+    "evidence": [
+      {
+        "kind": "calc_spec",
+        "ref": "calcs/battery_autonomy.py@0.1.0"
+      }
+    ]
+  },
+  "retired": false,
+  "retired_at_event": null,
+  "superseded_by": null,
+  "history": [
+    "evt-0005",
+    "evt-0006"
+  ],
+  "freshness": "fresh",
+  "missing_expected_inputs": [],
+  "materialized": true
+}

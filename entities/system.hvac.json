@@ -2,7 +2,8 @@
   "id": "system.hvac",
   "kind": "system",
   "history": [
-    "evt-0021"
+    "evt-0021",
+    "evt-0101"
   ],
   "versions": {
     "1": {
@@ -54,9 +55,63 @@
         ]
       },
       "event_id": "evt-0021"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "primary_system": "variable-capacity inverter air-source heat pump (ducted)",
+        "duct_location": "conditioned_attic",
+        "duct_loss_factor": 0,
+        "backup_heat_kw": 10,
+        "dehumidifier": {
+          "type": "dedicated whole-house ducted dehumidifier",
+          "nominal_capacity_pints_day": 98,
+          "purpose": "independent latent control during mild/humid Brenham shoulder seasons"
+        },
+        "ventilation": {
+          "type": "ERV (Energy Recovery Ventilator)",
+          "continuous_cfm": 115,
+          "sensible_recovery_eff": 0.65,
+          "latent_recovery_eff": 0.5,
+          "basis": "ASHRAE 62.2-2019 §4.1.1 & §4.1.2 for 3,500 sq ft, 4 bedrooms: Q_tot=142.5 CFM, Q_inf credit=31.5 CFM, Q_fan_req=111.0 CFM; 115 CFM balanced ERV gives +4.0 CFM compliance margin (verified by duct-vent@0.1.0)."
+        },
+        "filtration": "MERV-13 media cabinet",
+        "assumptions": [
+          "Nominal heat pump tonnage and design CFM to be sized from calc.manual_j_lite.",
+          "Zero duct thermal loss assumed because all ducts run inside the conditioned unvented attic."
+        ]
+      },
+      "title": "Variable-capacity inverter heat pump + dedicated dehumidifier + ERV",
+      "refs": [
+        "project.house",
+        "assembly.roof.cz2a"
+      ],
+      "tags": [
+        "mep",
+        "hvac",
+        "manual-j"
+      ],
+      "provenance": {
+        "role": "energy_modeler",
+        "actor": "energy_modeler.lead",
+        "timestamp": "2026-12-24T13:52:12-06:00",
+        "rationale": "Increase balanced ERV continuous ventilation from 75 CFM to 115 CFM to resolve issue.erv_ashrae_62_2_shortfall (ASHRAE 62.2-2019 Q_fan_req = 111.0 CFM).",
+        "evidence": [
+          {
+            "kind": "calculation",
+            "ref": "calc.duct_vent.permit_basis_v4 (evt-0100): Q_tot=142.5, Q_inf=31.5, Q_fan_req=111.0 CFM"
+          },
+          {
+            "kind": "code_citation",
+            "ref": "ASHRAE 62.2-2019 §4.1.1 & §4.1.2"
+          }
+        ]
+      },
+      "event_id": "evt-0101"
     }
   },
-  "version": 1,
+  "version": 2,
   "status": "Preliminary",
   "data": {
     "primary_system": "variable-capacity inverter air-source heat pump (ducted)",
@@ -70,10 +125,10 @@
     },
     "ventilation": {
       "type": "ERV (Energy Recovery Ventilator)",
-      "continuous_cfm": 75,
+      "continuous_cfm": 115,
       "sensible_recovery_eff": 0.65,
       "latent_recovery_eff": 0.5,
-      "basis": "ASHRAE 62.2 estimate for 3,500 sq ft, 4 bedrooms (0.03*3500 + 7.5*(4+1) = 142.5 CFM total; ~75 CFM balanced ERV with infiltration credit/tightness)"
+      "basis": "ASHRAE 62.2-2019 §4.1.1 & §4.1.2 for 3,500 sq ft, 4 bedrooms: Q_tot=142.5 CFM, Q_inf credit=31.5 CFM, Q_fan_req=111.0 CFM; 115 CFM balanced ERV gives +4.0 CFM compliance margin (verified by duct-vent@0.1.0)."
     },
     "filtration": "MERV-13 media cabinet",
     "assumptions": [
@@ -94,12 +149,16 @@
   "provenance": {
     "role": "energy_modeler",
     "actor": "energy_modeler.lead",
-    "timestamp": "2026-12-23T11:50:58-06:00",
-    "rationale": "Define high-performance CZ 2A HVAC system: variable-capacity inverter heat pump with ducts in conditioned attic, dedicated ventilating dehumidifier for shoulder-season latent loads, and ERV for ASHRAE 62.2 ventilation.",
+    "timestamp": "2026-12-24T13:52:12-06:00",
+    "rationale": "Increase balanced ERV continuous ventilation from 75 CFM to 115 CFM to resolve issue.erv_ashrae_62_2_shortfall (ASHRAE 62.2-2019 Q_fan_req = 111.0 CFM).",
     "evidence": [
       {
-        "kind": "standard",
-        "ref": "ASHRAE 62.2-2019 (continuous ventilation); ACCA Manual J / S"
+        "kind": "calculation",
+        "ref": "calc.duct_vent.permit_basis_v4 (evt-0100): Q_tot=142.5, Q_inf=31.5, Q_fan_req=111.0 CFM"
+      },
+      {
+        "kind": "code_citation",
+        "ref": "ASHRAE 62.2-2019 §4.1.1 & §4.1.2"
       }
     ]
   },

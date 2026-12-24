@@ -1,0 +1,47 @@
+{
+  "name": "microgrid-sot",
+  "version": "0.1.0",
+  "title": "Domain-generality fixture: off-grid solar + LFP battery microgrid",
+  "primary_record": "events/events.jsonl",
+  "default_input_set": "baseline-v1",
+  "live_index": "views/index.json",
+  "status_vocabulary": [
+    "Preliminary",
+    "Calculated",
+    "Verified"
+  ],
+  "requirement_layers": [
+    "national_code",
+    "state_local",
+    "owner",
+    "builder"
+  ],
+  "roles": [
+    "architect",
+    "energy_modeler",
+    "inspector",
+    "system"
+  ],
+  "agent_contract": [
+    {
+      "op": "discover",
+      "usage": "sot.py --root fixtures/microgrid discover"
+    },
+    {
+      "op": "read",
+      "usage": "sot.py --root fixtures/microgrid read [<id>] -s <set> --role <r> --purpose <why>"
+    },
+    {
+      "op": "propose",
+      "usage": "sot.py --root fixtures/microgrid propose --type <t> --subject <id> --role <r> --rationale <why>"
+    },
+    {
+      "op": "bind-calc",
+      "usage": "sot.py --root fixtures/microgrid bind-calc --id <id> -s <set> --tool <n> --tool-version <v> --role <r> --rationale <why>"
+    },
+    {
+      "op": "view",
+      "usage": "sot.py --root fixtures/microgrid view <view|renderer> [-s <set>]"
+    }
+  ]
+}

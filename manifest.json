@@ -1,16 +1,10 @@
 {
   "name": "house-sot",
-  "version": "0.6.0",
-  "title": "Agent-optimized source of truth for house design and construction",
-  "case_study": {
-    "building": "high-performance single-family house, ~3,500 sq ft, single-story",
-    "location": "City of Brenham, Washington County, Texas, USA",
-    "climate_zone": "IECC 2A (hot-humid)",
-    "generalizes_to": "hard sciences and engineering: event-sourced facts, named input sets, layered requirements, external calc bindings, live projections"
-  },
+  "version": "0.7.0",
+  "title": "Agent-optimized event-sourced source of truth",
   "primary_record": "events/events.jsonl",
-  "default_input_set": "permit-basis-v4",
-  "serialization": "JSON / JSONL (plain text, diffable, version-controllable). YAML is not used in v0 because parsing it needs a non-stdlib dependency.",
+  "default_input_set": "permit-basis-v5",
+  "live_index": "views/index.json",
   "status_vocabulary": [
     "Preliminary",
     "Calculated",
@@ -31,137 +25,41 @@
     "inspector",
     "code_official"
   ],
-  "discovery_protocol": [
-    "1. python3 sot.py discover [--role <role>]  -> orientation summary (or read manifest.json + views/index.json)",
-    "2. python3 sot.py read [<id>] --input-set <set> --role <role> --purpose <why>  -> resolved state with read receipt",
-    "3. python3 sot.py view <view-id> [--input-set <set>]  -> live projection",
-    "4. python3 sot.py compare <setA> <setB> [--only-shared] [--format markdown|json]  -> side-by-side scenario comparison",
-    "5. contribute only by appending events: propose / bind-calc / recompute --input-set <set>"
-  ],
   "agent_contract": [
     {
       "op": "discover",
-      "usage": "python3 sot.py discover [--role <role>] [--all] [--json]",
-      "writes": "regenerates materialized views/index.* only",
-      "effect": "orient cold: project, counts, schemas, entities, input sets, bindings + staleness, views, issues, status counts, 5-op contract, permissions by role"
+      "usage": "sot.py [--root <dir>] discover [--role <r>] [--all] [--json]"
     },
     {
       "op": "read",
-      "usage": "python3 sot.py read [<id>|state] --input-set <set> --role <role> --purpose <why>",
-      "writes": "none",
-      "effect": "resolved entities under a named input set, with layered requirement resolution, bindings, views, issues; returns a read receipt (role, purpose, input_set_hash, log_head)"
+      "usage": "sot.py read [<id>] -s <set> --role <r> --purpose <why>"
     },
     {
       "op": "propose",
-      "usage": "python3 sot.py propose --type entity.created|entity.revised|requirement.defined|decision.recorded|issue.raised|issue.resolved|view.updated|calc.retired|status.changed --subject <id> --role <role> --rationale <why> [--payload JSON] [--evidence kind:ref] [--parents evt-...] [--input-set <set|default>] [--status Preliminary] [--dry-run]",
-      "writes": "appends one event",
-      "effect": "propose a fact/decision/issue/status change as an event with full provenance; default status Preliminary"
+      "usage": "sot.py propose --type <t> --subject <id> --role <r> --rationale <why> [--payload JSON]"
     },
     {
       "op": "bind-calc",
-      "usage": "python3 sot.py bind-calc --id calc.<name> --input-set <set> --tool <engine> --tool-version <v> --role <role> --rationale <why> [--inputs JSON selectors] [--expects <entity:path>...] [--result JSON] [--record-run] [--rebind] [--dry-run]",
-      "writes": "appends calc.bound or calc.run_recorded",
-      "effect": "bind an external deterministic calc (supports calc:<engine-or-binding> dependency selectors and auto-populates default calc_spec/calc_run evidence)"
+      "usage": "sot.py bind-calc --id <id> -s <set> --tool <n> --tool-version <v> --role <r> --rationale <why>"
     },
     {
       "op": "view",
-      "usage": "python3 sot.py view <view-id|renderer> [--input-set <set>] [--role <role>] [--format markdown|json]",
-      "writes": "derived projections/<view>.<set>.md only",
-      "effect": "render a live projection of a named input set from its view spec"
+      "usage": "sot.py view <view|renderer> [-s <set>] [--format markdown|json]"
     }
   ],
   "supporting_commands": {
-    "validate": "python3 sot.py validate",
-    "resolve": "python3 sot.py resolve <input-set>",
-    "check-stale": "python3 sot.py check-stale",
-    "project": "python3 sot.py project <status-board|assumptions|schedule|staleness|requirements> --input-set <set>",
-    "materialize": "python3 sot.py materialize",
-    "append": "python3 sot.py append <events.json> (seed/maintenance; seals ids and hash chain)",
-    "compare": "python3 sot.py compare <setA> <setB> [--only-shared] [--format markdown|json]",
-    "recompute": "python3 sot.py recompute --input-set <set> --role <role> --rationale <why> [--binding <id>] [--force] [--dry-run]"
+    "validate": "sot.py validate [--strict]",
+    "compare": "sot.py compare <setA> <setB> [--only-shared]",
+    "recompute": "sot.py recompute -s <set> --role <r> --rationale <why> [--force] [--dry-run]",
+    "check-stale": "sot.py check-stale [-s <set>] [--active-only]",
+    "resolve": "sot.py resolve <set>"
   },
-  "permissions_by_role": {
-    "architect": [
-      "discover",
-      "read",
-      "propose",
-      "bind-calc",
-      "view",
-      "verify"
-    ],
-    "structural_engineer": [
-      "discover",
-      "read",
-      "propose",
-      "bind-calc",
-      "view",
-      "verify"
-    ],
-    "energy_modeler": [
-      "discover",
-      "read",
-      "propose",
-      "bind-calc",
-      "view"
-    ],
-    "homeowner": [
-      "discover",
-      "read",
-      "propose",
-      "view"
-    ],
-    "general_contractor": [
-      "discover",
-      "read",
-      "propose",
-      "bind-calc",
-      "view"
-    ],
-    "inspector": [
-      "discover",
-      "read",
-      "propose",
-      "view",
-      "verify"
-    ],
-    "code_official": [
-      "discover",
-      "read",
-      "propose",
-      "view",
-      "verify"
-    ]
-  },
-  "permissions_note": "Advisory contract for cooperating agents, enforced by the CLI on role name; not a security boundary. 'verify' = may set status Verified.",
-  "layout": {
-    "ARCHITECTURE.md": "design document",
-    "manifest.json": "root discovery manifest (this file)",
-    "sot.py": "stdlib-only CLI",
-    "events/events.jsonl": "PRIMARY: append-only, hash-chained event log",
-    "history/events.jsonl": "symlink to events/events.jsonl",
-    "schemas/": "JSON Schemas: event, entity, input-set, binding, view-spec, requirement",
-    "entities/": "materialized entity envelopes (derived)",
-    "input-sets/": "materialized named input sets with resolved hashes (derived)",
-    "bindings/": "materialized calculation bindings with freshness (derived)",
-    "views/": "materialized view specs + agent index (derived)",
-    "projections/": "rendered projections (derived, disposable)",
-    "calcs/": "external deterministic calculation engines (stdlib-only: envelope_ua, manual_j_lite, nec_load, structural_header)",
-    "examples/": "seed event bodies used to populate permit-basis-v0"
-  },
-  "schemas": {
-    "event": "schemas/event.schema.json",
-    "entity": "schemas/entity.schema.json",
-    "input_set": "schemas/input-set.schema.json",
-    "binding": "schemas/binding.schema.json",
-    "view_spec": "schemas/view-spec.schema.json",
-    "requirement": "schemas/requirement.schema.json"
-  },
-  "live_index": "views/index.json",
-  "supporting_ops": [
-    {
-      "op": "compare",
-      "usage": "python3 sot.py compare <setA> <setB> [--format markdown|json]",
-      "effect": "side-by-side entity deltas, effective requirement winners/conflicts, and calculation results across two named input sets"
-    }
+  "schemas": [
+    "schemas/event.schema.json",
+    "schemas/entity.schema.json",
+    "schemas/input-set.schema.json",
+    "schemas/binding.schema.json",
+    "schemas/view-spec.schema.json",
+    "schemas/requirement.schema.json"
   ]
 }

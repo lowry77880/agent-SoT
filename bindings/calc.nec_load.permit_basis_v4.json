@@ -105,20 +105,26 @@
     }
   ],
   "provenance": {
-    "role": "architect",
-    "actor": "architect.agent",
-    "timestamp": "2026-12-23T16:53:13-06:00",
-    "rationale": "Bind nec-220-load v0.2.0 to permit-basis-v4",
-    "evidence": []
+    "role": "system",
+    "actor": "system",
+    "timestamp": "2026-12-24T13:53:01-06:00",
+    "rationale": "Retire superseded permit-basis-v4 baseline binding calc.nec_load.permit_basis_v4; active successor on default permit-basis-v5 is calc.nec_load.permit_basis_v5.",
+    "evidence": [
+      {
+        "kind": "event",
+        "ref": "evt-0102 (permit-basis-v5)"
+      }
+    ]
   },
-  "retired": false,
-  "retired_at_event": null,
-  "superseded_by": null,
+  "retired": true,
+  "retired_at_event": "evt-0121",
+  "superseded_by": "calc.nec_load.permit_basis_v5",
   "history": [
     "evt-0053",
-    "evt-0065"
+    "evt-0065",
+    "evt-0121"
   ],
-  "freshness": "fresh",
+  "freshness": "retired",
   "missing_expected_inputs": [],
   "materialized": true
 }

@@ -1,0 +1,46 @@
+{
+  "id": "permit-basis-v5",
+  "kind": "baseline",
+  "title": "Permit Basis v5 (CZ 2A Brenham — ASHRAE 62.2 ERV resolved + slab v3 load-path linked)",
+  "description": "Extends permit-basis-v4 with system.hvac v2 (115 CFM ERV) and assembly.slab.cz2a v3.",
+  "extends": "permit-basis-v4",
+  "members": {
+    "system.hvac": 2,
+    "assembly.slab.cz2a": 3
+  },
+  "overrides": {},
+  "status": "Preliminary",
+  "provenance": {
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-24T13:52:12-06:00",
+    "rationale": "Freeze permit-basis-v5 baseline incorporating system.hvac@v2 (115 CFM ASHRAE 62.2-compliant ERV) and assembly.slab.cz2a@v3 (symbolic load-path references + explicit pier_pad_params).",
+    "evidence": [
+      {
+        "kind": "event",
+        "ref": "evt-0084 (assembly.slab.cz2a v3)"
+      },
+      {
+        "kind": "event",
+        "ref": "evt-0086 (issue.erv_ashrae_62_2_shortfall)"
+      }
+    ]
+  },
+  "event_id": "evt-0102",
+  "resolved_input_set_hash": "3b61ec85a3511329408cd3b97451ff800a76d09969981101bf29a69bb7108a6b",
+  "resolved_members": {
+    "assembly.roof.cz2a": 1,
+    "assembly.slab.cz2a": 3,
+    "assembly.wall.ext.cz2a": 3,
+    "decision.builder_wall_override_disposition": 1,
+    "decision.jurisdiction_brenham": 3,
+    "envelope.geometry": 1,
+    "project.house": 2,
+    "requirement.ext_wall.thermal_vapor_air": 3,
+    "site.location": 1,
+    "structure.framing": 1,
+    "system.electrical": 1,
+    "system.hvac": 2
+  },
+  "materialized": true
+}

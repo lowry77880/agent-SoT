@@ -1,0 +1,59 @@
+{
+  "id": "site.remote_outpost",
+  "kind": "site",
+  "history": [
+    "evt-0002"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "winter_peak_sun_hours": 4.6,
+        "ambient_min_c": -8
+      },
+      "title": "Remote West Texas mesa site",
+      "refs": [
+        "project.microgrid"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "energy_modeler",
+        "actor": "energy_modeler.lead",
+        "timestamp": "2026-12-24T13:53:38-06:00",
+        "rationale": "Record winter peak sun hours for remote outpost site.",
+        "evidence": [
+          {
+            "kind": "web_source",
+            "ref": "NREL PVWatts West Texas winter PSH=4.6 h/day"
+          }
+        ]
+      },
+      "event_id": "evt-0002"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "winter_peak_sun_hours": 4.6,
+    "ambient_min_c": -8
+  },
+  "title": "Remote West Texas mesa site",
+  "refs": [
+    "project.microgrid"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "energy_modeler",
+    "actor": "energy_modeler.lead",
+    "timestamp": "2026-12-24T13:53:38-06:00",
+    "rationale": "Record winter peak sun hours for remote outpost site.",
+    "evidence": [
+      {
+        "kind": "web_source",
+        "ref": "NREL PVWatts West Texas winter PSH=4.6 h/day"
+      }
+    ]
+  },
+  "materialized": true
+}

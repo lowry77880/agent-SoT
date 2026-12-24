@@ -244,3 +244,48 @@ Concrete friction items queued for Cycle 3:
 2. **P1 — Domain-generality fixture (`fixtures/microgrid/` or `sot.py --root <dir>`)**: Parameterize `sot.py` (`--root` / `SOT_ROOT`) so the exact same engine runs on a tiny non-house fixture (e.g., a small solar/battery microgrid) to expose and eliminate any residential-specific coupling in `sot.py` (`discover`, `agent_brief`, `validate`).
 3. **P2 — Trim `manifest.json` & `views/index.json` onboarding footprint + `mep_schedule` view**: `manifest.json` (`6,933 B`) is now the single largest piece of cold-start onboarding; separate verbose narrative/examples out of `manifest.json` to push total cold-start onboarding under `12,000 B (~3,000 tokens)`, and add a `mep_schedule` renderer combining `calc:manual-j-lite`, `calc:duct-vent`, and `calc:nec-220-load`.
 4. **P2 — Deterministic `calcs/plumbing_dhw.py` calculator**: Add a deterministic heat-pump water heater (HPWH) / fixture-unit (IPC WSFU) & recirculation-loss calculator to complete the residential MEP suite.
+
+### Cross-Agent P0 Fix for Cycle 6 (GAP-30 from Recorder / Orchestrator)
+- **P0 — Repair truncated `schemas/binding.schema.json` & add schema JSON-validity check in `sot.py validate`**: `schemas/binding.schema.json` is truncated at line 200 (`"retired_at_event": {`), making it invalid JSON. Complete the schema cleanly and add a `schemas/*.json` JSON parse check inside `sot.py validate` so schema syntax regressions can never slip past validation.
+
+---
+
+## Cycle 6 — 2026-12-24 (v0.7.0)
+
+### Core Schema / CLI / Contract Upgrades
+1. **P0 (GAP-30) — Repaired `schemas/binding.schema.json` & added schema JSON-validity gate in `sot.py validate`**:
+   - Completed the truncated `retired_at_event` property and trailing fields (`superseded_by`, `freshness`, `missing_expected_inputs`, `materialized`) in `schemas/binding.schema.json` so all 6 schemas under `schemas/*.json` are valid JSON Schema objects.
+   - Added a `schemas/*.json` parse + object-root check directly inside `sot.py validate` so schema syntax regressions immediately fail validation with exit code 2.
+2. **P1 — `--root` / `SOT_ROOT` domain parameterization & non-house microgrid fixture (`fixtures/microgrid/`)**:
+   - Parameterized `sot.py` via `--root <dir>` / `SOT_ROOT` (`set_root()`) and removed residential-specific project formatting assumptions from `cmd_discover` and `render_agent_brief` via a domain-agnostic `_project_summary_parts()` helper.
+   - Built `fixtures/microgrid/` (off-grid 6.4 kW PV + 45 kWh LFP battery microgrid with deterministic `calcs/battery_autonomy.py`: usable storage **35.95 kWh**, **3 days** autonomy vs 3.0-day target, winter PV **22.96 kWh/day** = **1.91x** load) and verified `sot.py --root fixtures/microgrid validate --strict` exits 0 with **0 errors, 0 warnings**.
+3. **P2 — Onboarding footprint cut by 33% + `view.mep_schedule` renderer**:
+   - Trimmed verbose/duplicated prose out of `manifest.json` (6,933 B -> **1,801 B**), pushing total cold-start onboarding from **16,205 B (~4,051 tokens)** down to **10,869 B (~2,717 tokens)** — comfortably under the 12,000 B target.
+   - Added `render_mep_schedule` (`view.mep_schedule`, `input_set=default`) combining `calc:manual-j-lite`, `calc:duct-vent`, and `calc:nec-220-load` plus `system.hvac` / `system.electrical` specs into a single 1-op live projection.
+   - Updated `bench.py` to resolve `default_input_set` dynamically from `manifest.json` so benchmarks track baseline advances automatically.
+
+### Brenham 3,500 sq ft Case Study Expansion (`permit-basis-v5`, `evt-0101`.. `evt-0125`)
+- **Resolved `issue.erv_ashrae_62_2_shortfall`** strictly via append-only events with full provenance:
+  - Revised `system.hvac` -> v2 (`evt-0101`): increased balanced ERV continuous airflow from **75 CFM -> 115 CFM** (+4.0 CFM margin above ASHRAE 62.2-2019 `Q_fan_req = 111.0 CFM`).
+  - Defined `permit-basis-v5` (`evt-0102`) extending `permit-basis-v4` with `system.hvac@v2` and `assembly.slab.cz2a@v3` (symbolic load-path refs + explicit `pier_pad_params`), and set `default_input_set = permit-basis-v5`.
+  - Bound and topologically recomputed all 7 deterministic calculators (`evt-0103`.. `evt-0116`):
+    - `manual-j-lite@0.2.0`: Cooling **26,965 BTU/h** (22,815 sensible / 4,151 latent, SHR 0.846; +876 BTU/h vs v4), Heating **29,155 BTU/h** (+650 BTU/h), stays **2.5 nominal tons** (2.25 exact tons), **1,056 CFM** design supply (+15 CFM).
+    - `duct-vent@0.1.0`: TESP **0.470 in. w.g.** (DCR **0.940**, PASS on `12x10`/`10x10`/`22x12` trunks), ASHRAE 62.2 ERV **115.0 CFM vs 111.0 CFM req** (**+4.0 CFM margin**, `erv_meets_62_2 = true`, `overall_passes = true`).
+    - `cost-delta@0.2.0`: Incremental CapEx **$21,248** vs builder baseline, annual HVAC **7,007 kWh/yr** ($1,016/yr).
+    - `slab-pier@0.1.0` (now reading `assembly.slab.cz2a@v3` + `calc:structural-header`): interior pier soil DCR **0.585** (PASS), max header reaction **4,950 lb**.
+    - `nec-220-load@0.2.0`: **49,445 VA**, **206.0 A @ 240V**, recommended **320A/400A** service.
+  - Closed `issue.erv_ashrae_62_2_shortfall` (`evt-0117`), registered `view.mep_schedule` (`evt-0118`), and retired the 7 superseded `permit-basis-v4` baseline bindings (`evt-0119`.. `evt-0125`).
+
+### Cold-Start Audit & Benchmark (`v0.7.0`)
+- **Roles audited**: `energy_modeler` (`discover` -> `view.mep_schedule` -> confirmed ASHRAE 62.2 PASS and 0 open issues in 2 ops) and `inspector` (`discover` -> `read decision.jurisdiction_brenham` -> `validate` + `check-stale`).
+- **Validation**: `python3 sot.py validate` -> **125 events, 12 entities, 10 input sets, 31 bindings (13 active / 18 retired), 4 views, 0 open / 2 resolved issues — 0 errors, 12 legacy warnings** (exit 0); `check-stale` -> **0 flagged**.
+- **Microgrid fixture**: `python3 sot.py --root fixtures/microgrid validate --strict` -> **6 events, 3 entities, 1 input set, 1 binding — 0 errors, 0 warnings** (exit 0).
+- **Benchmark (`bench.py`)**:
+  - Cold-start onboarding: **10,869 B (~2,717 tokens)** [discover=4,137 B, manifest=1,801 B, views/index=4,931 B] (-32.9% vs v0.6.0's 16,205 B).
+  - 5 standard queries: **8 ops total (avg 1.6/query, 591 ms)**.
+  - Full 7-calc recompute (`permit-basis-v5`, `--force --dry-run`): **879.6 ms**.
+
+### Queued Friction Items for Cycle 7
+1. **P1 — Manifest-scoped `roles` & `next reads` in `cmd_discover` (exposed by `fixtures/microgrid/`)**: `cmd_discover` currently prints all residential `ROLES` (including `homeowner`, `general_contractor`, `structural_engineer`) and hardcodes `ARCHITECTURE.md` in `next reads:` even when a non-house fixture's `manifest.json` defines a smaller `roles` list or omits `ARCHITECTURE.md`. Scope `permissions by role:` to `manifest().get("roles")` and check file existence for `next reads:`.
+2. **P1 — Deterministic `calcs/plumbing_dhw.py` calculator + `mep_schedule` plumbing section**: Add a deterministic heat-pump water heater (HPWH) / IPC WSFU fixture-unit & hot-water recirculation-loss calculator to complete the residential MEP suite, and surface it in `view.mep_schedule`.
+3. **P2 — Scenario refresh (`builder-value-opt-v5` / `high-r-envelope-v5`)**: The two active comparison scenarios still extend `permit-basis-v4` (75 CFM ERV, slab v2), creating 4 entity diffs vs `permit-basis-v5` in `compare`; rebase them onto `permit-basis-v5` so scenario comparisons isolate envelope choices cleanly.

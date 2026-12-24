@@ -198,3 +198,36 @@
       "description": "True once retired via calc.retired."
     },
     "retired_at_event": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Event id of the calc.retired event, if retired."
+    },
+    "superseded_by": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Binding id that supersedes this retired binding, if any."
+    },
+    "freshness": {
+      "enum": [
+        "fresh",
+        "stale",
+        "unrun",
+        "retired",
+        "error"
+      ]
+    },
+    "missing_expected_inputs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "materialized": {
+      "type": "boolean"
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "id": "project.microgrid",
+  "kind": "project",
+  "history": [
+    "evt-0001"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "domain": "off-grid power engineering",
+        "system_type": "DC-coupled PV + LFP battery microgrid",
+        "location": "West Texas mesa (off-grid)"
+      },
+      "title": "Remote Telemetry Outpost Solar+LFP Microgrid",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "architect",
+        "actor": "architect.lead",
+        "timestamp": "2026-12-24T13:53:38-06:00",
+        "rationale": "Define non-house microgrid fixture to test domain-generality of sot.py.",
+        "evidence": [
+          {
+            "kind": "note",
+            "ref": "Cycle 6 domain-generality test"
+          }
+        ]
+      },
+      "event_id": "evt-0001"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "domain": "off-grid power engineering",
+    "system_type": "DC-coupled PV + LFP battery microgrid",
+    "location": "West Texas mesa (off-grid)"
+  },
+  "title": "Remote Telemetry Outpost Solar+LFP Microgrid",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-24T13:53:38-06:00",
+    "rationale": "Define non-house microgrid fixture to test domain-generality of sot.py.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "Cycle 6 domain-generality test"
+      }
+    ]
+  },
+  "materialized": true
+}

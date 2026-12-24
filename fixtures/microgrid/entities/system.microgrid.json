@@ -1,0 +1,71 @@
+{
+  "id": "system.microgrid",
+  "kind": "system",
+  "history": [
+    "evt-0003"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "critical_load_kwh_per_day": 12,
+        "pv_array_kw": 6.4,
+        "pv_derate": 0.78,
+        "battery_nominal_kwh": 45,
+        "usable_dod": 0.85,
+        "inverter_eff": 0.94,
+        "min_autonomy_days": 3
+      },
+      "title": "6.4 kW PV + 45 kWh LFP battery bank",
+      "refs": [
+        "project.microgrid",
+        "site.remote_outpost"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "energy_modeler",
+        "actor": "energy_modeler.lead",
+        "timestamp": "2026-12-24T13:53:38-06:00",
+        "rationale": "Specify 6.4 kW PV array + 45 kWh LFP bank for 12 kWh/day critical telemetry load.",
+        "evidence": [
+          {
+            "kind": "assumption",
+            "ref": "Initial sizing for 3-day autonomy target"
+          }
+        ]
+      },
+      "event_id": "evt-0003"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "critical_load_kwh_per_day": 12,
+    "pv_array_kw": 6.4,
+    "pv_derate": 0.78,
+    "battery_nominal_kwh": 45,
+    "usable_dod": 0.85,
+    "inverter_eff": 0.94,
+    "min_autonomy_days": 3
+  },
+  "title": "6.4 kW PV + 45 kWh LFP battery bank",
+  "refs": [
+    "project.microgrid",
+    "site.remote_outpost"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "energy_modeler",
+    "actor": "energy_modeler.lead",
+    "timestamp": "2026-12-24T13:53:38-06:00",
+    "rationale": "Specify 6.4 kW PV array + 45 kWh LFP bank for 12 kWh/day critical telemetry load.",
+    "evidence": [
+      {
+        "kind": "assumption",
+        "ref": "Initial sizing for 3-day autonomy target"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,36 @@
+{
+  "generated_from": "events/events.jsonl",
+  "log_head": "19f29f2024e19b05f7d70b9b553ad50297040134fbdf181ef7b225d228143b93",
+  "default_input_set": "baseline-v1",
+  "counts": {
+    "events": 6,
+    "entities": 3,
+    "input_sets": 1,
+    "bindings": 1,
+    "bindings_retired": 0,
+    "views": 0,
+    "issues": 0,
+    "issues_open": 0,
+    "issues_resolved": 0
+  },
+  "status_counts": {
+    "Preliminary": 4,
+    "Calculated": 1,
+    "Verified": 0
+  },
+  "entities": [
+    "project.microgrid (project v1, Preliminary)",
+    "site.remote_outpost (site v1, Preliminary)",
+    "system.microgrid (system v1, Preliminary)"
+  ],
+  "input_sets": [
+    "baseline-v1 (baseline, Preliminary)"
+  ],
+  "bindings": [
+    "calc.battery_autonomy.baseline_v1 -> baseline-v1 [battery-autonomy@0.1.0] complete/fresh, Calculated"
+  ],
+  "retired_bindings": [],
+  "views": [],
+  "issues": [],
+  "resolved_issues": []
+}

@@ -52,13 +52,20 @@ def measure_onboarding():
     }
 
 
+def _default_set():
+    with open(os.path.join(ROOT, "manifest.json"), "r", encoding="utf-8") as f:
+        return json.load(f).get("default_input_set", "permit-basis-v5")
+
+
 def measure_queries():
+    def_set = _default_set()
+    sfx = def_set.replace("-", "_")
     queries = []
 
     # Q1: Energy Modeler — ext wall effective R & design supply CFM on default input set
     t0 = time.perf_counter()
-    rc1, o1, _, _ = run_sot(["read", "calc.envelope_ua.permit_basis_v4", "--role", "energy_modeler", "--purpose", "bench-q1"])
-    rc2, o2, _, _ = run_sot(["read", "calc.manual_j_lite.permit_basis_v4", "--role", "energy_modeler", "--purpose", "bench-q1"])
+    rc1, o1, _, _ = run_sot(["read", f"calc.envelope_ua.{sfx}", "--role", "energy_modeler", "--purpose", "bench-q1"])
+    rc2, o2, _, _ = run_sot(["read", f"calc.manual_j_lite.{sfx}", "--role", "energy_modeler", "--purpose", "bench-q1"])
     dt = (time.perf_counter() - t0) * 1000.0
     d1, d2 = json.loads(o1)["result"], json.loads(o2)["result"]
     r_eff = d1["result"]["summary"]["wall_effective_r"]
@@ -69,8 +76,8 @@ def measure_queries():
 
     # Q2: Structural Engineer — max header reaction & interior pier soil bearing DCR
     t0 = time.perf_counter()
-    rc1, o1, _, _ = run_sot(["read", "calc.structural_header.permit_basis_v4", "--role", "structural_engineer", "--purpose", "bench-q2"])
-    rc2, o2, _, _ = run_sot(["read", "calc.slab_pier.permit_basis_v4", "--role", "structural_engineer", "--purpose", "bench-q2"])
+    rc1, o1, _, _ = run_sot(["read", f"calc.structural_header.{sfx}", "--role", "structural_engineer", "--purpose", "bench-q2"])
+    rc2, o2, _, _ = run_sot(["read", f"calc.slab_pier.{sfx}", "--role", "structural_engineer", "--purpose", "bench-q2"])
     dt = (time.perf_counter() - t0) * 1000.0
     d1, d2 = json.loads(o1)["result"], json.loads(o2)["result"]
     max_r = d1["result"]["summary"]["max_end_reaction_lb"]
@@ -81,7 +88,7 @@ def measure_queries():
 
     # Q3: General Contractor — cost delta & HVAC tonnage delta vs builder-value-opt-v4
     t0 = time.perf_counter()
-    rc1, o1, _, _ = run_sot(["compare", "permit-basis-v4", "builder-value-opt-v4", "--only-shared", "--format", "json"])
+    rc1, o1, _, _ = run_sot(["compare", def_set, "builder-value-opt-v4", "--only-shared", "--format", "json"])
     dt = (time.perf_counter() - t0) * 1000.0
     cmp_data = json.loads(o1)
     assert rc1 == 0 and "calculation_deltas" in cmp_data
@@ -102,7 +109,7 @@ def measure_queries():
 
     # Q5: Architect / Homeowner — NEC 220 optional service load & service rating
     t0 = time.perf_counter()
-    rc1, o1, _, _ = run_sot(["read", "calc.nec_load.permit_basis_v4", "--role", "architect", "--purpose", "bench-q5"])
+    rc1, o1, _, _ = run_sot(["read", f"calc.nec_load.{sfx}", "--role", "architect", "--purpose", "bench-q5"])
     dt = (time.perf_counter() - t0) * 1000.0
     d1 = json.loads(o1)["result"]["result"]["summary"]
     amps = d1["required_amps_at_240v"]
@@ -139,7 +146,7 @@ def measure_validate():
 
 def measure_recompute():
     rc, out, err, dt_ms = run_sot([
-        "recompute", "--input-set", "permit-basis-v4", "--force", "--dry-run",
+        "recompute", "--input-set", _default_set(), "--force", "--dry-run",
         "--role", "system", "--rationale", "benchmark full calc chain"
     ])
     if rc != 0:
@@ -179,7 +186,7 @@ def main():
         print(f"   - {q['id']}: {q['ops']} op(s) -> {q['answer']}")
     print(f"3. Validate health:       exit={vl['exit_code']}, errors={vl['errors']}, warnings={vl['warnings']} "
           f"(events={vl['events']}, active_bindings={vl['active_bindings']}, retired={vl['retired_bindings']}, {vl['validate_ms']} ms)")
-    print(f"4. Full calc recompute:   {rc['calcs_run']} calcs on permit-basis-v4 in {rc['recompute_ms']} ms (--force --dry-run)")
+    print(f"4. Full calc recompute:   {rc['calcs_run']} calcs on {_default_set()} in {rc['recompute_ms']} ms (--force --dry-run)")
     return 0
 
 

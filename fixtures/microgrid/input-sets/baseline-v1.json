@@ -1,0 +1,34 @@
+{
+  "id": "baseline-v1",
+  "kind": "baseline",
+  "title": "Microgrid Baseline v1",
+  "description": "",
+  "extends": null,
+  "members": {
+    "project.microgrid": 1,
+    "site.remote_outpost": 1,
+    "system.microgrid": 1
+  },
+  "overrides": {},
+  "status": "Preliminary",
+  "provenance": {
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-24T13:53:38-06:00",
+    "rationale": "Freeze initial microgrid baseline input set.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "Initial microgrid baseline"
+      }
+    ]
+  },
+  "event_id": "evt-0004",
+  "resolved_input_set_hash": "f68cb12a3aa1081d595a4551332552d26de117c08ab7276b17a72d5a78139eab",
+  "resolved_members": {
+    "project.microgrid": 1,
+    "site.remote_outpost": 1,
+    "system.microgrid": 1
+  },
+  "materialized": true
+}

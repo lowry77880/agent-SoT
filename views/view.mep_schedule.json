@@ -1,0 +1,30 @@
+{
+  "id": "view.mep_schedule",
+  "renderer": "mep_schedule",
+  "input_set": "default",
+  "select": [
+    "system.hvac",
+    "system.electrical",
+    "envelope.geometry"
+  ],
+  "format": "markdown",
+  "description": "",
+  "status": "Calculated",
+  "provenance": {
+    "role": "energy_modeler",
+    "actor": "energy_modeler.lead",
+    "timestamp": "2026-12-24T13:53:01-06:00",
+    "rationale": "Register combined MEP & ventilation live schedule (Manual J-lite loads, Manual D ducts + ASHRAE 62.2 ERV balance, and NEC 220.82 service sizing) for 1-op HVAC/electrical/inspector orientation.",
+    "evidence": [
+      {
+        "kind": "calculation",
+        "ref": "calc.manual_j_lite.permit_basis_v5, calc.duct_vent.permit_basis_v5, calc.nec_load.permit_basis_v5"
+      }
+    ]
+  },
+  "event_id": "evt-0118",
+  "history": [
+    "evt-0118"
+  ],
+  "materialized": true
+}

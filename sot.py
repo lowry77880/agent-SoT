@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""house-sot: agent-optimized, event-sourced source of truth (v0.6).
+"""house-sot: agent-optimized, event-sourced source of truth (v0.7).
 
 Python 3 standard library only. The event log (events/events.jsonl) is the only
 primary record; everything under entities/, input-sets/, bindings/, views/ and
@@ -18,8 +18,14 @@ import os
 import subprocess
 import sys
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.environ.get("SOT_ROOT") or os.path.dirname(os.path.abspath(__file__)))
 LOG = os.path.join(ROOT, "events", "events.jsonl")
+
+
+def set_root(path):
+    global ROOT, LOG
+    ROOT = os.path.abspath(path)
+    LOG = os.path.join(ROOT, "events", "events.jsonl")
 STATUSES = ["Preliminary", "Calculated", "Verified"]
 LAYERS = ["national_code", "state_local", "owner", "builder"]
 CODE_LAYERS = {"national_code", "state_local"}
@@ -32,7 +38,7 @@ EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requireme
                "view.defined", "view.updated", "status.changed", "decision.recorded",
                "issue.raised", "issue.resolved"]
 RENDERERS = ["agent_brief", "wall_assembly_spec", "requirements", "status_board",
-             "assumptions", "schedule", "structural_schedule", "staleness"]
+             "assumptions", "schedule", "structural_schedule", "mep_schedule", "staleness"]
 OPS5 = ["discover", "read", "propose", "bind-calc", "view"]
 
 # Role permissions for the 5-op contract. "verify" governs who may move a fact to Verified.
@@ -788,14 +794,45 @@ def render_requirements(st, snap, vs):
     return L
 
 
+def _project_summary_parts(pd):
+    """Domain-agnostic summary lines for a project entity's data dict."""
+    if not isinstance(pd, dict):
+        return []
+    parts = []
+    if any(k in pd for k in ("building_type", "conditioned_area_sqft", "stories")):
+        seg = []
+        if pd.get("building_type"):
+            seg.append(str(pd["building_type"]))
+        if pd.get("conditioned_area_sqft") is not None:
+            seg.append(f"~{pd['conditioned_area_sqft']} sq ft")
+        if pd.get("stories") is not None:
+            seg.append(f"{pd['stories']}-story")
+        if seg:
+            parts.append(", ".join(seg))
+    elif any(k in pd for k in ("domain", "system_type", "summary")):
+        for k in ("domain", "system_type", "summary"):
+            if pd.get(k):
+                parts.append(str(pd[k]))
+    if pd.get("location"):
+        parts.append(str(pd["location"]))
+    if pd.get("climate_zone"):
+        parts.append(f"CZ {pd['climate_zone']}")
+    if not parts:
+        for k, v in sorted(pd.items()):
+            if isinstance(v, (str, int, float, bool)) and len(parts) < 4:
+                parts.append(f"{k}={v}")
+    return parts
+
+
 def render_agent_brief(st, snap, vs):
     proj = snap["entities"].get(st["project"] or "", {})
     pd = proj.get("data", {})
     L = [f"# Agent brief — {snap['input_set']}", ""]
     if proj:
-        L += [f"**Project**: {proj.get('title')} ({proj['status']})",
-              f"- {pd.get('building_type')}, ~{pd.get('conditioned_area_sqft')} sq ft, {pd.get('stories')}-story",
-              f"- location: {pd.get('location')} · climate zone {pd.get('climate_zone')}", ""]
+        L.append(f"**Project**: {proj.get('title')} ({proj['status']})")
+        for part in _project_summary_parts(pd):
+            L.append(f"- {part}")
+        L.append("")
     L.append(f"## Entities in {snap['input_set']} ({len(snap['entities'])})")
     for k, e in sorted(snap["entities"].items()):
         L.append(f"- `{k}` — {e['kind']} v{e['version']} — {e['status']} — {e.get('title') or ''}")
@@ -971,6 +1008,74 @@ def render_structural_schedule(st, snap, vs):
     return L
 
 
+def render_mep_schedule(st, snap, vs):
+    set_id = snap["input_set"]
+    mj_m = _match_calc_bindings(st, set_id, "manual-j-lite")
+    dv_m = _match_calc_bindings(st, set_id, "duct-vent")
+    nc_m = _match_calc_bindings(st, set_id, "nec-220-load")
+    mj = mj_m[0] if mj_m else None
+    dv = dv_m[0] if dv_m else None
+    nc = nc_m[0] if nc_m else None
+    L = [f"# MEP & ventilation schedule — {set_id}", ""]
+    for label, b in (("HVAC load (Manual J-lite)", mj), ("Duct & ERV (Manual D / 62.2)", dv), ("Electrical service (NEC 220)", nc)):
+        if b:
+            bs = binding_state(st, b)
+            deps = f", deps={','.join(bs['depends_on'])}" if bs.get("depends_on") else ""
+            L.append(f"- **{label}**: `{b['id']}` ({b['engine'].get('name')}@{b['engine'].get('version')}) — "
+                     f"status={b['status']}, freshness={bs['freshness']}, input_hash={short(b['input_hash'])}{deps}")
+        else:
+            L.append(f"- **{label}**: _none bound on this input set_")
+    L.append("")
+
+    hvac = snap["entities"].get("system.hvac", {}).get("data", {})
+    elec = snap["entities"].get("system.electrical", {}).get("data", {})
+
+    L += ["## 1. HVAC load & equipment sizing (Manual J-lite)", ""]
+    if mj and (mj.get("result") or {}).get("summary"):
+        sm = mj["result"]["summary"]
+        L += ["| metric | value |", "|---|---:|",
+              f"| Cooling sensible / latent / total | {sm.get('cooling_sensible_btuh')} / {sm.get('cooling_latent_btuh')} / **{sm.get('cooling_total_btuh')} BTU/h** (SHR {sm.get('sensible_heat_ratio')}) |",
+              f"| Heating design load | **{sm.get('heating_total_btuh')} BTU/h** |",
+              f"| Exact / nominal tonnage | {sm.get('cooling_exact_tons')} / **{sm.get('recommended_nominal_tons')} tons** ({sm.get('cooling_sqft_per_ton')} sq ft/ton) |",
+              f"| Design supply airflow | **{sm.get('design_supply_cfm')} CFM** |"]
+        if hvac:
+            dehum = hvac.get("dehumidifier", {})
+            L += ["", f"- Equipment: {hvac.get('primary_system', '—')}; backup heat={hvac.get('backup_heat_kw', '—')} kW; filtration={hvac.get('filtration', '—')}",
+                  f"- Dehumidifier: {dehum.get('type', '—')} ({dehum.get('nominal_capacity_pints_day', '—')} pints/day)"]
+    else:
+        L.append("_No Manual J-lite results available._")
+    L.append("")
+
+    L += ["## 2. Duct sizing, static pressure & ASHRAE 62.2 ERV balance", ""]
+    if dv and (dv.get("result") or {}).get("summary"):
+        sm = dv["result"]["summary"]
+        erv_ok = "PASS" if sm.get("erv_meets_62_2") else "FAIL"
+        duct_ok = "PASS" if sm.get("duct_sizing_passes") else "FAIL"
+        L += ["| check | design | limit / req | status |", "|---|---:|---:|---|",
+              f"| Total external static pressure (TESP) | {sm.get('actual_tesp_in_wg')} in. w.g. (DCR {sm.get('tesp_dcr')}) | {sm.get('rated_tesp_in_wg')} in. w.g. | {duct_ok} |",
+              f"| Supply trunks (west / east) | {sm.get('west_supply_trunk')} / {sm.get('east_supply_trunk')} in | < 700 fpm | {duct_ok} |",
+              f"| Central return trunk | {sm.get('central_return_trunk')} in | < 600 fpm | {duct_ok} |",
+              f"| ASHRAE 62.2 ERV continuous airflow | **{sm.get('specified_erv_cfm')} CFM** (margin {sm.get('erv_margin_cfm'):+.1f} CFM) | {sm.get('ashrae_62_2_q_fan_required_cfm')} CFM (Qtot={sm.get('ashrae_62_2_q_tot_cfm')}, Qinf={sm.get('ashrae_62_2_q_inf_credit_cfm')}) | **{erv_ok}** |"]
+    else:
+        L.append("_No duct/ventilation results available._")
+    L.append("")
+
+    L += ["## 3. Electrical service sizing (NEC 220.82 optional)", ""]
+    if nc and (nc.get("result") or {}).get("summary"):
+        sm = nc["result"]["summary"]
+        L += ["| metric | value |", "|---|---:|",
+              f"| Total calculated load | **{sm.get('total_calculated_va')} VA** |",
+              f"| Required service amps @ 240V | **{sm.get('required_amps_at_240v')} A** (governing HVAC: {sm.get('hvac_governing_mode')}) |",
+              f"| Fits 200A without load mgmt | {sm.get('fits_200a_without_load_mgmt')} |",
+              f"| Recommended service panel | **{sm.get('recommended_service_panel')}** |"]
+        if elec:
+            cands = "/".join(f"{a}A" for a in (elec.get("candidate_service_amps") or [])) or "—"
+            L += ["", f"- Basis: {elec.get('voltage_v', '—')}V {elec.get('phase', '—')}-phase, candidate panels={cands}; EVSE={elec.get('ev_charger_va', '—')} VA ({elec.get('ev_charger_note', '—')})"]
+    else:
+        L.append("_No NEC 220 electrical results available._")
+    return L
+
+
 def render_staleness(st, snap, vs):
     L = ["# Calculation staleness", "",
          "| binding | input set | engine | run_state | freshness | status | missing inputs |",
@@ -997,6 +1102,18 @@ def write_projection(name, set_id, text, fmt):
 # ---------------------------------------------------------------- validation
 def validate(st):
     errors, warnings = list(st["errors"]), []
+    schemas_dir = os.path.join(ROOT, "schemas")
+    if os.path.isdir(schemas_dir):
+        for fname in sorted(os.listdir(schemas_dir)):
+            if not fname.endswith(".json"):
+                continue
+            fpath = os.path.join(schemas_dir, fname)
+            try:
+                doc = read_json(fpath)
+                if not isinstance(doc, dict):
+                    errors.append(f"schemas/{fname}: schema root must be a JSON object")
+            except (OSError, json.JSONDecodeError) as ex:
+                errors.append(f"schemas/{fname}: invalid JSON: {ex}")
     prev, seen = None, set()
     for i, ev in enumerate(st["events"], 1):
         eid = ev.get("event_id", f"line{i}")
@@ -1109,8 +1226,9 @@ def cmd_discover(a):
     pd = p.get("data", {})
     print(f"== {m['name']} v{m['version']} — agent orientation ==")
     if p:
-        print(f"project: {p.get('title')} | {pd.get('building_type')}, ~{pd.get('conditioned_area_sqft')} sq ft, "
-              f"{pd.get('stories')}-story | {pd.get('location')} | CZ {pd.get('climate_zone')}")
+        parts = _project_summary_parts(pd)
+        suffix = (" | " + " | ".join(parts)) if parts else ""
+        print(f"project: {p.get('title')}{suffix}")
     print(f"primary record: events/events.jsonl ({index['counts']['events']} events, head {short(index['log_head'])}); "
           "entities/, input-sets/, bindings/, views/, projections/ are materialized or rendered from it")
     c = index["counts"]
@@ -1118,7 +1236,9 @@ def cmd_discover(a):
           f"views={c['views']} issues={c['issues']}")
     print("status vocabulary: " + " | ".join(STATUSES) + "   counts: "
           + ", ".join(f"{k}={v}" for k, v in index["status_counts"].items()))
-    print("schemas: " + ", ".join(sorted(os.listdir(os.path.join(ROOT, "schemas")))))
+    schemas_dir = os.path.join(ROOT, "schemas")
+    if os.path.isdir(schemas_dir):
+        print("schemas: " + ", ".join(sorted(os.listdir(schemas_dir))))
     def_set = m.get("default_input_set")
     show_all = bool(getattr(a, "all", False))
     print(f"default_input_set: {def_set}")
@@ -1701,6 +1821,7 @@ def cmd_append(a):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="sot.py", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--root", help="SoT repository root directory (overrides SOT_ROOT env var)")
     sp = ap.add_subparsers(dest="cmd", required=True)
 
     d = sp.add_parser("discover", help="orient cold")
@@ -1786,6 +1907,8 @@ def main(argv=None):
     apn.add_argument("file")
 
     a = ap.parse_args(argv)
+    if a.root:
+        set_root(a.root)
     if getattr(a, "name", None):
         a.name = a.name.replace("-", "_") if a.name.replace("-", "_") in RENDERERS else a.name
     fn = {"discover": cmd_discover, "read": cmd_read, "propose": cmd_propose, "bind-calc": cmd_bind_calc,
