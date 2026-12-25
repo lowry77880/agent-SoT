@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "house-sot/schemas/simulate.schema.json",
+  "title": "Transactional simulate change-set",
+  "description": "Structured JSON patch evaluated in memory by `sot.py simulate` (and atomically committed with `--commit` only if all schema, validation, requirement, and calculation checks pass).",
+  "type": "object",
+  "required": [
+    "rationale"
+  ],
+  "properties": {
+    "role": {
+      "enum": [
+        "architect",
+        "structural_engineer",
+        "energy_modeler",
+        "homeowner",
+        "general_contractor",
+        "inspector",
+        "code_official",
+        "system"
+      ]
+    },
+    "actor": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "ref"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "minLength": 1
+              },
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "base_input_set": {
+      "type": "string",
+      "default": "default"
+    },
+    "new_input_set": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "baseline",
+            "scenario",
+            "permit_basis",
+            "value_engineering",
+            "audit"
+          ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "extends": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "members": {
+          "type": [
+            "string",
+            "object"
+          ]
+        },
+        "overrides": {
+          "type": "object"
+        },
+        "status": {
+          "enum": [
+            "Preliminary",
+            "Calculated",
+            "Verified"
+          ]
+        },
+        "inherit_bindings": {
+          "type": "boolean",
+          "default": true
+        },
+        "promote_default": {
+          "type": "boolean",
+          "default": false
+        },
+        "retire_parent_bindings": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "subject",
+          "kind",
+          "data"
+        ],
+        "properties": {
+          "subject": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "enum": [
+              "entity.created",
+              "requirement.defined",
+              "decision.recorded",
+              "project.defined"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object"
+          },
+          "refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "enum": [
+              "Preliminary",
+              "Calculated",
+              "Verified"
+            ]
+          }
+        }
+      }
+    },
+    "revisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "subject",
+          "data"
+        ],
+        "properties": {
+          "subject": {
+            "type": "string",
+            "minLength": 1
+          },
+          "data": {
+            "type": "object"
+          },
+          "title": {
+            "type": "string"
+          },
+          "refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "enum": [
+              "Preliminary",
+              "Calculated",
+              "Verified"
+            ]
+          }
+        }
+      }
+    },
+    "promote_default": {
+      "type": "boolean",
+      "default": false
+    },
+    "recompute_affected": {
+      "type": "boolean",
+      "default": true
+    },
+    "recompute_all": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

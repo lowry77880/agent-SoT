@@ -372,3 +372,37 @@ Pivoted away from adding new residential MEP calculators to harden the Source of
 ### Queued for Cycles 9–10 (Agent-First Pivot Continuation)
 - **Cycle 9:** Atomic `simulate` / transactional change-set primitive (1-call JSON delta → in-memory calc DAG + requirement checks → exact pass/fail diff, optional `--commit` only if clean), plus top friction fixes from the parallel cold-eyes adversarial test.
 - **Cycle 10:** Typed structured JSON query layer + self-describing machine/MCP tool contract (`sot.py schema --json` / structured tool descriptors) and optional modularization of `sot.py`.
+
+---
+
+## Cycle 9 (v0.10.0 — Agent-First Architectural Pivot Part 2) — 2026-12-24
+
+### Strategic Direction
+Eliminated multi-step write friction and dead-event pollution for AI agents by shipping an atomic transactional `simulate` primitive, automatic calc-binding inheritance on `extends`, event-sourced `default_input_set` promotion, and a machine-readable strict write gate.
+
+### Upgrades Shipped
+1. **Atomic `simulate` / transactional change-set primitive (`sot.py simulate`, `schemas/simulate.schema.json`):**
+   - Added `sot.py simulate [--patch <file|JSON|->] [--role <r>] [--commit] [--allow-warnings] [--json]` accepting structured JSON change-sets (new entities, revisions, optional `new_input_set` with `extends`/`inherit_bindings`/`promote_default`/`retire_parent_bindings`, and `recompute_affected`).
+   - Evaluates Draft 2020-12 schema validation, in-memory `replay()` + `validate()`, layered requirement conflict checks, and topological execution of affected `calcs/*.py` scripts **in memory with zero disk mutation**.
+   - Extracts typed calc pass/fail flags and baseline summary diffs into compact JSON. With `--commit`, appends the full change-set (including `calc.run_recorded` events) atomically to `events/events.jsonl` **only if** all checks pass; otherwise exits `2` with zero dead events.
+2. **Binding inheritance on `extends` + event-sourced `default_input_set`:**
+   - Added `--inherit-bindings` to `sot.py propose --type input_set.defined` (and `inherit_bindings: true` default in `simulate` when `extends` is set), automatically cloning active parent bindings onto the child input set in topological order and remapping `calc:` dependency selectors—eliminating N× manual `bind-calc` calls.
+   - Added `input_set.promoted` event type to `schemas/event.schema.json`, `EVENT_TYPES`, `PERMISSIONS` (`"promote"` for `architect`, `structural_engineer`, `code_official`, `homeowner`, `system`), `replay()`, `propose`, and `simulate`. `materialize()` syncs `manifest.json`'s `default_input_set` from the event log (falling back to `manifest.json` when no promotion event exists, keeping `fixtures/microgrid` intact).
+3. **Agent-usable strict write gate (`validate --strict --since <evt> --json`):**
+   - Added `--since <evt-id>` and `--json` to `sot.py validate`: verifies the full hash chain and replay integrity while scoping event warnings strictly to events after `<evt-id>` (reporting `legacy_warnings_count` separately), giving agents an exit-0 machine-readable strict gate independent of the 12 pre-Cycle-4 legacy warnings.
+
+### End-to-End Verification
+- **Fail-closed `simulate --commit` (zero dead events):** Tested `1.25"` PEX-A (`main_supply_nominal_in: 1.25`, ID `1.054"`) on `system.plumbing` extending `permit-basis-v7`. Exited `2`, `committed: false`, caught `hydraulics_pass: false` (`main_velocity_fps=8.84 > max_cold_velocity_fps=8.0`), and left `events/events.jsonl` 100% unchanged (`199` lines, SHA-256 `4120bccf6eb0e2100c6d251b4b8486c01f093d538d29b270642d957369c58864`).
+- **Clean atomic `simulate --commit` (`evt-0200`–`evt-0226`, 27 events in 1 op):** Upgraded `system.plumbing@v3` DHW recirculation loop insulation from `R-4` → `R-6` (cutting standby loop loss `42.1` → `29.5 kWh/yr`, continuous equivalent `674.1` → `472.3 kWh/yr`), created `permit-basis-v8`, inherited and topologically recomputed all 8 active calc bindings, promoted `permit-basis-v8` via `input_set.promoted` (auto-syncing `manifest.json`), and retired all 8 superseded `permit-basis-v7` bindings atomically. Regenerated `projections/*.permit-basis-v8.md`.
+- **Benchmark & health (`bench.py`, v0.10.0):**
+  - Cold-start onboarding: **`9,865 B` (~2,466 tok)** `[discover=4,315B, manifest=1,937B, views/index=3,613B]` (under 10 KB target).
+  - 5 standard queries: **8 contract ops** (avg 1.6/query, `745.6 ms`).
+  - `validate --strict --since evt-0199 --json`: exit `0` (`226` events, `0` errors, `0` new warnings, `12` legacy warnings).
+  - `fixtures/microgrid validate --strict`: exit `0` (`0` errors, `0` warnings).
+  - `check-stale --active-only`: `14` active (`47` retired), `0` flagged.
+  - Full 8-calc recompute (`permit-basis-v8`, `--force --dry-run`): `1,577.5 ms`.
+
+### Queued for Cycle 10 (Agent-First Pivot Part 3)
+1. **Typed structured JSON query layer:** Add `sot.py query` (structured filter/select over entities, bindings, requirements, issues, and calc summaries) so agents never parse Markdown tables or chain multiple shell calls.
+2. **Self-describing machine / MCP tool contract (`sot.py schema --json`):** Emit JSON Schema tool descriptors for every SoT operation (including `simulate`, `delta`, `query`, `validate`) so any agent or MCP bridge can bind directly without reading prose docs.
+3. **Modularize `sot.py`:** Split the growing single-file CLI into clean stdlib package modules (`sot_core/` or `sot/` with thin `sot.py` entrypoint) while preserving 100% CLI and stdlib-only compatibility.

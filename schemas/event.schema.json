@@ -43,7 +43,8 @@
         "issue.raised",
         "issue.resolved",
         "calc.retired",
-        "view.updated"
+        "view.updated",
+        "input_set.promoted"
       ]
     },
     "subject": {
@@ -492,6 +493,33 @@
             "properties": {
               "data": {
                 "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "input_set.promoted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "previous_default": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": "string"
               }
             }
           }

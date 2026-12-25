@@ -1,0 +1,42 @@
+{
+  "id": "permit-basis-v8",
+  "kind": "baseline",
+  "title": "Permit basis v8 — R-6 DHW recirc insulation (atomic simulate --commit)",
+  "description": "",
+  "extends": "permit-basis-v7",
+  "members": {
+    "system.plumbing": 3
+  },
+  "overrides": {},
+  "status": "Preliminary",
+  "provenance": {
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-24T22:22:22-06:00",
+    "rationale": "Upgrade DHW recirc loop pipe insulation from R-4 to R-6 (3/4 in elastomeric foam) on permit-basis-v8; inherit all 8 calc bindings, recompute, promote permit-basis-v8 as event-sourced default, and retire superseded v7 bindings atomically.",
+    "evidence": [
+      {
+        "kind": "standard",
+        "ref": "2021 IECC R403.5.3 (R-6 exceeds R-3 min)"
+      }
+    ]
+  },
+  "event_id": "evt-0201",
+  "resolved_input_set_hash": "1ed702fd038d5e1d477211016917cfc61b3ca41155b7578c7159a8637b5e4811",
+  "resolved_members": {
+    "assembly.roof.cz2a": 1,
+    "assembly.slab.cz2a": 3,
+    "assembly.wall.ext.cz2a": 3,
+    "decision.builder_wall_override_disposition": 1,
+    "decision.jurisdiction_brenham": 3,
+    "envelope.geometry": 1,
+    "project.house": 2,
+    "requirement.ext_wall.thermal_vapor_air": 3,
+    "site.location": 1,
+    "structure.framing": 1,
+    "system.electrical": 1,
+    "system.hvac": 2,
+    "system.plumbing": 3
+  },
+  "materialized": true
+}

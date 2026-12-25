@@ -1,0 +1,186 @@
+{
+  "id": "calc.manual_j_lite.permit_basis_v8",
+  "purpose": "Manual J Lite heating/cooling load and nominal HVAC tonnage on permit-basis-v7",
+  "input_set": "permit-basis-v8",
+  "engine": {
+    "name": "manual-j-lite",
+    "version": "0.2.0",
+    "path": "calcs/manual_j_lite.py"
+  },
+  "inputs": [
+    {
+      "selector": "id:assembly.wall.ext.cz2a"
+    },
+    {
+      "selector": "id:assembly.roof.cz2a"
+    },
+    {
+      "selector": "id:assembly.slab.cz2a"
+    },
+    {
+      "selector": "id:envelope.geometry"
+    },
+    {
+      "selector": "id:site.location"
+    },
+    {
+      "selector": "id:system.hvac"
+    }
+  ],
+  "expects": [],
+  "input_set_hash": "1ed702fd038d5e1d477211016917cfc61b3ca41155b7578c7159a8637b5e4811",
+  "input_hash": "9097f104b3df40e2d523275d7f24896807389b51c55711fe81105e89c3a29adb",
+  "run_state": "complete",
+  "status": "Calculated",
+  "result": {
+    "engine": {
+      "name": "manual-j-lite",
+      "version": "0.2.0"
+    },
+    "summary": {
+      "cooling_sensible_btuh": 22815,
+      "cooling_latent_btuh": 4151,
+      "cooling_total_btuh": 26965,
+      "sensible_heat_ratio": 0.846,
+      "cooling_exact_tons": 2.25,
+      "recommended_nominal_tons": 2.5,
+      "design_supply_cfm": 1056,
+      "heating_total_btuh": 29155,
+      "cooling_sqft_per_ton": 1558
+    },
+    "details": {
+      "design_deltas": {
+        "dt_cool_f": 22,
+        "dt_heat_f": 43,
+        "delta_gr_lb": 40
+      },
+      "cooling_sensible_breakdown_btuh": {
+        "opaque_wall": 2550,
+        "roof": 4257,
+        "windows_conduction": 3234,
+        "windows_solar": 6417,
+        "doors": 264,
+        "infiltration": 1386,
+        "ventilation_erv": 956,
+        "internal_gains": 3750
+      },
+      "cooling_latent_breakdown_btuh": {
+        "infiltration": 1587,
+        "ventilation_erv": 1564,
+        "occupants": 1000
+      },
+      "heating_breakdown_btuh": {
+        "envelope_conduction": 24276,
+        "infiltration": 3010,
+        "ventilation_erv": 1869
+      },
+      "airflow": {
+        "infiltration_cfm_cool": 58.3,
+        "infiltration_cfm_heat": 64.8,
+        "erv_cfm": 115,
+        "design_supply_cfm": 1056
+      }
+    }
+  },
+  "runs": [
+    {
+      "event_id": "evt-0211",
+      "timestamp": "2026-12-24T22:22:22-06:00",
+      "engine": {
+        "name": "manual-j-lite",
+        "version": "0.2.0",
+        "path": "calcs/manual_j_lite.py"
+      },
+      "input_hash": "9097f104b3df40e2d523275d7f24896807389b51c55711fe81105e89c3a29adb",
+      "result": {
+        "engine": {
+          "name": "manual-j-lite",
+          "version": "0.2.0"
+        },
+        "summary": {
+          "cooling_sensible_btuh": 22815,
+          "cooling_latent_btuh": 4151,
+          "cooling_total_btuh": 26965,
+          "sensible_heat_ratio": 0.846,
+          "cooling_exact_tons": 2.25,
+          "recommended_nominal_tons": 2.5,
+          "design_supply_cfm": 1056,
+          "heating_total_btuh": 29155,
+          "cooling_sqft_per_ton": 1558
+        },
+        "details": {
+          "design_deltas": {
+            "dt_cool_f": 22,
+            "dt_heat_f": 43,
+            "delta_gr_lb": 40
+          },
+          "cooling_sensible_breakdown_btuh": {
+            "opaque_wall": 2550,
+            "roof": 4257,
+            "windows_conduction": 3234,
+            "windows_solar": 6417,
+            "doors": 264,
+            "infiltration": 1386,
+            "ventilation_erv": 956,
+            "internal_gains": 3750
+          },
+          "cooling_latent_breakdown_btuh": {
+            "infiltration": 1587,
+            "ventilation_erv": 1564,
+            "occupants": 1000
+          },
+          "heating_breakdown_btuh": {
+            "envelope_conduction": 24276,
+            "infiltration": 3010,
+            "ventilation_erv": 1869
+          },
+          "airflow": {
+            "infiltration_cfm_cool": 58.3,
+            "infiltration_cfm_heat": 64.8,
+            "erv_cfm": 115,
+            "design_supply_cfm": 1056
+          }
+        }
+      },
+      "run_state": "complete",
+      "status": "Calculated",
+      "provenance": {
+        "role": "architect",
+        "actor": "architect.lead",
+        "timestamp": "2026-12-24T22:22:22-06:00",
+        "rationale": "Upgrade DHW recirc loop pipe insulation from R-4 to R-6 (3/4 in elastomeric foam) on permit-basis-v8; inherit all 8 calc bindings, recompute, promote permit-basis-v8 as event-sourced default, and retire superseded v7 bindings atomically.",
+        "evidence": [
+          {
+            "kind": "calc_run",
+            "ref": "calcs/manual_j_lite.py@0.2.0"
+          }
+        ]
+      }
+    }
+  ],
+  "provenance": {
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-24T22:22:22-06:00",
+    "rationale": "Upgrade DHW recirc loop pipe insulation from R-4 to R-6 (3/4 in elastomeric foam) on permit-basis-v8; inherit all 8 calc bindings, recompute, promote permit-basis-v8 as event-sourced default, and retire superseded v7 bindings atomically. (inherited from calc.manual_j_lite.permit_basis_v7 on permit-basis-v7)",
+    "evidence": [
+      {
+        "kind": "calc_spec",
+        "ref": "calcs/manual_j_lite.py@0.2.0",
+        "note": "inherited from calc.manual_j_lite.permit_basis_v7"
+      }
+    ]
+  },
+  "retired": false,
+  "retired_at_event": null,
+  "superseded_by": null,
+  "history": [
+    "evt-0202",
+    "evt-0211"
+  ],
+  "freshness": "fresh",
+  "depends_on": [],
+  "stale_upstream": [],
+  "missing_expected_inputs": [],
+  "materialized": true
+}

@@ -1,0 +1,315 @@
+{
+  "id": "calc.duct_vent.permit_basis_v8",
+  "purpose": "Verify ACCA Manual D trunk/branch duct sizing, TESP budget, and ASHRAE 62.2-2019 ERV balance on permit-basis-v7",
+  "input_set": "permit-basis-v8",
+  "engine": {
+    "name": "duct-vent",
+    "version": "0.1.0",
+    "path": "calcs/duct_vent.py"
+  },
+  "inputs": [
+    {
+      "selector": "id:system.hvac"
+    },
+    {
+      "selector": "id:envelope.geometry"
+    },
+    {
+      "selector": "id:project.house"
+    },
+    {
+      "selector": "calc:manual-j-lite"
+    }
+  ],
+  "expects": [
+    "system.hvac:ventilation.continuous_cfm",
+    "envelope.geometry:conditioned_floor_area_sqft"
+  ],
+  "input_set_hash": "1ed702fd038d5e1d477211016917cfc61b3ca41155b7578c7159a8637b5e4811",
+  "input_hash": "f3eafec6a95d69d74b0928f8205e4d57ede1c8ae3261b4ef6cd1ffeaf2c80a12",
+  "run_state": "complete",
+  "status": "Calculated",
+  "result": {
+    "engine": {
+      "name": "duct-vent",
+      "version": "0.1.0"
+    },
+    "basis": {
+      "duct_standard": "ACCA Manual D (3rd ed.) / ASHRAE Fundamentals Ch. 21",
+      "ventilation_standard": "ASHRAE Standard 62.2-2019 §4.1.1 & §4.1.2",
+      "duct_location": "conditioned_attic",
+      "upstream": {
+        "source": "calc:manual-j-lite",
+        "binding_id": "calc.manual_j_lite.permit_basis_v7",
+        "input_hash": "9097f104b3df40e2d523275d7f24896807389b51c55711fe81105e89c3a29adb"
+      }
+    },
+    "summary": {
+      "design_supply_cfm": 1056.0,
+      "nominal_tons": 2.5,
+      "cfm_per_ton": 422.4,
+      "rated_tesp_in_wg": 0.5,
+      "actual_tesp_in_wg": 0.47,
+      "tesp_dcr": 0.94,
+      "duct_sizing_passes": true,
+      "west_supply_trunk": "12x10",
+      "east_supply_trunk": "10x10",
+      "central_return_trunk": "22x12",
+      "ashrae_62_2_q_tot_cfm": 142.5,
+      "ashrae_62_2_q_inf_credit_cfm": 31.5,
+      "ashrae_62_2_q_fan_required_cfm": 111.0,
+      "specified_erv_cfm": 115.0,
+      "erv_margin_cfm": 4.0,
+      "erv_meets_62_2": true,
+      "overall_passes": true
+    },
+    "static_pressure_budget_in_wg": {
+      "rated_blower_tesp": 0.5,
+      "merv13_media_filter": 0.14,
+      "wet_cooling_coil": 0.15,
+      "registers_and_grilles": 0.05,
+      "balancing_dampers": 0.02,
+      "component_total": 0.36,
+      "available_static_pressure_asp": 0.14,
+      "tel_total_ft": 180.0,
+      "design_friction_rate_in_wg_per_100ft": 0.0778,
+      "duct_drop_supply": 0.096,
+      "duct_drop_return": 0.014,
+      "duct_drop_total": 0.11,
+      "actual_tesp": 0.47
+    },
+    "duct_schedule": {
+      "supply_trunks": [
+        {
+          "id": "trunk_supply_west",
+          "zone": "Great room / kitchen / primary suite (55%)",
+          "cfm": 580.8,
+          "rect_in": "12x10",
+          "equiv_round_in": 12.0,
+          "velocity_fpm": 697.0,
+          "friction_in_wg_per_100ft": 0.0709
+        },
+        {
+          "id": "trunk_supply_east",
+          "zone": "Secondary bedrooms / office / utility (45%)",
+          "cfm": 475.2,
+          "rect_in": "10x10",
+          "equiv_round_in": 10.9,
+          "velocity_fpm": 684.3,
+          "friction_in_wg_per_100ft": 0.0764
+        }
+      ],
+      "return_trunks": [
+        {
+          "id": "trunk_return_central",
+          "zone": "Central low-velocity return (100%)",
+          "cfm": 1056.0,
+          "rect_in": "22x12",
+          "equiv_round_in": 17.6,
+          "velocity_fpm": 576.0,
+          "friction_in_wg_per_100ft": 0.0322
+        }
+      ],
+      "supply_branches": [
+        {
+          "id": "branch_main_zone",
+          "count": 4,
+          "cfm_each": 105.6,
+          "round_in": 7,
+          "velocity_fpm": 395.1,
+          "friction_in_wg_per_100ft": 0.0443
+        },
+        {
+          "id": "branch_room_zone",
+          "count": 8,
+          "cfm_each": 79.2,
+          "round_in": 6,
+          "velocity_fpm": 403.4,
+          "friction_in_wg_per_100ft": 0.0558
+        }
+      ]
+    },
+    "ventilation_62_2": {
+      "q_tot_cfm": 142.5,
+      "cfm50": 1166.7,
+      "wsf_cz2a_brenham": 0.48,
+      "q_inf_raw_cfm": 31.5,
+      "q_inf_credit_cfm": 31.5,
+      "q_fan_required_cfm": 111.0,
+      "specified_erv_cfm": 115.0,
+      "erv_margin_cfm": 4.0,
+      "erv_meets_62_2": true,
+      "recommended_erv_duct_round_in": 7,
+      "erv_duct_velocity_fpm": 430.3,
+      "note": "Specified ERV meets ASHRAE 62.2-2019."
+    }
+  },
+  "runs": [
+    {
+      "event_id": "evt-0213",
+      "timestamp": "2026-12-24T22:22:22-06:00",
+      "engine": {
+        "name": "duct-vent",
+        "version": "0.1.0",
+        "path": "calcs/duct_vent.py"
+      },
+      "input_hash": "f3eafec6a95d69d74b0928f8205e4d57ede1c8ae3261b4ef6cd1ffeaf2c80a12",
+      "result": {
+        "engine": {
+          "name": "duct-vent",
+          "version": "0.1.0"
+        },
+        "basis": {
+          "duct_standard": "ACCA Manual D (3rd ed.) / ASHRAE Fundamentals Ch. 21",
+          "ventilation_standard": "ASHRAE Standard 62.2-2019 §4.1.1 & §4.1.2",
+          "duct_location": "conditioned_attic",
+          "upstream": {
+            "source": "calc:manual-j-lite",
+            "binding_id": "calc.manual_j_lite.permit_basis_v7",
+            "input_hash": "9097f104b3df40e2d523275d7f24896807389b51c55711fe81105e89c3a29adb"
+          }
+        },
+        "summary": {
+          "design_supply_cfm": 1056.0,
+          "nominal_tons": 2.5,
+          "cfm_per_ton": 422.4,
+          "rated_tesp_in_wg": 0.5,
+          "actual_tesp_in_wg": 0.47,
+          "tesp_dcr": 0.94,
+          "duct_sizing_passes": true,
+          "west_supply_trunk": "12x10",
+          "east_supply_trunk": "10x10",
+          "central_return_trunk": "22x12",
+          "ashrae_62_2_q_tot_cfm": 142.5,
+          "ashrae_62_2_q_inf_credit_cfm": 31.5,
+          "ashrae_62_2_q_fan_required_cfm": 111.0,
+          "specified_erv_cfm": 115.0,
+          "erv_margin_cfm": 4.0,
+          "erv_meets_62_2": true,
+          "overall_passes": true
+        },
+        "static_pressure_budget_in_wg": {
+          "rated_blower_tesp": 0.5,
+          "merv13_media_filter": 0.14,
+          "wet_cooling_coil": 0.15,
+          "registers_and_grilles": 0.05,
+          "balancing_dampers": 0.02,
+          "component_total": 0.36,
+          "available_static_pressure_asp": 0.14,
+          "tel_total_ft": 180.0,
+          "design_friction_rate_in_wg_per_100ft": 0.0778,
+          "duct_drop_supply": 0.096,
+          "duct_drop_return": 0.014,
+          "duct_drop_total": 0.11,
+          "actual_tesp": 0.47
+        },
+        "duct_schedule": {
+          "supply_trunks": [
+            {
+              "id": "trunk_supply_west",
+              "zone": "Great room / kitchen / primary suite (55%)",
+              "cfm": 580.8,
+              "rect_in": "12x10",
+              "equiv_round_in": 12.0,
+              "velocity_fpm": 697.0,
+              "friction_in_wg_per_100ft": 0.0709
+            },
+            {
+              "id": "trunk_supply_east",
+              "zone": "Secondary bedrooms / office / utility (45%)",
+              "cfm": 475.2,
+              "rect_in": "10x10",
+              "equiv_round_in": 10.9,
+              "velocity_fpm": 684.3,
+              "friction_in_wg_per_100ft": 0.0764
+            }
+          ],
+          "return_trunks": [
+            {
+              "id": "trunk_return_central",
+              "zone": "Central low-velocity return (100%)",
+              "cfm": 1056.0,
+              "rect_in": "22x12",
+              "equiv_round_in": 17.6,
+              "velocity_fpm": 576.0,
+              "friction_in_wg_per_100ft": 0.0322
+            }
+          ],
+          "supply_branches": [
+            {
+              "id": "branch_main_zone",
+              "count": 4,
+              "cfm_each": 105.6,
+              "round_in": 7,
+              "velocity_fpm": 395.1,
+              "friction_in_wg_per_100ft": 0.0443
+            },
+            {
+              "id": "branch_room_zone",
+              "count": 8,
+              "cfm_each": 79.2,
+              "round_in": 6,
+              "velocity_fpm": 403.4,
+              "friction_in_wg_per_100ft": 0.0558
+            }
+          ]
+        },
+        "ventilation_62_2": {
+          "q_tot_cfm": 142.5,
+          "cfm50": 1166.7,
+          "wsf_cz2a_brenham": 0.48,
+          "q_inf_raw_cfm": 31.5,
+          "q_inf_credit_cfm": 31.5,
+          "q_fan_required_cfm": 111.0,
+          "specified_erv_cfm": 115.0,
+          "erv_margin_cfm": 4.0,
+          "erv_meets_62_2": true,
+          "recommended_erv_duct_round_in": 7,
+          "erv_duct_velocity_fpm": 430.3,
+          "note": "Specified ERV meets ASHRAE 62.2-2019."
+        }
+      },
+      "run_state": "complete",
+      "status": "Calculated",
+      "provenance": {
+        "role": "architect",
+        "actor": "architect.lead",
+        "timestamp": "2026-12-24T22:22:22-06:00",
+        "rationale": "Upgrade DHW recirc loop pipe insulation from R-4 to R-6 (3/4 in elastomeric foam) on permit-basis-v8; inherit all 8 calc bindings, recompute, promote permit-basis-v8 as event-sourced default, and retire superseded v7 bindings atomically.",
+        "evidence": [
+          {
+            "kind": "calc_run",
+            "ref": "calcs/duct_vent.py@0.1.0"
+          }
+        ]
+      }
+    }
+  ],
+  "provenance": {
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-24T22:22:22-06:00",
+    "rationale": "Upgrade DHW recirc loop pipe insulation from R-4 to R-6 (3/4 in elastomeric foam) on permit-basis-v8; inherit all 8 calc bindings, recompute, promote permit-basis-v8 as event-sourced default, and retire superseded v7 bindings atomically. (inherited from calc.duct_vent.permit_basis_v7 on permit-basis-v7)",
+    "evidence": [
+      {
+        "kind": "calc_spec",
+        "ref": "calcs/duct_vent.py@0.1.0",
+        "note": "inherited from calc.duct_vent.permit_basis_v7"
+      }
+    ]
+  },
+  "retired": false,
+  "retired_at_event": null,
+  "superseded_by": null,
+  "history": [
+    "evt-0204",
+    "evt-0213"
+  ],
+  "freshness": "fresh",
+  "depends_on": [
+    "calc.manual_j_lite.permit_basis_v8"
+  ],
+  "stale_upstream": [],
+  "missing_expected_inputs": [],
+  "materialized": true
+}

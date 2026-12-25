@@ -1,0 +1,271 @@
+{
+  "id": "calc.structural_header.permit_basis_v8",
+  "purpose": "ASD gravity bending, shear, deflection, and bearing sizing on permit-basis-v7",
+  "input_set": "permit-basis-v8",
+  "engine": {
+    "name": "structural-header",
+    "version": "0.1.0",
+    "path": "calcs/structural_header.py"
+  },
+  "inputs": [
+    {
+      "selector": "id:structure.framing"
+    }
+  ],
+  "expects": [],
+  "input_set_hash": "1ed702fd038d5e1d477211016917cfc61b3ca41155b7578c7159a8637b5e4811",
+  "input_hash": "58d795dac3372f69c3ab3f33922b02897942513e6673b2ff5e5a28b018585d09",
+  "run_state": "complete",
+  "status": "Calculated",
+  "result": {
+    "engine": {
+      "name": "structural-header",
+      "version": "0.1.0"
+    },
+    "input_set": "permit-basis-v8",
+    "input_set_hash": "1ed702fd038d5e1d477211016917cfc61b3ca41155b7578c7159a8637b5e4811",
+    "basis": {
+      "code": "2021 IRC R602.7 / NDS 2018 ASD",
+      "roof_dead_psf": 15,
+      "roof_live_psf": 20,
+      "cd": 1.25,
+      "bearing_plate_fc_perp_psi": 565
+    },
+    "members": [
+      {
+        "id": "garage_door_16ft",
+        "location": "2-car garage main door header (east gable/eave)",
+        "clear_span_ft": 16,
+        "roof_tributary_width_ft": 14,
+        "w_dead_plf": 246.5,
+        "w_live_plf": 280,
+        "w_total_plf": 526.5,
+        "recommended_section": "2-ply 1.75x11.875 2.0E LVL",
+        "passes": true,
+        "max_dcr": 0.993,
+        "dcr_bending": 0.756,
+        "dcr_shear": 0.374,
+        "dcr_defl_live": 0.793,
+        "dcr_defl_total": 0.993,
+        "end_reaction_lb": 4212.0,
+        "min_bearing_in": 2.13,
+        "min_jack_studs_per_end": 2
+      },
+      {
+        "id": "great_room_rear_slider_12ft",
+        "location": "North great-room multi-slide glass wall header",
+        "clear_span_ft": 12,
+        "roof_tributary_width_ft": 16,
+        "w_dead_plf": 274.5,
+        "w_live_plf": 320,
+        "w_total_plf": 594.5,
+        "recommended_section": "2-ply 1.75x11.875 2.0E LVL",
+        "passes": true,
+        "max_dcr": 0.71,
+        "dcr_bending": 0.48,
+        "dcr_shear": 0.302,
+        "dcr_defl_live": 0.509,
+        "dcr_defl_total": 0.71,
+        "end_reaction_lb": 3567.0,
+        "min_bearing_in": 1.8,
+        "min_jack_studs_per_end": 2
+      },
+      {
+        "id": "front_entry_porch_beam_14ft",
+        "location": "South covered front entry porch carry beam",
+        "clear_span_ft": 14,
+        "roof_tributary_width_ft": 10,
+        "w_dead_plf": 165,
+        "w_live_plf": 200,
+        "w_total_plf": 365,
+        "recommended_section": "2-ply 1.75x11.875 2.0E LVL",
+        "passes": true,
+        "max_dcr": 0.461,
+        "dcr_bending": 0.401,
+        "dcr_shear": 0.222,
+        "dcr_defl_live": 0.379,
+        "dcr_defl_total": 0.461,
+        "end_reaction_lb": 2555.0,
+        "min_bearing_in": 1.5,
+        "min_jack_studs_per_end": 1
+      },
+      {
+        "id": "great_room_interior_ridge_18ft",
+        "location": "Interior open-concept great room / kitchen carry beam",
+        "clear_span_ft": 18,
+        "roof_tributary_width_ft": 15,
+        "w_dead_plf": 250,
+        "w_live_plf": 300,
+        "w_total_plf": 550,
+        "recommended_section": "2-ply 1.75x14 2.0E LVL",
+        "passes": true,
+        "max_dcr": 0.902,
+        "dcr_bending": 0.732,
+        "dcr_shear": 0.37,
+        "dcr_defl_live": 0.738,
+        "dcr_defl_total": 0.902,
+        "end_reaction_lb": 4950.0,
+        "min_bearing_in": 2.5,
+        "min_jack_studs_per_end": 2
+      }
+    ],
+    "summary": {
+      "member_count": 4,
+      "all_members_pass": true,
+      "lvl_members_required": 4,
+      "max_end_reaction_lb": 4950.0,
+      "max_governing_dcr": 0.993
+    }
+  },
+  "runs": [
+    {
+      "event_id": "evt-0216",
+      "timestamp": "2026-12-24T22:22:22-06:00",
+      "engine": {
+        "name": "structural-header",
+        "version": "0.1.0",
+        "path": "calcs/structural_header.py"
+      },
+      "input_hash": "58d795dac3372f69c3ab3f33922b02897942513e6673b2ff5e5a28b018585d09",
+      "result": {
+        "engine": {
+          "name": "structural-header",
+          "version": "0.1.0"
+        },
+        "input_set": "permit-basis-v8",
+        "input_set_hash": "1ed702fd038d5e1d477211016917cfc61b3ca41155b7578c7159a8637b5e4811",
+        "basis": {
+          "code": "2021 IRC R602.7 / NDS 2018 ASD",
+          "roof_dead_psf": 15,
+          "roof_live_psf": 20,
+          "cd": 1.25,
+          "bearing_plate_fc_perp_psi": 565
+        },
+        "members": [
+          {
+            "id": "garage_door_16ft",
+            "location": "2-car garage main door header (east gable/eave)",
+            "clear_span_ft": 16,
+            "roof_tributary_width_ft": 14,
+            "w_dead_plf": 246.5,
+            "w_live_plf": 280,
+            "w_total_plf": 526.5,
+            "recommended_section": "2-ply 1.75x11.875 2.0E LVL",
+            "passes": true,
+            "max_dcr": 0.993,
+            "dcr_bending": 0.756,
+            "dcr_shear": 0.374,
+            "dcr_defl_live": 0.793,
+            "dcr_defl_total": 0.993,
+            "end_reaction_lb": 4212.0,
+            "min_bearing_in": 2.13,
+            "min_jack_studs_per_end": 2
+          },
+          {
+            "id": "great_room_rear_slider_12ft",
+            "location": "North great-room multi-slide glass wall header",
+            "clear_span_ft": 12,
+            "roof_tributary_width_ft": 16,
+            "w_dead_plf": 274.5,
+            "w_live_plf": 320,
+            "w_total_plf": 594.5,
+            "recommended_section": "2-ply 1.75x11.875 2.0E LVL",
+            "passes": true,
+            "max_dcr": 0.71,
+            "dcr_bending": 0.48,
+            "dcr_shear": 0.302,
+            "dcr_defl_live": 0.509,
+            "dcr_defl_total": 0.71,
+            "end_reaction_lb": 3567.0,
+            "min_bearing_in": 1.8,
+            "min_jack_studs_per_end": 2
+          },
+          {
+            "id": "front_entry_porch_beam_14ft",
+            "location": "South covered front entry porch carry beam",
+            "clear_span_ft": 14,
+            "roof_tributary_width_ft": 10,
+            "w_dead_plf": 165,
+            "w_live_plf": 200,
+            "w_total_plf": 365,
+            "recommended_section": "2-ply 1.75x11.875 2.0E LVL",
+            "passes": true,
+            "max_dcr": 0.461,
+            "dcr_bending": 0.401,
+            "dcr_shear": 0.222,
+            "dcr_defl_live": 0.379,
+            "dcr_defl_total": 0.461,
+            "end_reaction_lb": 2555.0,
+            "min_bearing_in": 1.5,
+            "min_jack_studs_per_end": 1
+          },
+          {
+            "id": "great_room_interior_ridge_18ft",
+            "location": "Interior open-concept great room / kitchen carry beam",
+            "clear_span_ft": 18,
+            "roof_tributary_width_ft": 15,
+            "w_dead_plf": 250,
+            "w_live_plf": 300,
+            "w_total_plf": 550,
+            "recommended_section": "2-ply 1.75x14 2.0E LVL",
+            "passes": true,
+            "max_dcr": 0.902,
+            "dcr_bending": 0.732,
+            "dcr_shear": 0.37,
+            "dcr_defl_live": 0.738,
+            "dcr_defl_total": 0.902,
+            "end_reaction_lb": 4950.0,
+            "min_bearing_in": 2.5,
+            "min_jack_studs_per_end": 2
+          }
+        ],
+        "summary": {
+          "member_count": 4,
+          "all_members_pass": true,
+          "lvl_members_required": 4,
+          "max_end_reaction_lb": 4950.0,
+          "max_governing_dcr": 0.993
+        }
+      },
+      "run_state": "complete",
+      "status": "Calculated",
+      "provenance": {
+        "role": "architect",
+        "actor": "architect.lead",
+        "timestamp": "2026-12-24T22:22:22-06:00",
+        "rationale": "Upgrade DHW recirc loop pipe insulation from R-4 to R-6 (3/4 in elastomeric foam) on permit-basis-v8; inherit all 8 calc bindings, recompute, promote permit-basis-v8 as event-sourced default, and retire superseded v7 bindings atomically.",
+        "evidence": [
+          {
+            "kind": "calc_run",
+            "ref": "calcs/structural_header.py@0.1.0"
+          }
+        ]
+      }
+    }
+  ],
+  "provenance": {
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-24T22:22:22-06:00",
+    "rationale": "Upgrade DHW recirc loop pipe insulation from R-4 to R-6 (3/4 in elastomeric foam) on permit-basis-v8; inherit all 8 calc bindings, recompute, promote permit-basis-v8 as event-sourced default, and retire superseded v7 bindings atomically. (inherited from calc.structural_header.permit_basis_v7 on permit-basis-v7)",
+    "evidence": [
+      {
+        "kind": "calc_spec",
+        "ref": "calcs/structural_header.py@0.1.0",
+        "note": "inherited from calc.structural_header.permit_basis_v7"
+      }
+    ]
+  },
+  "retired": false,
+  "retired_at_event": null,
+  "superseded_by": null,
+  "history": [
+    "evt-0208",
+    "evt-0216"
+  ],
+  "freshness": "fresh",
+  "depends_on": [],
+  "stale_upstream": [],
+  "missing_expected_inputs": [],
+  "materialized": true
+}

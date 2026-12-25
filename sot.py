@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""house-sot: agent-optimized, event-sourced source of truth (v0.9).
+"""house-sot: agent-optimized, event-sourced source of truth (v0.10).
 
 Python 3 standard library only. The event log (events/events.jsonl) is the only
 primary record; everything under entities/, input-sets/, bindings/, views/ and
 projections/ is materialized or rendered from it.
 
 Agent contract (5 operations): discover, read, propose, bind-calc, view.
-Supporting: delta, compare, recompute, validate, resolve, check-stale, materialize, append (seed/maintenance).
+Supporting: simulate, delta, compare, recompute, validate, resolve, check-stale, materialize, append (seed/maintenance).
 """
 import argparse
 import copy
@@ -35,23 +35,23 @@ ROLES = ["architect", "structural_engineer", "energy_modeler", "homeowner",
 ENTITY_KINDS = ["project", "site", "assembly", "wall", "opening", "space", "material",
                 "system", "requirement", "decision", "issue"]
 EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requirement.defined",
-               "input_set.defined", "calc.bound", "calc.run_recorded", "calc.retired",
+               "input_set.defined", "input_set.promoted", "calc.bound", "calc.run_recorded", "calc.retired",
                "view.defined", "view.updated", "status.changed", "decision.recorded",
                "issue.raised", "issue.resolved"]
 RENDERERS = ["agent_brief", "wall_assembly_spec", "requirements", "status_board",
              "assumptions", "schedule", "structural_schedule", "mep_schedule", "staleness"]
 OPS5 = ["discover", "read", "propose", "bind-calc", "view"]
 
-# Role permissions for the 5-op contract. "verify" governs who may move a fact to Verified.
+# Role permissions for the 5-op contract. "verify" governs Verified; "promote" governs default_input_set promotion.
 PERMISSIONS = {
-    "architect":            {"discover", "read", "propose", "bind-calc", "view", "verify"},
-    "structural_engineer":  {"discover", "read", "propose", "bind-calc", "view", "verify"},
+    "architect":            {"discover", "read", "propose", "bind-calc", "view", "verify", "promote"},
+    "structural_engineer":  {"discover", "read", "propose", "bind-calc", "view", "verify", "promote"},
     "energy_modeler":       {"discover", "read", "propose", "bind-calc", "view"},
-    "homeowner":            {"discover", "read", "propose", "view"},
+    "homeowner":            {"discover", "read", "propose", "view", "promote"},
     "general_contractor":   {"discover", "read", "propose", "bind-calc", "view"},
     "inspector":            {"discover", "read", "propose", "view", "verify"},
-    "code_official":        {"discover", "read", "propose", "view", "verify"},
-    "system":               {"discover", "read", "propose", "bind-calc", "view", "verify"},
+    "code_official":        {"discover", "read", "propose", "view", "verify", "promote"},
+    "system":               {"discover", "read", "propose", "bind-calc", "view", "verify", "promote"},
 }
 
 
@@ -112,6 +112,12 @@ def load_events():
 
 def manifest():
     return read_json(os.path.join(ROOT, "manifest.json"))
+
+
+def default_input_set(st=None):
+    if st is not None and st.get("default_input_set"):
+        return st["default_input_set"]
+    return manifest().get("default_input_set")
 
 
 def short(h):
@@ -378,7 +384,8 @@ def _eseq(event_id):
 def replay(events):
     """Fold the event log into current state. Pure and deterministic."""
     st = {"project": None, "entities": {}, "input_sets": {}, "bindings": {}, "views": {},
-          "issues": [], "events": events, "errors": []}
+          "issues": [], "events": events, "errors": [],
+          "default_input_set": None, "default_input_set_event": None}
     for ev in events:
         t, sid, p = ev.get("type"), ev.get("subject"), ev.get("payload", {})
         if t in ("project.defined", "entity.created", "entity.revised", "requirement.defined",
@@ -424,6 +431,15 @@ def replay(events):
                 "members": p.get("members", "*"), "overrides": p.get("overrides", {}),
                 "status": ev["status"], "provenance": _prov_of(ev), "event_id": ev["event_id"],
                 "_pin_seq": ev["seq"]}
+        elif t == "input_set.promoted":
+            if sid not in st["input_sets"]:
+                st["errors"].append(f"{ev['event_id']}: cannot promote unknown input set '{sid}'")
+                continue
+            if "promote" not in PERMISSIONS.get(ev.get("role"), set()):
+                st["errors"].append(f"{ev['event_id']}: role '{ev.get('role')}' is not permitted to promote default_input_set")
+                continue
+            st["default_input_set"] = sid
+            st["default_input_set_event"] = ev["event_id"]
         elif t == "calc.bound":
             prev_b = st["bindings"].get(sid)
             prev_runs = list(prev_b["runs"]) if prev_b else []
@@ -805,6 +821,104 @@ def binding_state(st, b, _seen=None):
 
 
 # ---------------------------------------------------------------- materialize
+def _topo_sort_bindings(st, bindings_list):
+    tmap = {b["id"]: b for b in bindings_list}
+    ordered, temp, perm = [], set(), set()
+    def _visit(bid):
+        if bid in perm:
+            return
+        if bid in temp:
+            raise SotError(f"calc dependency cycle involving {bid}")
+        temp.add(bid)
+        deps, _ = calc_dependencies(st, tmap[bid])
+        for d in sorted(deps):
+            if d in tmap:
+                _visit(d)
+        temp.remove(bid)
+        perm.add(bid)
+        ordered.append(tmap[bid])
+    for bid in sorted(tmap):
+        _visit(bid)
+    return ordered
+
+
+def _inherited_binding_id(parent_bid, parent_set_id, new_set_id, engine_name, existing_ids):
+    p_sfx = parent_set_id.replace("-", "_")
+    n_sfx = new_set_id.replace("-", "_")
+    if parent_bid.endswith("." + p_sfx):
+        cand = parent_bid[:-len(p_sfx)] + n_sfx
+    elif engine_name:
+        cand = f"calc.{engine_name.replace('-', '_')}.{n_sfx}"
+    else:
+        cand = f"{parent_bid}.{n_sfx}"
+    if cand not in existing_ids:
+        return cand
+    i = 2
+    while f"{cand}_{i}" in existing_ids:
+        i += 1
+    return f"{cand}_{i}"
+
+
+def build_inherited_binding_events(st, parent_set_id, new_set_id, new_set_event_id,
+                                   role, actor, rationale, timestamp, status="Preliminary"):
+    """Build calc.bound events inheriting all active bindings from parent_set_id onto new_set_id."""
+    parent_active = [b for b in st["bindings"].values()
+                     if b["input_set"] == parent_set_id and not b.get("retired")]
+    if not parent_active:
+        return [], {}
+    ordered = _topo_sort_bindings(st, parent_active)
+    existing_ids = set(st["bindings"].keys())
+    id_map = {}
+    for pb in ordered:
+        ename = (pb.get("engine") or {}).get("name") or ""
+        cid = _inherited_binding_id(pb["id"], parent_set_id, new_set_id, ename, existing_ids)
+        id_map[pb["id"]] = cid
+        existing_ids.add(cid)
+    snap = resolve(st, new_set_id)
+    events_out = []
+    for pb in ordered:
+        cid = id_map[pb["id"]]
+        new_inputs = []
+        for sel in copy.deepcopy(pb.get("inputs") or []):
+            s = sel.get("selector", "")
+            if s.startswith("calc:"):
+                tgt = s[5:]
+                if tgt in id_map:
+                    sel["selector"] = "calc:" + id_map[tgt]
+            new_inputs.append(sel)
+        eng = copy.deepcopy(pb.get("engine") or {})
+        eng_ref = f"{eng.get('path') or eng.get('name')}@{eng.get('version')}"
+        parents = []
+        for pid in (new_set_event_id, pb["history"][-1] if pb.get("history") else None):
+            if pid and pid not in parents:
+                parents.append(pid)
+        payload = {
+            "purpose": pb.get("purpose", ""),
+            "engine": eng,
+            "inputs": new_inputs,
+            "expects": copy.deepcopy(pb.get("expects") or []),
+            "input_set_hash": snap["input_set_hash"],
+            "input_hash": sha(select_inputs(snap, new_inputs, st=st, exclude_binding_id=cid)),
+            "run_state": "pending_run",
+            "result": None,
+        }
+        ev = {
+            "type": "calc.bound",
+            "subject": cid,
+            "actor": actor,
+            "role": role,
+            "timestamp": timestamp,
+            "rationale": f"{rationale} (inherited from {pb['id']} on {parent_set_id})",
+            "evidence": [{"kind": "calc_spec", "ref": eng_ref, "note": f"inherited from {pb['id']}"}],
+            "parents": parents,
+            "input_set": new_set_id,
+            "status": status,
+            "payload": payload,
+        }
+        events_out.append(ev)
+    return events_out, id_map
+
+
 def materialize(st):
     """Write derived state. Safe to delete; regenerated from the log."""
     for sub in ("entities", "input-sets", "bindings", "views"):
@@ -842,6 +956,13 @@ def materialize(st):
         write_json(os.path.join(ROOT, "bindings", bid + ".json"), dict(rec, materialized=True))
     for vid, v in st["views"].items():
         write_json(os.path.join(ROOT, "views", vid + ".json"), dict(v, materialized=True))
+    if st.get("default_input_set"):
+        mpath = os.path.join(ROOT, "manifest.json")
+        if os.path.isfile(mpath):
+            m = read_json(mpath)
+            if m.get("default_input_set") != st["default_input_set"]:
+                m["default_input_set"] = st["default_input_set"]
+                write_json(mpath, m)
     index = build_index(st, states)
     write_json(os.path.join(ROOT, "views", "index.json"), index)
     c = index["counts"]
@@ -889,7 +1010,7 @@ def build_index(st, binding_states):
     ri = resolved_issues(st)
     active_bs = [b for b in binding_states if not b.get("retired")]
     retired_bs = [b for b in binding_states if b.get("retired")]
-    def_set = manifest().get("default_input_set")
+    def_set = default_input_set(st)
     active_sets = {b["input_set"] for b in active_bs}
     if def_set:
         active_sets.add(def_set)
@@ -945,7 +1066,7 @@ def render(st, view_id, set_id=None, fmt=None):
         raise SotError(f"unknown view '{view_id}'. Defined: {', '.join(sorted(st['views'])) or '(none)'}; "
                        f"builtin renderers: {', '.join(RENDERERS)}")
     if set_id == "default":
-        set_id = manifest().get("default_input_set")
+        set_id = default_input_set(st)
     if not set_id:
         raise SotError("a named input set is required (--input-set)")
     snap = resolve(st, set_id)
@@ -1478,7 +1599,7 @@ def validate(st):
                 warnings.append(f"{bid}: missing expected inputs: {', '.join(s['missing_expected_inputs'])}")
         except SotError as ex:
             errors.append(f"{bid}: {ex}")
-    default_is = manifest().get("default_input_set")
+    default_is = default_input_set(st)
     for vid, v in st["views"].items():
         if v["renderer"] not in RENDERERS:
             errors.append(f"{vid}: unknown renderer {v['renderer']}")
@@ -1642,7 +1763,7 @@ def cmd_discover(a):
     schemas_dir = os.path.join(ROOT, "schemas")
     if os.path.isdir(schemas_dir):
         print("schemas: " + ", ".join(sorted(os.listdir(schemas_dir))))
-    def_set = m.get("default_input_set")
+    def_set = default_input_set(st)
     show_all = bool(getattr(a, "all", False))
     print(f"default_input_set: {def_set}")
     for label in ("entities", "input_sets", "bindings", "views", "issues"):
@@ -1724,7 +1845,7 @@ def cmd_read(a):
         raise SotError("read requires --purpose")
     st = replay(load_events())
     target = a.target
-    set_id = a.input_set or manifest().get("default_input_set")
+    set_id = a.input_set or default_input_set(st)
     snap = resolve(st, set_id)
     receipt = {"op": "read", "role": a.role, "purpose": a.purpose, "input_set": set_id,
                "input_set_hash": snap["input_set_hash"],
@@ -1815,13 +1936,49 @@ def cmd_propose(a):
         payload.setdefault("title", a.subject)
         payload.setdefault("members", "*")
         payload.setdefault("overrides", {})
+        if payload.get("extends") == "default":
+            payload["extends"] = default_input_set(st)
+    elif a.type == "input_set.promoted":
+        check_role(a.role, "promote")
+        if a.subject not in st["input_sets"]:
+            raise SotError(f"cannot promote unknown input set {a.subject}")
+        payload.setdefault("previous_default", default_input_set(st))
     if a.input_set and not (a.input_set == "default" and a.type in ("view.defined", "view.updated")) and a.input_set not in st["input_sets"]:
         raise SotError(f"unknown input set {a.input_set}")
     parents = a.parents or []
     _parents_ok(parents)
-    ev = {"type": a.type, "subject": a.subject, "actor": a.actor or f"{a.role}.agent", "role": a.role,
-          "timestamp": now_iso(), "rationale": a.rationale, "evidence": _evidence(a.evidence),
+    ts = now_iso()
+    actor = a.actor or f"{a.role}.agent"
+    evidence = _evidence(a.evidence)
+    if not evidence and a.type == "input_set.promoted":
+        evidence = [{"kind": "decision", "ref": f"promote:{a.subject}"}]
+    ev = {"type": a.type, "subject": a.subject, "actor": actor, "role": a.role,
+          "timestamp": ts, "rationale": a.rationale, "evidence": evidence,
           "parents": parents, "input_set": a.input_set, "status": a.status, "payload": payload}
+    if a.type == "input_set.defined" and getattr(a, "inherit_bindings", False):
+        parent_set = payload.get("extends")
+        if not parent_set:
+            raise SotError("--inherit-bindings requires payload.extends to reference a parent input set")
+        if parent_set not in st["input_sets"]:
+            raise SotError(f"--inherit-bindings: unknown parent input set '{parent_set}'")
+        check_role(a.role, "bind-calc")
+        events_now = load_events()
+        sealed_is = seal(ev, events_now[-1] if events_now else None)
+        validate_event_schema(sealed_is)
+        st_after_is = replay(events_now + [sealed_is])
+        inh_evs, id_map = build_inherited_binding_events(
+            st_after_is, parent_set, a.subject, sealed_is["event_id"],
+            role=a.role, actor=actor, rationale=a.rationale, timestamp=ts, status="Preliminary"
+        )
+        sealed_batch = append_events_batch([ev] + inh_evs, dry_run=a.dry_run)
+        print(json.dumps({
+            "dry_run": a.dry_run,
+            "appended": not a.dry_run,
+            "event": sealed_batch[0],
+            "inherited_bindings": [s["subject"] for s in sealed_batch[1:]],
+            "inherited_map": id_map,
+        }, indent=2, ensure_ascii=False))
+        return 0
     sealed = append_event(ev, dry_run=a.dry_run)
     print(json.dumps({"dry_run": a.dry_run, "appended": not a.dry_run, "event": sealed}, indent=2, ensure_ascii=False))
     return 0
@@ -1884,7 +2041,7 @@ def cmd_view(a):
     text = render(st, a.name, a.input_set, a.format)
     set_id = a.input_set or (st["views"].get(a.name) or {}).get("input_set")
     if set_id == "default":
-        set_id = manifest().get("default_input_set")
+        set_id = default_input_set(st)
     fmt = a.format or (st["views"].get(a.name) or {}).get("format", "markdown")
     if not a.no_write:
         fn = write_projection(a.name, set_id, text, fmt)
@@ -1893,23 +2050,72 @@ def cmd_view(a):
     return 0
 
 
+_EVT_WARN_RE = re.compile(r"^(evt-[0-9]{4,}):")
+
+
+def filter_warnings_since(st, warnings, since_id):
+    if not since_id:
+        return list(warnings), []
+    if not any(e["event_id"] == since_id for e in st["events"]):
+        raise SotError(f"unknown event_id '{since_id}' for --since")
+    cutoff = _eseq(since_id)
+    active, legacy = [], []
+    for w in warnings:
+        m = _EVT_WARN_RE.match(w)
+        if m and _eseq(m.group(1)) <= cutoff:
+            legacy.append(w)
+        else:
+            active.append(w)
+    return active, legacy
+
+
 def cmd_validate(a):
     st = replay(load_events())
-    errors, warnings = validate(st)
+    errors, all_warnings = validate(st)
+    since_id = getattr(a, "since", None)
+    warnings, legacy_warnings = filter_warnings_since(st, all_warnings, since_id)
+    strict = bool(getattr(a, "strict", False))
+    as_json = bool(getattr(a, "json", False))
+    materialized = False
+    if not errors:
+        materialize(st)
+        materialized = True
+    ok = (not errors) and (not strict or not warnings)
+    if as_json:
+        active_b = sum(1 for b in st["bindings"].values() if not b.get("retired"))
+        retired_b = sum(1 for b in st["bindings"].values() if b.get("retired"))
+        out = {
+            "ok": ok,
+            "strict": strict,
+            "since": since_id,
+            "events": len(st["events"]),
+            "entities": len(st["entities"]),
+            "input_sets": len(st["input_sets"]),
+            "bindings_active": active_b,
+            "bindings_retired": retired_b,
+            "views": len(st["views"]),
+            "issues_open": len(open_issues(st)),
+            "issues_resolved": len(resolved_issues(st)),
+            "errors": errors,
+            "warnings": warnings,
+            "legacy_warnings_count": len(legacy_warnings),
+            "hash_chain_intact": not any("hash" in e or "prev_hash" in e for e in errors),
+            "materialized": materialized,
+        }
+        print(json.dumps(out, indent=2, ensure_ascii=False))
+        return 0 if ok else 1
     for w in warnings:
         print("WARN  " + w)
     for e in errors:
         print("ERROR " + e)
+    leg_note = f" ({len(legacy_warnings)} legacy <= {since_id} omitted)" if since_id else ""
     print(f"validate: {len(st['events'])} events, {len(st['entities'])} entities, {len(st['input_sets'])} input sets, "
           f"{len(st['bindings'])} bindings, {len(st['views'])} views, "
           f"{len(open_issues(st))} open / {len(resolved_issues(st))} resolved issues — "
-          f"{len(errors)} errors, {len(warnings)} warnings")
-    if not errors:
-        materialize(st)
+          f"{len(errors)} errors, {len(warnings)} warnings{leg_note}")
+    if materialized:
         print("hash chain: intact; materialized state regenerated")
-    if errors or (getattr(a, "strict", False) and warnings):
-        return 1
-    return 0
+    return 0 if ok else 1
 
 
 def cmd_resolve(a):
@@ -1922,7 +2128,7 @@ def cmd_check_stale(a):
     st = replay(load_events())
     filter_set = getattr(a, "input_set", None)
     if filter_set == "default":
-        filter_set = manifest().get("default_input_set")
+        filter_set = default_input_set(st)
     if filter_set and filter_set not in st["input_sets"]:
         raise SotError(f"unknown input set {filter_set}")
     active_only = getattr(a, "active_only", False)
@@ -2236,6 +2442,508 @@ def cmd_recompute(a):
     return 0
 
 
+_PASS_KEY_RE = re.compile(
+    r"^(pass|passes|passed|ok|compliant|overall_pass|overall_passes|is_compliant)$"
+    r"|^(pass_|passes_|meets_|all_.*_pass|erv_meets_)"
+    r"|(_passes$|_pass$|_passed$|_ok$|_compliant$|_consistent$)"
+)
+_FAIL_STATUS_VALS = {"fail", "failed", "error", "non_compliant", "non-compliant"}
+
+
+def _extract_calc_failures(binding_id, engine_name, result):
+    failures = []
+    if not isinstance(result, dict):
+        return failures
+    summary = result.get("summary") if isinstance(result.get("summary"), dict) else {}
+    def _detail_for(k):
+        notes = []
+        if "main_velocity_fps" in summary and "max_cold_velocity_fps" in summary:
+            v, lim = summary["main_velocity_fps"], summary["max_cold_velocity_fps"]
+            if isinstance(v, (int, float)) and isinstance(lim, (int, float)) and v > lim:
+                notes.append(f"main_velocity_fps={v} > max_cold_velocity_fps={lim}")
+        if "critical_branch_velocity_fps" in summary and "max_hot_velocity_fps" in summary:
+            v, lim = summary["critical_branch_velocity_fps"], summary["max_hot_velocity_fps"]
+            if isinstance(v, (int, float)) and isinstance(lim, (int, float)) and v > lim:
+                notes.append(f"critical_branch_velocity_fps={v} > max_hot_velocity_fps={lim}")
+        if "residual_pressure_psi" in summary and "min_residual_pressure_psi" in summary:
+            v, lim = summary["residual_pressure_psi"], summary["min_residual_pressure_psi"]
+            if isinstance(v, (int, float)) and isinstance(lim, (int, float)) and v < lim:
+                notes.append(f"residual_pressure_psi={v} < min_residual_pressure_psi={lim}")
+        for dk, dv in summary.items():
+            if dk.endswith("_dcr") and isinstance(dv, (int, float)) and dv > 1.0:
+                notes.append(f"{dk}={dv} > 1.0")
+        return "; ".join(notes) if notes else f"{k}=False"
+    for container_name, container in (("summary", summary), ("root", result)):
+        for k, v in container.items():
+            if container_name == "root" and k in ("summary", "details", "engine", "assumptions"):
+                continue
+            if isinstance(v, bool) and v is False and _PASS_KEY_RE.search(k):
+                failures.append({
+                    "binding": binding_id,
+                    "engine": engine_name,
+                    "field": k,
+                    "value": v,
+                    "detail": _detail_for(k),
+                })
+            elif isinstance(v, str) and k.lower() in ("status", "result_status", "verdict", "compliance"):
+                if v.lower() in _FAIL_STATUS_VALS:
+                    failures.append({
+                        "binding": binding_id,
+                        "engine": engine_name,
+                        "field": k,
+                        "value": v,
+                        "detail": f"{k}={v}",
+                    })
+    return failures
+
+
+def _normalize_sim_evidence(items, default_ref):
+    out = []
+    for it in items or []:
+        if isinstance(it, str):
+            out.extend(_evidence([it]))
+        elif isinstance(it, dict) and it.get("kind") and it.get("ref"):
+            out.append(it)
+    return out or [{"kind": "statement", "ref": default_ref}]
+
+
+def _entity_only_inputs_hash(snap, selectors):
+    ent_sels = [s for s in (selectors or [{"selector": "*"}]) if not s.get("selector", "").startswith("calc:")]
+    return sha(select_inputs(snap, ent_sels))
+
+
+def _execute_calc_script(st, snap, b, fallback_calcs=None):
+    calcs_dir = os.path.realpath(os.path.join(ROOT, "calcs"))
+    eng = b.get("engine") or {}
+    epath = eng.get("path")
+    if not epath:
+        return None, None, "no_engine_path"
+    script_abs = os.path.realpath(os.path.join(ROOT, epath))
+    if not script_abs.startswith(calcs_dir + os.sep) or not os.path.isfile(script_abs):
+        return None, None, f"script_not_in_calcs:{epath}"
+    calcs_ctx = dict(fallback_calcs or {})
+    for ob in st["bindings"].values():
+        if ob["id"] == b["id"] or ob.get("retired") or ob["input_set"] != b["input_set"] or ob.get("run_state") != "complete":
+            continue
+        entry = {"binding_id": ob["id"], "engine": ob.get("engine"), "input_hash": ob.get("input_hash"),
+                 "status": ob.get("status"), "result": ob.get("result")}
+        calcs_ctx[ob["id"]] = entry
+        oname = (ob.get("engine") or {}).get("name")
+        if oname:
+            calcs_ctx[oname] = entry
+            calcs_ctx[oname.replace("-", "_")] = entry
+    snap_for_calc = dict(snap, calcs=calcs_ctx)
+    proc = subprocess.run([sys.executable, script_abs], input=json.dumps(snap_for_calc, ensure_ascii=False),
+                          capture_output=True, text=True, check=False)
+    if proc.returncode != 0:
+        return None, None, f"external calc {epath} failed (exit {proc.returncode}): {proc.stderr.strip()}"
+    result = json.loads(proc.stdout)
+    res_eng = result.get("engine") if isinstance(result, dict) else {}
+    eng_name = (res_eng or {}).get("name") or eng.get("name") or b["id"]
+    eng_ver = (res_eng or {}).get("version") or eng.get("version") or "0.0.0"
+    return result, {"name": eng_name, "version": eng_ver, "path": epath}, None
+
+
+def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False):
+    """Evaluate a structured JSON change-set in memory; commit atomically only if clean."""
+    schema_errors = []
+    sim_schema_path = os.path.join(_schema_dir(), "simulate.schema.json")
+    if os.path.isfile(sim_schema_path):
+        vs = validate_json_schema(patch, read_json(sim_schema_path), "$")
+        if vs:
+            schema_errors.extend(vs)
+
+    base_events = load_events()
+    base_head_id = base_events[-1]["event_id"] if base_events else None
+    base_st = replay(base_events)
+
+    role = cli_role or patch.get("role")
+    if not role:
+        raise SotError("simulate requires 'role' in patch JSON or --role on CLI")
+    check_role(role, "propose")
+    actor = patch.get("actor") or f"{role}.agent"
+    rationale = str(patch.get("rationale") or "").strip()
+    if not rationale:
+        schema_errors.append({"path": "$.rationale", "keyword": "required", "message": "rationale is required"})
+        rationale = "(missing rationale)"
+
+    base_set_req = patch.get("base_input_set") or "default"
+    base_set_id = default_input_set(base_st) if base_set_req == "default" else base_set_req
+    if base_set_id not in base_st["input_sets"]:
+        raise SotError(f"unknown base_input_set '{base_set_id}'")
+    base_snap = resolve(base_st, base_set_id)
+
+    new_is_spec = patch.get("new_input_set")
+    promote_default = bool(patch.get("promote_default", False))
+    if isinstance(new_is_spec, dict) and new_is_spec.get("promote_default"):
+        promote_default = True
+    recompute_affected = bool(patch.get("recompute_affected", True))
+    recompute_all = bool(patch.get("recompute_all", False))
+
+    if promote_default:
+        check_role(role, "promote")
+
+    ts = now_iso()
+    base_ev_evidence = _normalize_sim_evidence(patch.get("evidence"), f"simulate:{base_set_id}")
+    cand_events = list(base_events)
+    new_sealed = []
+
+    def _stage(ev_body):
+        s = seal(ev_body, cand_events[-1] if cand_events else None)
+        try:
+            validate_event_schema(s)
+        except SchemaValidationError as ex:
+            for v in ex.violations:
+                schema_errors.append(dict(v, event_id=s["event_id"], event_type=s.get("type")))
+        cand_events.append(s)
+        new_sealed.append(s)
+        return s
+
+    touched_entities = {}
+    for ent in patch.get("entities") or []:
+        sid = ent.get("subject")
+        st_val = ent.get("status", "Preliminary")
+        if st_val == "Verified" and "verify" not in PERMISSIONS[role]:
+            raise SotError(f"role '{role}' may not set status Verified")
+        etype = ent.get("type") or {"requirement": "requirement.defined", "project": "project.defined",
+                                    "decision": "decision.recorded"}.get(ent.get("kind"), "entity.created")
+        pl = {"kind": ent.get("kind"), "data": ent.get("data", {})}
+        for opt in ("title", "refs", "tags"):
+            if opt in ent and ent[opt] is not None:
+                pl[opt] = ent[opt]
+        s = _stage({
+            "type": etype, "subject": sid, "actor": actor, "role": role, "timestamp": ts,
+            "rationale": rationale, "evidence": base_ev_evidence, "parents": [],
+            "input_set": None, "status": st_val, "payload": pl,
+        })
+        touched_entities[sid] = (1, s["event_id"])
+
+    sim_st = replay(cand_events)
+    for rev in patch.get("revisions") or []:
+        sid = rev.get("subject")
+        st_val = rev.get("status", "Preliminary")
+        if st_val == "Verified" and "verify" not in PERMISSIONS[role]:
+            raise SotError(f"role '{role}' may not set status Verified")
+        prev_e = sim_st["entities"].get(sid)
+        parents = [prev_e["history"][-1]] if prev_e and prev_e.get("history") else []
+        pl = {"data": rev.get("data", {})}
+        for opt in ("title", "refs", "tags"):
+            if opt in rev and rev[opt] is not None:
+                pl[opt] = rev[opt]
+        s = _stage({
+            "type": "entity.revised", "subject": sid, "actor": actor, "role": role, "timestamp": ts,
+            "rationale": rationale, "evidence": base_ev_evidence, "parents": parents,
+            "input_set": None, "status": st_val, "payload": pl,
+        })
+        next_ver = (prev_e["version"] + 1) if prev_e else 1
+        touched_entities[sid] = (next_ver, s["event_id"])
+        sim_st = replay(cand_events)
+
+    ephemeral_set = False
+    parent_to_child = {}
+    retire_parent_bindings = False
+    if isinstance(new_is_spec, dict):
+        target_set_id = new_is_spec["id"]
+        ext = new_is_spec.get("extends", base_set_id)
+        if ext == "default":
+            ext = base_set_id
+        inherit_bindings = new_is_spec.get("inherit_bindings", bool(ext))
+        retire_parent_bindings = bool(new_is_spec.get("retire_parent_bindings", False))
+        members = new_is_spec.get("members")
+        if ext:
+            if members is None or members == "*":
+                members = {eid: ver for eid, (ver, _) in touched_entities.items()} if touched_entities else "*"
+            elif isinstance(members, dict):
+                merged = dict(members)
+                for eid, (ver, _) in touched_entities.items():
+                    merged.setdefault(eid, ver)
+                members = merged
+        elif members is None:
+            members = "*"
+        is_parents = []
+        if ext and ext in sim_st["input_sets"]:
+            is_parents.append(sim_st["input_sets"][ext]["event_id"])
+        for _, eid_ev in touched_entities.values():
+            if eid_ev not in is_parents:
+                is_parents.append(eid_ev)
+        is_status = new_is_spec.get("status", "Preliminary")
+        if is_status == "Verified" and "verify" not in PERMISSIONS[role]:
+            raise SotError(f"role '{role}' may not set status Verified")
+        is_ev = _stage({
+            "type": "input_set.defined",
+            "subject": target_set_id,
+            "actor": actor, "role": role, "timestamp": ts,
+            "rationale": rationale, "evidence": base_ev_evidence,
+            "parents": is_parents, "input_set": None, "status": is_status,
+            "payload": {
+                "kind": new_is_spec.get("kind", "scenario"),
+                "title": new_is_spec.get("title", target_set_id),
+                "description": new_is_spec.get("description", ""),
+                "extends": ext,
+                "members": members,
+                "overrides": new_is_spec.get("overrides", {}),
+            },
+        })
+        sim_st = replay(cand_events)
+        if inherit_bindings and ext and ext in sim_st["input_sets"]:
+            check_role(role, "bind-calc")
+            inh_evs, parent_to_child = build_inherited_binding_events(
+                sim_st, ext, target_set_id, is_ev["event_id"],
+                role=role, actor=actor, rationale=rationale, timestamp=ts, status="Preliminary"
+            )
+            for iev in inh_evs:
+                _stage(iev)
+            sim_st = replay(cand_events)
+    else:
+        target_set_id = base_set_id
+        if touched_entities:
+            ephemeral_set = True
+            eval_set_id = f"__sim_{base_set_id}"
+            sim_eval_events = list(cand_events)
+            eph_is = seal({
+                "type": "input_set.defined", "subject": eval_set_id,
+                "actor": actor, "role": role, "timestamp": ts,
+                "rationale": rationale, "evidence": base_ev_evidence,
+                "parents": [base_st["input_sets"][base_set_id]["event_id"]],
+                "input_set": None, "status": "Preliminary",
+                "payload": {
+                    "kind": "scenario", "title": eval_set_id, "description": "ephemeral simulation set",
+                    "extends": base_set_id,
+                    "members": {eid: ver for eid, (ver, _) in touched_entities.items()},
+                    "overrides": {},
+                },
+            }, sim_eval_events[-1] if sim_eval_events else None)
+            sim_eval_events.append(eph_is)
+            sim_eval_st = replay(sim_eval_events)
+            inh_evs, parent_to_child = build_inherited_binding_events(
+                sim_eval_st, base_set_id, eval_set_id, eph_is["event_id"],
+                role=role, actor=actor, rationale=rationale, timestamp=ts, status="Preliminary"
+            )
+            for iev in inh_evs:
+                sim_eval_events.append(seal(iev, sim_eval_events[-1]))
+            sim_eval_st = replay(sim_eval_events)
+        else:
+            eval_set_id = base_set_id
+            sim_eval_st = sim_st
+
+    if not ephemeral_set:
+        eval_set_id = target_set_id
+        sim_eval_st = sim_st
+
+    target_snap = resolve(sim_eval_st, eval_set_id) if eval_set_id in sim_eval_st["input_sets"] else base_snap
+    requirement_checks = []
+    req_ok = True
+    for rid, r_after in sorted(target_snap["requirements"].items()):
+        r_before = base_snap["requirements"].get(rid)
+        before_c = {canonical(c) for c in (r_before["conflicts"] if r_before else [])}
+        after_c = r_after["conflicts"]
+        new_c = [c for c in after_c if canonical(c) not in before_c]
+        ok_r = len(after_c) == 0
+        if not ok_r:
+            req_ok = False
+        requirement_checks.append({
+            "id": rid,
+            "ok": ok_r,
+            "conflicts": after_c,
+            "new_conflicts": new_c,
+        })
+
+    child_to_parent = {v: k for k, v in parent_to_child.items()}
+    base_by_engine = {}
+    base_calcs_ctx = {}
+    for ob in base_st["bindings"].values():
+        if ob.get("retired") or ob["input_set"] != base_set_id:
+            continue
+        ename = (ob.get("engine") or {}).get("name")
+        if ename:
+            base_by_engine[ename] = ob
+        if ob.get("run_state") == "complete":
+            entry = {"binding_id": ob["id"], "engine": ob.get("engine"), "input_hash": ob.get("input_hash"),
+                     "status": ob.get("status"), "result": ob.get("result")}
+            base_calcs_ctx[ob["id"]] = entry
+            if ename:
+                base_calcs_ctx[ename] = entry
+                base_calcs_ctx[ename.replace("-", "_")] = entry
+
+    active_eval_bindings = [b for b in sim_eval_st["bindings"].values()
+                            if b["input_set"] == eval_set_id and not b.get("retired")]
+    ordered_eval = _topo_sort_bindings(sim_eval_st, active_eval_bindings) if active_eval_bindings else []
+
+    affected_ids = set()
+    if recompute_affected or recompute_all:
+        for b in ordered_eval:
+            pb = base_st["bindings"].get(child_to_parent.get(b["id"], ""))
+            if pb is None:
+                pb = base_by_engine.get((b.get("engine") or {}).get("name"))
+            deps, _ = calc_dependencies(sim_eval_st, b)
+            is_aff = recompute_all or pb is None or any(d in affected_ids for d in deps)
+            if not is_aff:
+                if _entity_only_inputs_hash(target_snap, b["inputs"]) != _entity_only_inputs_hash(base_snap, pb["inputs"]):
+                    is_aff = True
+            if is_aff:
+                affected_ids.add(b["id"])
+
+    calc_diffs = {}
+    calc_failures = []
+    executed_ids = set()
+
+    def _run_binding_in_sim(b):
+        nonlocal sim_st, sim_eval_st
+        check_role(role, "bind-calc")
+        res, eng_info, err = _execute_calc_script(sim_eval_st, target_snap, b, fallback_calcs=base_calcs_ctx)
+        if err:
+            calc_failures.append({"binding": b["id"], "engine": (b.get("engine") or {}).get("name"),
+                                  "field": "execution", "value": False, "detail": err})
+            return False
+        fails = _extract_calc_failures(b["id"], eng_info["name"], res)
+        calc_failures.extend(fails)
+        pb = base_st["bindings"].get(child_to_parent.get(b["id"], ""))
+        if pb is None:
+            pb = base_by_engine.get(eng_info["name"])
+        old_sum = ((pb.get("result") or {}).get("summary") or {}) if pb else {}
+        new_sum = (res.get("summary") or {}) if isinstance(res, dict) else {}
+        changed = {}
+        for k in sorted(set(old_sum.keys()) | set(new_sum.keys())):
+            if old_sum.get(k) != new_sum.get(k):
+                changed[k] = {"before": old_sum.get(k), "after": new_sum.get(k)}
+        calc_diffs[b["id"]] = {
+            "engine": f"{eng_info['name']}@{eng_info['version']}",
+            "passed": len(fails) == 0,
+            "changed": changed,
+        }
+        executed_ids.add(b["id"])
+        run_payload = {
+            "purpose": b.get("purpose", ""),
+            "engine": eng_info,
+            "inputs": b["inputs"],
+            "expects": b.get("expects", []),
+            "input_set_hash": target_snap["input_set_hash"],
+            "input_hash": sha(select_inputs(target_snap, b["inputs"], st=sim_eval_st, exclude_binding_id=b["id"])),
+            "run_state": "complete",
+            "result": res,
+        }
+        run_ev = {
+            "type": "calc.run_recorded",
+            "subject": b["id"],
+            "actor": actor, "role": role, "timestamp": ts,
+            "rationale": rationale,
+            "evidence": [{"kind": "calc_run", "ref": f"{eng_info['path']}@{eng_info['version']}"}],
+            "parents": [b["history"][-1]],
+            "input_set": eval_set_id,
+            "status": "Calculated",
+            "payload": run_payload,
+        }
+        if not ephemeral_set:
+            _stage(run_ev)
+            sim_st = replay(cand_events)
+            sim_eval_st = sim_st
+        else:
+            sim_eval_events.append(seal(run_ev, sim_eval_events[-1]))
+            sim_eval_st = replay(sim_eval_events)
+        return len(fails) == 0
+
+    for b in ordered_eval:
+        if b["id"] in affected_ids:
+            _run_binding_in_sim(sim_eval_st["bindings"][b["id"]])
+
+    if commit and not ephemeral_set and not calc_failures and not schema_errors:
+        for b in ordered_eval:
+            cur_b = sim_eval_st["bindings"][b["id"]]
+            if cur_b["id"] not in executed_ids and cur_b.get("run_state") != "complete":
+                _run_binding_in_sim(cur_b)
+
+    if not ephemeral_set and promote_default and target_set_id in sim_st["input_sets"]:
+        _stage({
+            "type": "input_set.promoted",
+            "subject": target_set_id,
+            "actor": actor, "role": role, "timestamp": ts,
+            "rationale": rationale,
+            "evidence": [{"kind": "decision", "ref": f"promote:{target_set_id}"}],
+            "parents": [sim_st["input_sets"][target_set_id]["event_id"]],
+            "input_set": None,
+            "status": "Preliminary",
+            "payload": {"previous_default": default_input_set(base_st)},
+        })
+        sim_st = replay(cand_events)
+    if not ephemeral_set and retire_parent_bindings and parent_to_child:
+        for pbid, cbid in sorted(parent_to_child.items()):
+            pb = sim_st["bindings"].get(pbid)
+            if pb and not pb.get("retired"):
+                _stage({
+                    "type": "calc.retired",
+                    "subject": pbid,
+                    "actor": actor, "role": role, "timestamp": ts,
+                    "rationale": f"Superseded by {cbid} on {target_set_id}",
+                    "evidence": [{"kind": "binding", "ref": cbid}],
+                    "parents": [pb["history"][-1], sim_st["bindings"][cbid]["history"][-1]],
+                    "input_set": pb["input_set"],
+                    "status": pb["status"],
+                    "payload": {"superseded_by": cbid},
+                })
+        sim_st = replay(cand_events)
+
+    val_errors, val_all_warnings = validate(sim_st)
+    new_warnings, _ = filter_warnings_since(sim_st, val_all_warnings, base_head_id) if base_head_id else (val_all_warnings, [])
+    blocking_warnings = [] if allow_warnings else (new_warnings if commit else [])
+
+    ok = (
+        len(schema_errors) == 0
+        and len(val_errors) == 0
+        and len(calc_failures) == 0
+        and req_ok
+        and len(blocking_warnings) == 0
+    )
+
+    committed = False
+    committed_event_ids = []
+    if commit and ok:
+        with open(LOG, "a", encoding="utf-8") as f:
+            for s in new_sealed:
+                f.write(json.dumps(s, ensure_ascii=False) + "\n")
+        materialize(sim_st)
+        committed = True
+        committed_event_ids = [s["event_id"] for s in new_sealed]
+
+    return {
+        "ok": ok,
+        "committed": committed,
+        "base_input_set": base_set_id,
+        "target_input_set": target_set_id,
+        "schema_errors": schema_errors,
+        "validation_errors": val_errors,
+        "validation_warnings": new_warnings,
+        "requirement_checks": requirement_checks,
+        "calc_diffs": calc_diffs,
+        "calc_failures": calc_failures,
+        "inherited_bindings": sorted(parent_to_child.values()),
+        "candidate_events_count": len(new_sealed),
+        "committed_event_ids": committed_event_ids,
+    }
+
+
+def cmd_simulate(a):
+    if a.patch is None or a.patch == "-":
+        if sys.stdin.isatty():
+            raise SotError("provide --patch <file|JSON|-> or pipe JSON on stdin")
+        raw = sys.stdin.read()
+    elif a.patch.lstrip().startswith("{"):
+        raw = a.patch
+    else:
+        with open(a.patch, encoding="utf-8") as f:
+            raw = f.read()
+    patch = json.loads(raw)
+    if not isinstance(patch, dict):
+        raise SotError("simulate patch must be a JSON object")
+    res = run_simulate(
+        patch,
+        cli_role=a.role,
+        commit=bool(a.commit),
+        allow_warnings=bool(a.allow_warnings),
+    )
+    print(json.dumps(res, indent=2, ensure_ascii=False))
+    return 0 if res["ok"] else 2
+
+
 def cmd_append(a):
     """Append fully formed event bodies (seed/maintenance). Validates atomically and seals seq/event_id/hashes."""
     body = json.loads(sys.stdin.read() if a.file == "-" else open(a.file, encoding="utf-8").read())
@@ -2281,6 +2989,7 @@ def main(argv=None):
     p.add_argument("--parents", nargs="*")
     p.add_argument("--input-set", "-s")
     p.add_argument("--status", default="Preliminary")
+    p.add_argument("--inherit-bindings", action="store_true", help="with input_set.defined + extends, auto-inherit parent calc bindings")
     p.add_argument("--dry-run", action="store_true")
 
     b = sp.add_parser("bind-calc", help="bind an external calculation to a named input set")
@@ -2328,8 +3037,17 @@ def main(argv=None):
     rc.add_argument("--force", action="store_true", help="re-run even if binding is currently fresh")
     rc.add_argument("--dry-run", action="store_true")
 
+    sm = sp.add_parser("simulate", help="transactional in-memory change-set simulation (atomic --commit only if clean)")
+    sm.add_argument("--patch", help="JSON file path, inline JSON string, or '-' for stdin")
+    sm.add_argument("--role", help="role override for the change-set")
+    sm.add_argument("--commit", action="store_true", help="atomically append to event log ONLY if all checks pass")
+    sm.add_argument("--allow-warnings", action="store_true", help="allow non-error validation warnings on --commit")
+    sm.add_argument("--json", action="store_true", help="emit JSON (default)")
+
     vl = sp.add_parser("validate")
     vl.add_argument("--strict", action="store_true", help="exit non-zero if any warnings are present")
+    vl.add_argument("--since", help="filter event warnings to events strictly after <evt-id> (full chain still verified)")
+    vl.add_argument("--json", action="store_true", help="emit structured JSON validation report")
     rs = sp.add_parser("resolve")
     rs.add_argument("input_set")
     cs = sp.add_parser("check-stale")
@@ -2345,7 +3063,7 @@ def main(argv=None):
     if getattr(a, "name", None):
         a.name = a.name.replace("-", "_") if a.name.replace("-", "_") in RENDERERS else a.name
     fn = {"discover": cmd_discover, "delta": cmd_delta, "read": cmd_read, "propose": cmd_propose, "bind-calc": cmd_bind_calc,
-          "view": cmd_view, "project": cmd_view, "validate": cmd_validate, "resolve": cmd_resolve,
+          "view": cmd_view, "project": cmd_view, "simulate": cmd_simulate, "validate": cmd_validate, "resolve": cmd_resolve,
           "compare": cmd_compare, "recompute": cmd_recompute, "check-stale": cmd_check_stale, "materialize": cmd_materialize, "append": cmd_append}[a.cmd]
     try:
         return fn(a)

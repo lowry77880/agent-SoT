@@ -1,9 +1,9 @@
 {
   "name": "house-sot",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "title": "Agent-optimized event-sourced source of truth",
   "primary_record": "events/events.jsonl",
-  "default_input_set": "permit-basis-v7",
+  "default_input_set": "permit-basis-v8",
   "live_index": "views/index.json",
   "status_vocabulary": [
     "Preliminary",
@@ -28,7 +28,7 @@
   "agent_contract": [
     {
       "op": "discover",
-      "usage": "sot.py [--root <dir>] discover [--role <r>] [--since <evt-id>] [--all] [--json]"
+      "usage": "sot.py discover [--role <r>] [--since <evt>] [--all] [--json]"
     },
     {
       "op": "read",
@@ -36,11 +36,11 @@
     },
     {
       "op": "propose",
-      "usage": "sot.py propose --type <t> --subject <id> --role <r> --rationale <why> [--payload JSON]"
+      "usage": "sot.py propose --type <t> --subject <id> --role <r> --rationale <why>"
     },
     {
       "op": "bind-calc",
-      "usage": "sot.py bind-calc --id <id> -s <set> --tool <n> --tool-version <v> --role <r> --rationale <why>"
+      "usage": "sot.py bind-calc --id <id> -s <set> --tool <n> --tool-version <v> --role <r>"
     },
     {
       "op": "view",
@@ -48,10 +48,11 @@
     }
   ],
   "supporting_commands": {
-    "delta": "sot.py delta --since <evt-id> [--json]",
-    "validate": "sot.py validate [--strict]",
+    "simulate": "sot.py simulate --patch <file|JSON|-> [--commit]",
+    "delta": "sot.py delta --since <evt> [--json]",
+    "validate": "sot.py validate [--strict] [--since <evt>] [--json]",
     "compare": "sot.py compare <setA> <setB> [--only-shared]",
-    "recompute": "sot.py recompute -s <set> --role <r> --rationale <why> [--force] [--dry-run]",
+    "recompute": "sot.py recompute -s <set> --role <r> --rationale <why> [--force]",
     "check-stale": "sot.py check-stale [-s <set>] [--active-only]",
     "resolve": "sot.py resolve <set>"
   },
@@ -61,6 +62,7 @@
     "schemas/input-set.schema.json",
     "schemas/binding.schema.json",
     "schemas/view-spec.schema.json",
-    "schemas/requirement.schema.json"
+    "schemas/requirement.schema.json",
+    "schemas/simulate.schema.json"
   ]
 }

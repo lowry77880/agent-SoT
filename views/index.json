@@ -1,23 +1,23 @@
 {
   "generated_from": "events/events.jsonl",
-  "log_head": "5735463672962b837ac6941ee63a57698dfca1977f1e020d944094a3fd17cb24",
-  "head_event": "evt-0199",
-  "default_input_set": "permit-basis-v7",
+  "log_head": "a5471e5847dd2259f9685a5fcdf5d75bc0a0e9d81e0a40f523771e7ec723bbae",
+  "head_event": "evt-0226",
+  "default_input_set": "permit-basis-v8",
   "counts": {
-    "events": 199,
+    "events": 226,
     "entities": 13,
-    "input_sets": 14,
+    "input_sets": 15,
     "input_sets_active": 3,
     "bindings": 14,
-    "bindings_retired": 39,
+    "bindings_retired": 47,
     "views": 4,
     "issues": 0,
     "issues_open": 0,
     "issues_resolved": 3
   },
   "status_counts": {
-    "Preliminary": 28,
-    "Calculated": 53,
+    "Preliminary": 29,
+    "Calculated": 61,
     "Verified": 3
   },
   "entities": [
@@ -33,14 +33,14 @@
     "structure.framing (system v1, Preliminary)",
     "system.electrical (system v1, Preliminary)",
     "system.hvac (system v2, Preliminary)",
-    "system.plumbing (system v2, Preliminary)"
+    "system.plumbing (system v3, Preliminary)"
   ],
   "input_sets": [
     "builder-value-opt-v6 (scenario, Preliminary)",
     "high-r-envelope-v6 (scenario, Preliminary)",
-    "permit-basis-v7 (baseline, Preliminary)"
+    "permit-basis-v8 (baseline, Preliminary)"
   ],
-  "historical_input_sets_count": 11,
+  "historical_input_sets_count": 12,
   "bindings": [
     "calc.envelope_ua.builder_value_opt_v6 -> builder-value-opt-v6 [envelope-ua@0.3.0] complete/fresh, Calculated",
     "calc.manual_j_lite.builder_value_opt_v6 -> builder-value-opt-v6 [manual-j-lite@0.2.0] complete/fresh, Calculated",
@@ -48,16 +48,16 @@
     "calc.envelope_ua.high_r_envelope_v6 -> high-r-envelope-v6 [envelope-ua@0.3.0] complete/fresh, Calculated",
     "calc.manual_j_lite.high_r_envelope_v6 -> high-r-envelope-v6 [manual-j-lite@0.2.0] complete/fresh, Calculated",
     "calc.cost_delta.high_r_envelope_v6 -> high-r-envelope-v6 [cost-delta@0.2.0] complete/fresh, Calculated deps=calc.manual_j_lite.high_r_envelope_v6",
-    "calc.envelope_ua.permit_basis_v7 -> permit-basis-v7 [envelope-ua@0.3.0] complete/fresh, Calculated",
-    "calc.manual_j_lite.permit_basis_v7 -> permit-basis-v7 [manual-j-lite@0.2.0] complete/fresh, Calculated",
-    "calc.nec_load.permit_basis_v7 -> permit-basis-v7 [nec-220-load@0.2.0] complete/fresh, Calculated",
-    "calc.structural_header.permit_basis_v7 -> permit-basis-v7 [structural-header@0.1.0] complete/fresh, Calculated",
-    "calc.slab_pier.permit_basis_v7 -> permit-basis-v7 [slab-pier@0.1.0] complete/fresh, Calculated deps=calc.structural_header.permit_basis_v7",
-    "calc.cost_delta.permit_basis_v7 -> permit-basis-v7 [cost-delta@0.2.0] complete/fresh, Calculated deps=calc.manual_j_lite.permit_basis_v7",
-    "calc.duct_vent.permit_basis_v7 -> permit-basis-v7 [duct-vent@0.1.0] complete/fresh, Calculated deps=calc.manual_j_lite.permit_basis_v7",
-    "calc.plumbing_dhw.permit_basis_v7 -> permit-basis-v7 [plumbing-dhw@0.1.0] complete/fresh, Calculated"
+    "calc.manual_j_lite.permit_basis_v8 -> permit-basis-v8 [manual-j-lite@0.2.0] complete/fresh, Calculated",
+    "calc.cost_delta.permit_basis_v8 -> permit-basis-v8 [cost-delta@0.2.0] complete/fresh, Calculated deps=calc.manual_j_lite.permit_basis_v8",
+    "calc.duct_vent.permit_basis_v8 -> permit-basis-v8 [duct-vent@0.1.0] complete/fresh, Calculated deps=calc.manual_j_lite.permit_basis_v8",
+    "calc.envelope_ua.permit_basis_v8 -> permit-basis-v8 [envelope-ua@0.3.0] complete/fresh, Calculated",
+    "calc.nec_load.permit_basis_v8 -> permit-basis-v8 [nec-220-load@0.2.0] complete/fresh, Calculated",
+    "calc.plumbing_dhw.permit_basis_v8 -> permit-basis-v8 [plumbing-dhw@0.1.0] complete/fresh, Calculated",
+    "calc.structural_header.permit_basis_v8 -> permit-basis-v8 [structural-header@0.1.0] complete/fresh, Calculated",
+    "calc.slab_pier.permit_basis_v8 -> permit-basis-v8 [slab-pier@0.1.0] complete/fresh, Calculated deps=calc.structural_header.permit_basis_v8"
   ],
-  "retired_bindings_count": 39,
+  "retired_bindings_count": 47,
   "views": [
     "view.agent_brief renderer=agent_brief input_set=default",
     "view.mep_schedule renderer=mep_schedule input_set=default",

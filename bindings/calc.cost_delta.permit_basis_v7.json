@@ -184,28 +184,27 @@
     }
   ],
   "provenance": {
-    "role": "system",
-    "actor": "system.agent",
-    "timestamp": "2026-12-24T22:11:27-06:00",
-    "rationale": "Bind cost-delta to permit-basis-v7 baseline.",
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-24T22:22:22-06:00",
+    "rationale": "Superseded by calc.cost_delta.permit_basis_v8 on permit-basis-v8",
     "evidence": [
       {
-        "kind": "calc_spec",
-        "ref": "calcs/cost_delta.py@0.2.0"
+        "kind": "binding",
+        "ref": "calc.cost_delta.permit_basis_v8"
       }
     ]
   },
-  "retired": false,
-  "retired_at_event": null,
-  "superseded_by": null,
+  "retired": true,
+  "retired_at_event": "evt-0219",
+  "superseded_by": "calc.cost_delta.permit_basis_v8",
   "history": [
     "evt-0180",
-    "evt-0184"
+    "evt-0184",
+    "evt-0219"
   ],
-  "freshness": "fresh",
-  "depends_on": [
-    "calc.manual_j_lite.permit_basis_v7"
-  ],
+  "freshness": "retired",
+  "depends_on": [],
   "stale_upstream": [],
   "missing_expected_inputs": [],
   "materialized": true

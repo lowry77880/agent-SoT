@@ -181,25 +181,26 @@
     }
   ],
   "provenance": {
-    "role": "system",
-    "actor": "system.agent",
-    "timestamp": "2026-12-24T22:11:23-06:00",
-    "rationale": "Bind envelope-ua to permit-basis-v7 baseline.",
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-24T22:22:22-06:00",
+    "rationale": "Superseded by calc.envelope_ua.permit_basis_v8 on permit-basis-v8",
     "evidence": [
       {
-        "kind": "calc_spec",
-        "ref": "calcs/envelope_ua.py@0.3.0"
+        "kind": "binding",
+        "ref": "calc.envelope_ua.permit_basis_v8"
       }
     ]
   },
-  "retired": false,
-  "retired_at_event": null,
-  "superseded_by": null,
+  "retired": true,
+  "retired_at_event": "evt-0221",
+  "superseded_by": "calc.envelope_ua.permit_basis_v8",
   "history": [
     "evt-0175",
-    "evt-0186"
+    "evt-0186",
+    "evt-0221"
   ],
-  "freshness": "fresh",
+  "freshness": "retired",
   "depends_on": [],
   "stale_upstream": [],
   "missing_expected_inputs": [],

@@ -244,25 +244,26 @@
     }
   ],
   "provenance": {
-    "role": "system",
-    "actor": "system.agent",
-    "timestamp": "2026-12-24T22:11:25-06:00",
-    "rationale": "Bind structural-header to permit-basis-v7 baseline.",
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-24T22:22:22-06:00",
+    "rationale": "Superseded by calc.structural_header.permit_basis_v8 on permit-basis-v8",
     "evidence": [
       {
-        "kind": "calc_spec",
-        "ref": "calcs/structural_header.py@0.1.0"
+        "kind": "binding",
+        "ref": "calc.structural_header.permit_basis_v8"
       }
     ]
   },
-  "retired": false,
-  "retired_at_event": null,
-  "superseded_by": null,
+  "retired": true,
+  "retired_at_event": "evt-0226",
+  "superseded_by": "calc.structural_header.permit_basis_v8",
   "history": [
     "evt-0178",
-    "evt-0189"
+    "evt-0189",
+    "evt-0226"
   ],
-  "freshness": "fresh",
+  "freshness": "retired",
   "depends_on": [],
   "stale_upstream": [],
   "missing_expected_inputs": [],
