@@ -1,7 +1,7 @@
 {
   "name": "house-sot",
-  "version": "0.10.0",
-  "title": "Agent-optimized event-sourced source of truth",
+  "version": "0.11.0",
+  "title": "Agent-first event-sourced source of truth",
   "primary_record": "events/events.jsonl",
   "default_input_set": "permit-basis-v8",
   "live_index": "views/index.json",
@@ -32,7 +32,7 @@
     },
     {
       "op": "read",
-      "usage": "sot.py read [<id>] -s <set> --role <r> --purpose <why>"
+      "usage": "sot.py read [<id>] [-s <set|@head>] --role <r> --purpose <why>"
     },
     {
       "op": "propose",
@@ -48,10 +48,12 @@
     }
   ],
   "supporting_commands": {
+    "query": "sot.py query --kind entity|binding|issue|input_set [-s <set|@head>] [--fields f1,f2] [--json]",
+    "schema": "sot.py schema [--op <op>|--event <type>] [--json]",
     "simulate": "sot.py simulate --patch <file|JSON|-> [--commit]",
     "delta": "sot.py delta --since <evt> [--json]",
     "validate": "sot.py validate [--strict] [--since <evt>] [--json]",
-    "compare": "sot.py compare <setA> <setB> [--only-shared]",
+    "compare": "sot.py compare <setA> <setB> [--only-shared] [--calcs c1,c2] [--fields f1,f2] [--format markdown|json]",
     "recompute": "sot.py recompute -s <set> --role <r> --rationale <why> [--force]",
     "check-stale": "sot.py check-stale [-s <set>] [--active-only]",
     "resolve": "sot.py resolve <set>"

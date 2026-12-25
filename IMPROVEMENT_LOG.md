@@ -406,3 +406,39 @@ Eliminated multi-step write friction and dead-event pollution for AI agents by s
 1. **Typed structured JSON query layer:** Add `sot.py query` (structured filter/select over entities, bindings, requirements, issues, and calc summaries) so agents never parse Markdown tables or chain multiple shell calls.
 2. **Self-describing machine / MCP tool contract (`sot.py schema --json`):** Emit JSON Schema tool descriptors for every SoT operation (including `simulate`, `delta`, `query`, `validate`) so any agent or MCP bridge can bind directly without reading prose docs.
 3. **Modularize `sot.py`:** Split the growing single-file CLI into clean stdlib package modules (`sot_core/` or `sot/` with thin `sot.py` entrypoint) while preserving 100% CLI and stdlib-only compatibility.
+
+---
+
+## Cycle 10 (v0.10.0 -> v0.11.0) — 2026-12-24 (America/Chicago) — Agent-First Pivot Finale
+
+### 1. Typed JSON Read & Query Surface
+- **Typed `discover --json` (zero prose strings):** Upgraded `cmd_discover --json` via `build_typed_discover_payload()` to emit structured typed objects/arrays for `entities`, `input_sets`, `bindings`, `views`, `issues`, and `permissions_by_role`. Removed human `ARCHITECTURE.md` pointers from both text and JSON `discover` (`next_reads` now points exclusively to `views/index.json` and `python3 sot.py schema --json`).
+- **Extended `read`:** Added support for reading issues (`read issue.<id>`), input sets (`read permit-basis-v8`), and latest entity heads (`-s @head` via `resolve_head()`), while normalizing `-s default` cleanly.
+- **Compact `query` op & filtered `compare`:**
+  - Added `sot.py query --kind entity|binding|issue|input_set [-s <set|default|@head>] [--status <S>] [--id-prefix <P>] [--active-only] [--fields f1,f2] [--json]` with top-level and dotted-path field projection.
+  - Added `--calcs <c1,c2>` and `--fields <f1,f2>` projection filters to `sot.py compare` and advertised `--format markdown|json` explicitly in `manifest.json` and `sot.py schema --json`.
+  - Measured byte reduction on `compare permit-basis-v8 high-r-envelope-v6 --format json`: `19,896 B` unfiltered -> `3,863 B` (**-80.6%**) with `--calcs envelope-ua,manual-j-lite` -> `1,190 B` (**-94.0%**) with `--calcs` + `--fields`.
+
+### 2. Self-Describing Machine / MCP Tool Contract (`sot.py schema --json`)
+- Added `sot.py schema [--op <op> | --event <type>] [--json]` emitting MCP-compatible tool descriptors (`name`, `description`, `cli_usage`, `inputSchema`) for all 13 contract operations plus discriminated per-event `payload` schemas for all 15 `EVENT_TYPES`.
+- Enriched `schemas/event.schema.json` with `$defs` + `allOf` `if/then` `$ref` rules covering all 15 event types, upgraded `validate_json_schema()` with local `#/$defs/...` `$ref` resolution, and verified 100% pass across all 226 main events (post-Cycle-8 issue format) and all 6 `fixtures/microgrid` events.
+
+### 3. Clean Stdlib Modularization (100% Backward-Compatible)
+- Split the 3,086-line (`147,552 B`) `sot.py` monolith into zero-dependency stdlib modules under `sot_pkg/`:
+  - `sot_pkg/core.py` (event log, hashing, replay, resolution, `resolve_head`, requirements, delta)
+  - `sot_pkg/schema_check.py` (Draft 2020-12 validator with `$ref`, append gates, `validate`, MCP/event schema contract)
+  - `sot_pkg/calcs_dag.py` (calc DAG, `binding_state`, inheritance, external execution, atomic `run_simulate`)
+  - `sot_pkg/views.py` (materialization, typed discover, 9 renderers, filtered `compare_sets`, `query_records`)
+  - `sot_pkg/cli.py` (argparse & all CLI command handlers)
+  - `sot.py` (thin executable entrypoint re-exporting all public symbols and keeping `sot.ROOT`/`sot.LOG` synced on `set_root`).
+
+### 4. Verification & Benchmark
+- `python3 sot.py validate --strict --since evt-0226 --json`: exit `0` (`ok: true`, 226 events, 0 errors, 0 new warnings, hash chain intact).
+- `python3 sot.py --root fixtures/microgrid validate --strict`: exit `0` (6 events, 0 errors, 0 warnings).
+- `python3 sot.py check-stale --active-only`: exit `0` (14 active bindings, 47 retired, 0 flagged).
+- `python3 bench.py`: Cold-start onboarding **9,948 B (~2,487 tokens)** (`discover=4,159 B`, `manifest=2,176 B`, `views/index=3,613 B`), 5 standard queries in **8 ops** (avg 1.6/query), full 8-calc recompute **1,482.6 ms**.
+
+### 5. 3-Cycle Agent-First Pivot Recap (Cycles 8–10, `v0.8.0` -> `v0.11.0`)
+1. **Cycle 8 (`v0.9.0`):** Fail-closed write-time Draft 2020-12 schema enforcement, `O(active)` compact index (dropping onboarding from `12,528 B` to `9,833 B`), `--since` delta reads (-94% on 0-delta), and resolved `issue.plumbing_main_undersized` on `permit-basis-v7`.
+2. **Cycle 9 (`v0.10.0`):** Atomic in-memory `simulate` / transactional `--commit` (zero dead events on failing explorations), automatic calc-binding inheritance on `extends`, event-sourced `input_set.promoted`, and strict write gate `validate --strict --since <evt> --json`.
+3. **Cycle 10 (`v0.11.0`):** 100% typed `discover --json`, extended `read` (issues, input sets, `@head`), structured `query` + projected `compare` (-80.6% to -94.0% bytes), self-describing `schema --json` MCP tool & 15-event payload contract, and clean zero-dep `sot_pkg/` modularization.

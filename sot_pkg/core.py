@@ -1,0 +1,640 @@
+"""Core event-sourced state, hashing, replay, resolution, and delta logic."""
+import copy
+import datetime as dt
+import hashlib
+import json
+import os
+import re
+from zoneinfo import ZoneInfo
+
+ROOT = os.path.abspath(os.environ.get("SOT_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+LOG = os.path.join(ROOT, "events", "events.jsonl")
+
+
+def set_root(path):
+    global ROOT, LOG
+    ROOT = os.path.abspath(path)
+    LOG = os.path.join(ROOT, "events", "events.jsonl")
+STATUSES = ["Preliminary", "Calculated", "Verified"]
+LAYERS = ["national_code", "state_local", "owner", "builder"]
+CODE_LAYERS = {"national_code", "state_local"}
+ROLES = ["architect", "structural_engineer", "energy_modeler", "homeowner",
+         "general_contractor", "inspector", "code_official", "system"]
+ENTITY_KINDS = ["project", "site", "assembly", "wall", "opening", "space", "material",
+                "system", "requirement", "decision", "issue"]
+EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requirement.defined",
+               "input_set.defined", "input_set.promoted", "calc.bound", "calc.run_recorded", "calc.retired",
+               "view.defined", "view.updated", "status.changed", "decision.recorded",
+               "issue.raised", "issue.resolved"]
+RENDERERS = ["agent_brief", "wall_assembly_spec", "requirements", "status_board",
+             "assumptions", "schedule", "structural_schedule", "mep_schedule", "staleness"]
+OPS5 = ["discover", "read", "propose", "bind-calc", "view"]
+
+# Role permissions for the 5-op contract. "verify" governs Verified; "promote" governs default_input_set promotion.
+PERMISSIONS = {
+    "architect":            {"discover", "read", "propose", "bind-calc", "view", "verify", "promote"},
+    "structural_engineer":  {"discover", "read", "propose", "bind-calc", "view", "verify", "promote"},
+    "energy_modeler":       {"discover", "read", "propose", "bind-calc", "view"},
+    "homeowner":            {"discover", "read", "propose", "view", "promote"},
+    "general_contractor":   {"discover", "read", "propose", "bind-calc", "view"},
+    "inspector":            {"discover", "read", "propose", "view", "verify"},
+    "code_official":        {"discover", "read", "propose", "view", "verify", "promote"},
+    "system":               {"discover", "read", "propose", "bind-calc", "view", "verify", "promote"},
+}
+
+
+ISSUE_SEVERITIES = ["info", "warning", "error", "blocker"]
+_LEGACY_SEVERITY_MAP = {"low": "info", "medium": "warning", "high": "error", "critical": "blocker"}
+
+
+class SotError(Exception):
+    pass
+
+
+class SchemaValidationError(SotError):
+    def __init__(self, schema_name, violations):
+        self.schema_name = schema_name
+        self.violations = violations
+        super().__init__(f"{schema_name}: {len(violations)} schema violation(s)")
+
+
+# ---------------------------------------------------------------- utilities
+def canonical(obj):
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def sha(obj):
+    return hashlib.sha256(canonical(obj).encode("utf-8")).hexdigest()
+
+
+def now_iso():
+    return dt.datetime.now(ZoneInfo("America/Chicago")).replace(microsecond=0).isoformat()
+
+
+def read_json(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def write_json(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(obj, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+
+
+def load_events():
+    if not os.path.exists(LOG):
+        return []
+    events = []
+    with open(LOG, encoding="utf-8") as f:
+        for n, line in enumerate(f, 1):
+            if not line.strip():
+                continue
+            try:
+                events.append(json.loads(line))
+            except json.JSONDecodeError as e:
+                raise SotError(f"events.jsonl line {n}: invalid JSON: {e}")
+    return events
+
+
+def manifest():
+    return read_json(os.path.join(ROOT, "manifest.json"))
+
+
+def default_input_set(st=None):
+    if st is not None and st.get("default_input_set"):
+        return st["default_input_set"]
+    return manifest().get("default_input_set")
+
+
+def short(h):
+    return h[:12] if isinstance(h, str) else str(h)
+
+
+# ---------------------------------------------------------------- log writing
+def seal(event, prev):
+    event = dict(event)
+    if not event.get("timestamp"):
+        event["timestamp"] = now_iso()
+    event.setdefault("parents", [])
+    event.setdefault("evidence", [])
+    event.setdefault("payload", {})
+    event["seq"] = (prev["seq"] + 1) if prev else 1
+    event["event_id"] = f"evt-{event['seq']:04d}"
+    event["prev_hash"] = prev["hash"] if prev else None
+    event.pop("hash", None)
+    event["hash"] = sha(event)
+    return event
+
+
+
+def _prov_of(ev):
+    return {k: ev[k] for k in ("role", "actor", "timestamp", "rationale", "evidence")}
+
+
+def _eseq(event_id):
+    return int(event_id.split("-")[1])
+
+
+def replay(events):
+    """Fold the event log into current state. Pure and deterministic."""
+    st = {"project": None, "entities": {}, "input_sets": {}, "bindings": {}, "views": {},
+          "issues": [], "events": events, "errors": [],
+          "default_input_set": None, "default_input_set_event": None}
+    for ev in events:
+        t, sid, p = ev.get("type"), ev.get("subject"), ev.get("payload", {})
+        if t in ("project.defined", "entity.created", "entity.revised", "requirement.defined",
+                 "decision.recorded"):
+            ents = st["entities"]
+            if t == "entity.revised":
+                if sid not in ents:
+                    st["errors"].append(f"{ev['event_id']}: revision of unknown entity {sid}")
+                    continue
+                e = ents[sid]
+                ver = e["version"] + 1
+                data = copy.deepcopy(e["data"])
+                data.update(copy.deepcopy(p.get("data", {})))
+            else:
+                if sid in ents:
+                    st["errors"].append(f"{ev['event_id']}: create of existing entity {sid}")
+                    continue
+                ver = 1
+                data = copy.deepcopy(p.get("data", {}))
+                default_kind = {"project.defined": "project", "requirement.defined": "requirement"}.get(t, "decision")
+                e = {"id": sid, "kind": p.get("kind", default_kind), "history": [], "versions": {}}
+                ents[sid] = e
+            snap = {"version": ver, "status": ev["status"], "data": data,
+                    "title": p.get("title", e.get("title")), "refs": p.get("refs", e.get("refs", [])),
+                    "tags": p.get("tags", e.get("tags", [])), "provenance": _prov_of(ev),
+                    "event_id": ev["event_id"]}
+            if t == "requirement.defined":
+                for ly in data.get("layers", []):
+                    ly.setdefault("event_id", ev["event_id"])
+            e["versions"][str(ver)] = snap
+            e.update({"version": ver, "status": ev["status"], "data": data, "title": snap["title"],
+                      "refs": snap["refs"], "tags": snap["tags"], "provenance": snap["provenance"]})
+            e["history"].append(ev["event_id"])
+            if t == "project.defined":
+                st["project"] = sid
+        elif t == "input_set.defined":
+            if sid in st["input_sets"]:
+                st["errors"].append(f"{ev['event_id']}: duplicate input_set.defined for immutable input set '{sid}'")
+                continue
+            st["input_sets"][sid] = {
+                "id": sid, "kind": p.get("kind", "baseline"), "title": p.get("title", sid),
+                "description": p.get("description", ""), "extends": p.get("extends"),
+                "members": p.get("members", "*"), "overrides": p.get("overrides", {}),
+                "status": ev["status"], "provenance": _prov_of(ev), "event_id": ev["event_id"],
+                "_pin_seq": ev["seq"]}
+        elif t == "input_set.promoted":
+            if sid not in st["input_sets"]:
+                st["errors"].append(f"{ev['event_id']}: cannot promote unknown input set '{sid}'")
+                continue
+            if "promote" not in PERMISSIONS.get(ev.get("role"), set()):
+                st["errors"].append(f"{ev['event_id']}: role '{ev.get('role')}' is not permitted to promote default_input_set")
+                continue
+            st["default_input_set"] = sid
+            st["default_input_set_event"] = ev["event_id"]
+        elif t == "calc.bound":
+            prev_b = st["bindings"].get(sid)
+            prev_runs = list(prev_b["runs"]) if prev_b else []
+            prev_hist = list(prev_b["history"]) if prev_b else []
+            new_b = {
+                "id": sid, "purpose": p.get("purpose", prev_b["purpose"] if prev_b else ""),
+                "input_set": ev.get("input_set") or p.get("input_set"),
+                "engine": p.get("engine", {}), "inputs": p.get("inputs", []), "expects": p.get("expects", []),
+                "input_set_hash": p.get("input_set_hash"), "input_hash": p.get("input_hash"),
+                "run_state": p.get("run_state", "pending_run"), "status": ev["status"],
+                "result": p.get("result"), "runs": prev_runs, "provenance": _prov_of(ev),
+                "retired": False, "retired_at_event": None, "superseded_by": None,
+                "history": prev_hist + [ev["event_id"]]}
+            if new_b["run_state"] == "complete" and new_b["result"] is not None:
+                new_b["runs"].append({"event_id": ev["event_id"], "timestamp": ev["timestamp"],
+                                      "engine": new_b["engine"], "input_hash": new_b["input_hash"],
+                                      "result": new_b["result"], "run_state": new_b["run_state"],
+                                      "status": new_b["status"], "provenance": _prov_of(ev)})
+            st["bindings"][sid] = new_b
+        elif t == "calc.run_recorded":
+            b = st["bindings"].get(sid)
+            if not b:
+                st["errors"].append(f"{ev['event_id']}: run recorded for unknown binding {sid}")
+                continue
+            b["runs"].append({"event_id": ev["event_id"], "timestamp": ev["timestamp"],
+                              "engine": p.get("engine", b["engine"]), "input_hash": p.get("input_hash"),
+                              "result": p.get("result"), "run_state": p.get("run_state", "complete"),
+                              "status": ev["status"], "provenance": _prov_of(ev)})
+            b["run_state"] = p.get("run_state", "complete")
+            b["result"] = p.get("result")
+            b["input_hash"] = p.get("input_hash", b["input_hash"])
+            b["input_set_hash"] = p.get("input_set_hash", b["input_set_hash"])
+            b["status"] = ev["status"]
+            b["history"].append(ev["event_id"])
+        elif t == "calc.retired":
+            b = st["bindings"].get(sid)
+            if not b:
+                st["errors"].append(f"{ev['event_id']}: cannot retire unknown binding {sid}")
+                continue
+            b["retired"] = True
+            b["retired_at_event"] = ev["event_id"]
+            b["superseded_by"] = p.get("superseded_by")
+            b["provenance"] = _prov_of(ev)
+            b["history"].append(ev["event_id"])
+        elif t == "view.defined":
+            st["views"][sid] = {
+                "id": sid, "renderer": p.get("renderer"), "input_set": ev.get("input_set") or p.get("input_set"),
+                "select": p.get("select", []), "format": p.get("format", "markdown"),
+                "description": p.get("description", ""), "status": ev["status"],
+                "provenance": _prov_of(ev), "event_id": ev["event_id"], "history": [ev["event_id"]]}
+        elif t == "view.updated":
+            v = st["views"].get(sid)
+            if not v:
+                st["errors"].append(f"{ev['event_id']}: cannot update unknown view {sid}")
+                continue
+            if p.get("renderer"):
+                v["renderer"] = p["renderer"]
+            new_is = ev.get("input_set") or p.get("input_set")
+            if new_is:
+                v["input_set"] = new_is
+            if "select" in p:
+                v["select"] = p["select"]
+            if "format" in p:
+                v["format"] = p["format"]
+            if "description" in p:
+                v["description"] = p["description"]
+            v["status"] = ev["status"]
+            v["provenance"] = _prov_of(ev)
+            v["event_id"] = ev["event_id"]
+            v.setdefault("history", []).append(ev["event_id"])
+        elif t == "status.changed":
+            tgt = _find_any(st, sid)
+            if tgt is None:
+                st["errors"].append(f"{ev['event_id']}: status change on unknown subject {sid}")
+                continue
+            tgt["status"] = ev["status"]
+            if "versions" in tgt:
+                tgt["versions"][str(tgt["version"])]["status"] = ev["status"]
+            tgt.setdefault("history", []).append(ev["event_id"])
+        elif t == "issue.raised":
+            affects = []
+            for key in ("affects", "affected_entities", "affected_bindings", "about"):
+                vals = p.get(key)
+                if isinstance(vals, list):
+                    for item in vals:
+                        if isinstance(item, str) and item and item not in affects:
+                            affects.append(item)
+            raw_sev = p.get("severity")
+            sev = _LEGACY_SEVERITY_MAP.get(raw_sev, raw_sev) if isinstance(raw_sev, str) else "warning"
+            if sev not in ISSUE_SEVERITIES:
+                sev = "warning"
+            st["issues"].append({"id": sid, "input_set": ev.get("input_set"), "status": ev["status"],
+                                 "state": "open", "severity": sev, "affects": affects,
+                                 "summary": p.get("summary", ""),
+                                 "provenance": _prov_of(ev), "event_id": ev["event_id"], "resolution": None})
+        elif t == "issue.resolved":
+            matches = [i for i in st["issues"] if i["id"] == sid]
+            if not matches:
+                st["errors"].append(f"{ev['event_id']}: cannot resolve unknown issue {sid}")
+                continue
+            iss = matches[-1]
+            iss["state"] = "resolved"
+            iss["status"] = ev["status"]
+            iss["resolution"] = {
+                "event_id": ev["event_id"],
+                "resolved_by": p.get("resolved_by"),
+                "summary": p.get("summary") or ev.get("rationale", ""),
+                "provenance": _prov_of(ev),
+            }
+        else:
+            st["errors"].append(f"{ev.get('event_id')}: unknown event type {t}")
+    return st
+
+
+def _find_any(st, sid):
+    for coll in ("entities", "input_sets", "bindings", "views"):
+        if sid in st[coll]:
+            return st[coll][sid]
+    return None
+
+
+# ---------------------------------------------------------------- resolution
+def _set_path(obj, dotted, value):
+    parts = dotted.split(".")
+    cur = obj
+    for part in parts[:-1]:
+        cur = cur.setdefault(part, {})
+    cur[parts[-1]] = value
+
+
+def _get_path(obj, dotted):
+    cur = obj
+    for part in dotted.split("."):
+        if isinstance(cur, dict) and part in cur:
+            cur = cur[part]
+        else:
+            return None
+    return cur
+
+
+def _entity_at(e, ver):
+    v = e["versions"][str(ver)]
+    return {"id": e["id"], "kind": e["kind"], "version": v["version"], "title": v["title"],
+            "status": v["status"], "data": copy.deepcopy(v["data"]), "refs": v["refs"], "tags": v["tags"],
+            "provenance": v["provenance"], "version_event": v["event_id"], "history": list(e["history"])}
+
+
+def resolve(st, set_id, _stack=()):
+    if set_id not in st["input_sets"]:
+        raise SotError(f"unknown input set '{set_id}'. Known: {', '.join(sorted(st['input_sets'])) or '(none)'}")
+    if set_id in _stack:
+        raise SotError(f"input set cycle: {' -> '.join(_stack + (set_id,))}")
+    s = st["input_sets"][set_id]
+    ents = {}
+    if s.get("extends"):
+        base = resolve(st, s["extends"], _stack + (set_id,))
+        ents = {k: copy.deepcopy(v) for k, v in base["entities"].items()}
+    members = s["members"]
+    if members == "*":
+        if not s.get("extends"):
+            for eid, e in st["entities"].items():
+                pinned = None
+                for v in sorted(e["versions"], key=int):
+                    if _eseq(e["versions"][v]["event_id"]) <= s["_pin_seq"]:
+                        pinned = v
+                if pinned:
+                    ents[eid] = _entity_at(e, pinned)
+    elif members:
+        for eid, ver in members.items():
+            e = st["entities"].get(eid)
+            if not e or str(ver) not in e["versions"]:
+                raise SotError(f"input set {set_id}: member {eid}@{ver} does not exist")
+            ents[eid] = _entity_at(e, ver)
+    for eid, patch in (s.get("overrides") or {}).items():
+        if eid not in ents:
+            raise SotError(f"input set {set_id}: override targets {eid}, not a member")
+        for path, val in patch.items():
+            _set_path(ents[eid]["data"], path, val)
+        ents[eid].setdefault("scenario_overrides", {}).update(patch)
+        ents[eid]["scenario_override_set"] = set_id
+    reqs = {eid: resolve_requirement(v) for eid, v in sorted(ents.items()) if v["kind"] == "requirement"}
+    snap = {"input_set": set_id, "entities": {k: ents[k] for k in sorted(ents)}, "requirements": reqs}
+    snap["input_set_hash"] = sha({"input_set": set_id, "entities": {
+        k: {"version": v["version"], "data": v["data"]} for k, v in sorted(ents.items())}})
+    snap["status_hash"] = sha({k: v["status"] for k, v in sorted(ents.items())})
+    return snap
+
+
+# ---------------------------------------------------------------- layered requirements
+def _cmp(direction, a, b):
+    """Relation of a relative to b: stricter / weaker / equal / incomparable."""
+    if a == b:
+        return "equal"
+    num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)
+    if direction in ("min", "max") and num(a) and num(b):
+        better = a > b if direction == "min" else a < b
+        return "stricter" if better else "weaker"
+    if direction in ("min", "max") and isinstance(a, list) and isinstance(b, list):
+        sa, sb = set(map(canonical, a)), set(map(canonical, b))
+        if sa < sb:
+            return "stricter" if direction == "max" else "weaker"
+        if sb < sa:
+            return "weaker" if direction == "max" else "stricter"
+    return "incomparable"
+
+
+def resolve_requirement(req):
+    d = req["data"]
+    params = d.get("parameters", {})
+    layers = sorted(d.get("layers", []), key=lambda L: LAYERS.index(L["layer"]) if L["layer"] in LAYERS else 99)
+    out = {"requirement": req["id"], "title": req.get("title"), "applies_to": d.get("applies_to", []),
+           "layer_order": LAYERS, "layers_present": [L["layer"] for L in layers], "parameters": {}, "conflicts": [], "resolved_overrides": []}
+    for pname, pdef in params.items():
+        direction = pdef.get("direction", "nominal")
+        gov, floor, trace = None, None, []
+        for L in layers:
+            c = L.get("claims", {}).get(pname)
+            if c is None:
+                continue
+            lname = L["layer"]
+            ov = L.get("override") or {}
+            entry = {"layer": lname, "value": c.get("value"), "display": c.get("display"),
+                     "intent": c.get("intent"), "status": L.get("status"),
+                     "source": L.get("source"), "event_id": L.get("event_id")}
+            if gov is None:
+                gov = dict(entry)
+                entry["outcome"] = "sets baseline"
+            else:
+                rel = _cmp(direction, c.get("value"), gov["value"])
+                declared = bool(ov.get("declared")) or c.get("intent") == "override"
+                below_floor = floor is not None and _cmp(direction, c.get("value"), floor["value"]) == "weaker"
+                if rel == "equal":
+                    entry["outcome"] = f"confirms {gov['layer']} (no change)"
+                elif rel == "stricter":
+                    entry["outcome"] = f"tightens: supersedes {gov['layer']}"
+                    gov = dict(entry)
+                elif lname in CODE_LAYERS:
+                    entry["outcome"] = f"adopted-code layer sets value; supersedes {gov['layer']}"
+                    gov = dict(entry)
+                elif declared and below_floor:
+                    entry["outcome"] = f"REJECTED: {lname} override weaker than mandatory {floor['layer']} floor"
+                    out["conflicts"].append({"parameter": pname, "layer": lname, "reason": entry["outcome"]})
+                elif declared and lname == "builder" and ov.get("accepted_by_owner") is False:
+                    entry["outcome"] = f"REJECTED BY OWNER: builder override declined; {gov['layer']} governs"
+                    out["resolved_overrides"].append({"parameter": pname, "layer": lname, "disposition": "rejected_by_owner",
+                                                      "governing_layer": gov["layer"]})
+                elif declared and lname == "builder" and ov.get("accepted_by_owner") is not True:
+                    entry["outcome"] = (f"NOT APPLIED: builder override {'relaxes' if rel == 'weaker' else 'changes'} "
+                                        f"{gov['layer']} without recorded owner acceptance; {gov['layer']} governs")
+                    out["conflicts"].append({"parameter": pname, "layer": lname, "reason": entry["outcome"],
+                                             "needs": "owner acceptance or revised builder practice"})
+                elif declared:
+                    entry["outcome"] = f"{lname} override supersedes {gov['layer']}"
+                    gov = dict(entry)
+                elif rel == "weaker":
+                    entry["outcome"] = f"weaker than {gov['layer']} and no override declared; {gov['layer']} governs"
+                else:
+                    entry["outcome"] = (f"incomparable with {gov['layer']}; {gov['layer']} governs unless an explicit, "
+                                        "accepted override is declared")
+            if lname in CODE_LAYERS and (floor is None or _cmp(direction, c.get("value"), floor["value"]) == "stricter"):
+                floor = dict(entry)
+            trace.append(entry)
+        out["parameters"][pname] = {
+            "direction": direction, "unit": pdef.get("unit"), "description": pdef.get("description"),
+            "effective": None if gov is None else {"value": gov["value"], "display": gov.get("display"),
+                                                    "winning_layer": gov["layer"], "status": gov.get("status"),
+                                                    "source": gov.get("source")},
+            "code_floor": None if floor is None else {"value": floor["value"], "display": floor.get("display"),
+                                                      "layer": floor["layer"]},
+            "trace": trace}
+    return out
+
+
+# ---------------------------------------------------------------- calculation bindings
+
+
+def resolve_head(st):
+    """Resolve every entity in the store at its latest version (regardless of input set)."""
+    resolved = {}
+    for eid, e in sorted(st["entities"].items()):
+        resolved[eid] = _entity_at(e, e["version"])
+    reqs = {}
+    for eid, e in resolved.items():
+        if e["kind"] == "requirement":
+            reqs[eid] = resolve_requirement(e)
+    data_hash_body = {
+        eid: {"version": e["version"], "data": e["data"], "overrides": {}}
+        for eid, e in sorted(resolved.items())
+    }
+    status_hash_body = {eid: e["status"] for eid, e in sorted(resolved.items())}
+    return {
+        "input_set": "@head",
+        "kind": "head",
+        "status": "Preliminary",
+        "entities": resolved,
+        "requirements": reqs,
+        "input_set_hash": sha(data_hash_body),
+        "status_hash": sha(status_hash_body),
+        "provenance": None,
+    }
+
+
+def _status_counts(st):
+    counts = {s: 0 for s in STATUSES}
+    for coll in ("entities", "input_sets", "bindings", "views"):
+        for x in st[coll].values():
+            counts[x["status"]] = counts.get(x["status"], 0) + 1
+    return counts
+
+
+def open_issues(st):
+    return [i for i in st["issues"] if i.get("state", "open") != "resolved"]
+
+
+def resolved_issues(st):
+    return [i for i in st["issues"] if i.get("state") == "resolved"]
+
+
+
+def check_role(role, op):
+    if role not in PERMISSIONS:
+        raise SotError(f"unknown role '{role}'. Known roles: {', '.join(ROLES[:-1])}")
+    if op not in PERMISSIONS[role]:
+        raise SotError(f"role '{role}' is not permitted to '{op}'")
+
+
+# ---------------------------------------------------------------- projections
+
+def compute_delta(st, since_id):
+    from .calcs_dag import binding_state
+    events = st["events"]
+    if not any(e["event_id"] == since_id for e in events):
+        raise SotError(f"unknown event_id '{since_id}' for --since")
+    since_seq = _eseq(since_id)
+    new_events = [e for e in events if _eseq(e["event_id"]) > since_seq]
+
+    changed_entities = []
+    seen_ent = set()
+    new_input_sets = []
+    updated_bindings = []
+    seen_bind = set()
+    retired_bindings = []
+    updated_views = []
+    opened_issues = []
+    resolved_issues_list = []
+
+    for ev in new_events:
+        t, sid = ev.get("type"), ev.get("subject")
+        if t in ("project.defined", "entity.created", "entity.revised", "requirement.defined", "decision.recorded"):
+            if sid not in seen_ent and sid in st["entities"]:
+                seen_ent.add(sid)
+                e = st["entities"][sid]
+                changed_entities.append({"id": sid, "version": e["version"], "status": e["status"]})
+        elif t == "status.changed":
+            if sid in st["entities"] and sid not in seen_ent:
+                seen_ent.add(sid)
+                e = st["entities"][sid]
+                changed_entities.append({"id": sid, "version": e["version"], "status": e["status"]})
+            elif sid in st["bindings"] and sid not in seen_bind:
+                seen_bind.add(sid)
+                updated_bindings.append(sid)
+        elif t == "input_set.defined":
+            if sid not in new_input_sets:
+                new_input_sets.append(sid)
+        elif t in ("calc.bound", "calc.run_recorded"):
+            if sid not in seen_bind:
+                seen_bind.add(sid)
+                updated_bindings.append(sid)
+        elif t == "calc.retired":
+            if sid not in retired_bindings:
+                retired_bindings.append(sid)
+        elif t in ("view.defined", "view.updated"):
+            if sid not in updated_views:
+                updated_views.append(sid)
+        elif t == "issue.raised":
+            iss = next((i for i in reversed(st["issues"]) if i["id"] == sid and i["event_id"] == ev["event_id"]), None)
+            if iss:
+                opened_issues.append({"id": iss["id"], "severity": iss["severity"],
+                                      "affects": iss["affects"], "summary": iss["summary"]})
+        elif t == "issue.resolved":
+            iss = next((i for i in reversed(st["issues"]) if i["id"] == sid), None)
+            res = iss["resolution"] if iss and iss.get("resolution") else {}
+            resolved_issues_list.append({"id": sid, "resolved_by": res.get("resolved_by"),
+                                         "summary": res.get("summary", ev.get("rationale", ""))})
+
+    active_updated = [b for b in updated_bindings if b not in retired_bindings]
+    stale_bindings = []
+    for bid, b in sorted(st["bindings"].items()):
+        if b.get("retired"):
+            continue
+        try:
+            bs = binding_state(st, b)
+            if bs["freshness"] == "stale":
+                stale_bindings.append(bid)
+        except SotError:
+            stale_bindings.append(bid)
+
+    return {
+        "from_event": since_id,
+        "head_event": events[-1]["event_id"] if events else None,
+        "new_events_count": len(new_events),
+        "changed_entities": changed_entities,
+        "new_input_sets": new_input_sets,
+        "updated_bindings": active_updated,
+        "retired_bindings": retired_bindings,
+        "updated_views": updated_views,
+        "opened_issues": opened_issues,
+        "resolved_issues": resolved_issues_list,
+        "stale_bindings": stale_bindings,
+    }
+
+
+
+_EVT_WARN_RE = re.compile(r"^(evt-[0-9]{4,}):")
+
+
+def filter_warnings_since(st, warnings, since_id):
+    if not since_id:
+        return list(warnings), []
+    if not any(e["event_id"] == since_id for e in st["events"]):
+        raise SotError(f"unknown event_id '{since_id}' for --since")
+    cutoff = _eseq(since_id)
+    active, legacy = [], []
+    for w in warnings:
+        m = _EVT_WARN_RE.match(w)
+        if m and _eseq(m.group(1)) <= cutoff:
+            legacy.append(w)
+        else:
+            active.append(w)
+    return active, legacy
+
+
+
+
+def _evidence(items):
+    out = []
+    for it in items or []:
+        kind, _, ref = it.partition(":")
+        if not ref:
+            kind, ref = "statement", it
+        out.append({"kind": kind, "ref": ref})
+    return out
