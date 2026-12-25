@@ -2,6 +2,8 @@
 import hashlib
 import json
 import os
+import shutil
+import tempfile
 import subprocess
 import sys
 import unittest
@@ -281,12 +283,176 @@ class TestHouseSoT(unittest.TestCase):
         self.assertEqual(q_payload["count"], 1)
         self.assertEqual(resps[5]["error"]["code"], -32602)
 
+
+    def test_domain_plugin_boundary(self):
+        import sot
+        # 1. Core sot_pkg/views.py must contain zero house-specific renderer functions
+        with open(os.path.join(ROOT, "sot_pkg", "views.py"), encoding="utf-8") as f:
+            views_code = f.read()
+        for house_fn in ("def render_wall_assembly_spec", "def render_structural_schedule", "def render_mep_schedule"):
+            self.assertNotIn(house_fn, views_code)
+
+        # 2. Microgrid fixture has no plugins -> only BUILTIN_RENDERERS
+        self.assertEqual(
+            sot.available_renderers(os.path.join(ROOT, "fixtures", "microgrid")),
+            list(sot.BUILTIN_RENDERERS),
+        )
+
+        # 3. House store declares domain_plugins/house_renderers.py -> 6 builtin + 3 plugin renderers
+        house_r = sot.available_renderers(ROOT)
+        self.assertEqual(len(house_r), len(sot.BUILTIN_RENDERERS) + 3)
+        for rname in ("wall_assembly_spec", "structural_schedule", "mep_schedule"):
+            self.assertIn(rname, house_r)
+            p_md = run_sot("view", f"view.{rname}", "--no-write")
+            self.assertEqual(p_md.returncode, 0, p_md.stderr)
+            p_js = run_sot("view", f"view.{rname}", "--format", "json", "--no-write")
+            self.assertEqual(p_js.returncode, 0, p_js.stderr)
+            self.assertEqual(json.loads(p_js.stdout)["renderer"], rname)
+
+        # 4. Custom third-party domain plugin plugs into a temp store with zero edits to sot_pkg/
+        with tempfile.TemporaryDirectory() as td:
+            dst = os.path.join(td, "micro")
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), dst)
+            os.makedirs(os.path.join(dst, "plugins"), exist_ok=True)
+            with open(os.path.join(dst, "plugins", "battery_card.py"), "w", encoding="utf-8") as f:
+                f.write(
+                    "def _md(st, snap, vs):\n"
+                    "    return ['# Battery Card', 'entities=' + str(len(snap['entities']))]\n"
+                    "def _js(st, snap, vs, base):\n"
+                    "    base['custom_entities'] = sorted(snap['entities'].keys())\n"
+                    "    return base\n"
+                    "RENDERERS = {'battery_card': {'markdown': _md, 'json': _js}}\n"
+                )
+            mpath = os.path.join(dst, "manifest.json")
+            with open(mpath, encoding="utf-8") as f:
+                m = json.load(f)
+            m["plugins"] = ["plugins/battery_card.py"]
+            with open(mpath, "w", encoding="utf-8") as f:
+                json.dump(m, f, indent=2)
+            # Define a view using the custom plugin renderer and verify render + validate --strict
+            p_def = run_sot(
+                "--root", dst, "propose", "--type", "view.defined", "--subject", "view.battery_card",
+                "--role", "architect", "--status", "Preliminary", "--input-set", "default", "--rationale", "test custom domain plugin",
+                "--data", json.dumps({"renderer": "battery_card", "input_set": "default", "format": "markdown"}),
+                "--evidence", "note:plugin-test",
+            )
+            self.assertEqual(p_def.returncode, 0, p_def.stderr)
+            p_md = run_sot("--root", dst, "view", "view.battery_card", "--no-write")
+            self.assertEqual(p_md.returncode, 0, p_md.stderr)
+            self.assertIn("# Battery Card", p_md.stdout)
+            p_js = run_sot("--root", dst, "view", "view.battery_card", "--format", "json", "--no-write")
+            self.assertEqual(p_js.returncode, 0, p_js.stderr)
+            self.assertIn("system.microgrid", json.loads(p_js.stdout)["custom_entities"])
+            p_val = run_sot("--root", dst, "validate", "--strict")
+            self.assertEqual(p_val.returncode, 0, p_val.stderr)
+
+    def test_file_locked_concurrent_append(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        with tempfile.TemporaryDirectory() as td:
+            dst = os.path.join(td, "micro")
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), dst)
+            disc = json.loads(run_sot("--root", dst, "discover", "--json").stdout)
+            head_hash = disc["log_head"]
+            orig_events = disc["counts"]["events"]
+
+            def _worker(i):
+                return run_sot(
+                    "--root", dst, "propose", "--type", "issue.raised", "--subject", f"issue.race_{i}",
+                    "--role", "inspector", "--status", "Preliminary", "--rationale", f"concurrent write {i}",
+                    "--data", json.dumps({"severity": "warning", "affects": ["system.microgrid"], "summary": f"race {i}"}),
+                    "--evidence", "note:concurrency-test",
+                    "--expected-head", head_hash,
+                )
+
+            with ThreadPoolExecutor(max_workers=4) as ex:
+                results = list(ex.map(_worker, range(4)))
+            rcs = [r.returncode for r in results]
+            self.assertEqual(rcs.count(0), 1, f"expected exactly 1 winner, got rcs={rcs}")
+            self.assertEqual(rcs.count(3), 3, f"expected 3 head conflicts, got rcs={rcs}")
+            for r in results:
+                if r.returncode == 3:
+                    self.assertEqual(json.loads(r.stderr)["error"], "head_conflict")
+            p_val = run_sot("--root", dst, "validate", "--strict")
+            self.assertEqual(p_val.returncode, 0, p_val.stderr)
+            disc2 = json.loads(run_sot("--root", dst, "discover", "--json").stdout)
+            self.assertEqual(disc2["counts"]["events"], orig_events + 1)
+
+    def test_mcp_resources_and_state_cache(self):
+        import sot
+
+        # 1. MCP resources/list and resources/read over stdio
+        req_lines = [
+            json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
+            json.dumps({"jsonrpc": "2.0", "id": 2, "method": "resources/list"}),
+            json.dumps({"jsonrpc": "2.0", "id": 3, "method": "resources/read", "params": {"uri": "sot://manifest"}}),
+            json.dumps({"jsonrpc": "2.0", "id": 4, "method": "resources/read", "params": {"uri": "sot://index"}}),
+            json.dumps({"jsonrpc": "2.0", "id": 5, "method": "resources/read", "params": {"uri": "sot://views/view.agent_brief"}}),
+            json.dumps({"jsonrpc": "2.0", "id": 6, "method": "resources/read", "params": {"uri": "sot://views/view.mep_schedule?format=json"}}),
+            json.dumps({"jsonrpc": "2.0", "id": 7, "method": "resources/read", "params": {"uri": "sot://unknown/foo"}}),
+        ]
+        p = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "sot.py"), "mcp"],
+            cwd=ROOT, input="\n".join(req_lines) + "\n",
+            capture_output=True, text=True,
+        )
+        self.assertEqual(p.returncode, 0, p.stderr)
+        resps = [json.loads(line) for line in p.stdout.strip().splitlines()]
+        self.assertIn("resources", resps[0]["result"]["capabilities"])
+        uris = {r["uri"] for r in resps[1]["result"]["resources"]}
+        self.assertIn("sot://manifest", uris)
+        self.assertIn("sot://index", uris)
+        self.assertIn("sot://views/view.agent_brief", uris)
+        self.assertEqual(json.loads(resps[2]["result"]["contents"][0]["text"])["name"], "house-sot")
+        self.assertIn("log_head", json.loads(resps[3]["result"]["contents"][0]["text"]))
+        self.assertIn("# Agent brief", resps[4]["result"]["contents"][0]["text"])
+        self.assertEqual(json.loads(resps[5]["result"]["contents"][0]["text"])["renderer"], "mep_schedule")
+        self.assertEqual(resps[6]["error"]["code"], -32602)
+
+        # 2. In-process read-through state cache hits & invalidates on write
+        orig_root = sot.ROOT
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                dst = os.path.join(td, "micro")
+                shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), dst)
+                sot.set_root(dst)
+                before = sot.state_cache_stats()
+                sot.handle_mcp_message({"jsonrpc": "2.0", "id": 10, "method": "resources/list"})
+                after1 = sot.state_cache_stats()
+                sot.handle_mcp_message({"jsonrpc": "2.0", "id": 11, "method": "resources/read",
+                                        "params": {"uri": "sot://views/view.agent_brief"}})
+                sot.handle_mcp_message({"jsonrpc": "2.0", "id": 12, "method": "tools/call",
+                                        "params": {"name": "discover", "arguments": {"json": True}}})
+                after2 = sot.state_cache_stats()
+                self.assertEqual(after1["misses"], before["misses"] + 1)
+                self.assertEqual(after2["misses"], after1["misses"])
+                self.assertGreaterEqual(after2["hits"], after1["hits"] + 2)
+                # Mutate via MCP tool -> cache must invalidate and reflect new event
+                sot.handle_mcp_message({
+                    "jsonrpc": "2.0", "id": 13, "method": "tools/call",
+                    "params": {"name": "propose", "arguments": {
+                        "type": "issue.raised", "subject": "issue.cache_inval",
+                        "role": "inspector", "status": "Preliminary", "rationale": "cache invalidation check",
+                        "data": {"severity": "info", "affects": ["system.microgrid"], "summary": "cache test"},
+                    }},
+                })
+                r_disc = sot.handle_mcp_message({"jsonrpc": "2.0", "id": 14, "method": "tools/call",
+                                                 "params": {"name": "discover", "arguments": {"json": True}}})
+                after3 = sot.state_cache_stats()
+                self.assertEqual(after3["misses"], after2["misses"] + 1)
+                self.assertEqual(json.loads(r_disc["result"]["content"][0]["text"])["counts"]["events"], 8)
+        finally:
+            sot.set_root(orig_root)
+
     def test_backward_compat_import_sot(self):
         import sot
         self.assertTrue(callable(sot.run_simulate))
         self.assertTrue(callable(sot.handle_mcp_message))
         self.assertTrue(callable(sot.check_expected_head))
         self.assertTrue(callable(sot.topo_levels_bindings))
+        self.assertTrue(callable(sot.available_renderers))
+        self.assertTrue(callable(sot.cached_state))
+        self.assertTrue(callable(sot.log_write_lock))
 
 
 if __name__ == "__main__":

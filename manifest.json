@@ -1,6 +1,6 @@
 {
   "name": "house-sot",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "title": "Agent-first event-sourced source of truth",
   "primary_record": "events/events.jsonl",
   "default_input_set": "permit-basis-v9",
@@ -67,5 +67,8 @@
     "schemas/view-spec.schema.json",
     "schemas/requirement.schema.json",
     "schemas/simulate.schema.json"
+  ],
+  "plugins": [
+    "domain_plugins/house_renderers.py"
   ]
 }

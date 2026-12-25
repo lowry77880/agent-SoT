@@ -7,9 +7,13 @@ Usage:
 import contextlib
 import io
 import json
+import os
 import sys
+import urllib.parse
 
-from .core import manifest
+from . import core
+from .core import cached_state, manifest, read_json
+from .views import build_index, render
 from .schema_check import build_mcp_tools
 
 PROTOCOL_VERSION = "2024-11-05"
@@ -196,6 +200,73 @@ def _err(req_id, code, message, data=None):
     return {"jsonrpc": "2.0", "id": req_id, "error": e}
 
 
+
+def _list_mcp_resources():
+    st = cached_state()
+    resources = [
+        {
+            "uri": "sot://manifest",
+            "name": "Store Manifest",
+            "description": "Store manifest, agent contract, roles, schemas, and declared domain plugins.",
+            "mimeType": "application/json",
+        },
+        {
+            "uri": "sot://index",
+            "name": "Live Store Index",
+            "description": "Materialized live index (head hash, counts, active entities, input sets, bindings, views, open issues).",
+            "mimeType": "application/json",
+        },
+    ]
+    for vid, v in sorted(st["views"].items()):
+        fmt = v.get("format", "markdown")
+        resources.append({
+            "uri": f"sot://views/{vid}",
+            "name": vid,
+            "description": f"Live projection ({v['renderer']}, input_set={v['input_set']}).",
+            "mimeType": "application/json" if fmt == "json" else "text/markdown",
+        })
+    return resources
+
+
+def _read_mcp_resource(uri):
+    if not isinstance(uri, str) or not uri.startswith("sot://"):
+        return None, f"Unknown resource URI: {uri}"
+    parsed = urllib.parse.urlparse(uri)
+    host = parsed.netloc
+    path = parsed.path.lstrip("/")
+    qs = urllib.parse.parse_qs(parsed.query)
+
+    if host == "manifest" and not path:
+        text = json.dumps(manifest(), indent=2, ensure_ascii=False)
+        return {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}, None
+
+    if host == "index" and not path:
+        idx_path = os.path.join(core.ROOT, "views", "index.json")
+        if os.path.isfile(idx_path):
+            idx = read_json(idx_path)
+        else:
+            from .calcs_dag import binding_state
+            st = cached_state()
+            idx = build_index(st, [binding_state(st, b) for b in st["bindings"].values()])
+        text = json.dumps(idx, indent=2, ensure_ascii=False)
+        return {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}, None
+
+    if host == "views" and path:
+        st = cached_state()
+        fmt = (qs.get("format") or [None])[0]
+        set_id = (qs.get("input_set") or [None])[0]
+        full = ((qs.get("full") or ["false"])[0].lower() in ("1", "true", "yes"))
+        try:
+            text = render(st, path, set_id=set_id, fmt=fmt, full=full)
+        except Exception as e:
+            return None, str(e)
+        eff_fmt = fmt or (st["views"].get(path) or {}).get("format", "markdown")
+        mime = "application/json" if eff_fmt == "json" else "text/markdown"
+        return {"contents": [{"uri": uri, "mimeType": mime, "text": text}]}, None
+
+    return None, f"Unknown resource URI: {uri}"
+
+
 def handle_mcp_message(msg):
     """Handle one parsed JSON-RPC 2.0 MCP message; returns response dict or None for notifications."""
     if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0":
@@ -215,8 +286,8 @@ def handle_mcp_message(msg):
         m = manifest()
         return _ok(req_id, {
             "protocolVersion": PROTOCOL_VERSION,
-            "capabilities": {"tools": {}},
-            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.14.0")},
+            "capabilities": {"tools": {}, "resources": {}},
+            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.15.0")},
         })
     if method == "ping":
         return _ok(req_id, {})
@@ -230,6 +301,15 @@ def handle_mcp_message(msg):
             for t in build_mcp_tools()
         ]
         return _ok(req_id, {"tools": tools})
+    if method == "resources/list":
+        return _ok(req_id, {"resources": _list_mcp_resources()})
+    if method == "resources/read":
+        if not isinstance(params, dict) or not params.get("uri"):
+            return _err(req_id, -32602, "Invalid params: 'uri' is required")
+        res, rerr = _read_mcp_resource(params["uri"])
+        if rerr:
+            return _err(req_id, -32602, rerr)
+        return _ok(req_id, res)
     if method == "tools/call":
         if not isinstance(params, dict) or not params.get("name"):
             return _err(req_id, -32602, "Invalid params: 'name' is required")

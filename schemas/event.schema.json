@@ -480,17 +480,9 @@
       ],
       "properties": {
         "renderer": {
-          "enum": [
-            "agent_brief",
-            "wall_assembly_spec",
-            "requirements",
-            "status_board",
-            "assumptions",
-            "schedule",
-            "structural_schedule",
-            "mep_schedule",
-            "staleness"
-          ]
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "Builtin or manifest-declared plugin renderer name (enforced against available_renderers() on write)."
         },
         "title": {
           "type": "string"
@@ -645,17 +637,9 @@
       "description": "Update metadata, input_set, or selector of an existing live view.",
       "properties": {
         "renderer": {
-          "enum": [
-            "agent_brief",
-            "wall_assembly_spec",
-            "requirements",
-            "status_board",
-            "assumptions",
-            "schedule",
-            "structural_schedule",
-            "mep_schedule",
-            "staleness"
-          ]
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "Builtin or manifest-declared plugin renderer name (enforced against available_renderers() on write)."
         },
         "title": {
           "type": "string"

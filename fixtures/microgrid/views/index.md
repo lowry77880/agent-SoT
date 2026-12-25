@@ -13,7 +13,7 @@
 - baseline-v1 (baseline, Preliminary)
 
 ## bindings
-- calc.battery_autonomy.baseline_v1 -> baseline-v1 [battery-autonomy@0.1.0] complete/fresh, Calculated
+- calc.battery_autonomy.baseline_v1 [battery-autonomy@0.1.0] complete/fresh, Calculated
 
 ## views
 - view.agent_brief renderer=agent_brief input_set=default

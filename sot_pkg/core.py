@@ -1,6 +1,11 @@
 """Core event-sourced state, hashing, replay, resolution, and delta logic."""
+import contextlib
 import copy
 import datetime as dt
+try:
+    import fcntl
+except ImportError:  # non-POSIX fallback
+    fcntl = None
 import hashlib
 import json
 import os
@@ -15,6 +20,7 @@ def set_root(path):
     global ROOT, LOG
     ROOT = os.path.abspath(path)
     LOG = os.path.join(ROOT, "events", "events.jsonl")
+    invalidate_state_cache()
 STATUSES = ["Preliminary", "Calculated", "Verified"]
 LAYERS = ["national_code", "state_local", "owner", "builder"]
 CODE_LAYERS = {"national_code", "state_local"}
@@ -26,8 +32,9 @@ EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requireme
                "input_set.defined", "input_set.promoted", "calc.bound", "calc.run_recorded", "calc.retired",
                "view.defined", "view.updated", "status.changed", "decision.recorded",
                "issue.raised", "issue.resolved"]
-RENDERERS = ["agent_brief", "wall_assembly_spec", "requirements", "status_board",
-             "assumptions", "schedule", "structural_schedule", "mep_schedule", "staleness"]
+BUILTIN_RENDERERS = ["agent_brief", "requirements", "status_board",
+                     "assumptions", "schedule", "staleness"]
+RENDERERS = list(BUILTIN_RENDERERS)
 EVIDENCE_KINDS = [
     "code_citation", "statute", "ordinance", "web_source", "document", "drawing",
     "calculation", "event", "statement", "assumption", "standard", "script",
@@ -127,6 +134,60 @@ def load_events():
             except json.JSONDecodeError as e:
                 raise SotError(f"events.jsonl line {n}: invalid JSON: {e}")
     return events
+
+
+
+_STATE_CACHE = {"key": None, "state": None, "hits": 0, "misses": 0}
+
+
+def invalidate_state_cache():
+    _STATE_CACHE["key"] = None
+    _STATE_CACHE["state"] = None
+
+
+def state_cache_stats():
+    return {
+        "hits": _STATE_CACHE["hits"],
+        "misses": _STATE_CACHE["misses"],
+        "cached_log": _STATE_CACHE["key"][0] if _STATE_CACHE["key"] else None,
+    }
+
+
+def cached_state():
+    """Read-through in-process state cache keyed by (LOG, ino, mtime_ns, size).
+
+    Safe for long-lived processes (e.g., stdio MCP server): automatically misses
+    whenever events/events.jsonl changes on disk or set_root() is called.
+    """
+    if not os.path.isfile(LOG):
+        _STATE_CACHE["misses"] += 1
+        return replay([])
+    s = os.stat(LOG)
+    key = (LOG, s.st_ino, s.st_mtime_ns, s.st_size)
+    if _STATE_CACHE["key"] == key and _STATE_CACHE["state"] is not None:
+        _STATE_CACHE["hits"] += 1
+        return _STATE_CACHE["state"]
+    st = replay(load_events())
+    _STATE_CACHE["key"] = key
+    _STATE_CACHE["state"] = st
+    _STATE_CACHE["misses"] += 1
+    return st
+
+
+@contextlib.contextmanager
+def log_write_lock(log_path=None):
+    """Acquire an exclusive POSIX advisory flock around event-log mutations."""
+    lp = log_path or LOG
+    lock_path = os.path.join(os.path.dirname(lp), ".events.lock")
+    os.makedirs(os.path.dirname(lock_path), exist_ok=True)
+    with open(lock_path, "a+", encoding="utf-8") as lf:
+        if fcntl is not None:
+            fcntl.flock(lf.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            if fcntl is not None:
+                fcntl.flock(lf.fileno(), fcntl.LOCK_UN)
 
 
 def manifest():

@@ -42,22 +42,20 @@
   ],
   "historical_input_sets_count": 15,
   "bindings": [
-    "calc.manual_j_lite.permit_basis_v9 -> permit-basis-v9 [manual-j-lite@0.2.0] complete/fresh, Calculated",
-    "calc.cost_delta.permit_basis_v9 -> permit-basis-v9 [cost-delta@0.2.0] complete/fresh, Calculated deps=calc.manual_j_lite.permit_basis_v9",
-    "calc.duct_vent.permit_basis_v9 -> permit-basis-v9 [duct-vent@0.1.0] complete/fresh, Calculated deps=calc.manual_j_lite.permit_basis_v9",
-    "calc.envelope_ua.permit_basis_v9 -> permit-basis-v9 [envelope-ua@0.3.0] complete/fresh, Calculated",
-    "calc.nec_load.permit_basis_v9 -> permit-basis-v9 [nec-220-load@0.2.0] complete/fresh, Calculated",
-    "calc.plumbing_dhw.permit_basis_v9 -> permit-basis-v9 [plumbing-dhw@0.1.0] complete/fresh, Calculated",
-    "calc.structural_header.permit_basis_v9 -> permit-basis-v9 [structural-header@0.1.0] complete/fresh, Calculated",
-    "calc.slab_pier.permit_basis_v9 -> permit-basis-v9 [slab-pier@0.1.0] complete/fresh, Calculated deps=calc.structural_header.permit_basis_v9",
-    "calc.wind_lateral.permit_basis_v9 -> permit-basis-v9 [wind-lateral@0.1.0] complete/fresh, Calculated",
-    "calc.envelope_ua.high_r_envelope_v9 -> high-r-envelope-v9 [envelope-ua@0.3.0] complete/fresh, Calculated",
-    "calc.manual_j_lite.high_r_envelope_v9 -> high-r-envelope-v9 [manual-j-lite@0.2.0] complete/fresh, Calculated",
-    "calc.cost_delta.high_r_envelope_v9 -> high-r-envelope-v9 [cost-delta@0.2.0] complete/fresh, Calculated deps=calc.manual_j_lite.high_r_envelope_v9",
-    "calc.envelope_ua.builder_value_opt_v9 -> builder-value-opt-v9 [envelope-ua@0.3.0] complete/fresh, Calculated",
-    "calc.manual_j_lite.builder_value_opt_v9 -> builder-value-opt-v9 [manual-j-lite@0.2.0] complete/fresh, Calculated",
-    "calc.cost_delta.builder_value_opt_v9 -> builder-value-opt-v9 [cost-delta@0.2.0] complete/fresh, Calculated deps=calc.manual_j_lite.builder_value_opt_v9"
+    "calc.manual_j_lite.permit_basis_v9 [manual-j-lite@0.2.0] complete/fresh, Calculated",
+    "calc.cost_delta.permit_basis_v9 [cost-delta@0.2.0] complete/fresh, Calculated deps=calc.manual_j_lite.permit_basis_v9",
+    "calc.duct_vent.permit_basis_v9 [duct-vent@0.1.0] complete/fresh, Calculated deps=calc.manual_j_lite.permit_basis_v9",
+    "calc.envelope_ua.permit_basis_v9 [envelope-ua@0.3.0] complete/fresh, Calculated",
+    "calc.nec_load.permit_basis_v9 [nec-220-load@0.2.0] complete/fresh, Calculated",
+    "calc.plumbing_dhw.permit_basis_v9 [plumbing-dhw@0.1.0] complete/fresh, Calculated",
+    "calc.structural_header.permit_basis_v9 [structural-header@0.1.0] complete/fresh, Calculated",
+    "calc.slab_pier.permit_basis_v9 [slab-pier@0.1.0] complete/fresh, Calculated deps=calc.structural_header.permit_basis_v9",
+    "calc.wind_lateral.permit_basis_v9 [wind-lateral@0.1.0] complete/fresh, Calculated"
   ],
+  "other_set_bindings_counts": {
+    "high-r-envelope-v9": 3,
+    "builder-value-opt-v9": 3
+  },
   "retired_bindings_count": 61,
   "views": [
     "view.agent_brief renderer=agent_brief input_set=default",

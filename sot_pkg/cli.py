@@ -22,6 +22,7 @@ from .core import (
     compute_delta,
     default_input_set,
     filter_warnings_since,
+    cached_state,
     load_events,
     manifest,
     now_iso,
@@ -53,6 +54,7 @@ from .calcs_dag import (
     run_simulate,
     select_inputs,
 )
+from .plugins import available_renderers
 from .views import (
     _fmt_val,
     _project_summary_parts,
@@ -88,7 +90,7 @@ def _print_delta_text(delta, role=None):
 
 
 def cmd_delta(a):
-    st = replay(load_events())
+    st = cached_state()
     delta = compute_delta(st, a.since)
     if getattr(a, "role", None):
         check_role(a.role, "discover")
@@ -99,7 +101,7 @@ def cmd_delta(a):
 
 
 def cmd_discover(a):
-    st = replay(load_events())
+    st = cached_state()
     m = manifest()
     if getattr(a, "since", None):
         if a.role and a.role not in PERMISSIONS:
@@ -149,24 +151,34 @@ def cmd_discover(a):
                 tag = " [default]" if x.split(" ", 1)[0] == def_set else ""
                 print("  - " + x + tag)
             continue
-        if label == "bindings" and not show_all and def_set:
-            shown = [x for x in index["bindings"] if f" -> {def_set} " in x]
-            other = {}
-            for x in index["bindings"]:
-                if f" -> {def_set} " not in x:
-                    sname = x.split(" -> ", 1)[1].split(" ", 1)[0]
-                    other[sname] = other.get(sname, 0) + 1
-            ret_n = index.get("retired_bindings_count", 0)
-            print(f"bindings ({def_set}):")
-            for x in shown:
+        if label == "bindings":
+            if not show_all and def_set:
+                shown = list(index["bindings"])
+                other = dict(index.get("other_set_bindings_counts") or {})
+                ret_n = index.get("retired_bindings_count", 0)
+                print(f"bindings ({def_set}):")
+                for x in shown:
+                    print("  - " + x)
+                if not shown:
+                    print("  - (none)")
+                if other or ret_n:
+                    parts = [f"{k} ({v})" for k, v in sorted(other.items())]
+                    if ret_n:
+                        parts.append(f"retired ({ret_n})")
+                    print(f"  [other sets: {', '.join(parts)}; pass --all to list]")
+                continue
+            print("bindings:")
+            all_b = []
+            for b in sorted(st["bindings"].values(), key=lambda x: x["id"]):
+                bs = binding_state(st, b)
+                ret_tag = " [retired]" if b.get("retired") else ""
+                deps = f" deps={','.join(bs['depends_on'])}" if bs.get("depends_on") else ""
+                all_b.append(f"{b['id']} -> {b['input_set']} [{b['engine'].get('name')}@{b['engine'].get('version')}] "
+                             f"{bs['run_state']}/{bs['freshness']}, {b['status']}{deps}{ret_tag}")
+            for x in all_b:
                 print("  - " + x)
-            if not shown:
+            if not all_b:
                 print("  - (none)")
-            if other or ret_n:
-                parts = [f"{k} ({v})" for k, v in sorted(other.items())]
-                if ret_n:
-                    parts.append(f"retired ({ret_n})")
-                print(f"  [other sets: {', '.join(parts)}; pass --all to list]")
             continue
         if label == "issues":
             print("issues:")
@@ -215,7 +227,7 @@ def cmd_read(a):
     check_role(a.role, "read")
     if not (a.purpose or "").strip():
         raise SotError("read requires --purpose")
-    st = replay(load_events())
+    st = cached_state()
     target = a.target
     raw_set = a.input_set
     if raw_set == "@head":
@@ -279,7 +291,7 @@ def cmd_read(a):
 def cmd_query(a):
     if a.role:
         check_role(a.role, "read")
-    st = replay(load_events())
+    st = cached_state()
     fields = [f.strip() for f in a.fields.split(",") if f.strip()] if a.fields else None
     res = query_records(
         st,
@@ -309,7 +321,7 @@ def cmd_schema(a):
 
 
 def cmd_compare(a):
-    st = replay(load_events())
+    st = cached_state()
     calcs = [c.strip() for c in a.calcs.split(",") if c.strip()] if getattr(a, "calcs", None) else None
     fields = [f.strip() for f in a.fields.split(",") if f.strip()] if getattr(a, "fields", None) else None
     cmp = compare_sets(
@@ -557,7 +569,7 @@ def cmd_bind_calc(a):
 def cmd_view(a):
     if a.role:
         check_role(a.role, "view")
-    st = replay(load_events())
+    st = cached_state()
     text = render(st, a.name, a.input_set, a.format, full=getattr(a, "full", False))
     set_id = a.input_set or (st["views"].get(a.name) or {}).get("input_set")
     if set_id == "default":
@@ -572,7 +584,7 @@ def cmd_view(a):
 
 
 def cmd_validate(a):
-    st = replay(load_events())
+    st = cached_state()
     errors, all_warnings = validate(st)
     since_id = getattr(a, "since", None)
     warnings, legacy_warnings = filter_warnings_since(st, all_warnings, since_id)
@@ -621,13 +633,13 @@ def cmd_validate(a):
 
 
 def cmd_resolve(a):
-    st = replay(load_events())
+    st = cached_state()
     print(json.dumps(resolve(st, a.input_set), indent=2, ensure_ascii=False))
     return 0
 
 
 def cmd_check_stale(a):
-    st = replay(load_events())
+    st = cached_state()
     filter_set = getattr(a, "input_set", None)
     if filter_set == "default":
         filter_set = default_input_set(st)
@@ -950,7 +962,7 @@ def main(argv=None):
     if a.root:
         set_root(a.root)
     if getattr(a, "name", None):
-        a.name = a.name.replace("-", "_") if a.name.replace("-", "_") in RENDERERS else a.name
+        a.name = a.name.replace("-", "_") if a.name.replace("-", "_") in available_renderers() else a.name
     fn = {
         "discover": cmd_discover,
         "delta": cmd_delta,

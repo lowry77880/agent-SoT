@@ -12,6 +12,7 @@ import sys
 
 from sot_pkg import core as _core
 from sot_pkg.core import *  # noqa: F401,F403
+from sot_pkg.plugins import *  # noqa: F401,F403
 from sot_pkg.schema_check import *  # noqa: F401,F403
 from sot_pkg.calcs_dag import *  # noqa: F401,F403
 from sot_pkg.views import *  # noqa: F401,F403

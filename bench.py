@@ -209,11 +209,28 @@ def measure_contract_ops():
         raise RuntimeError(f"simulate bench failed: {err_sim} {out_sim}")
     sim_calcs = len(json.loads(out_sim).get("calc_diffs", {}))
 
+    # In-process MCP session (cold vs warm cached reads + resource read)
+    mcp_reqs = [
+        json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
+        json.dumps({"jsonrpc": "2.0", "id": 2, "method": "resources/list"}),
+        json.dumps({"jsonrpc": "2.0", "id": 3, "method": "resources/read", "params": {"uri": "sot://views/view.agent_brief"}}),
+        json.dumps({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "discover", "arguments": {"json": True}}}),
+        json.dumps({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "query", "arguments": {"kind": "entity", "input_set": "default", "fields": ["id", "status"]}}}),
+    ]
+    t0_mcp = time.perf_counter()
+    p_mcp = subprocess.run(SOT + ["mcp"], cwd=ROOT, input="\n".join(mcp_reqs) + "\n", capture_output=True, text=True)
+    ms_mcp = (time.perf_counter() - t0_mcp) * 1000.0
+    if p_mcp.returncode != 0:
+        raise RuntimeError(f"mcp bench failed: {p_mcp.stderr}")
+    mcp_resps = [json.loads(x) for x in p_mcp.stdout.strip().splitlines()]
+    mcp_res_count = len(mcp_resps[1]["result"]["resources"])
+
     return {
         "query": {"ms": round(ms_q, 1), "bytes": len(out_q.encode("utf-8")), "matches": json.loads(out_q).get("count", 0)},
         "delta_zero": {"ms": round(ms_d, 1), "bytes": len(out_d.encode("utf-8"))},
         "schema": {"ms": round(ms_sc, 1), "bytes": len(out_sc.encode("utf-8")), "tools": tool_count},
         "simulate_dry_run": {"ms": round(ms_sim, 1), "bytes": len(out_sim.encode("utf-8")), "calcs_run": sim_calcs},
+        "mcp_session_5ops": {"ms": round(ms_mcp, 1), "resources": mcp_res_count},
     }
 
 
@@ -247,7 +264,7 @@ def main():
           f"(events={vl['events']}, active_bindings={vl['active_bindings']}, retired={vl['retired_bindings']}, {vl['validate_ms']} ms)")
     print(f"4. Full calc recompute:   {rc['calcs_run']} calcs on {_default_set()} in {rc['recompute_ms']} ms parallel vs {rc['sequential_ms']} ms seq ({rc['speedup']}x speedup, --force --dry-run)")
     co = report["contract_ops"]
-    print(f"5. Agent contract ops:    query={co['query']['ms']}ms ({co['query']['bytes']}B), delta(0)={co['delta_zero']['ms']}ms ({co['delta_zero']['bytes']}B), schema={co['schema']['ms']}ms ({co['schema']['bytes']}B, {co['schema']['tools']} tools), simulate={co['simulate_dry_run']['ms']}ms ({co['simulate_dry_run']['calcs_run']} calcs)")
+    print(f"5. Agent contract ops:    query={co['query']['ms']}ms ({co['query']['bytes']}B), delta(0)={co['delta_zero']['ms']}ms ({co['delta_zero']['bytes']}B), schema={co['schema']['ms']}ms ({co['schema']['bytes']}B, {co['schema']['tools']} tools), simulate={co['simulate_dry_run']['ms']}ms ({co['simulate_dry_run']['calcs_run']} calcs), mcp(5ops)={co['mcp_session_5ops']['ms']}ms ({co['mcp_session_5ops']['resources']} resources)")
     return 0
 
 

@@ -19,7 +19,9 @@ from .core import (
     check_expected_head,
     SotError,
     default_input_set,
+    invalidate_state_cache,
     load_events,
+    log_write_lock,
     manifest,
     read_json,
     replay,
@@ -29,6 +31,7 @@ from .core import (
     short,
 )
 from .calcs_dag import binding_state
+from .plugins import available_renderers
 
 def _schema_dir():
     local = os.path.join(core.ROOT, "schemas")
@@ -252,28 +255,45 @@ def _validate_candidate(events_after):
     return st
 
 
-def append_event(event, dry_run=False, expected_head=None):
+def _append_sealed_locked(event_list, expected_head=None):
     from .views import materialize
+    with log_write_lock():
+        events = load_events()
+        check_expected_head(events, expected_head)
+        cand = list(events)
+        sealed_list = []
+        for ev in event_list:
+            s = seal(ev, cand[-1] if cand else None)
+            validate_event_schema(s)
+            cand.append(s)
+            sealed_list.append(s)
+        st = _validate_candidate(cand)
+        with open(core.LOG, "a", encoding="utf-8") as f:
+            for s in sealed_list:
+                f.write(json.dumps(s, ensure_ascii=False) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+        invalidate_state_cache()
+        materialize(st)
+        return sealed_list
+
+
+def append_event(event, dry_run=False, expected_head=None):
+    if not dry_run:
+        return _append_sealed_locked([event], expected_head=expected_head)[0]
     events = load_events()
     check_expected_head(events, expected_head)
-    base_hash = events[-1]["hash"] if events else None
     sealed = seal(event, events[-1] if events else None)
     validate_event_schema(sealed)
-    st = _validate_candidate(events + [sealed])
-    if not dry_run:
-        latest = load_events()
-        check_expected_head(latest, expected_head or base_hash)
-        with open(core.LOG, "a", encoding="utf-8") as f:
-            f.write(json.dumps(sealed, ensure_ascii=False) + "\n")
-        materialize(st)
+    _validate_candidate(events + [sealed])
     return sealed
 
 
 def append_events_batch(event_list, dry_run=False, expected_head=None):
-    from .views import materialize
+    if not dry_run:
+        return _append_sealed_locked(event_list, expected_head=expected_head)
     events = load_events()
     check_expected_head(events, expected_head)
-    base_hash = events[-1]["hash"] if events else None
     cand = list(events)
     sealed_list = []
     for ev in event_list:
@@ -281,14 +301,7 @@ def append_events_batch(event_list, dry_run=False, expected_head=None):
         validate_event_schema(s)
         cand.append(s)
         sealed_list.append(s)
-    st = _validate_candidate(cand)
-    if not dry_run:
-        latest = load_events()
-        check_expected_head(latest, expected_head or base_hash)
-        with open(core.LOG, "a", encoding="utf-8") as f:
-            for s in sealed_list:
-                f.write(json.dumps(s, ensure_ascii=False) + "\n")
-        materialize(st)
+    _validate_candidate(cand)
     return sealed_list
 
 
@@ -310,13 +323,15 @@ def validate(st):
                     schema_renderers = doc.get("properties", {}).get("renderer", {}).get("enum")
                     if not isinstance(schema_renderers, list):
                         errors.append("schemas/view-spec.schema.json: missing properties.renderer.enum")
-                    elif set(schema_renderers) != set(RENDERERS):
-                        missing = sorted(set(RENDERERS) - set(schema_renderers))
-                        extra = sorted(set(schema_renderers) - set(RENDERERS))
-                        errors.append(
-                            f"schemas/view-spec.schema.json: renderer enum drift vs sot.RENDERERS "
-                            f"(missing={missing}, extra={extra})"
-                        )
+                    else:
+                        avail_r = available_renderers()
+                        if set(schema_renderers) != set(avail_r):
+                            missing = sorted(set(avail_r) - set(schema_renderers))
+                            extra = sorted(set(schema_renderers) - set(avail_r))
+                            errors.append(
+                                f"schemas/view-spec.schema.json: renderer enum drift vs available_renderers() "
+                                f"(missing={missing}, extra={extra})"
+                            )
                 # Guard evidence[].kind enum drift across every schema file
                 if isinstance(doc, dict):
                     def _check_evidence_enums(node, spath="$"):
@@ -437,7 +452,8 @@ def validate(st):
             errors.append(f"{bid}: {ex}")
     default_is = default_input_set(st)
     for vid, v in st["views"].items():
-        if v["renderer"] not in RENDERERS:
+        avail_r = available_renderers()
+        if v["renderer"] not in avail_r:
             errors.append(f"{vid}: unknown renderer {v['renderer']}")
         if v["input_set"] == "default":
             if not default_is or default_is not in st["input_sets"]:

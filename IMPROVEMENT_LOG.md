@@ -565,3 +565,37 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 1. **P1 — Clean engine-vs-domain plugin boundary**: Decouple `sot_pkg/views.py` from house-specific view renderers (`wall_assembly_spec`, `structural_schedule`, `mep_schedule`) and domain `calcs/` conventions via a declarative plugin/renderer registry (e.g., `domain_plugins/` or manifest-declared renderer modules) so `fixtures/microgrid/` and arbitrary engineering domains plug in cleanly with zero residential code in `sot_pkg/`.
 2. **P1 — File-locked atomic append + in-process MCP state caching**: Add POSIX `fcntl.flock` advisory locking around `events/events.jsonl` appends (pairing with `--expected-head` for true multi-process agent safety) and read-through head-hash caching in `sot_pkg/mcp_server.py` so repeated MCP read/query calls skip redundant log replays.
 3. **P2 — MCP `resources/list` & `resources/read` + `sot.py` onboarding trim**: Expose `sot://manifest`, `sot://index`, and `sot://views/<id>` as native MCP resources and trim `manifest.json`/`views/index.json` to keep cold-start onboarding `<10,000 B`.
+---
+
+## Cycle 14 (v0.14.0 -> v0.15.0 — Engine-vs-Domain Plugin Boundary, File-Locked Atomic Append, MCP Resources & State Caching, Onboarding <10 KB) — 2026-12-25 (America/Chicago)
+
+### Upgrades Shipped
+1. **Clean engine-vs-domain plugin boundary** (`sot_pkg/plugins.py`, `domain_plugins/house_renderers.py`, `sot_pkg/core.py`, `sot_pkg/views.py`, `sot_pkg/schema_check.py`, `sot_pkg/cli.py`, `schemas/event.schema.json`, `manifest.json`):
+   - Extracted all residential view renderers (`wall_assembly_spec`, `structural_schedule`, `mep_schedule`, both Markdown and scoped JSON) out of `sot_pkg/views.py` into `domain_plugins/house_renderers.py`, declared via `manifest.json` (`"plugins": ["domain_plugins/house_renderers.py"]`).
+   - Added `sot_pkg/plugins.py` with mtime-cached stdlib `importlib` loading, `BUILTIN_RENDERERS` (6 domain-agnostic core renderers), `available_renderers()`, `get_plugin_renderer()`, and `plugin_info()`.
+   - Updated `schemas/event.schema.json` `payload.renderer` to accept any snake_case renderer name while `validate()` continues enforcing membership in `available_renderers()` fail-closed on every write (and `fixtures/microgrid/` now sees only the 6 core renderers with zero residential code in `sot_pkg/`).
+2. **POSIX file-locked atomic append + in-process read-through state caching** (`sot_pkg/core.py`, `sot_pkg/schema_check.py`, `sot_pkg/cli.py`):
+   - Added `log_write_lock()` using stdlib `fcntl.flock(LOCK_EX)` on `events/.events.lock` wrapping `append_event()` and `append_events_batch()` with `flush()` + `os.fsync()`, making multi-process `--expected-head` optimistic concurrency strictly serialized and race-free.
+   - Added `cached_state()`, `invalidate_state_cache()`, and `state_cache_stats()` keyed by `(LOG, st_ino, st_mtime_ns, st_size)`, wired into read-only CLI & MCP handlers so repeated reads in a live MCP server skip redundant log replays and auto-invalidate on any write or `set_root()`.
+3. **Native MCP `resources/list` & `resources/read` + cold-start onboarding trim (<10 KB)** (`sot_pkg/mcp_server.py`, `sot_pkg/views.py`, `sot_pkg/cli.py`):
+   - Advertised `capabilities.resources` in MCP `initialize` and implemented `resources/list` + `resources/read` exposing `sot://manifest`, `sot://index`, and `sot://views/<view_id>[?format=json&input_set=...]`.
+   - Scoped `views/index.json` `bindings` to `default_input_set` with `other_set_bindings_counts` (matching `discover --json`), cutting cold-start onboarding from `10,327 B` to **`9,366 B` (-9.3%, ~2,342 tokens)**.
+4. **Expanded regression test suite & MCP benchmark** (`tests/test_sot.py`, `bench.py`):
+   - Expanded stdlib `unittest` suite from `14` to **`17` tests** covering domain plugin isolation & custom third-party plugin registration, 4-way concurrent file-locked CAS writes, and MCP resources + read-through cache hits/invalidation.
+   - Added 5-op stdio MCP session timing & resource count to `bench.py` Section 5.
+
+### Verification & Benchmark Metrics (v0.15.0)
+- `python3 sot.py validate --strict --since evt-0226 --json`: **exit 0** (`275` events, `0` errors, `0` new warnings, `12` legacy warnings, hash chain intact).
+- `python3 sot.py --root fixtures/microgrid validate --strict`: **exit 0** (`7` events, `3` entities, `1` input set, `1` binding, `1` view, `0` errors, `0` warnings).
+- `python3 sot.py check-stale --active-only`: **exit 0** (`15` active bindings, `61` retired, `0` flagged).
+- `python3 -m unittest discover -s tests`: **17/17 PASS** (`10.94 s`).
+- `python3 bench.py`:
+  - Cold-start onboarding: **`9,366 B` (~2,342 tok)** [`discover=4,102B`, `manifest=2,393B`, `views/index=2,871B`] (down from `10,327 B`, **-9.3%**).
+  - 5 standard queries: **`8` ops** (avg `1.6`/query, `664.5 ms`).
+  - Full 9-calc recompute: **`417.5 ms` parallel** vs `544.5 ms` sequential (**1.3x** parallel speedup).
+  - Agent contract ops: `query=413.6 ms (429 B)`, `delta(0)=193.2 ms (281 B)`, `schema=47.9 ms (43,692 B, 13 tools)`, `simulate=351.0 ms (4 calcs)`, `mcp(5ops)=974.8 ms (6 resources)`.
+
+### Queued Architecture Items for Cycles 15+
+1. **P1 — Incremental event-log replay & snapshot checkpoints**: Add in-memory incremental tail-replay (when `events.jsonl` grows by append-only lines, replay only newly appended events onto the cached state instead of replaying from `evt-0001`) plus optional derived snapshot checkpoints for O(delta) cold-start at 1,000+ events.
+2. **P1 — MCP `resources/templates/list` + entity/binding URI reads (`sot://entities/<id>`, `sot://bindings/<id>`)**: Expose URI templates so MCP clients can read any resolved entity, requirement, or calc binding directly as a typed resource without invoking a tool call.
+3. **P2 — Declarative manifest `calcs_dir` & plugin-declared calc/schema hooks**: Allow domain plugins to declare custom entity kinds or domain-specific validation checks (e.g., unit/range invariants) cleanly via `manifest.json` without modifying `sot_pkg/`.
