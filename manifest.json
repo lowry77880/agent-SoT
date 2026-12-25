@@ -1,9 +1,9 @@
 {
   "name": "house-sot",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "title": "Agent-optimized event-sourced source of truth",
   "primary_record": "events/events.jsonl",
-  "default_input_set": "permit-basis-v6",
+  "default_input_set": "permit-basis-v7",
   "live_index": "views/index.json",
   "status_vocabulary": [
     "Preliminary",
@@ -28,7 +28,7 @@
   "agent_contract": [
     {
       "op": "discover",
-      "usage": "sot.py [--root <dir>] discover [--role <r>] [--all] [--json]"
+      "usage": "sot.py [--root <dir>] discover [--role <r>] [--since <evt-id>] [--all] [--json]"
     },
     {
       "op": "read",
@@ -48,6 +48,7 @@
     }
   ],
   "supporting_commands": {
+    "delta": "sot.py delta --since <evt-id> [--json]",
     "validate": "sot.py validate [--strict]",
     "compare": "sot.py compare <setA> <setB> [--only-shared]",
     "recompute": "sot.py recompute -s <set> --role <r> --rationale <why> [--force] [--dry-run]",

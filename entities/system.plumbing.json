@@ -2,7 +2,8 @@
   "id": "system.plumbing",
   "kind": "system",
   "history": [
-    "evt-0126"
+    "evt-0126",
+    "evt-0173"
   ],
   "versions": {
     "1": {
@@ -90,15 +91,105 @@
         ]
       },
       "event_id": "evt-0126"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "code_basis": "2021 IPC Appendix E (Brenham Ord. O-24-019) & 2021 IECC R403.5",
+        "piping_material": "Uponor PEX-A ASTM F876 SDR9 (expansion fittings, C=150)",
+        "hazen_williams_c": 150,
+        "main_supply_nominal_in": 1.5,
+        "main_equivalent_length_ft": 110,
+        "critical_branch_nominal_in": 0.75,
+        "longest_hot_run_ft": 85,
+        "fitting_allowance_factor": 1.25,
+        "critical_branch_design_gpm": 5.5,
+        "max_cold_velocity_fps": 8,
+        "max_hot_velocity_fps": 5,
+        "municipal_supply": {
+          "provider": "City of Brenham municipal water",
+          "static_pressure_psi": 65,
+          "meter_and_backflow_loss_psi": 6.5,
+          "highest_fixture_elevation_ft": 7,
+          "min_residual_pressure_psi": 25,
+          "cold_inlet_temp_f": 68
+        },
+        "fixtures": {
+          "wc_flush_tank_1_6gpf": 4,
+          "lavatory": 5,
+          "shower_dual_head": 1,
+          "shower_single": 2,
+          "bathtub_soaking": 1,
+          "kitchen_sink": 1,
+          "bar_prep_sink": 1,
+          "dishwasher": 1,
+          "clothes_washer": 1,
+          "hose_bibb": 3
+        },
+        "water_heater": {
+          "type": "240V hybrid heat-pump water heater (HPWH)",
+          "tank_gal": 80,
+          "uef": 3.75,
+          "first_hour_rating_gph": 87,
+          "peak_hour_demand_gph": 72,
+          "design_daily_hot_water_gal": 84,
+          "setpoint_f": 120,
+          "nameplate_va": 4500,
+          "location": "conditioned interior utility room (louvered door, >700 cu ft volume)",
+          "cz2a_cooling_season_credit_fraction": 0.65,
+          "hvac_seasonal_cooling_cop": 4.2
+        },
+        "recirculation": {
+          "control_mode": "demand_pushbutton_occupancy",
+          "loop_length_ft": 160,
+          "pipe_nominal_in": 0.5,
+          "insulation_r_value": 4,
+          "pump_flow_gpm": 3.5,
+          "ambient_temp_f": 75,
+          "demand_active_hours_per_day": 1.5
+        }
+      },
+      "title": "Domestic potable water supply, 2021 IPC fixture inventory & 80-gal hybrid HPWH",
+      "refs": [
+        "project.house",
+        "envelope.geometry",
+        "system.electrical",
+        "decision.jurisdiction_brenham"
+      ],
+      "tags": [
+        "mep",
+        "plumbing",
+        "dhw",
+        "ipc-2021",
+        "iecc-2021"
+      ],
+      "provenance": {
+        "role": "architect",
+        "actor": "architect.agent",
+        "timestamp": "2026-12-24T22:11:12-06:00",
+        "rationale": "Upsize potable water main from 1.0 in to 1.5 in PEX-A (ASTM F876 SDR9, ID 1.244 in) to resolve issue.plumbing_main_undersized under 2021 IPC (32.3 WSFU / 24.04 GPM peak demand).",
+        "evidence": [
+          {
+            "kind": "event",
+            "ref": "evt-0171"
+          },
+          {
+            "kind": "standard",
+            "ref": "2021 IPC Appendix E Table E103.3(3)"
+          }
+        ]
+      },
+      "event_id": "evt-0173"
     }
   },
-  "version": 1,
+  "version": 2,
   "status": "Preliminary",
   "data": {
     "code_basis": "2021 IPC Appendix E (Brenham Ord. O-24-019) & 2021 IECC R403.5",
     "piping_material": "Uponor PEX-A ASTM F876 SDR9 (expansion fittings, C=150)",
     "hazen_williams_c": 150,
-    "main_supply_nominal_in": 1,
+    "main_supply_nominal_in": 1.5,
     "main_equivalent_length_ft": 110,
     "critical_branch_nominal_in": 0.75,
     "longest_hot_run_ft": 85,
@@ -165,13 +256,17 @@
   ],
   "provenance": {
     "role": "architect",
-    "actor": "architect.lead",
-    "timestamp": "2026-12-24T16:54:01-06:00",
-    "rationale": "Define 2021 IPC fixture inventory, PEX-A supply hydraulics, 80-gal hybrid HPWH (synced with 4500 VA in system.electrical), and 2021 IECC R403.5 demand-controlled recirc loop for Brenham 3,500 sq ft single-story residence.",
+    "actor": "architect.agent",
+    "timestamp": "2026-12-24T22:11:12-06:00",
+    "rationale": "Upsize potable water main from 1.0 in to 1.5 in PEX-A (ASTM F876 SDR9, ID 1.244 in) to resolve issue.plumbing_main_undersized under 2021 IPC (32.3 WSFU / 24.04 GPM peak demand).",
     "evidence": [
       {
+        "kind": "event",
+        "ref": "evt-0171"
+      },
+      {
         "kind": "standard",
-        "ref": "2021 IPC Appendix E Tables E103.3(2)-(3) & 2021 IECC R403.5"
+        "ref": "2021 IPC Appendix E Table E103.3(3)"
       }
     ]
   },

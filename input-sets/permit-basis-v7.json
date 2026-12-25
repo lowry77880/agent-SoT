@@ -1,0 +1,42 @@
+{
+  "id": "permit-basis-v7",
+  "kind": "baseline",
+  "title": "Permit Basis v7 (CZ 2A Brenham — 1.5\" PEX-A main resolving IPC hydraulics)",
+  "description": "Extends permit-basis-v6 with system.plumbing v2 (1.5 in PEX-A main).",
+  "extends": "permit-basis-v6",
+  "members": {
+    "system.plumbing": 2
+  },
+  "overrides": {},
+  "status": "Preliminary",
+  "provenance": {
+    "role": "architect",
+    "actor": "architect.agent",
+    "timestamp": "2026-12-24T22:11:13-06:00",
+    "rationale": "Freeze permit-basis-v7 extending permit-basis-v6 with system.plumbing@v2 (1.5 in PEX-A potable main) to resolve 2021 IPC hydraulic defect.",
+    "evidence": [
+      {
+        "kind": "event",
+        "ref": "evt-0173"
+      }
+    ]
+  },
+  "event_id": "evt-0174",
+  "resolved_input_set_hash": "c57ff2f909d9fda1be91fa362e55b0cb38f330fac0437901cd5b34bfe1088326",
+  "resolved_members": {
+    "assembly.roof.cz2a": 1,
+    "assembly.slab.cz2a": 3,
+    "assembly.wall.ext.cz2a": 3,
+    "decision.builder_wall_override_disposition": 1,
+    "decision.jurisdiction_brenham": 3,
+    "envelope.geometry": 1,
+    "project.house": 2,
+    "requirement.ext_wall.thermal_vapor_air": 3,
+    "site.location": 1,
+    "structure.framing": 1,
+    "system.electrical": 1,
+    "system.hvac": 2,
+    "system.plumbing": 2
+  },
+  "materialized": true
+}

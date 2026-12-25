@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""house-sot: agent-optimized, event-sourced source of truth (v0.8).
+"""house-sot: agent-optimized, event-sourced source of truth (v0.9).
 
 Python 3 standard library only. The event log (events/events.jsonl) is the only
 primary record; everything under entities/, input-sets/, bindings/, views/ and
 projections/ is materialized or rendered from it.
 
 Agent contract (5 operations): discover, read, propose, bind-calc, view.
-Supporting: compare, recompute, validate, resolve, check-stale, materialize, append (seed/maintenance).
+Supporting: delta, compare, recompute, validate, resolve, check-stale, materialize, append (seed/maintenance).
 """
 import argparse
 import copy
@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -54,8 +55,19 @@ PERMISSIONS = {
 }
 
 
+ISSUE_SEVERITIES = ["info", "warning", "error", "blocker"]
+_LEGACY_SEVERITY_MAP = {"low": "info", "medium": "warning", "high": "error", "critical": "blocker"}
+
+
 class SotError(Exception):
     pass
+
+
+class SchemaValidationError(SotError):
+    def __init__(self, schema_name, violations):
+        self.schema_name = schema_name
+        self.violations = violations
+        super().__init__(f"{schema_name}: {len(violations)} schema violation(s)")
 
 
 # ---------------------------------------------------------------- utilities
@@ -122,6 +134,200 @@ def seal(event, prev):
     return event
 
 
+def _schema_dir():
+    local = os.path.join(ROOT, "schemas")
+    if os.path.isdir(local):
+        return local
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "schemas")
+
+
+def _json_type_ok(val, t):
+    if t == "null":
+        return val is None
+    if t == "boolean":
+        return isinstance(val, bool)
+    if t == "integer":
+        return isinstance(val, int) and not isinstance(val, bool)
+    if t == "number":
+        return isinstance(val, (int, float)) and not isinstance(val, bool)
+    if t == "string":
+        return isinstance(val, str)
+    if t == "array":
+        return isinstance(val, list)
+    if t == "object":
+        return isinstance(val, dict)
+    return True
+
+
+def _type_name(val):
+    if val is None:
+        return "null"
+    if isinstance(val, bool):
+        return "boolean"
+    if isinstance(val, int):
+        return "integer"
+    if isinstance(val, float):
+        return "number"
+    if isinstance(val, str):
+        return "string"
+    if isinstance(val, list):
+        return "array"
+    if isinstance(val, dict):
+        return "object"
+    return type(val).__name__
+
+
+def validate_json_schema(instance, schema, path="$"):
+    """Stdlib Draft 2020-12 subset JSON Schema validator returning structured violations."""
+    violations = []
+    if not isinstance(schema, dict):
+        return violations
+
+    if "const" in schema:
+        if instance != schema["const"]:
+            violations.append({
+                "path": path,
+                "expected": repr(schema["const"]),
+                "got": repr(instance),
+                "hint": f"Set {path} to {schema['const']!r}",
+            })
+            return violations
+
+    if "enum" in schema:
+        if instance not in schema["enum"]:
+            violations.append({
+                "path": path,
+                "expected": f"one of {schema['enum']}",
+                "got": repr(instance),
+                "hint": f"Use one of: {', '.join(str(x) for x in schema['enum'])}",
+            })
+            return violations
+
+    if "type" in schema:
+        allowed = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
+        if not any(_json_type_ok(instance, t) for t in allowed):
+            violations.append({
+                "path": path,
+                "expected": " or ".join(allowed),
+                "got": _type_name(instance),
+                "hint": f"Provide a value of type {' or '.join(allowed)} at {path}",
+            })
+            return violations
+
+    if "oneOf" in schema:
+        matches = sum(1 for sub in schema["oneOf"] if not validate_json_schema(instance, sub, path))
+        if matches != 1:
+            violations.append({
+                "path": path,
+                "expected": "match exactly one schema in oneOf",
+                "got": _type_name(instance),
+                "hint": f"Value at {path} did not match any valid union variant",
+            })
+
+    if isinstance(instance, str):
+        if "minLength" in schema and len(instance) < schema["minLength"]:
+            violations.append({
+                "path": path,
+                "expected": f"string with minLength >= {schema['minLength']}",
+                "got": repr(instance),
+                "hint": f"Provide a non-empty string at {path}",
+            })
+        if "maxLength" in schema and len(instance) > schema["maxLength"]:
+            violations.append({
+                "path": path,
+                "expected": f"string with maxLength <= {schema['maxLength']}",
+                "got": f"length {len(instance)}",
+                "hint": f"Shorten string at {path} to <= {schema['maxLength']} chars",
+            })
+        if "pattern" in schema and not re.search(schema["pattern"], instance):
+            violations.append({
+                "path": path,
+                "expected": f"string matching /{schema['pattern']}/",
+                "got": repr(instance),
+                "hint": f"Match pattern {schema['pattern']} at {path}",
+            })
+
+    if isinstance(instance, (int, float)) and not isinstance(instance, bool):
+        if "minimum" in schema and instance < schema["minimum"]:
+            violations.append({
+                "path": path,
+                "expected": f">= {schema['minimum']}",
+                "got": repr(instance),
+                "hint": f"Use a number >= {schema['minimum']} at {path}",
+            })
+        if "maximum" in schema and instance > schema["maximum"]:
+            violations.append({
+                "path": path,
+                "expected": f"<= {schema['maximum']}",
+                "got": repr(instance),
+                "hint": f"Use a number <= {schema['maximum']} at {path}",
+            })
+
+    if isinstance(instance, list):
+        if "minItems" in schema and len(instance) < schema["minItems"]:
+            violations.append({
+                "path": path,
+                "expected": f"array with at least {schema['minItems']} item(s)",
+                "got": f"length {len(instance)}",
+                "hint": f"Include at least {schema['minItems']} item(s) in {path}",
+            })
+        if "items" in schema:
+            for idx, item in enumerate(instance):
+                violations.extend(validate_json_schema(item, schema["items"], f"{path}[{idx}]"))
+
+    if isinstance(instance, dict):
+        props = schema.get("properties", {})
+        for req_key in schema.get("required", []):
+            if req_key not in instance:
+                prop_schema = props.get(req_key, {})
+                hint = f"Add required field '{req_key}' at {path}"
+                if "enum" in prop_schema:
+                    hint += f" (one of: {', '.join(str(x) for x in prop_schema['enum'])})"
+                elif "type" in prop_schema:
+                    hint += f" (type: {prop_schema['type']})"
+                violations.append({
+                    "path": f"{path}.{req_key}",
+                    "expected": "required field",
+                    "got": "missing",
+                    "hint": hint,
+                })
+        for k, v in instance.items():
+            if k in props:
+                violations.extend(validate_json_schema(v, props[k], f"{path}.{k}"))
+            elif "additionalProperties" in schema:
+                ap = schema["additionalProperties"]
+                if ap is False:
+                    violations.append({
+                        "path": f"{path}.{k}",
+                        "expected": "no additional properties",
+                        "got": k,
+                        "hint": f"Remove unexpected key '{k}' at {path}",
+                    })
+                elif isinstance(ap, dict):
+                    violations.extend(validate_json_schema(v, ap, f"{path}.{k}"))
+
+    if "if" in schema and "then" in schema:
+        if not validate_json_schema(instance, schema["if"], path):
+            violations.extend(validate_json_schema(instance, schema["then"], path))
+
+    if "allOf" in schema:
+        for sub in schema["allOf"]:
+            violations.extend(validate_json_schema(instance, sub, path))
+
+    return violations
+
+
+def validate_event_schema(ev):
+    sdir = _schema_dir()
+    spath = os.path.join(sdir, "event.schema.json")
+    if not os.path.isfile(spath):
+        return
+    schema = read_json(spath)
+    violations = validate_json_schema(ev, schema, "$")
+    if violations:
+        raise SchemaValidationError("schemas/event.schema.json", violations)
+
+
 def _validate_candidate(events_after):
     st = replay(events_after)
     errors, _ = validate(st)
@@ -133,6 +339,7 @@ def _validate_candidate(events_after):
 def append_event(event, dry_run=False):
     events = load_events()
     sealed = seal(event, events[-1] if events else None)
+    validate_event_schema(sealed)
     st = _validate_candidate(events + [sealed])
     if not dry_run:
         with open(LOG, "a", encoding="utf-8") as f:
@@ -147,6 +354,7 @@ def append_events_batch(event_list, dry_run=False):
     sealed_list = []
     for ev in event_list:
         s = seal(ev, cand[-1] if cand else None)
+        validate_event_schema(s)
         cand.append(s)
         sealed_list.append(s)
     st = _validate_candidate(cand)
@@ -296,8 +504,20 @@ def replay(events):
                 tgt["versions"][str(tgt["version"])]["status"] = ev["status"]
             tgt.setdefault("history", []).append(ev["event_id"])
         elif t == "issue.raised":
+            affects = []
+            for key in ("affects", "affected_entities", "affected_bindings", "about"):
+                vals = p.get(key)
+                if isinstance(vals, list):
+                    for item in vals:
+                        if isinstance(item, str) and item and item not in affects:
+                            affects.append(item)
+            raw_sev = p.get("severity")
+            sev = _LEGACY_SEVERITY_MAP.get(raw_sev, raw_sev) if isinstance(raw_sev, str) else "warning"
+            if sev not in ISSUE_SEVERITIES:
+                sev = "warning"
             st["issues"].append({"id": sid, "input_set": ev.get("input_set"), "status": ev["status"],
-                                 "state": "open", "summary": p.get("summary", ""), "about": p.get("about", []),
+                                 "state": "open", "severity": sev, "affects": affects,
+                                 "summary": p.get("summary", ""),
                                  "provenance": _prov_of(ev), "event_id": ev["event_id"], "resolution": None})
         elif t == "issue.resolved":
             matches = [i for i in st["issues"] if i["id"] == sid]
@@ -624,13 +844,23 @@ def materialize(st):
         write_json(os.path.join(ROOT, "views", vid + ".json"), dict(v, materialized=True))
     index = build_index(st, states)
     write_json(os.path.join(ROOT, "views", "index.json"), index)
-    lines = ["# Agent index (materialized from events/events.jsonl; do not edit)", "",
-             f"- events: {index['counts']['events']}", f"- head: {index['log_head']}", ""]
-    for k in ("entities", "input_sets", "bindings", "views", "issues", "resolved_issues"):
-        if k == "resolved_issues" and not index.get(k):
-            continue
+    c = index["counts"]
+    lines = [
+        "# Agent index (materialized from events/events.jsonl; do not edit)", "",
+        f"- events: {c['events']} (head {short(index['log_head'])})",
+        f"- default_input_set: {index['default_input_set']}",
+        f"- active: {c['entities']} entities, {len(index['input_sets'])} input_sets ({index['historical_input_sets_count']} historical), "
+        f"{c['bindings']} bindings ({index['retired_bindings_count']} retired), {c['issues_open']} open issues ({index['resolved_issues_count']} resolved)",
+        "",
+    ]
+    for k in ("entities", "input_sets", "bindings", "views", "issues"):
         lines.append(f"## {k}")
-        lines += ["- " + item for item in index[k]] or ["- (none)"]
+        if k == "issues":
+            items = [f"{i['id']} [{i['severity']}] affects={','.join(i['affects'])}: {i['summary']} ({i['status']})"
+                     for i in index["issues"]]
+        else:
+            items = index[k]
+        lines += ["- " + item for item in items] or ["- (none)"]
         lines.append("")
     with open(os.path.join(ROOT, "views", "index.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
@@ -659,6 +889,12 @@ def build_index(st, binding_states):
     ri = resolved_issues(st)
     active_bs = [b for b in binding_states if not b.get("retired")]
     retired_bs = [b for b in binding_states if b.get("retired")]
+    def_set = manifest().get("default_input_set")
+    active_sets = {b["input_set"] for b in active_bs}
+    if def_set:
+        active_sets.add(def_set)
+    active_is = [f"{k} ({v['kind']}, {v['status']})" for k, v in sorted(st["input_sets"].items()) if k in active_sets]
+    hist_is_n = len(st["input_sets"]) - len(active_is)
     def _fmt_b(b):
         sup = f" -> {b['superseded_by']}" if b.get("superseded_by") else ""
         deps = f" deps={','.join(b['depends_on'])}" if b.get("depends_on") else ""
@@ -667,18 +903,21 @@ def build_index(st, binding_states):
     return {
         "generated_from": "events/events.jsonl",
         "log_head": ev[-1]["hash"] if ev else None,
-        "default_input_set": manifest().get("default_input_set"),
+        "head_event": ev[-1]["event_id"] if ev else None,
+        "default_input_set": def_set,
         "counts": {"events": len(ev), "entities": len(st["entities"]), "input_sets": len(st["input_sets"]),
-                   "bindings": len(active_bs), "bindings_retired": len(retired_bs), "views": len(st["views"]),
-                   "issues": len(oi), "issues_open": len(oi), "issues_resolved": len(ri)},
+                   "input_sets_active": len(active_is), "bindings": len(active_bs), "bindings_retired": len(retired_bs),
+                   "views": len(st["views"]), "issues": len(oi), "issues_open": len(oi), "issues_resolved": len(ri)},
         "status_counts": _status_counts(st),
         "entities": [f"{k} ({v['kind']} v{v['version']}, {v['status']})" for k, v in sorted(st["entities"].items())],
-        "input_sets": [f"{k} ({v['kind']}, {v['status']})" for k, v in sorted(st["input_sets"].items())],
+        "input_sets": active_is,
+        "historical_input_sets_count": hist_is_n,
         "bindings": [_fmt_b(b) for b in active_bs],
-        "retired_bindings": [b["binding"] for b in retired_bs],
+        "retired_bindings_count": len(retired_bs),
         "views": [f"{k} renderer={v['renderer']} input_set={v['input_set']}" for k, v in sorted(st["views"].items())],
-        "issues": [f"{i['id']}: {i['summary']} ({i['status']})" for i in oi],
-        "resolved_issues": [f"{i['id']}: {i['summary']} -> resolved ({i['resolution']['event_id']})" for i in ri],
+        "issues": [{"id": i["id"], "severity": i["severity"], "affects": i["affects"],
+                    "summary": i["summary"], "status": i["status"]} for i in oi],
+        "resolved_issues_count": len(ri),
     }
 
 
@@ -1141,6 +1380,17 @@ def validate(st):
                 doc = read_json(fpath)
                 if not isinstance(doc, dict):
                     errors.append(f"schemas/{fname}: schema root must be a JSON object")
+                elif fname == "view-spec.schema.json":
+                    schema_renderers = doc.get("properties", {}).get("renderer", {}).get("enum")
+                    if not isinstance(schema_renderers, list):
+                        errors.append("schemas/view-spec.schema.json: missing properties.renderer.enum")
+                    elif set(schema_renderers) != set(RENDERERS):
+                        missing = sorted(set(RENDERERS) - set(schema_renderers))
+                        extra = sorted(set(schema_renderers) - set(RENDERERS))
+                        errors.append(
+                            f"schemas/view-spec.schema.json: renderer enum drift vs sot.RENDERERS "
+                            f"(missing={missing}, extra={extra})"
+                        )
             except (OSError, json.JSONDecodeError) as ex:
                 errors.append(f"schemas/{fname}: invalid JSON: {ex}")
     prev, seen = None, set()
@@ -1244,9 +1494,133 @@ def validate(st):
 
 
 # ---------------------------------------------------------------- commands
+def compute_delta(st, since_id):
+    events = st["events"]
+    if not any(e["event_id"] == since_id for e in events):
+        raise SotError(f"unknown event_id '{since_id}' for --since")
+    since_seq = _eseq(since_id)
+    new_events = [e for e in events if _eseq(e["event_id"]) > since_seq]
+
+    changed_entities = []
+    seen_ent = set()
+    new_input_sets = []
+    updated_bindings = []
+    seen_bind = set()
+    retired_bindings = []
+    updated_views = []
+    opened_issues = []
+    resolved_issues_list = []
+
+    for ev in new_events:
+        t, sid = ev.get("type"), ev.get("subject")
+        if t in ("project.defined", "entity.created", "entity.revised", "requirement.defined", "decision.recorded"):
+            if sid not in seen_ent and sid in st["entities"]:
+                seen_ent.add(sid)
+                e = st["entities"][sid]
+                changed_entities.append({"id": sid, "version": e["version"], "status": e["status"]})
+        elif t == "status.changed":
+            if sid in st["entities"] and sid not in seen_ent:
+                seen_ent.add(sid)
+                e = st["entities"][sid]
+                changed_entities.append({"id": sid, "version": e["version"], "status": e["status"]})
+            elif sid in st["bindings"] and sid not in seen_bind:
+                seen_bind.add(sid)
+                updated_bindings.append(sid)
+        elif t == "input_set.defined":
+            if sid not in new_input_sets:
+                new_input_sets.append(sid)
+        elif t in ("calc.bound", "calc.run_recorded"):
+            if sid not in seen_bind:
+                seen_bind.add(sid)
+                updated_bindings.append(sid)
+        elif t == "calc.retired":
+            if sid not in retired_bindings:
+                retired_bindings.append(sid)
+        elif t in ("view.defined", "view.updated"):
+            if sid not in updated_views:
+                updated_views.append(sid)
+        elif t == "issue.raised":
+            iss = next((i for i in reversed(st["issues"]) if i["id"] == sid and i["event_id"] == ev["event_id"]), None)
+            if iss:
+                opened_issues.append({"id": iss["id"], "severity": iss["severity"],
+                                      "affects": iss["affects"], "summary": iss["summary"]})
+        elif t == "issue.resolved":
+            iss = next((i for i in reversed(st["issues"]) if i["id"] == sid), None)
+            res = iss["resolution"] if iss and iss.get("resolution") else {}
+            resolved_issues_list.append({"id": sid, "resolved_by": res.get("resolved_by"),
+                                         "summary": res.get("summary", ev.get("rationale", ""))})
+
+    active_updated = [b for b in updated_bindings if b not in retired_bindings]
+    stale_bindings = []
+    for bid, b in sorted(st["bindings"].items()):
+        if b.get("retired"):
+            continue
+        try:
+            bs = binding_state(st, b)
+            if bs["freshness"] == "stale":
+                stale_bindings.append(bid)
+        except SotError:
+            stale_bindings.append(bid)
+
+    return {
+        "from_event": since_id,
+        "head_event": events[-1]["event_id"] if events else None,
+        "new_events_count": len(new_events),
+        "changed_entities": changed_entities,
+        "new_input_sets": new_input_sets,
+        "updated_bindings": active_updated,
+        "retired_bindings": retired_bindings,
+        "updated_views": updated_views,
+        "opened_issues": opened_issues,
+        "resolved_issues": resolved_issues_list,
+        "stale_bindings": stale_bindings,
+    }
+
+
+def _print_delta_text(delta, role=None):
+    print(f"== delta {delta['from_event']} -> {delta['head_event']} ({delta['new_events_count']} new events) ==")
+    if role:
+        print(f"role: {role}")
+    if delta["changed_entities"]:
+        print("changed_entities: " + ", ".join(f"{e['id']}@v{e['version']}({e['status']})" for e in delta["changed_entities"]))
+    if delta["new_input_sets"]:
+        print("new_input_sets: " + ", ".join(delta["new_input_sets"]))
+    if delta["updated_bindings"]:
+        print("updated_bindings: " + ", ".join(delta["updated_bindings"]))
+    if delta["retired_bindings"]:
+        print(f"retired_bindings ({len(delta['retired_bindings'])}): " + ", ".join(delta["retired_bindings"]))
+    if delta["updated_views"]:
+        print("updated_views: " + ", ".join(delta["updated_views"]))
+    if delta["opened_issues"]:
+        for i in delta["opened_issues"]:
+            print(f"opened_issue: {i['id']} [{i['severity']}] affects={','.join(i['affects'])} — {i['summary']}")
+    if delta["resolved_issues"]:
+        for i in delta["resolved_issues"]:
+            print(f"resolved_issue: {i['id']} — {i['summary']}")
+    print("stale_bindings: " + (", ".join(delta["stale_bindings"]) or "(none)"))
+
+
+def cmd_delta(a):
+    st = replay(load_events())
+    delta = compute_delta(st, a.since)
+    if getattr(a, "role", None):
+        check_role(a.role, "discover")
+    print(json.dumps(delta, indent=2, ensure_ascii=False))
+    return 0
+
+
 def cmd_discover(a):
     st = replay(load_events())
     m = manifest()
+    if getattr(a, "since", None):
+        if a.role and a.role not in PERMISSIONS:
+            raise SotError(f"unknown role '{a.role}'")
+        delta = compute_delta(st, a.since)
+        if a.json:
+            print(json.dumps(delta, indent=2, ensure_ascii=False))
+        else:
+            _print_delta_text(delta, role=a.role)
+        return 0
     index = materialize(st)
     if a.json:
         print(json.dumps({"manifest": m, "index": index}, indent=2, ensure_ascii=False))
@@ -1258,7 +1632,7 @@ def cmd_discover(a):
         parts = _project_summary_parts(pd)
         suffix = (" | " + " | ".join(parts)) if parts else ""
         print(f"project: {p.get('title')}{suffix}")
-    print(f"primary record: events/events.jsonl ({index['counts']['events']} events, head {short(index['log_head'])}); "
+    print(f"primary record: events/events.jsonl ({index['counts']['events']} events, head {index['head_event']}/{short(index['log_head'])}); "
           "entities/, input-sets/, bindings/, views/, projections/ are materialized or rendered from it")
     c = index["counts"]
     print(f"counts: entities={c['entities']} input_sets={c['input_sets']} bindings={c['bindings']} "
@@ -1271,15 +1645,16 @@ def cmd_discover(a):
     def_set = m.get("default_input_set")
     show_all = bool(getattr(a, "all", False))
     print(f"default_input_set: {def_set}")
-    active_sets = {b["input_set"] for b in st["bindings"].values() if not b.get("retired")}
-    if def_set:
-        active_sets.add(def_set)
     for label in ("entities", "input_sets", "bindings", "views", "issues"):
-        if label == "input_sets" and not show_all:
-            shown = [x for x in index["input_sets"] if x.split(" ", 1)[0] in active_sets]
-            hidden = len(index["input_sets"]) - len(shown)
-            print(f"input_sets (active; {hidden} historical omitted, pass --all):")
-            for x in shown:
+        if label == "input_sets":
+            if show_all:
+                rows = [f"{k} ({v['kind']}, {v['status']})" for k, v in sorted(st["input_sets"].items())]
+                print("input_sets:")
+            else:
+                rows = index["input_sets"]
+                hidden = index.get("historical_input_sets_count", 0)
+                print(f"input_sets (active; {hidden} historical omitted, pass --all):")
+            for x in rows:
                 tag = " [default]" if x.split(" ", 1)[0] == def_set else ""
                 print("  - " + x + tag)
             continue
@@ -1290,7 +1665,7 @@ def cmd_discover(a):
                 if f" -> {def_set} " not in x:
                     sname = x.split(" -> ", 1)[1].split(" ", 1)[0]
                     other[sname] = other.get(sname, 0) + 1
-            ret_n = index["counts"].get("bindings_retired", 0)
+            ret_n = index.get("retired_bindings_count", 0)
             print(f"bindings ({def_set}):")
             for x in shown:
                 print("  - " + x)
@@ -1302,10 +1677,23 @@ def cmd_discover(a):
                     parts.append(f"retired ({ret_n})")
                 print(f"  [other sets: {', '.join(parts)}; pass --all to list]")
             continue
+        if label == "issues":
+            print("issues:")
+            rows = [f"{i['id']} [{i['severity']}] affects={','.join(i['affects'])}: {i['summary']} ({i['status']})"
+                    for i in index["issues"]]
+            if show_all:
+                for i in resolved_issues(st):
+                    rows.append(f"{i['id']} [{i['severity']}] -> resolved ({i['resolution']['event_id']}): {i['summary']}")
+            for x in rows:
+                print("  - " + x)
+            if not rows:
+                print(f"  - (none; {index.get('resolved_issues_count', 0)} resolved)")
+            continue
         print(f"{label}:")
-        rows = index[label]
-        if label == "bindings" and show_all and index.get("retired_bindings"):
-            rows = list(rows) + [f"{rid} [retired]" for rid in index["retired_bindings"]]
+        rows = list(index[label])
+        if label == "bindings" and show_all:
+            retired_ids = sorted(bid for bid, b in st["bindings"].items() if b.get("retired"))
+            rows += [f"{rid} [retired]" for rid in retired_ids]
         for x in rows:
             print("  - " + x)
         if not rows:
@@ -1420,6 +1808,13 @@ def cmd_propose(a):
     elif a.type == "view.updated":
         if a.subject not in st["views"]:
             raise SotError(f"cannot update unknown view {a.subject}")
+    elif a.type == "input_set.defined":
+        if a.subject in st["input_sets"]:
+            raise SotError(f"input set {a.subject} already exists (input sets are immutable)")
+        payload.setdefault("kind", "baseline")
+        payload.setdefault("title", a.subject)
+        payload.setdefault("members", "*")
+        payload.setdefault("overrides", {})
     if a.input_set and not (a.input_set == "default" and a.type in ("view.defined", "view.updated")) and a.input_set not in st["input_sets"]:
         raise SotError(f"unknown input set {a.input_set}")
     parents = a.parents or []
@@ -1856,10 +2251,16 @@ def main(argv=None):
     ap.add_argument("--root", help="SoT repository root directory (overrides SOT_ROOT env var)")
     sp = ap.add_subparsers(dest="cmd", required=True)
 
-    d = sp.add_parser("discover", help="orient cold")
+    d = sp.add_parser("discover", help="orient cold (or delta with --since)")
     d.add_argument("--role")
     d.add_argument("--json", action="store_true")
     d.add_argument("--all", action="store_true", help="include historical input sets and all scenario/retired bindings")
+    d.add_argument("--since", help="return compact delta of changes after this event_id (e.g. evt-0171)")
+
+    dl = sp.add_parser("delta", help="return machine-readable delta of changes after --since <evt-id>")
+    dl.add_argument("--since", required=True, help="baseline event_id (e.g. evt-0171)")
+    dl.add_argument("--role")
+    dl.add_argument("--json", action="store_true", help="emit JSON (default)")
 
     r = sp.add_parser("read", help="read resolved state or one object under a role and purpose")
     r.add_argument("target", nargs="?")
@@ -1869,7 +2270,7 @@ def main(argv=None):
 
     p = sp.add_parser("propose", help="append a proposed event with provenance")
     p.add_argument("--type", default="entity.created",
-                   choices=[t for t in EVENT_TYPES if t not in ("calc.bound", "calc.run_recorded", "input_set.defined", "view.defined")])
+                   choices=[t for t in EVENT_TYPES if t not in ("calc.bound", "calc.run_recorded", "view.defined")])
     p.add_argument("--subject", required=True)
     p.add_argument("--kind", choices=ENTITY_KINDS)
     p.add_argument("--payload")
@@ -1943,11 +2344,18 @@ def main(argv=None):
         set_root(a.root)
     if getattr(a, "name", None):
         a.name = a.name.replace("-", "_") if a.name.replace("-", "_") in RENDERERS else a.name
-    fn = {"discover": cmd_discover, "read": cmd_read, "propose": cmd_propose, "bind-calc": cmd_bind_calc,
+    fn = {"discover": cmd_discover, "delta": cmd_delta, "read": cmd_read, "propose": cmd_propose, "bind-calc": cmd_bind_calc,
           "view": cmd_view, "project": cmd_view, "validate": cmd_validate, "resolve": cmd_resolve,
           "compare": cmd_compare, "recompute": cmd_recompute, "check-stale": cmd_check_stale, "materialize": cmd_materialize, "append": cmd_append}[a.cmd]
     try:
         return fn(a)
+    except SchemaValidationError as e:
+        print(json.dumps({
+            "error": "schema_validation_failed",
+            "schema": e.schema_name,
+            "violations": e.violations,
+        }, indent=2, ensure_ascii=False), file=sys.stderr)
+        return 2
     except SotError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2

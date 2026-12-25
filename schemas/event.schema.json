@@ -94,7 +94,16 @@
               "calculation",
               "event",
               "statement",
-              "assumption"
+              "assumption",
+              "standard",
+              "script",
+              "entity",
+              "calc_binding",
+              "calc_run",
+              "calc_spec",
+              "binding",
+              "decision",
+              "note"
             ]
           },
           "ref": {
@@ -148,5 +157,346 @@
       "type": "string",
       "description": "sha256 of canonical JSON of this event without the hash field."
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "issue.raised"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": [
+              "summary",
+              "affects",
+              "severity"
+            ],
+            "properties": {
+              "summary": {
+                "type": "string",
+                "minLength": 1
+              },
+              "affects": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "severity": {
+                "enum": [
+                  "info",
+                  "warning",
+                  "error",
+                  "blocker"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "issue.resolved"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": [
+              "summary"
+            ],
+            "properties": {
+              "summary": {
+                "type": "string",
+                "minLength": 1
+              },
+              "resolved_by": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "input_set.defined"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": [
+              "kind",
+              "members"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "baseline",
+                  "scenario",
+                  "permit_basis",
+                  "as_built"
+                ]
+              },
+              "extends": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "members": {
+                "oneOf": [
+                  {
+                    "const": "*"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                ]
+              },
+              "overrides": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "calc.bound"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": [
+              "engine",
+              "inputs"
+            ],
+            "properties": {
+              "engine": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "version"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "version": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "inputs": {
+                "type": "array"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "calc.run_recorded"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": [
+              "input_hash",
+              "result"
+            ],
+            "properties": {
+              "input_hash": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "view.defined"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": [
+              "renderer"
+            ],
+            "properties": {
+              "renderer": {
+                "enum": [
+                  "agent_brief",
+                  "wall_assembly_spec",
+                  "requirements",
+                  "status_board",
+                  "assumptions",
+                  "schedule",
+                  "structural_schedule",
+                  "mep_schedule",
+                  "staleness"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "view.updated"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "renderer": {
+                "enum": [
+                  "agent_brief",
+                  "wall_assembly_spec",
+                  "requirements",
+                  "status_board",
+                  "assumptions",
+                  "schedule",
+                  "structural_schedule",
+                  "mep_schedule",
+                  "staleness"
+                ]
+              },
+              "select": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "description": {
+                "type": "string"
+              },
+              "format": {
+                "enum": [
+                  "markdown",
+                  "json"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "entity.created"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": [
+              "kind",
+              "data"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "project",
+                  "site",
+                  "assembly",
+                  "wall",
+                  "opening",
+                  "space",
+                  "material",
+                  "system",
+                  "requirement",
+                  "decision",
+                  "issue"
+                ]
+              },
+              "data": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "entity.revised"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

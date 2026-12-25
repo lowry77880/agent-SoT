@@ -90,6 +90,10 @@ def measure_queries():
     t0 = time.perf_counter()
     ver_tag = def_set.rsplit("-", 1)[-1] if "-v" in def_set else "v6"
     bvo_set = f"builder-value-opt-{ver_tag}"
+    if not os.path.exists(os.path.join(ROOT, "input-sets", f"{bvo_set}.json")):
+        cands = sorted(f[:-5] for f in os.listdir(os.path.join(ROOT, "input-sets")) if f.startswith("builder-value-opt-") and f.endswith(".json"))
+        if cands:
+            bvo_set = cands[-1]
     rc1, o1, _, _ = run_sot(["compare", def_set, bvo_set, "--only-shared", "--format", "json"])
     dt = (time.perf_counter() - t0) * 1000.0
     cmp_data = json.loads(o1)

@@ -5,26 +5,28 @@
   "select": [
     "system.hvac",
     "system.electrical",
+    "system.plumbing",
     "envelope.geometry"
   ],
   "format": "markdown",
-  "description": "",
+  "description": "Combined MEP & plumbing live schedule: Manual J-lite loads, Manual D ducts + ASHRAE 62.2 ERV balance, NEC 220.82 service sizing, and 2021 IPC WSFU / HPWH / IECC R403.5 DHW hydraulics.",
   "status": "Calculated",
   "provenance": {
     "role": "energy_modeler",
-    "actor": "energy_modeler.lead",
-    "timestamp": "2026-12-24T13:53:01-06:00",
-    "rationale": "Register combined MEP & ventilation live schedule (Manual J-lite loads, Manual D ducts + ASHRAE 62.2 ERV balance, and NEC 220.82 service sizing) for 1-op HVAC/electrical/inspector orientation.",
+    "actor": "energy_modeler.agent",
+    "timestamp": "2026-12-24T22:11:12-06:00",
+    "rationale": "Add non-empty description and include system.plumbing in view.mep_schedule select list (Cycle 8 cleanup).",
     "evidence": [
       {
-        "kind": "calculation",
-        "ref": "calc.manual_j_lite.permit_basis_v5, calc.duct_vent.permit_basis_v5, calc.nec_load.permit_basis_v5"
+        "kind": "entity",
+        "ref": "system.plumbing"
       }
     ]
   },
-  "event_id": "evt-0118",
+  "event_id": "evt-0172",
   "history": [
-    "evt-0118"
+    "evt-0118",
+    "evt-0172"
   ],
   "materialized": true
 }

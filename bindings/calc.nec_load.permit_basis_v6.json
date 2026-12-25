@@ -105,25 +105,26 @@
     }
   ],
   "provenance": {
-    "role": "architect",
-    "actor": "architect.agent",
-    "timestamp": "2026-12-24T16:54:36-06:00",
-    "rationale": "Bind nec-220-load@0.2.0 onto permit-basis-v6.",
+    "role": "system",
+    "actor": "system.agent",
+    "timestamp": "2026-12-24T22:11:52-06:00",
+    "rationale": "Superseded by calc.nec_load.permit_basis_v7 on permit-basis-v7 baseline.",
     "evidence": [
       {
-        "kind": "calc_spec",
-        "ref": "calcs/nec_load.py@0.2.0"
+        "kind": "binding",
+        "ref": "calc.nec_load.permit_basis_v7"
       }
     ]
   },
-  "retired": false,
-  "retired_at_event": null,
-  "superseded_by": null,
+  "retired": true,
+  "retired_at_event": "evt-0193",
+  "superseded_by": "calc.nec_load.permit_basis_v7",
   "history": [
     "evt-0132",
-    "evt-0148"
+    "evt-0148",
+    "evt-0193"
   ],
-  "freshness": "fresh",
+  "freshness": "retired",
   "depends_on": [],
   "stale_upstream": [],
   "missing_expected_inputs": [],

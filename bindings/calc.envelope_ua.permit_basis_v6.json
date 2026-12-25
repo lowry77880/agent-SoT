@@ -181,25 +181,26 @@
     }
   ],
   "provenance": {
-    "role": "energy_modeler",
-    "actor": "energy_modeler.agent",
-    "timestamp": "2026-12-24T16:54:35-06:00",
-    "rationale": "Bind envelope-ua@0.3.0 onto permit-basis-v6.",
+    "role": "system",
+    "actor": "system.agent",
+    "timestamp": "2026-12-24T22:11:51-06:00",
+    "rationale": "Superseded by calc.envelope_ua.permit_basis_v7 on permit-basis-v7 baseline.",
     "evidence": [
       {
-        "kind": "calc_spec",
-        "ref": "calcs/envelope_ua.py@0.3.0"
+        "kind": "binding",
+        "ref": "calc.envelope_ua.permit_basis_v7"
       }
     ]
   },
-  "retired": false,
-  "retired_at_event": null,
-  "superseded_by": null,
+  "retired": true,
+  "retired_at_event": "evt-0191",
+  "superseded_by": "calc.envelope_ua.permit_basis_v7",
   "history": [
     "evt-0130",
-    "evt-0147"
+    "evt-0147",
+    "evt-0191"
   ],
-  "freshness": "fresh",
+  "freshness": "retired",
   "depends_on": [],
   "stale_upstream": [],
   "missing_expected_inputs": [],

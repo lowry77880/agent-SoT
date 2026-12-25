@@ -334,3 +334,41 @@ Concrete friction items queued for Cycle 3:
 1. **P1 — Resolve `issue.plumbing_main_undersized` via `permit-basis-v7`**: Revise `system.plumbing` (`main_supply_nominal_in: 1.0 -> 1.25` or `1.5` in PEX-A), define `permit-basis-v7`, recompute `plumbing-dhw` (verify velocity `<= 8.0 fps` & residual `>= 25.0 psi`), and close `issue.plumbing_main_undersized` via `issue.resolved`.
 2. **P1 — Support `input_set.defined` in `sot.py propose`**: `sot.py propose --type` currently rejects `input_set.defined`, forcing agents to fall back to `sot.py append -` with raw event JSON. Adding `input_set.defined` to `cmd_propose` closes this gap in the 5-op agent contract.
 3. **P2 — Trim `views/index.json` (`retired_bindings` growth) & filter non-shared calcs in `compare --only-shared`**: `views/index.json` reached `6,112 B` (49% of onboarding) due to listing 31 retired binding IDs; summarize retired bindings by count to push onboarding back below `11,000 B`, and make `compare --only-shared` omit `not_bound` calc tables as well as unshared entities.
+
+### Cross-Agent Cycle 8 Items (from Recorder & Viewer Builder via Orchestrator)
+- **P1 — Sync `schemas/view-spec.schema.json` renderer enum & guard against drift (GAP-36)**: Add `"mep_schedule"` (and any other new renderers) to `schemas/view-spec.schema.json`'s `renderer` enum, and check in `sot.py validate` that every renderer in `RENDERERS` matches the schema enum.
+- **P1 — Preserve `affects` & `severity` on issues in `replay()` (Viewer Builder)**: Carry `payload.affects` and `payload.severity` from `issue.raised` into `st["issues"]` so they appear natively in `views/index.json` and `sot.py read`.
+---
+
+## Cycle 8 (v0.9.0 — Agent-First Architectural Pivot Part 1) — 2026-12-24
+
+### Strategic Direction
+Pivoted away from adding new residential MEP calculators to harden the Source of Truth architecture specifically for AI agents: fail-closed write-time schema enforcement, `O(active)` compact indexing, `--since <evt-id>` delta reads, and closing all Cycle 7 cleanup items.
+
+### Upgrades Shipped
+1. **Fail-closed write-time schema enforcement (`sot.py`, `schemas/event.schema.json`):**
+   - Added stdlib Draft 2020-12 JSON Schema validator (`validate_json_schema`, `validate_event_schema`, `SchemaValidationError`) invoked before any mutation in `append_event` / `append_events_batch` (covering `propose`, `append`, `bind-calc`, `recompute`).
+   - Rejects malformed events before touching `events/events.jsonl`, emitting concise machine-readable JSON on stderr (`{"error":"schema_validation_failed","schema":"schemas/event.schema.json","violations":[...]}`, exit 2) for 1-retry agent self-correction.
+   - Standardized `issue.raised` schema to require `summary`, `affects` (array), and `severity` (`info|warning|error|blocker`), and normalized legacy events (`evt-0008`, `evt-0086`, `evt-0171`) in `replay()` so `affects` and `severity` appear natively across `st["issues"]`, `views/index.json`, and `sot.py read`.
+2. **`O(active)` compact index & `--since <evt-id>` delta reads:**
+   - Replaced inline `retired_bindings`, historical `input_sets`, and `resolved_issues` lists in `views/index.json` / `views/index.md` with `retired_bindings_count`, `historical_input_sets_count`, and `resolved_issues_count` (still queryable on demand via `discover --all` or `read`).
+   - Added `sot.py discover --since <evt-id> [--role R] [--json]` and `sot.py delta --since <evt-id> [--json]`:
+     - Full `discover`: `4,345 B`
+     - `discover --since evt-0171` (28 new events, full Cycle 8 diff): `1,007 B` (**-77%**) / `delta --json`: `1,376 B` (**-68%**)
+     - `discover --since evt-0199 --json` (0-delta returning agent): `281 B` (**-94%**)
+3. **Cycle 7 cleanup closed (all 5 items):**
+   - Added `input_set.defined` support directly in `sot.py propose` (used to freeze `permit-basis-v7`).
+   - Synced `schemas/view-spec.schema.json` `renderer` enum with `sot.RENDERERS` (added `"mep_schedule"`) and added an automated drift guard inside `sot.py validate` (GAP-36).
+   - Updated `view.mep_schedule` (`evt-0172`) with a non-empty `description` and added `system.plumbing` to `select`.
+   - Resolved `issue.plumbing_main_undersized` via `system.plumbing@v2` (`evt-0173`, upsizing main from `1.0"` → `1.5"` PEX-A, ID `1.244"`) and `permit-basis-v7` (`evt-0174`): `calc.plumbing_dhw.permit_basis_v7` passes 2021 IPC hydraulics at **`6.35 fps`** (`<= 8.0 fps`) and **`42.34 psi`** residual (`>= 25.0 psi`, `+17.34 psi` margin); retired all 8 superseded `permit-basis-v6` baseline bindings, regenerated `projections/*.permit-basis-v7.md`, and closed `issue.plumbing_main_undersized` (`evt-0199`, `0 open / 3 resolved issues`).
+   - Deleted stray `*.pyc` / `__pycache__` files (verified `.gitignore` covers `*.pyc` and `__pycache__/`).
+
+### Benchmark Delta (`bench.py`, v0.8.0 → v0.9.0)
+- **Cold-start onboarding:** `12,528 B` (~3,132 tok) → **`9,833 B` (~2,458 tok)** (**-21.5%**, under 10 KB target) `[discover=4,345B, manifest=1,875B, views/index=3,613B]`
+- **5 standard queries:** `8` contract ops total (`1.6` ops/query, `683.7 ms`)
+- **Validate health:** main store `199 events, 0 errors, 12 legacy warnings` (0 new warnings); `fixtures/microgrid validate --strict` exits `0` (`0 errors, 0 warnings`); `check-stale --active-only`: `14 active (39 retired), 0 flagged`.
+- **Full calc recompute:** `8` calcs on `permit-basis-v7` in `1,400.2 ms` (`--force --dry-run`).
+
+### Queued for Cycles 9–10 (Agent-First Pivot Continuation)
+- **Cycle 9:** Atomic `simulate` / transactional change-set primitive (1-call JSON delta → in-memory calc DAG + requirement checks → exact pass/fail diff, optional `--commit` only if clean), plus top friction fixes from the parallel cold-eyes adversarial test.
+- **Cycle 10:** Typed structured JSON query layer + self-describing machine/MCP tool contract (`sot.py schema --json` / structured tool descriptors) and optional modularization of `sot.py`.

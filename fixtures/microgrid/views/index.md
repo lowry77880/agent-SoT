@@ -1,7 +1,8 @@
 # Agent index (materialized from events/events.jsonl; do not edit)
 
-- events: 6
-- head: 19f29f2024e19b05f7d70b9b553ad50297040134fbdf181ef7b225d228143b93
+- events: 6 (head 19f29f2024e1)
+- default_input_set: baseline-v1
+- active: 3 entities, 1 input_sets (0 historical), 1 bindings (0 retired), 0 open issues (0 resolved)
 
 ## entities
 - project.microgrid (project v1, Preliminary)

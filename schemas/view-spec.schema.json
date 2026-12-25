@@ -23,8 +23,9 @@
         "status_board",
         "assumptions",
         "schedule",
-        "staleness",
-        "structural_schedule"
+        "structural_schedule",
+        "mep_schedule",
+        "staleness"
       ]
     },
     "input_set": {
@@ -105,7 +106,16 @@
                   "calculation",
                   "event",
                   "statement",
-                  "assumption"
+                  "assumption",
+                  "standard",
+                  "script",
+                  "entity",
+                  "calc_binding",
+                  "calc_run",
+                  "calc_spec",
+                  "binding",
+                  "decision",
+                  "note"
                 ]
               },
               "ref": {
