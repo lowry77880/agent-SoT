@@ -23,6 +23,9 @@ from .core import (
     default_input_set,
     filter_warnings_since,
     cached_state,
+    clear_snapshot,
+    snapshot_path,
+    write_snapshot,
     load_events,
     manifest,
     now_iso,
@@ -54,7 +57,7 @@ from .calcs_dag import (
     run_simulate,
     select_inputs,
 )
-from .plugins import available_renderers
+from .plugins import available_renderers, get_calcs_dir
 from .views import (
     _fmt_val,
     _project_summary_parts,
@@ -499,7 +502,8 @@ def cmd_bind_calc(a):
     record_run = bool(getattr(a, "record_run", False))
     tool_path = getattr(a, "tool_path", None)
     if not tool_path:
-        cand_rel = f"calcs/{a.tool.replace('-', '_')}.py"
+        _, calcs_rel = get_calcs_dir()
+        cand_rel = f"{calcs_rel.rstrip('/')}/{a.tool.replace('-', '_')}.py"
         if os.path.isfile(os.path.join(core.ROOT, cand_rel)):
             tool_path = cand_rel
     if a.inputs:
@@ -707,7 +711,7 @@ def cmd_recompute(a):
         if not targets:
             raise SotError(f"no active binding '{a.binding}' on input set '{input_set}'")
     levels = _topo_levels_bindings(st, targets)
-    calcs_dir = os.path.realpath(os.path.join(core.ROOT, "calcs"))
+    calcs_dir, _ = get_calcs_dir()
     jobs = getattr(a, "jobs", None)
     max_workers = jobs if (jobs is not None and jobs > 0) else None
     actions = []
@@ -815,6 +819,23 @@ def cmd_append(a):
     batch = body if isinstance(body, list) else [body]
     for sealed in append_events_batch(batch, expected_head=getattr(a, "expected_head", None)):
         print(f"appended {sealed['event_id']} {sealed['type']} {sealed['subject']}")
+    return 0
+
+
+def cmd_snapshot(a):
+    if getattr(a, "clear", False):
+        removed = clear_snapshot(core.LOG)
+        out = {"action": "cleared" if removed else "not_present", "path": snapshot_path(core.LOG)}
+        print(json.dumps(out, indent=2, ensure_ascii=False))
+        return 0
+    info = write_snapshot(cached_state(), core.LOG)
+    if getattr(a, "json", False):
+        print(json.dumps(info, indent=2, ensure_ascii=False))
+    else:
+        print(
+            f"snapshot written: {info['event_count']} events "
+            f"(head={info['head_event_id']}, {info['snapshot_bytes']} B) -> {info['path']}"
+        )
     return 0
 
 
@@ -956,6 +977,9 @@ def main(argv=None):
     apn = sp.add_parser("append")
     apn.add_argument("file")
     apn.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash (or >=8-char prefix)")
+    sn = sp.add_parser("snapshot", help="write or clear derived state snapshot checkpoint for O(delta) cold-start")
+    sn.add_argument("--clear", action="store_true", help="remove existing derived snapshot checkpoint")
+    sn.add_argument("--json", action="store_true", help="emit JSON metadata")
     sp.add_parser("mcp", help="run native JSON-RPC 2.0 stdio MCP server over sot.py schema --json")
 
     a = ap.parse_args(argv)
@@ -981,6 +1005,7 @@ def main(argv=None):
         "check-stale": cmd_check_stale,
         "materialize": cmd_materialize,
         "append": cmd_append,
+        "snapshot": cmd_snapshot,
         "mcp": cmd_mcp,
     }[a.cmd]
     try:

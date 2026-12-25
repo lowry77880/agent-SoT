@@ -439,10 +439,195 @@ class TestHouseSoT(unittest.TestCase):
                 r_disc = sot.handle_mcp_message({"jsonrpc": "2.0", "id": 14, "method": "tools/call",
                                                  "params": {"name": "discover", "arguments": {"json": True}}})
                 after3 = sot.state_cache_stats()
-                self.assertEqual(after3["misses"], after2["misses"] + 1)
+                self.assertEqual(after3["misses"], after2["misses"])
+                self.assertEqual(after3["incremental_hits"], after2["incremental_hits"] + 1)
                 self.assertEqual(json.loads(r_disc["result"]["content"][0]["text"])["counts"]["events"], 8)
         finally:
             sot.set_root(orig_root)
+
+    def test_incremental_tail_replay_and_snapshot_checkpoints(self):
+        import sot
+        orig_root = sot.ROOT
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                dst = os.path.join(td, "mg")
+                shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), dst)
+                sot.set_root(dst)
+
+                # 1. Cold load -> full miss, then warm read -> exact hit
+                s0 = sot.state_cache_stats()
+                st1 = sot.cached_state()
+                s1 = sot.state_cache_stats()
+                self.assertEqual(len(st1["events"]), 7)
+                self.assertEqual(s1["misses"], s0["misses"] + 1)
+                st2 = sot.cached_state()
+                s2 = sot.state_cache_stats()
+                self.assertEqual(s2["hits"], s1["hits"] + 1)
+                self.assertIs(st1, st2)
+
+                # 2. Write derived snapshot via CLI
+                p_sn = run_sot("--root", dst, "snapshot", "--json")
+                self.assertEqual(p_sn.returncode, 0, p_sn.stderr)
+                sn_info = json.loads(p_sn.stdout)
+                self.assertEqual(sn_info["event_count"], 7)
+                self.assertTrue(os.path.isfile(sn_info["path"]))
+
+                # 3. Clear in-memory cache -> next cached_state() loads from snapshot with 0 full misses
+                sot.invalidate_state_cache()
+                b_snap = sot.state_cache_stats()
+                st3 = sot.cached_state()
+                a_snap = sot.state_cache_stats()
+                self.assertEqual(len(st3["events"]), 7)
+                self.assertEqual(a_snap["snapshot_hits"], b_snap["snapshot_hits"] + 1)
+                self.assertEqual(a_snap["misses"], b_snap["misses"])
+
+                # 4. Append event directly (without refreshing snapshot) -> snapshot + tail-replay
+                sot.invalidate_state_cache()
+                evs = sot.load_events()
+                new_ev = sot.seal({
+                    "type": "issue.raised", "subject": "issue.snap_tail", "role": "inspector",
+                    "actor": "inspector.agent", "status": "Preliminary", "rationale": "tail check",
+                    "payload": {"severity": "info", "affects": ["system.microgrid"], "summary": "tail"},
+                }, evs[-1])
+                with open(sot.LOG, "a", encoding="utf-8") as f:
+                    f.write(json.dumps(new_ev) + "\n")
+                b_tail = sot.state_cache_stats()
+                st4 = sot.cached_state()
+                a_tail = sot.state_cache_stats()
+                self.assertEqual(len(st4["events"]), 8)
+                self.assertEqual(a_tail["snapshot_hits"], b_tail["snapshot_hits"] + 1)
+                self.assertEqual(a_tail["incremental_hits"], b_tail["incremental_hits"] + 1)
+                self.assertEqual(a_tail["misses"], b_tail["misses"])
+
+                # 5. Clear snapshot via CLI
+                p_cl = run_sot("--root", dst, "snapshot", "--clear")
+                self.assertEqual(p_cl.returncode, 0, p_cl.stderr)
+                self.assertEqual(json.loads(p_cl.stdout)["action"], "cleared")
+                self.assertFalse(os.path.isfile(sn_info["path"]))
+        finally:
+            sot.set_root(orig_root)
+
+    def test_mcp_resource_templates_and_typed_uri_reads(self):
+        reqs = [
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+            {"jsonrpc": "2.0", "id": 2, "method": "resources/templates/list"},
+            {"jsonrpc": "2.0", "id": 3, "method": "resources/read",
+             "params": {"uri": "sot://entities/assembly.wall.ext.cz2a?input_set=default&field=data.thermal_params.ci_r"}},
+            {"jsonrpc": "2.0", "id": 4, "method": "resources/read",
+             "params": {"uri": "sot://bindings/calc.envelope_ua.permit_basis_v9"}},
+            {"jsonrpc": "2.0", "id": 5, "method": "resources/read",
+             "params": {"uri": "sot://requirements/requirement.ext_wall.thermal_vapor_air?input_set=default"}},
+            {"jsonrpc": "2.0", "id": 6, "method": "resources/read",
+             "params": {"uri": "sot://input-sets/default"}},
+        ]
+        p = subprocess.run(
+            SOT + ["mcp"],
+            cwd=ROOT,
+            input="\n".join(json.dumps(r) for r in reqs) + "\n",
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(p.returncode, 0, p.stderr)
+        resps = {r["id"]: r for r in (json.loads(line) for line in p.stdout.strip().splitlines())}
+        tpls = {t["uriTemplate"] for t in resps[2]["result"]["resourceTemplates"]}
+        self.assertTrue({
+            "sot://entities/{id}", "sot://bindings/{id}",
+            "sot://requirements/{id}", "sot://input-sets/{id}", "sot://views/{id}",
+        }.issubset(tpls))
+
+        ent_field = json.loads(resps[3]["result"]["contents"][0]["text"])
+        self.assertEqual(ent_field["id"], "assembly.wall.ext.cz2a")
+        self.assertEqual(ent_field["field"], "data.thermal_params.ci_r")
+        self.assertIsNotNone(ent_field["value"])
+
+        bind_doc = json.loads(resps[4]["result"]["contents"][0]["text"])
+        self.assertEqual(bind_doc["binding"]["id"], "calc.envelope_ua.permit_basis_v9")
+        self.assertEqual(bind_doc["state"]["freshness"], "fresh")
+
+        req_doc = json.loads(resps[5]["result"]["contents"][0]["text"])
+        self.assertEqual(req_doc["id"], "requirement.ext_wall.thermal_vapor_air")
+        self.assertIn("effective", req_doc)
+
+        iset_doc = json.loads(resps[6]["result"]["contents"][0]["text"])
+        self.assertEqual(iset_doc["input_set"]["id"], "permit-basis-v9")
+        self.assertGreater(iset_doc["entity_count"], 5)
+
+    def test_plugin_entity_kinds_validators_and_custom_calcs_dir(self):
+        with tempfile.TemporaryDirectory() as td:
+            dst = os.path.join(td, "mg")
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), dst)
+            # Move calcs/ -> custom_calcs/ and declare in manifest.json
+            shutil.move(os.path.join(dst, "calcs"), os.path.join(dst, "custom_calcs"))
+            # Add a plugin declaring custom entity kind + domain validator
+            os.makedirs(os.path.join(dst, "plugins"), exist_ok=True)
+            with open(os.path.join(dst, "plugins", "mg_domain.py"), "w", encoding="utf-8") as pf:
+                pf.write(
+                    "ENTITY_KINDS = ['battery_bank']\n"
+                    "def check_battery_kwh(st):\n"
+                    "    out = []\n"
+                    "    for eid, e in st['entities'].items():\n"
+                    "        if e['kind'] == 'battery_bank':\n"
+                    "            if (e['data'].get('capacity_kwh') or 0) <= 0:\n"
+                    "                out.append(('error', f'{eid}: capacity_kwh must be > 0'))\n"
+                    "    return out\n"
+                    "VALIDATORS = [check_battery_kwh]\n"
+                )
+            mpath = os.path.join(dst, "manifest.json")
+            with open(mpath, encoding="utf-8") as mf:
+                mdoc = json.load(mf)
+            mdoc["calcs_dir"] = "custom_calcs"
+            mdoc["plugins"] = ["plugins/mg_domain.py"]
+            with open(mpath, "w", encoding="utf-8") as mf:
+                json.dump(mdoc, mf, indent=2)
+
+            # 1. Unknown entity kind is rejected fail-closed
+            p_bad_kind = run_sot(
+                "--root", dst, "propose", "--type", "entity.created", "--subject", "bogus.one",
+                "--kind", "bogus_kind", "--role", "architect",
+                "--status", "Preliminary", "--rationale", "bad kind",
+                "--data", json.dumps({"title": "Bad", "data": {}}),
+            )
+            self.assertNotEqual(p_bad_kind.returncode, 0)
+
+            # 2. Plugin entity kind with invalid data rejected by plugin validator
+            p_bad_val = run_sot(
+                "--root", dst, "propose", "--type", "entity.created", "--subject", "battery.main",
+                "--kind", "battery_bank", "--role", "architect",
+                "--status", "Preliminary", "--rationale", "invalid kwh",
+                "--data", json.dumps({"title": "Main Battery", "data": {"capacity_kwh": -5}}),
+            )
+            self.assertNotEqual(p_bad_val.returncode, 0)
+            self.assertIn("capacity_kwh must be > 0", p_bad_val.stderr + p_bad_val.stdout)
+
+            # 3. Valid plugin entity kind succeeds and validates strictly
+            p_ok = run_sot(
+                "--root", dst, "propose", "--type", "entity.created", "--subject", "battery.main",
+                "--kind", "battery_bank", "--role", "architect",
+                "--status", "Preliminary", "--rationale", "valid battery",
+                "--evidence", "assumption:test:battery",
+                "--data", json.dumps({"title": "Main Battery", "data": {"capacity_kwh": 120}}),
+            )
+            self.assertEqual(p_ok.returncode, 0, p_ok.stderr)
+
+            # 4. bind-calc auto-resolves script under custom_calcs/ and recompute executes it
+            p_bind = run_sot(
+                "--root", dst, "bind-calc", "--id", "calc.mg.custom",
+                "--input-set", "baseline-v1", "--tool", "battery_autonomy", "--tool-version", "0.1.0",
+                "--purpose", "custom calcs_dir test", "--role", "energy_modeler",
+                "--status", "Preliminary", "--rationale", "test custom calcs_dir",
+                "--evidence", "script:custom_calcs/battery_autonomy.py",
+                "--input", "system.microgrid",
+            )
+            self.assertEqual(p_bind.returncode, 0, p_bind.stderr)
+            p_rec = run_sot(
+                "--root", dst, "recompute", "-s", "baseline-v1", "--binding", "calc.mg.custom",
+                "--role", "energy_modeler", "--rationale", "run in custom_calcs", "--force", "--dry-run",
+            )
+            self.assertEqual(p_rec.returncode, 0, p_rec.stderr)
+            self.assertEqual(json.loads(p_rec.stdout)["actions"][0]["action"], "dry_run")
+
+            p_val = run_sot("--root", dst, "validate", "--strict")
+            self.assertEqual(p_val.returncode, 0, p_val.stderr + p_val.stdout)
 
     def test_backward_compat_import_sot(self):
         import sot
@@ -451,6 +636,11 @@ class TestHouseSoT(unittest.TestCase):
         self.assertTrue(callable(sot.check_expected_head))
         self.assertTrue(callable(sot.topo_levels_bindings))
         self.assertTrue(callable(sot.available_renderers))
+        self.assertTrue(callable(sot.available_entity_kinds))
+        self.assertTrue(callable(sot.get_calcs_dir))
+        self.assertTrue(callable(sot.apply_event))
+        self.assertTrue(callable(sot.write_snapshot))
+        self.assertTrue(callable(sot.load_snapshot))
         self.assertTrue(callable(sot.cached_state))
         self.assertTrue(callable(sot.log_write_lock))
 

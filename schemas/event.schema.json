@@ -203,21 +203,9 @@
       ],
       "properties": {
         "kind": {
-          "enum": [
-            "project",
-            "site",
-            "assembly",
-            "wall",
-            "opening",
-            "space",
-            "material",
-            "system",
-            "structure",
-            "requirement",
-            "assumption",
-            "decision",
-            "issue"
-          ]
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "Built-in entity kind or snake_case kind declared by a manifest domain plugin (enforced fail-closed by validate())."
         },
         "title": {
           "type": "string",

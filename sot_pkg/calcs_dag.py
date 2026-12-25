@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 from . import core
+from .plugins import get_calcs_dir
 from .core import (
     PERMISSIONS,
     STATUSES,
@@ -337,7 +338,7 @@ def _entity_only_inputs_hash(snap, selectors):
 
 
 def _execute_calc_script(st, snap, b, fallback_calcs=None):
-    calcs_dir = os.path.realpath(os.path.join(core.ROOT, "calcs"))
+    calcs_dir, _ = get_calcs_dir()
     eng = b.get("engine") or {}
     epath = eng.get("path")
     if not epath:

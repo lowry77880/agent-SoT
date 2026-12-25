@@ -12,7 +12,7 @@ import sys
 import urllib.parse
 
 from . import core
-from .core import cached_state, manifest, read_json
+from .core import _get_path, cached_state, default_input_set, manifest, read_json, resolve, resolve_requirement
 from .views import build_index, render
 from .schema_check import build_mcp_tools
 
@@ -264,7 +264,135 @@ def _read_mcp_resource(uri):
         mime = "application/json" if eff_fmt == "json" else "text/markdown"
         return {"contents": [{"uri": uri, "mimeType": mime, "text": text}]}, None
 
+    if host == "entities" and path:
+        st = cached_state()
+        set_id = (qs.get("input_set") or [None])[0]
+        ver = (qs.get("version") or [None])[0]
+        field = (qs.get("field") or [None])[0]
+        if set_id:
+            eff_set = default_input_set(st) if set_id == "default" else set_id
+            try:
+                snap = resolve(st, eff_set)
+            except Exception as e:
+                return None, str(e)
+            ent = snap["entities"].get(path)
+            if ent is None:
+                return None, f"Entity '{path}' not found in input set '{eff_set}'"
+            payload = dict(ent)
+            payload["_input_set"] = eff_set
+        else:
+            ent = st["entities"].get(path)
+            if ent is None:
+                return None, f"Unknown entity: {path}"
+            if ver is not None:
+                vs = ent.get("versions", {}).get(str(ver))
+                if vs is None:
+                    return None, f"Entity '{path}' has no version {ver}"
+                payload = dict(vs)
+                payload["id"] = path
+                payload["kind"] = ent["kind"]
+            else:
+                payload = {k: v for k, v in ent.items() if k != "versions"}
+                payload["available_versions"] = sorted((int(k) for k in ent.get("versions", {})), reverse=False)
+        if field:
+            val = _get_path(payload, field)
+            if val is None:
+                val = _get_path(payload.get("data", {}), field)
+            if val is None:
+                return None, f"Field '{field}' not found on entity '{path}'"
+            payload = {"id": path, "field": field, "value": val}
+        text = json.dumps(payload, indent=2, ensure_ascii=False)
+        return {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}, None
+
+    if host == "bindings" and path:
+        from .calcs_dag import binding_state
+        st = cached_state()
+        b = st["bindings"].get(path)
+        if b is None:
+            return None, f"Unknown binding: {path}"
+        bs = binding_state(st, b)
+        payload = {"binding": b, "state": bs}
+        text = json.dumps(payload, indent=2, ensure_ascii=False)
+        return {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}, None
+
+    if host == "requirements" and path:
+        st = cached_state()
+        set_id = (qs.get("input_set") or [None])[0]
+        if set_id:
+            eff_set = default_input_set(st) if set_id == "default" else set_id
+            try:
+                snap = resolve(st, eff_set)
+            except Exception as e:
+                return None, str(e)
+            ent = snap["entities"].get(path)
+        else:
+            ent = st["entities"].get(path)
+        if ent is None or ent.get("kind") != "requirement":
+            return None, f"Unknown requirement: {path}"
+        payload = {
+            "id": path,
+            "title": ent.get("title"),
+            "status": ent.get("status"),
+            "version": ent.get("version"),
+            "data": ent.get("data", {}),
+            "effective": resolve_requirement(ent),
+        }
+        text = json.dumps(payload, indent=2, ensure_ascii=False)
+        return {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}, None
+
+    if host == "input-sets" and path:
+        st = cached_state()
+        eff_set = default_input_set(st) if path == "default" else path
+        iset = st["input_sets"].get(eff_set)
+        if iset is None:
+            return None, f"Unknown input set: {path}"
+        snap = resolve(st, eff_set)
+        payload = {
+            "input_set": {k: v for k, v in iset.items() if not k.startswith("_")},
+            "input_set_hash": snap["input_set_hash"],
+            "entity_count": len(snap["entities"]),
+            "entities": {eid: {"kind": e["kind"], "version": e["version"], "status": e["status"]}
+                         for eid, e in sorted(snap["entities"].items())},
+        }
+        text = json.dumps(payload, indent=2, ensure_ascii=False)
+        return {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}, None
+
     return None, f"Unknown resource URI: {uri}"
+
+
+def _list_mcp_resource_templates():
+    return [
+        {
+            "uriTemplate": "sot://entities/{id}",
+            "name": "Entity Record",
+            "description": "Read any entity by ID; supports ?input_set=<set>&version=<n>&field=<dotted.path>.",
+            "mimeType": "application/json",
+        },
+        {
+            "uriTemplate": "sot://bindings/{id}",
+            "name": "Calculation Binding",
+            "description": "Read any calculation binding with live freshness, input_hash, and dependency state.",
+            "mimeType": "application/json",
+        },
+        {
+            "uriTemplate": "sot://requirements/{id}",
+            "name": "Layered Requirement",
+            "description": "Read a requirement entity plus its effective layered resolution (?input_set=<set>).",
+            "mimeType": "application/json",
+        },
+        {
+            "uriTemplate": "sot://input-sets/{id}",
+            "name": "Input Set Snapshot",
+            "description": "Read an input set definition (or 'default') with its resolved hash and entity versions.",
+            "mimeType": "application/json",
+        },
+        {
+            "uriTemplate": "sot://views/{id}",
+            "name": "Live View Projection",
+            "description": "Render any view by ID; supports ?format=json|markdown&input_set=<set>&full=true.",
+            "mimeType": "text/markdown",
+        },
+    ]
 
 
 def handle_mcp_message(msg):
@@ -287,7 +415,7 @@ def handle_mcp_message(msg):
         return _ok(req_id, {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {"tools": {}, "resources": {}},
-            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.15.0")},
+            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.16.0")},
         })
     if method == "ping":
         return _ok(req_id, {})
@@ -303,6 +431,8 @@ def handle_mcp_message(msg):
         return _ok(req_id, {"tools": tools})
     if method == "resources/list":
         return _ok(req_id, {"resources": _list_mcp_resources()})
+    if method == "resources/templates/list":
+        return _ok(req_id, {"resourceTemplates": _list_mcp_resource_templates()})
     if method == "resources/read":
         if not isinstance(params, dict) or not params.get("uri"):
             return _err(req_id, -32602, "Invalid params: 'uri' is required")

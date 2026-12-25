@@ -137,7 +137,15 @@ def load_events():
 
 
 
-_STATE_CACHE = {"key": None, "state": None, "hits": 0, "misses": 0}
+SNAPSHOT_VERSION = 1
+_STATE_CACHE = {
+    "key": None,
+    "state": None,
+    "hits": 0,
+    "misses": 0,
+    "incremental_hits": 0,
+    "snapshot_hits": 0,
+}
 
 
 def invalidate_state_cache():
@@ -149,24 +157,171 @@ def state_cache_stats():
     return {
         "hits": _STATE_CACHE["hits"],
         "misses": _STATE_CACHE["misses"],
+        "incremental_hits": _STATE_CACHE["incremental_hits"],
+        "snapshot_hits": _STATE_CACHE["snapshot_hits"],
         "cached_log": _STATE_CACHE["key"][0] if _STATE_CACHE["key"] else None,
     }
 
 
-def cached_state():
-    """Read-through in-process state cache keyed by (LOG, ino, mtime_ns, size).
+def snapshot_path(log_path=None):
+    lp = log_path or LOG
+    return os.path.join(os.path.dirname(lp), ".state.snapshot.json")
 
-    Safe for long-lived processes (e.g., stdio MCP server): automatically misses
-    whenever events/events.jsonl changes on disk or set_root() is called.
+
+def _read_tail_events(log_path, byte_offset):
+    """Read newly appended JSONL events starting at byte_offset."""
+    with open(log_path, "rb") as f:
+        f.seek(byte_offset)
+        raw = f.read()
+    text = raw.decode("utf-8")
+    tail = []
+    for line in text.splitlines():
+        line = line.strip()
+        if line:
+            tail.append(json.loads(line))
+    return tail
+
+
+def _try_incremental_apply(st, log_path, prev_size):
+    """Apply newly appended events from prev_size..EOF onto st if hash-chain links cleanly."""
+    try:
+        tail = _read_tail_events(log_path, prev_size)
+    except Exception:
+        return False
+    if not tail:
+        return True
+    prev_events = st.get("events") or []
+    prev_head = prev_events[-1]["hash"] if prev_events else None
+    prev_seq = prev_events[-1]["seq"] if prev_events else 0
+    if tail[0].get("prev_hash") != prev_head or tail[0].get("seq") != prev_seq + 1:
+        return False
+    cur_prev_hash = prev_head
+    cur_seq = prev_seq
+    for ev in tail:
+        if ev.get("prev_hash") != cur_prev_hash or ev.get("seq") != cur_seq + 1:
+            return False
+        apply_event(st, ev)
+        st["events"].append(ev)
+        cur_prev_hash = ev.get("hash")
+        cur_seq = ev.get("seq")
+    return True
+
+
+def write_snapshot(st=None, log_path=None):
+    """Write a derived state snapshot checkpoint next to events.jsonl for O(delta) cold-start."""
+    lp = log_path or LOG
+    if not os.path.isfile(lp):
+        raise SotError(f"cannot snapshot missing event log: {lp}")
+    s = os.stat(lp)
+    if st is None:
+        st = replay(load_events(lp))
+    events = st.get("events") or []
+    payload = {
+        "snapshot_version": SNAPSHOT_VERSION,
+        "log_ino": s.st_ino,
+        "log_mtime_ns": s.st_mtime_ns,
+        "log_size": s.st_size,
+        "event_count": len(events),
+        "head_event_id": events[-1]["event_id"] if events else None,
+        "head_hash": events[-1]["hash"] if events else None,
+        "state": st,
+    }
+    sp = snapshot_path(lp)
+    tmp = sp + f".tmp.{os.getpid()}"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, sp)
+    return {
+        "path": sp,
+        "event_count": payload["event_count"],
+        "head_event_id": payload["head_event_id"],
+        "head_hash": payload["head_hash"],
+        "log_size": s.st_size,
+        "snapshot_bytes": os.path.getsize(sp),
+    }
+
+
+def clear_snapshot(log_path=None):
+    sp = snapshot_path(log_path)
+    if os.path.isfile(sp):
+        os.remove(sp)
+        return True
+    return False
+
+
+def load_snapshot(log_path=None):
+    """Load derived snapshot checkpoint if valid, tail-replaying any newly appended events."""
+    lp = log_path or LOG
+    sp = snapshot_path(lp)
+    if not os.path.isfile(sp) or not os.path.isfile(lp):
+        return None
+    try:
+        s = os.stat(lp)
+        with open(sp, encoding="utf-8") as f:
+            doc = json.load(f)
+        if not isinstance(doc, dict) or doc.get("snapshot_version") != SNAPSHOT_VERSION:
+            return None
+        snap_size = doc.get("log_size")
+        st = doc.get("state")
+        if not isinstance(snap_size, int) or not isinstance(st, dict):
+            return None
+        if s.st_size < snap_size:
+            return None
+        if s.st_size == snap_size:
+            if doc.get("log_ino") == s.st_ino and doc.get("log_mtime_ns") == s.st_mtime_ns:
+                return st, False
+            return None
+        # Log grew since snapshot: verify head_hash boundary via incremental tail-replay
+        if doc.get("log_ino") != s.st_ino:
+            return None
+        if _try_incremental_apply(st, lp, snap_size):
+            return st, True
+        return None
+    except Exception:
+        return None
+
+
+def cached_state():
+    """Read-through in-process state cache with O(delta) incremental tail-replay and snapshot support.
+
+    Safe for long-lived processes (e.g., stdio MCP server) and cold-start CLIs:
+      1. Exact (LOG, ino, mtime_ns, size) match -> O(1) cache hit.
+      2. Same inode and larger size -> O(delta) incremental tail-replay from previous byte offset.
+      3. Cache miss with valid derived .state.snapshot.json -> O(1) or O(delta) snapshot load.
+      4. Otherwise -> full replay from evt-0001.
     """
     if not os.path.isfile(LOG):
         _STATE_CACHE["misses"] += 1
         return replay([])
     s = os.stat(LOG)
     key = (LOG, s.st_ino, s.st_mtime_ns, s.st_size)
-    if _STATE_CACHE["key"] == key and _STATE_CACHE["state"] is not None:
+    prev_key = _STATE_CACHE["key"]
+    prev_state = _STATE_CACHE["state"]
+    if prev_key == key and prev_state is not None:
         _STATE_CACHE["hits"] += 1
-        return _STATE_CACHE["state"]
+        return prev_state
+    if (
+        prev_key is not None
+        and prev_state is not None
+        and prev_key[0] == LOG
+        and prev_key[1] == s.st_ino
+        and s.st_size > prev_key[3]
+    ):
+        if _try_incremental_apply(prev_state, LOG, prev_key[3]):
+            _STATE_CACHE["key"] = key
+            _STATE_CACHE["incremental_hits"] += 1
+            return prev_state
+    snap_loaded = load_snapshot(LOG)
+    if snap_loaded is not None:
+        st, had_tail = snap_loaded
+        _STATE_CACHE["key"] = key
+        _STATE_CACHE["state"] = st
+        _STATE_CACHE["snapshot_hits"] += 1
+        if had_tail:
+            _STATE_CACHE["incremental_hits"] += 1
+        return st
     st = replay(load_events())
     _STATE_CACHE["key"] = key
     _STATE_CACHE["state"] = st
@@ -244,180 +399,190 @@ def rfc7396_merge(base, patch):
     return out
 
 
-def replay(events):
-    """Fold the event log into current state. Pure and deterministic."""
-    st = {"project": None, "entities": {}, "input_sets": {}, "bindings": {}, "views": {},
-          "issues": [], "events": events, "errors": [],
-          "default_input_set": None, "default_input_set_event": None}
-    for ev in events:
-        t, sid, p = ev.get("type"), ev.get("subject"), ev.get("payload", {})
-        if t in ("project.defined", "entity.created", "entity.revised", "requirement.defined",
-                 "decision.recorded"):
-            ents = st["entities"]
-            if t == "entity.revised":
-                if sid not in ents:
-                    st["errors"].append(f"{ev['event_id']}: revision of unknown entity {sid}")
-                    continue
-                e = ents[sid]
-                ver = e["version"] + 1
-                data = copy.deepcopy(e["data"])
-                for k, v in (p.get("data") or {}).items():
-                    if v is None:
-                        data.pop(k, None)
-                    else:
-                        data[k] = copy.deepcopy(v)
-            else:
-                if sid in ents:
-                    st["errors"].append(f"{ev['event_id']}: create of existing entity {sid}")
-                    continue
-                ver = 1
-                data = copy.deepcopy(p.get("data", {}))
-                default_kind = {"project.defined": "project", "requirement.defined": "requirement"}.get(t, "decision")
-                e = {"id": sid, "kind": p.get("kind", default_kind), "history": [], "versions": {}}
-                ents[sid] = e
-            snap = {"version": ver, "status": ev["status"], "data": data,
-                    "title": p.get("title", e.get("title")), "refs": p.get("refs", e.get("refs", [])),
-                    "tags": p.get("tags", e.get("tags", [])), "provenance": _prov_of(ev),
-                    "event_id": ev["event_id"]}
-            if t == "requirement.defined":
-                for ly in data.get("layers", []):
-                    ly.setdefault("event_id", ev["event_id"])
-            e["versions"][str(ver)] = snap
-            e.update({"version": ver, "status": ev["status"], "data": data, "title": snap["title"],
-                      "refs": snap["refs"], "tags": snap["tags"], "provenance": snap["provenance"]})
-            e["history"].append(ev["event_id"])
-            if t == "project.defined":
-                st["project"] = sid
-        elif t == "input_set.defined":
-            if sid in st["input_sets"]:
-                st["errors"].append(f"{ev['event_id']}: duplicate input_set.defined for immutable input set '{sid}'")
-                continue
-            st["input_sets"][sid] = {
-                "id": sid, "kind": p.get("kind", "baseline"), "title": p.get("title", sid),
-                "description": p.get("description", ""), "extends": p.get("extends"),
-                "members": p.get("members", "*"), "overrides": p.get("overrides", {}),
-                "status": ev["status"], "provenance": _prov_of(ev), "event_id": ev["event_id"],
-                "_pin_seq": ev["seq"]}
-        elif t == "input_set.promoted":
-            if sid not in st["input_sets"]:
-                st["errors"].append(f"{ev['event_id']}: cannot promote unknown input set '{sid}'")
-                continue
-            if "promote" not in PERMISSIONS.get(ev.get("role"), set()):
-                st["errors"].append(f"{ev['event_id']}: role '{ev.get('role')}' is not permitted to promote default_input_set")
-                continue
-            st["default_input_set"] = sid
-            st["default_input_set_event"] = ev["event_id"]
-        elif t == "calc.bound":
-            prev_b = st["bindings"].get(sid)
-            prev_runs = list(prev_b["runs"]) if prev_b else []
-            prev_hist = list(prev_b["history"]) if prev_b else []
-            new_b = {
-                "id": sid, "purpose": p.get("purpose", prev_b["purpose"] if prev_b else ""),
-                "input_set": ev.get("input_set") or p.get("input_set"),
-                "engine": p.get("engine", {}), "inputs": p.get("inputs", []), "expects": p.get("expects", []),
-                "input_set_hash": p.get("input_set_hash"), "input_hash": p.get("input_hash"),
-                "run_state": p.get("run_state", "pending_run"), "status": ev["status"],
-                "result": p.get("result"), "runs": prev_runs, "provenance": _prov_of(ev),
-                "retired": False, "retired_at_event": None, "superseded_by": None,
-                "history": prev_hist + [ev["event_id"]]}
-            if new_b["run_state"] == "complete" and new_b["result"] is not None:
-                new_b["runs"].append({"event_id": ev["event_id"], "timestamp": ev["timestamp"],
-                                      "engine": new_b["engine"], "input_hash": new_b["input_hash"],
-                                      "result": new_b["result"], "run_state": new_b["run_state"],
-                                      "status": new_b["status"], "provenance": _prov_of(ev)})
-            st["bindings"][sid] = new_b
-        elif t == "calc.run_recorded":
-            b = st["bindings"].get(sid)
-            if not b:
-                st["errors"].append(f"{ev['event_id']}: run recorded for unknown binding {sid}")
-                continue
-            b["runs"].append({"event_id": ev["event_id"], "timestamp": ev["timestamp"],
-                              "engine": p.get("engine", b["engine"]), "input_hash": p.get("input_hash"),
-                              "result": p.get("result"), "run_state": p.get("run_state", "complete"),
-                              "status": ev["status"], "provenance": _prov_of(ev)})
-            b["run_state"] = p.get("run_state", "complete")
-            b["result"] = p.get("result")
-            b["input_hash"] = p.get("input_hash", b["input_hash"])
-            b["input_set_hash"] = p.get("input_set_hash", b["input_set_hash"])
-            b["status"] = ev["status"]
-            b["history"].append(ev["event_id"])
-        elif t == "calc.retired":
-            b = st["bindings"].get(sid)
-            if not b:
-                st["errors"].append(f"{ev['event_id']}: cannot retire unknown binding {sid}")
-                continue
-            b["retired"] = True
-            b["retired_at_event"] = ev["event_id"]
-            b["superseded_by"] = p.get("superseded_by")
-            b["provenance"] = _prov_of(ev)
-            b["history"].append(ev["event_id"])
-        elif t == "view.defined":
-            st["views"][sid] = {
-                "id": sid, "renderer": p.get("renderer"), "input_set": ev.get("input_set") or p.get("input_set"),
-                "select": p.get("select", []), "format": p.get("format", "markdown"),
-                "description": p.get("description", ""), "status": ev["status"],
-                "provenance": _prov_of(ev), "event_id": ev["event_id"], "history": [ev["event_id"]]}
-        elif t == "view.updated":
-            v = st["views"].get(sid)
-            if not v:
-                st["errors"].append(f"{ev['event_id']}: cannot update unknown view {sid}")
-                continue
-            if p.get("renderer"):
-                v["renderer"] = p["renderer"]
-            new_is = ev.get("input_set") or p.get("input_set")
-            if new_is:
-                v["input_set"] = new_is
-            if "select" in p:
-                v["select"] = p["select"]
-            if "format" in p:
-                v["format"] = p["format"]
-            if "description" in p:
-                v["description"] = p["description"]
-            v["status"] = ev["status"]
-            v["provenance"] = _prov_of(ev)
-            v["event_id"] = ev["event_id"]
-            v.setdefault("history", []).append(ev["event_id"])
-        elif t == "status.changed":
-            tgt = _find_any(st, sid)
-            if tgt is None:
-                st["errors"].append(f"{ev['event_id']}: status change on unknown subject {sid}")
-                continue
-            tgt["status"] = ev["status"]
-            if "versions" in tgt:
-                tgt["versions"][str(tgt["version"])]["status"] = ev["status"]
-            tgt.setdefault("history", []).append(ev["event_id"])
-        elif t == "issue.raised":
-            affects = []
-            for key in ("affects", "affected_entities", "affected_bindings", "about"):
-                vals = p.get(key)
-                if isinstance(vals, list):
-                    for item in vals:
-                        if isinstance(item, str) and item and item not in affects:
-                            affects.append(item)
-            raw_sev = p.get("severity")
-            sev = _LEGACY_SEVERITY_MAP.get(raw_sev, raw_sev) if isinstance(raw_sev, str) else "warning"
-            if sev not in ISSUE_SEVERITIES:
-                sev = "warning"
-            st["issues"].append({"id": sid, "input_set": ev.get("input_set"), "status": ev["status"],
-                                 "state": "open", "severity": sev, "affects": affects,
-                                 "summary": p.get("summary", ""),
-                                 "provenance": _prov_of(ev), "event_id": ev["event_id"], "resolution": None})
-        elif t == "issue.resolved":
-            matches = [i for i in st["issues"] if i["id"] == sid]
-            if not matches:
-                st["errors"].append(f"{ev['event_id']}: cannot resolve unknown issue {sid}")
-                continue
-            iss = matches[-1]
-            iss["state"] = "resolved"
-            iss["status"] = ev["status"]
-            iss["resolution"] = {
-                "event_id": ev["event_id"],
-                "resolved_by": p.get("resolved_by"),
-                "summary": p.get("summary") or ev.get("rationale", ""),
-                "provenance": _prov_of(ev),
-            }
+def apply_event(st, ev):
+    """Apply a single event to state dict in-place. Pure and deterministic."""
+    t, sid, p = ev.get("type"), ev.get("subject"), ev.get("payload", {})
+    if t in ("project.defined", "entity.created", "entity.revised", "requirement.defined",
+             "decision.recorded"):
+        ents = st["entities"]
+        if t == "entity.revised":
+            if sid not in ents:
+                st["errors"].append(f"{ev['event_id']}: revision of unknown entity {sid}")
+                return st
+            e = ents[sid]
+            ver = e["version"] + 1
+            data = copy.deepcopy(e["data"])
+            for k, v in (p.get("data") or {}).items():
+                if v is None:
+                    data.pop(k, None)
+                else:
+                    data[k] = copy.deepcopy(v)
         else:
-            st["errors"].append(f"{ev.get('event_id')}: unknown event type {t}")
+            if sid in ents:
+                st["errors"].append(f"{ev['event_id']}: create of existing entity {sid}")
+                return st
+            ver = 1
+            data = copy.deepcopy(p.get("data", {}))
+            default_kind = {"project.defined": "project", "requirement.defined": "requirement"}.get(t, "decision")
+            e = {"id": sid, "kind": p.get("kind", default_kind), "history": [], "versions": {}}
+            ents[sid] = e
+        snap = {"version": ver, "status": ev["status"], "data": data,
+                "title": p.get("title", e.get("title")), "refs": p.get("refs", e.get("refs", [])),
+                "tags": p.get("tags", e.get("tags", [])), "provenance": _prov_of(ev),
+                "event_id": ev["event_id"]}
+        if t == "requirement.defined":
+            for ly in data.get("layers", []):
+                ly.setdefault("event_id", ev["event_id"])
+        e["versions"][str(ver)] = snap
+        e.update({"version": ver, "status": ev["status"], "data": data, "title": snap["title"],
+                  "refs": snap["refs"], "tags": snap["tags"], "provenance": snap["provenance"]})
+        e["history"].append(ev["event_id"])
+        if t == "project.defined":
+            st["project"] = sid
+    elif t == "input_set.defined":
+        if sid in st["input_sets"]:
+            st["errors"].append(f"{ev['event_id']}: duplicate input_set.defined for immutable input set '{sid}'")
+            return st
+        st["input_sets"][sid] = {
+            "id": sid, "kind": p.get("kind", "baseline"), "title": p.get("title", sid),
+            "description": p.get("description", ""), "extends": p.get("extends"),
+            "members": p.get("members", "*"), "overrides": p.get("overrides", {}),
+            "status": ev["status"], "provenance": _prov_of(ev), "event_id": ev["event_id"],
+            "_pin_seq": ev["seq"]}
+    elif t == "input_set.promoted":
+        if sid not in st["input_sets"]:
+            st["errors"].append(f"{ev['event_id']}: cannot promote unknown input set '{sid}'")
+            return st
+        if "promote" not in PERMISSIONS.get(ev.get("role"), set()):
+            st["errors"].append(f"{ev['event_id']}: role '{ev.get('role')}' is not permitted to promote default_input_set")
+            return st
+        st["default_input_set"] = sid
+        st["default_input_set_event"] = ev["event_id"]
+    elif t == "calc.bound":
+        prev_b = st["bindings"].get(sid)
+        prev_runs = list(prev_b["runs"]) if prev_b else []
+        prev_hist = list(prev_b["history"]) if prev_b else []
+        new_b = {
+            "id": sid, "purpose": p.get("purpose", prev_b["purpose"] if prev_b else ""),
+            "input_set": ev.get("input_set") or p.get("input_set"),
+            "engine": p.get("engine", {}), "inputs": p.get("inputs", []), "expects": p.get("expects", []),
+            "input_set_hash": p.get("input_set_hash"), "input_hash": p.get("input_hash"),
+            "run_state": p.get("run_state", "pending_run"), "status": ev["status"],
+            "result": p.get("result"), "runs": prev_runs, "provenance": _prov_of(ev),
+            "retired": False, "retired_at_event": None, "superseded_by": None,
+            "history": prev_hist + [ev["event_id"]]}
+        if new_b["run_state"] == "complete" and new_b["result"] is not None:
+            new_b["runs"].append({"event_id": ev["event_id"], "timestamp": ev["timestamp"],
+                                  "engine": new_b["engine"], "input_hash": new_b["input_hash"],
+                                  "result": new_b["result"], "run_state": new_b["run_state"],
+                                  "status": new_b["status"], "provenance": _prov_of(ev)})
+        st["bindings"][sid] = new_b
+    elif t == "calc.run_recorded":
+        b = st["bindings"].get(sid)
+        if not b:
+            st["errors"].append(f"{ev['event_id']}: run recorded for unknown binding {sid}")
+            return st
+        b["runs"].append({"event_id": ev["event_id"], "timestamp": ev["timestamp"],
+                          "engine": p.get("engine", b["engine"]), "input_hash": p.get("input_hash"),
+                          "result": p.get("result"), "run_state": p.get("run_state", "complete"),
+                          "status": ev["status"], "provenance": _prov_of(ev)})
+        b["run_state"] = p.get("run_state", "complete")
+        b["result"] = p.get("result")
+        b["input_hash"] = p.get("input_hash", b["input_hash"])
+        b["input_set_hash"] = p.get("input_set_hash", b["input_set_hash"])
+        b["status"] = ev["status"]
+        b["history"].append(ev["event_id"])
+    elif t == "calc.retired":
+        b = st["bindings"].get(sid)
+        if not b:
+            st["errors"].append(f"{ev['event_id']}: cannot retire unknown binding {sid}")
+            return st
+        b["retired"] = True
+        b["retired_at_event"] = ev["event_id"]
+        b["superseded_by"] = p.get("superseded_by")
+        b["provenance"] = _prov_of(ev)
+        b["history"].append(ev["event_id"])
+    elif t == "view.defined":
+        st["views"][sid] = {
+            "id": sid, "renderer": p.get("renderer"), "input_set": ev.get("input_set") or p.get("input_set"),
+            "select": p.get("select", []), "format": p.get("format", "markdown"),
+            "description": p.get("description", ""), "status": ev["status"],
+            "provenance": _prov_of(ev), "event_id": ev["event_id"], "history": [ev["event_id"]]}
+    elif t == "view.updated":
+        v = st["views"].get(sid)
+        if not v:
+            st["errors"].append(f"{ev['event_id']}: cannot update unknown view {sid}")
+            return st
+        if p.get("renderer"):
+            v["renderer"] = p["renderer"]
+        new_is = ev.get("input_set") or p.get("input_set")
+        if new_is:
+            v["input_set"] = new_is
+        if "select" in p:
+            v["select"] = p["select"]
+        if "format" in p:
+            v["format"] = p["format"]
+        if "description" in p:
+            v["description"] = p["description"]
+        v["status"] = ev["status"]
+        v["provenance"] = _prov_of(ev)
+        v["event_id"] = ev["event_id"]
+        v.setdefault("history", []).append(ev["event_id"])
+    elif t == "status.changed":
+        tgt = _find_any(st, sid)
+        if tgt is None:
+            st["errors"].append(f"{ev['event_id']}: status change on unknown subject {sid}")
+            return st
+        tgt["status"] = ev["status"]
+        if "versions" in tgt:
+            tgt["versions"][str(tgt["version"])]["status"] = ev["status"]
+        tgt.setdefault("history", []).append(ev["event_id"])
+    elif t == "issue.raised":
+        affects = []
+        for key in ("affects", "affected_entities", "affected_bindings", "about"):
+            vals = p.get(key)
+            if isinstance(vals, list):
+                for item in vals:
+                    if isinstance(item, str) and item and item not in affects:
+                        affects.append(item)
+        raw_sev = p.get("severity")
+        sev = _LEGACY_SEVERITY_MAP.get(raw_sev, raw_sev) if isinstance(raw_sev, str) else "warning"
+        if sev not in ISSUE_SEVERITIES:
+            sev = "warning"
+        st["issues"].append({"id": sid, "input_set": ev.get("input_set"), "status": ev["status"],
+                             "state": "open", "severity": sev, "affects": affects,
+                             "summary": p.get("summary", ""),
+                             "provenance": _prov_of(ev), "event_id": ev["event_id"], "resolution": None})
+    elif t == "issue.resolved":
+        matches = [i for i in st["issues"] if i["id"] == sid]
+        if not matches:
+            st["errors"].append(f"{ev['event_id']}: cannot resolve unknown issue {sid}")
+            return st
+        iss = matches[-1]
+        iss["state"] = "resolved"
+        iss["status"] = ev["status"]
+        iss["resolution"] = {
+            "event_id": ev["event_id"],
+            "resolved_by": p.get("resolved_by"),
+            "summary": p.get("summary") or ev.get("rationale", ""),
+            "provenance": _prov_of(ev),
+        }
+    else:
+        st["errors"].append(f"{ev.get('event_id')}: unknown event type {t}")
+    return st
+
+
+def replay(events, base_state=None):
+    """Fold the event log (or a delta slice onto base_state) into current state. Pure and deterministic."""
+    if base_state is None:
+        st = {"project": None, "entities": {}, "input_sets": {}, "bindings": {}, "views": {},
+              "issues": [], "events": list(events), "errors": [],
+              "default_input_set": None, "default_input_set_event": None}
+    else:
+        st = base_state
+        st["events"].extend(events)
+    for ev in events:
+        apply_event(st, ev)
     return st
 
 

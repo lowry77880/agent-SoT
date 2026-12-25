@@ -43,5 +43,6 @@
       "op": "view",
       "usage": "sot.py --root fixtures/microgrid view <view|renderer> [-s <set>]"
     }
-  ]
+  ],
+  "calcs_dir": "calcs"
 }

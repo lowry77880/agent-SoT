@@ -20,6 +20,8 @@ from .core import (
     SotError,
     default_input_set,
     invalidate_state_cache,
+    snapshot_path,
+    write_snapshot,
     load_events,
     log_write_lock,
     manifest,
@@ -31,7 +33,7 @@ from .core import (
     short,
 )
 from .calcs_dag import binding_state
-from .plugins import available_renderers
+from .plugins import available_entity_kinds, available_renderers, load_plugin_validators
 
 def _schema_dir():
     local = os.path.join(core.ROOT, "schemas")
@@ -273,7 +275,8 @@ def _append_sealed_locked(event_list, expected_head=None):
                 f.write(json.dumps(s, ensure_ascii=False) + "\n")
             f.flush()
             os.fsync(f.fileno())
-        invalidate_state_cache()
+        if os.path.isfile(snapshot_path(core.LOG)):
+            write_snapshot(st, core.LOG)
         materialize(st)
         return sealed_list
 
@@ -405,8 +408,9 @@ def validate(st):
             errors.append(f"{eid}: {ev['type']} must be bound to a named input set")
         seen.add(eid)
         prev = ev
+    avail_kinds = available_entity_kinds()
     for eid, e in st["entities"].items():
-        if e["kind"] not in ENTITY_KINDS:
+        if e["kind"] not in avail_kinds:
             errors.append(f"{eid}: unknown kind {e['kind']}")
         for r in e.get("refs") or []:
             if r not in st["entities"]:
@@ -463,6 +467,19 @@ def validate(st):
         for s in v.get("select", []):
             if s not in st["entities"]:
                 errors.append(f"{vid}: selects unknown entity {s}")
+    for rel_path, vfn in load_plugin_validators():
+        try:
+            findings = vfn(st) or []
+        except Exception as ex:
+            errors.append(f"plugin {rel_path}: validator {getattr(vfn, '__name__', 'fn')} failed: {ex}")
+            continue
+        for item in findings:
+            if isinstance(item, tuple) and len(item) == 2:
+                level, msg = item
+                if level == "error":
+                    errors.append(f"[{rel_path}] {msg}")
+                else:
+                    warnings.append(f"[{rel_path}] {msg}")
     return errors, warnings
 
 

@@ -599,3 +599,39 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 1. **P1 — Incremental event-log replay & snapshot checkpoints**: Add in-memory incremental tail-replay (when `events.jsonl` grows by append-only lines, replay only newly appended events onto the cached state instead of replaying from `evt-0001`) plus optional derived snapshot checkpoints for O(delta) cold-start at 1,000+ events.
 2. **P1 — MCP `resources/templates/list` + entity/binding URI reads (`sot://entities/<id>`, `sot://bindings/<id>`)**: Expose URI templates so MCP clients can read any resolved entity, requirement, or calc binding directly as a typed resource without invoking a tool call.
 3. **P2 — Declarative manifest `calcs_dir` & plugin-declared calc/schema hooks**: Allow domain plugins to declare custom entity kinds or domain-specific validation checks (e.g., unit/range invariants) cleanly via `manifest.json` without modifying `sot_pkg/`.
+
+---
+
+## Cycle 15 (v0.15.0 -> v0.16.0 — Incremental Tail-Replay & Snapshot Checkpoints, MCP URI Resource Templates, Declarative `calcs_dir` & Plugin Entity/Validator Hooks) — 2026-12-25 (America/Chicago)
+
+### Upgrades Shipped
+1. **Incremental event-log tail-replay & derived snapshot checkpoints** (`sot_pkg/core.py`, `sot_pkg/schema_check.py`, `sot_pkg/cli.py`, `.gitignore`):
+   - Factored `apply_event(st, ev)` out of `replay(events, base_state=None)` so newly appended events fold cleanly onto existing in-memory state.
+   - Upgraded `cached_state()` with O(delta) incremental tail-replay: when `events/events.jsonl` grows on the same inode (`st_size > prev_size`), seeks directly to `prev_size`, verifies `prev_hash`/`seq` chain continuity, and applies only newly appended events (tracked via `state_cache_stats()["incremental_hits"]`), eliminating redundant full-log replays after writes in live MCP servers.
+   - Added disposable derived snapshot checkpoints (`write_snapshot()`, `load_snapshot()`, `clear_snapshot()`, CLI `sot.py snapshot [--clear] [--json]`, gitignored `**/.state.snapshot.json`) that load state in O(1) on exact match or O(delta) via tail-replay when events are appended after snapshotting, and auto-refresh inside `_append_sealed_locked()` when opted in.
+2. **MCP `resources/templates/list` + typed entity/binding/requirement/input-set URI reads** (`sot_pkg/mcp_server.py`):
+   - Implemented `resources/templates/list` advertising 5 RFC 6570 URI templates: `sot://entities/{id}`, `sot://bindings/{id}`, `sot://requirements/{id}`, `sot://input-sets/{id}`, and `sot://views/{id}`.
+   - Extended `resources/read` to serve typed JSON payloads directly for entities (with `?input_set=`, `?version=`, `?field=`), calculation bindings (with live `binding_state`), requirements (with `resolve_requirement` effective resolution), and input sets (including `default`), all backed by `cached_state()`.
+3. **Declarative `manifest.json` `calcs_dir` & plugin-declared entity kinds / domain validators** (`sot_pkg/plugins.py`, `sot_pkg/schema_check.py`, `sot_pkg/calcs_dag.py`, `sot_pkg/cli.py`, `schemas/event.schema.json`, `manifest.json`, `fixtures/microgrid/manifest.json`):
+   - Added `get_calcs_dir()` reading `manifest.json` `"calcs_dir"` (default `"calcs"`, sandbox-checked inside store root) and replaced all hardcoded `"calcs"` paths in `cmd_bind_calc`, `cmd_recompute`, and `_execute_calc_script`.
+   - Extended `sot_pkg/plugins.py` so manifest-declared domain plugins can export optional `ENTITY_KINDS` and `VALIDATORS` (`fn(st) -> list[tuple["error"|"warning", str]]`), surfaced via `available_entity_kinds()`, `load_plugin_validators()`, and `plugin_info()`.
+   - Updated `schemas/event.schema.json` `payload_entity_created.kind` to accept snake_case kinds while `validate()` enforces fail-closed membership in `available_entity_kinds()` and executes all plugin validators on every write.
+4. **Expanded regression test suite & benchmarks** (`tests/test_sot.py`, `bench.py`):
+   - Expanded stdlib `unittest` suite from `17` to **`20` tests** covering incremental tail-replay + snapshot checkpoints (including post-snapshot tail-replay), MCP URI resource templates + typed URI reads, and custom `calcs_dir` + plugin `ENTITY_KINDS` / `VALIDATORS` fail-closed enforcement.
+   - Extended `bench.py` Section 5 to benchmark a 7-op stdio MCP session (including `resources/templates/list` + entity URI read) and derived snapshot cold-start read.
+
+### Verification & Benchmark Metrics (v0.16.0)
+- `python3 sot.py validate --strict --since evt-0226 --json`: **exit 0** (`275` events, `0` errors, `0` new warnings, `12` legacy warnings, hash chain intact).
+- `python3 sot.py --root fixtures/microgrid validate --strict`: **exit 0** (`7` events, `3` entities, `1` input set, `1` binding, `1` view, `0` errors, `0` warnings).
+- `python3 sot.py check-stale --active-only`: **exit 0** (`15` active bindings, `61` retired, `0` flagged).
+- `python3 -m unittest discover -s tests`: **20/20 PASS** (`11.50 s`).
+- `python3 bench.py`:
+  - Cold-start onboarding: **`9,444 B` (~2,361 tok)** [`discover=4,102B`, `manifest=2,471B`, `views/index=2,871B`].
+  - 5 standard queries: **`8` ops** (avg `1.6`/query, `739.4 ms`).
+  - Full 9-calc recompute: **`437.7 ms` parallel** vs `571.0 ms` sequential (**1.3x** speedup).
+  - Agent contract ops: `query=425.0 ms (429 B)`, `delta(0)=195.2 ms (281 B)`, `schema=51.1 ms (43,573 B, 13 tools)`, `simulate=351.2 ms (4 calcs)`, `mcp(7ops)=963.3 ms (6 res / 5 tpl)`.
+
+### Queued Architecture Items for Cycles 16+
+1. **P1 — Slim snapshot checkpoint format (omit redundant `events` array)**: Currently `.state.snapshot.json` stores both materialized `state` and full `state["events"]` (`954 KB` vs `478 KB` log); storing only `head_event_id`/`head_hash`/`event_count` + compact event index metadata cuts snapshot size ~50% and makes snapshot cold-start strictly faster than full replay even on small stores.
+2. **P1 — MCP `notifications/resources/updated` + resource subscriptions (`resources/subscribe`)**: Allow long-lived MCP clients to subscribe to `sot://index` or `sot://views/*` and receive push notifications whenever a write tool mutates the log.
+3. **P2 — `sot.py init` generic store scaffolder + `schema --json` plugin introspection**: Provide a zero-domain `sot.py init <dir>` command to bootstrap a clean new domain store (manifest, schemas, empty log, default `view.agent_brief`) and expose active `calcs_dir` / `available_entity_kinds()` / `plugin_info()` in `schema --json`.

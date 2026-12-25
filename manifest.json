@@ -1,6 +1,6 @@
 {
   "name": "house-sot",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "title": "Agent-first event-sourced source of truth",
   "primary_record": "events/events.jsonl",
   "default_input_set": "permit-basis-v9",
@@ -57,7 +57,8 @@
     "recompute": "sot.py recompute -s <set> --role <r> --rationale <why> [--force] [--jobs N] [--expected-head <hash>]",
     "check-stale": "sot.py check-stale [-s <set>] [--active-only]",
     "resolve": "sot.py resolve <set>",
-    "mcp": "sot.py mcp (JSON-RPC 2.0 stdio MCP server)"
+    "mcp": "sot.py mcp (JSON-RPC 2.0 stdio MCP server)",
+    "snapshot": "sot.py snapshot [--clear] [--json]"
   },
   "schemas": [
     "schemas/event.schema.json",
@@ -70,5 +71,6 @@
   ],
   "plugins": [
     "domain_plugins/house_renderers.py"
-  ]
+  ],
+  "calcs_dir": "calcs"
 }

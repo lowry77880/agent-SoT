@@ -213,9 +213,11 @@ def measure_contract_ops():
     mcp_reqs = [
         json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
         json.dumps({"jsonrpc": "2.0", "id": 2, "method": "resources/list"}),
-        json.dumps({"jsonrpc": "2.0", "id": 3, "method": "resources/read", "params": {"uri": "sot://views/view.agent_brief"}}),
-        json.dumps({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "discover", "arguments": {"json": True}}}),
-        json.dumps({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "query", "arguments": {"kind": "entity", "input_set": "default", "fields": ["id", "status"]}}}),
+        json.dumps({"jsonrpc": "2.0", "id": 3, "method": "resources/templates/list"}),
+        json.dumps({"jsonrpc": "2.0", "id": 4, "method": "resources/read", "params": {"uri": "sot://views/view.agent_brief"}}),
+        json.dumps({"jsonrpc": "2.0", "id": 5, "method": "resources/read", "params": {"uri": "sot://entities/assembly.wall.ext.cz2a?input_set=default"}}),
+        json.dumps({"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "discover", "arguments": {"json": True}}}),
+        json.dumps({"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "query", "arguments": {"kind": "entity", "input_set": "default", "fields": ["id", "status"]}}}),
     ]
     t0_mcp = time.perf_counter()
     p_mcp = subprocess.run(SOT + ["mcp"], cwd=ROOT, input="\n".join(mcp_reqs) + "\n", capture_output=True, text=True)
@@ -224,13 +226,26 @@ def measure_contract_ops():
         raise RuntimeError(f"mcp bench failed: {p_mcp.stderr}")
     mcp_resps = [json.loads(x) for x in p_mcp.stdout.strip().splitlines()]
     mcp_res_count = len(mcp_resps[1]["result"]["resources"])
+    mcp_tpl_count = len(mcp_resps[2]["result"]["resourceTemplates"])
+
+    # Derived snapshot checkpoint cold-start read (create, measure cold discover, clean up)
+    rc_sn, _, err_sn, ms_sn_write = run_sot(["snapshot", "--json"])
+    if rc_sn != 0:
+        raise RuntimeError(f"snapshot write bench failed: {err_sn}")
+    try:
+        rc_sd, _, err_sd, ms_sn_read = run_sot(["discover", "--json"])
+        if rc_sd != 0:
+            raise RuntimeError(f"snapshot read bench failed: {err_sd}")
+    finally:
+        run_sot(["snapshot", "--clear"])
 
     return {
         "query": {"ms": round(ms_q, 1), "bytes": len(out_q.encode("utf-8")), "matches": json.loads(out_q).get("count", 0)},
         "delta_zero": {"ms": round(ms_d, 1), "bytes": len(out_d.encode("utf-8"))},
         "schema": {"ms": round(ms_sc, 1), "bytes": len(out_sc.encode("utf-8")), "tools": tool_count},
         "simulate_dry_run": {"ms": round(ms_sim, 1), "bytes": len(out_sim.encode("utf-8")), "calcs_run": sim_calcs},
-        "mcp_session_5ops": {"ms": round(ms_mcp, 1), "resources": mcp_res_count},
+        "mcp_session_7ops": {"ms": round(ms_mcp, 1), "resources": mcp_res_count, "templates": mcp_tpl_count},
+        "snapshot_discover": {"write_ms": round(ms_sn_write, 1), "read_ms": round(ms_sn_read, 1)},
     }
 
 
@@ -264,7 +279,7 @@ def main():
           f"(events={vl['events']}, active_bindings={vl['active_bindings']}, retired={vl['retired_bindings']}, {vl['validate_ms']} ms)")
     print(f"4. Full calc recompute:   {rc['calcs_run']} calcs on {_default_set()} in {rc['recompute_ms']} ms parallel vs {rc['sequential_ms']} ms seq ({rc['speedup']}x speedup, --force --dry-run)")
     co = report["contract_ops"]
-    print(f"5. Agent contract ops:    query={co['query']['ms']}ms ({co['query']['bytes']}B), delta(0)={co['delta_zero']['ms']}ms ({co['delta_zero']['bytes']}B), schema={co['schema']['ms']}ms ({co['schema']['bytes']}B, {co['schema']['tools']} tools), simulate={co['simulate_dry_run']['ms']}ms ({co['simulate_dry_run']['calcs_run']} calcs), mcp(5ops)={co['mcp_session_5ops']['ms']}ms ({co['mcp_session_5ops']['resources']} resources)")
+    print(f"5. Agent contract ops:    query={co['query']['ms']}ms ({co['query']['bytes']}B), delta(0)={co['delta_zero']['ms']}ms ({co['delta_zero']['bytes']}B), schema={co['schema']['ms']}ms ({co['schema']['bytes']}B, {co['schema']['tools']} tools), simulate={co['simulate_dry_run']['ms']}ms ({co['simulate_dry_run']['calcs_run']} calcs), mcp(7ops)={co['mcp_session_7ops']['ms']}ms ({co['mcp_session_7ops']['resources']} res/{co['mcp_session_7ops']['templates']} tpl), snap_discover={co['snapshot_discover']['read_ms']}ms")
     return 0
 
 
