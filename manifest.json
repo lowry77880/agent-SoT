@@ -1,6 +1,6 @@
 {
   "name": "house-sot",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "title": "Agent-first event-sourced source of truth",
   "primary_record": "events/events.jsonl",
   "default_input_set": "permit-basis-v9",
@@ -50,13 +50,14 @@
   "supporting_commands": {
     "query": "sot.py query --kind entity|binding|issue|input_set [-s <set|@head>] [--where path=val] [--fields f1,f2] [--json]",
     "schema": "sot.py schema [--op <op>|--event <type>] [--json]",
-    "simulate": "sot.py simulate --patch <file|JSON|-> [--commit]",
+    "simulate": "sot.py simulate --patch <file|JSON|-> [--commit] [--jobs N] [--expected-head <hash>]",
     "delta": "sot.py delta --since <evt> [--json]",
     "validate": "sot.py validate [--strict] [--since <evt>] [--json]",
     "compare": "sot.py compare <setA> <setB> [--only-shared] [--calcs c1,c2] [--fields f1,f2] [--format markdown|json]",
-    "recompute": "sot.py recompute -s <set> --role <r> --rationale <why> [--force]",
+    "recompute": "sot.py recompute -s <set> --role <r> --rationale <why> [--force] [--jobs N] [--expected-head <hash>]",
     "check-stale": "sot.py check-stale [-s <set>] [--active-only]",
-    "resolve": "sot.py resolve <set>"
+    "resolve": "sot.py resolve <set>",
+    "mcp": "sot.py mcp (JSON-RPC 2.0 stdio MCP server)"
   },
   "schemas": [
     "schemas/event.schema.json",

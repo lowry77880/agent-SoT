@@ -189,5 +189,105 @@ class TestHouseSoT(unittest.TestCase):
         self.assertIn("battery-autonomy", p.stdout)
 
 
+    def test_parallel_dag_recompute_deterministic(self):
+        p_par = run_sot(
+            "recompute", "--input-set", "default", "--force", "--dry-run",
+            "--role", "system", "--rationale", "test parallel dag",
+        )
+        self.assertEqual(p_par.returncode, 0, p_par.stderr)
+        p_seq = run_sot(
+            "recompute", "--input-set", "default", "--force", "--dry-run", "--jobs", "1",
+            "--role", "system", "--rationale", "test sequential dag",
+        )
+        self.assertEqual(p_seq.returncode, 0, p_seq.stderr)
+        d_par, d_seq = json.loads(p_par.stdout), json.loads(p_seq.stdout)
+        self.assertEqual(len(d_par["actions"]), 9)
+        self.assertEqual(
+            [(a["binding"], a["event_id"], a["engine"]) for a in d_par["actions"]],
+            [(a["binding"], a["event_id"], a["engine"]) for a in d_seq["actions"]],
+        )
+
+    def test_optimistic_concurrency_expected_head(self):
+        disc = json.loads(run_sot("discover", "--json").stdout)
+        head_hash = disc["log_head"]
+        head_prefix = head_hash[:12]
+
+        # Mismatched head fails with exit 3 and structured head_conflict JSON
+        bad_prop = run_sot(
+            "propose", "--type", "decision.recorded", "--subject", "decision.cas_test",
+            "--role", "architect", "--status", "Preliminary", "--title", "CAS test", "--rationale", "cas mismatch test",
+            "--data", json.dumps({"title": "CAS test", "data": {"decision": "test"}}),
+            "--expected-head", "00000000deadbeef", "--dry-run",
+        )
+        self.assertEqual(bad_prop.returncode, 3, bad_prop.stderr)
+        err = json.loads(bad_prop.stderr)
+        self.assertEqual(err["error"], "head_conflict")
+        self.assertEqual(err["actual_head"], head_hash)
+
+        # Matching prefix succeeds in dry-run
+        ok_prop = run_sot(
+            "propose", "--type", "decision.recorded", "--subject", "decision.cas_test",
+            "--role", "architect", "--status", "Preliminary", "--title", "CAS test", "--rationale", "cas match test",
+            "--data", json.dumps({"title": "CAS test", "data": {"decision": "test"}}),
+            "--expected-head", head_prefix, "--dry-run",
+        )
+        self.assertEqual(ok_prop.returncode, 0, ok_prop.stderr)
+
+        # simulate also enforces --expected-head
+        bad_sim = run_sot(
+            "simulate", "--patch", json.dumps({"role": "architect", "rationale": "cas sim test"}),
+            "--expected-head", "ffffffff00000000",
+        )
+        self.assertEqual(bad_sim.returncode, 3, bad_sim.stderr)
+        self.assertEqual(json.loads(bad_sim.stderr)["error"], "head_conflict")
+
+    def test_native_stdio_mcp_server(self):
+        req_lines = [
+            json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
+            json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+            json.dumps({"jsonrpc": "2.0", "id": 2, "method": "ping"}),
+            json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/list"}),
+            json.dumps({"jsonrpc": "2.0", "id": 4, "method": "tools/call",
+                        "params": {"name": "discover", "arguments": {"role": "inspector", "json": True}}}),
+            json.dumps({"jsonrpc": "2.0", "id": 5, "method": "tools/call",
+                        "params": {"name": "query", "arguments": {
+                            "kind": "binding", "input_set": "default",
+                            "where": ["result.summary.bracing_pass=true"],
+                            "fields": ["id", "status"],
+                        }}}),
+            json.dumps({"jsonrpc": "2.0", "id": 6, "method": "tools/call",
+                        "params": {"name": "no_such_tool", "arguments": {}}}),
+        ]
+        p = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "sot.py"), "mcp"],
+            cwd=ROOT, input="\n".join(req_lines) + "\n",
+            capture_output=True, text=True,
+        )
+        self.assertEqual(p.returncode, 0, p.stderr)
+        resps = [json.loads(line) for line in p.stdout.strip().splitlines()]
+        self.assertEqual([r["id"] for r in resps], [1, 2, 3, 4, 5, 6])
+        self.assertEqual(resps[0]["result"]["serverInfo"]["name"], "house-sot")
+        self.assertEqual(resps[1]["result"], {})
+        tools = resps[2]["result"]["tools"]
+        self.assertGreaterEqual(len(tools), 13)
+        self.assertIn("simulate", {t["name"] for t in tools})
+        disc_call = resps[3]["result"]
+        self.assertFalse(disc_call["isError"])
+        disc_payload = json.loads(disc_call["content"][0]["text"])
+        self.assertEqual(disc_payload["acting_role"], "inspector")
+        q_call = resps[4]["result"]
+        self.assertFalse(q_call["isError"])
+        q_payload = json.loads(q_call["content"][0]["text"])
+        self.assertEqual(q_payload["count"], 1)
+        self.assertEqual(resps[5]["error"]["code"], -32602)
+
+    def test_backward_compat_import_sot(self):
+        import sot
+        self.assertTrue(callable(sot.run_simulate))
+        self.assertTrue(callable(sot.handle_mcp_message))
+        self.assertTrue(callable(sot.check_expected_head))
+        self.assertTrue(callable(sot.topo_levels_bindings))
+
+
 if __name__ == "__main__":
     unittest.main()

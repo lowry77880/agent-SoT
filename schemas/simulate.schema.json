@@ -378,6 +378,11 @@
           }
         }
       }
+    },
+    "expected_head": {
+      "type": "string",
+      "minLength": 8,
+      "description": "Optional optimistic concurrency guard: expected log_head hash (or >=8-char prefix) before committing."
     }
   }
 }

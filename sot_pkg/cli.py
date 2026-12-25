@@ -13,9 +13,11 @@ from .core import (
     RENDERERS,
     ROLES,
     STATUSES,
+    HeadConflictError,
     SchemaValidationError,
     SotError,
     _find_any,
+    check_expected_head,
     check_role,
     compute_delta,
     default_input_set,
@@ -42,6 +44,8 @@ from .schema_check import (
     validate_event_schema,
 )
 from .calcs_dag import (
+    _run_level_parallel,
+    _topo_levels_bindings,
     _topo_sort_bindings,
     binding_state,
     calc_dependencies,
@@ -462,7 +466,7 @@ def cmd_propose(a):
             st_after_is, parent_set, a.subject, sealed_is["event_id"],
             role=a.role, actor=actor, rationale=a.rationale, timestamp=ts, status="Preliminary"
         )
-        sealed_batch = append_events_batch([ev] + inh_evs, dry_run=a.dry_run)
+        sealed_batch = append_events_batch([ev] + inh_evs, dry_run=a.dry_run, expected_head=getattr(a, "expected_head", None))
         print(json.dumps({
             "dry_run": a.dry_run,
             "appended": not a.dry_run,
@@ -471,7 +475,7 @@ def cmd_propose(a):
             "inherited_map": id_map,
         }, indent=2, ensure_ascii=False))
         return 0
-    sealed = append_event(ev, dry_run=a.dry_run)
+    sealed = append_event(ev, dry_run=a.dry_run, expected_head=getattr(a, "expected_head", None))
     print(json.dumps({"dry_run": a.dry_run, "appended": not a.dry_run, "event": sealed}, indent=2, ensure_ascii=False))
     return 0
 
@@ -545,7 +549,7 @@ def cmd_bind_calc(a):
     ev = {"type": etype, "subject": a.id, "actor": a.actor or f"{a.role}.agent", "role": a.role,
           "timestamp": now_iso(), "rationale": a.rationale, "evidence": evidence,
           "parents": parents, "input_set": a.input_set, "status": status, "payload": payload}
-    sealed = append_event(ev, dry_run=a.dry_run)
+    sealed = append_event(ev, dry_run=a.dry_run, expected_head=getattr(a, "expected_head", None))
     print(json.dumps({"dry_run": a.dry_run, "appended": not a.dry_run, "event": sealed}, indent=2, ensure_ascii=False))
     return 0
 
@@ -677,101 +681,94 @@ def cmd_recompute(a):
         raise SotError(f"status must be one of {STATUSES}")
     if status == "Verified" and "verify" not in PERMISSIONS[a.role]:
         raise SotError(f"role '{a.role}' may not set status Verified")
-    st = replay(load_events())
-    if a.input_set not in st["input_sets"]:
-        raise SotError(f"unknown input set {a.input_set}")
-    snap = resolve(st, a.input_set)
-    targets = [b for b in st["bindings"].values() if b["input_set"] == a.input_set and not b.get("retired")]
+    base_events = load_events()
+    expected_head = getattr(a, "expected_head", None)
+    check_expected_head(base_events, expected_head)
+    st = replay(base_events)
+    input_set = default_input_set(st) if a.input_set == "default" else a.input_set
+    if input_set not in st["input_sets"]:
+        raise SotError(f"unknown input set {input_set}")
+    snap = resolve(st, input_set)
+    targets = [b for b in st["bindings"].values() if b["input_set"] == input_set and not b.get("retired")]
     if a.binding:
         targets = [b for b in targets if b["id"] == a.binding]
         if not targets:
-            raise SotError(f"no active binding '{a.binding}' on input set '{a.input_set}'")
-    # Topological sort by calc: dependencies so upstream calcs run before downstream calcs
-    tmap = {b["id"]: b for b in targets}
-    ordered, temp, perm = [], set(), set()
-    def _visit(bid):
-        if bid in perm:
-            return
-        if bid in temp:
-            raise SotError(f"calc dependency cycle involving {bid}")
-        temp.add(bid)
-        deps, _ = calc_dependencies(st, tmap[bid])
-        for d in sorted(deps):
-            if d in tmap:
-                _visit(d)
-        temp.remove(bid)
-        perm.add(bid)
-        ordered.append(tmap[bid])
-    for bid in sorted(tmap):
-        _visit(bid)
+            raise SotError(f"no active binding '{a.binding}' on input set '{input_set}'")
+    levels = _topo_levels_bindings(st, targets)
     calcs_dir = os.path.realpath(os.path.join(core.ROOT, "calcs"))
+    jobs = getattr(a, "jobs", None)
+    max_workers = jobs if (jobs is not None and jobs > 0) else None
     actions = []
-    for b_init in ordered:
-        b = st["bindings"][b_init["id"]]
-        eng = b.get("engine") or {}
-        epath = eng.get("path")
-        if not epath:
-            actions.append({"binding": b["id"], "action": "skipped", "reason": "no_engine_path"})
-            continue
-        script_abs = os.path.realpath(os.path.join(core.ROOT, epath))
-        if not script_abs.startswith(calcs_dir + os.sep) or not os.path.isfile(script_abs):
-            actions.append({"binding": b["id"], "action": "skipped", "reason": f"script_not_in_calcs:{epath}"})
-            continue
-        bs = binding_state(st, b)
-        if not a.force and bs["freshness"] == "fresh":
-            actions.append({"binding": b["id"], "action": "skipped", "reason": "already_fresh"})
-            continue
-        calcs_ctx = {}
-        for ob in st["bindings"].values():
-            if ob["id"] == b["id"] or ob.get("retired") or ob["input_set"] != a.input_set or ob.get("run_state") != "complete":
-                continue
-            entry = {"binding_id": ob["id"], "engine": ob.get("engine"), "input_hash": ob.get("input_hash"),
-                     "status": ob.get("status"), "result": ob.get("result")}
-            calcs_ctx[ob["id"]] = entry
-            oname = (ob.get("engine") or {}).get("name")
-            if oname:
-                calcs_ctx[oname] = entry
-                calcs_ctx[oname.replace("-", "_")] = entry
-        snap_for_calc = dict(snap, calcs=calcs_ctx)
-        proc = subprocess.run([sys.executable, script_abs], input=json.dumps(snap_for_calc, ensure_ascii=False),
-                              capture_output=True, text=True, check=False)
-        if proc.returncode != 0:
-            raise SotError(f"external calc {epath} failed (exit {proc.returncode}): {proc.stderr.strip()}")
-        result = json.loads(proc.stdout)
-        res_eng = result.get("engine") if isinstance(result, dict) else {}
-        eng_name = (res_eng or {}).get("name") or eng.get("name") or b["id"]
-        eng_ver = (res_eng or {}).get("version") or eng.get("version") or "0.0.0"
-        payload = {
-            "purpose": b.get("purpose", ""),
-            "engine": {"name": eng_name, "version": eng_ver, "path": epath},
-            "inputs": b["inputs"],
-            "expects": b.get("expects", []),
-            "input_set_hash": snap["input_set_hash"],
-            "input_hash": sha(select_inputs(snap, b["inputs"], st=st, exclude_binding_id=b["id"])),
-            "run_state": "complete",
-            "result": result,
-        }
-        ev = {
-            "type": "calc.run_recorded",
-            "subject": b["id"],
-            "actor": a.actor or f"{a.role}.agent",
-            "role": a.role,
-            "timestamp": now_iso(),
-            "rationale": a.rationale,
-            "evidence": _evidence(a.evidence) if a.evidence else [{"kind": "calc_run", "ref": f"{epath}@{eng_ver}"}],
-            "parents": [b["history"][-1]],
-            "input_set": a.input_set,
-            "status": status,
-            "payload": payload,
-        }
-        sealed = append_event(ev, dry_run=a.dry_run)
-        actions.append({"binding": b["id"], "action": "dry_run" if a.dry_run else "recorded",
-                        "event_id": sealed["event_id"], "engine": f"{eng_name}@{eng_ver}"})
-        if not a.dry_run:
-            st = replay(load_events())
-    print(json.dumps({"input_set": a.input_set, "dry_run": a.dry_run, "actions": actions}, indent=2, ensure_ascii=False))
-    return 0
+    pending_events = []
+    cand_events = list(base_events)
 
+    for lvl in levels:
+        runnable = []
+        for b_init in lvl:
+            b = st["bindings"][b_init["id"]]
+            eng = b.get("engine") or {}
+            epath = eng.get("path")
+            if not epath:
+                actions.append({"binding": b["id"], "action": "skipped", "reason": "no_engine_path"})
+                continue
+            script_abs = os.path.realpath(os.path.join(core.ROOT, epath))
+            if not script_abs.startswith(calcs_dir + os.sep) or not os.path.isfile(script_abs):
+                actions.append({"binding": b["id"], "action": "skipped", "reason": f"script_not_in_calcs:{epath}"})
+                continue
+            bs = binding_state(st, b)
+            if not a.force and bs["freshness"] == "fresh":
+                actions.append({"binding": b["id"], "action": "skipped", "reason": "already_fresh"})
+                continue
+            runnable.append(b)
+        if not runnable:
+            continue
+        outcomes = _run_level_parallel(st, snap, runnable, max_workers=max_workers)
+        for b, (result, eng_info, err) in zip(runnable, outcomes):
+            if err:
+                raise SotError(err)
+            payload = {
+                "purpose": b.get("purpose", ""),
+                "engine": eng_info,
+                "inputs": b["inputs"],
+                "expects": b.get("expects", []),
+                "input_set_hash": snap["input_set_hash"],
+                "input_hash": sha(select_inputs(snap, b["inputs"], st=st, exclude_binding_id=b["id"])),
+                "run_state": "complete",
+                "result": result,
+            }
+            ev = {
+                "type": "calc.run_recorded",
+                "subject": b["id"],
+                "actor": a.actor or f"{a.role}.agent",
+                "role": a.role,
+                "timestamp": now_iso(),
+                "rationale": a.rationale,
+                "evidence": _evidence(a.evidence) if a.evidence else [{"kind": "calc_run", "ref": f"{eng_info['path']}@{eng_info['version']}"}],
+                "parents": [b["history"][-1]],
+                "input_set": input_set,
+                "status": status,
+                "payload": payload,
+            }
+            pending_events.append(ev)
+            sealed_mem = seal(ev, cand_events[-1] if cand_events else None)
+            cand_events.append(sealed_mem)
+            actions.append({
+                "binding": b["id"],
+                "action": "dry_run" if a.dry_run else "recorded",
+                "event_id": sealed_mem["event_id"],
+                "engine": f"{eng_info['name']}@{eng_info['version']}",
+            })
+        st = replay(cand_events)
+
+    if pending_events:
+        sealed_batch = append_events_batch(pending_events, dry_run=a.dry_run, expected_head=expected_head)
+        rec_iter = iter(sealed_batch)
+        for act in actions:
+            if act["action"] in ("dry_run", "recorded"):
+                act["event_id"] = next(rec_iter)["event_id"]
+
+    print(json.dumps({"input_set": input_set, "dry_run": a.dry_run, "actions": actions}, indent=2, ensure_ascii=False))
+    return 0
 
 
 def cmd_simulate(a):
@@ -787,11 +784,14 @@ def cmd_simulate(a):
     patch = json.loads(raw)
     if not isinstance(patch, dict):
         raise SotError("simulate patch must be a JSON object")
+    jobs = getattr(a, "jobs", None)
     res = run_simulate(
         patch,
         cli_role=a.role,
         commit=bool(a.commit),
         allow_warnings=bool(a.allow_warnings),
+        expected_head=getattr(a, "expected_head", None),
+        max_workers=jobs if (jobs is not None and jobs > 0) else None,
     )
     print(json.dumps(res, indent=2, ensure_ascii=False))
     return 0 if res["ok"] else 2
@@ -801,9 +801,15 @@ def cmd_append(a):
     """Append fully formed event bodies (seed/maintenance). Validates atomically and seals seq/event_id/hashes."""
     body = json.loads(sys.stdin.read() if a.file == "-" else open(a.file, encoding="utf-8").read())
     batch = body if isinstance(body, list) else [body]
-    for sealed in append_events_batch(batch):
+    for sealed in append_events_batch(batch, expected_head=getattr(a, "expected_head", None)):
         print(f"appended {sealed['event_id']} {sealed['type']} {sealed['subject']}")
     return 0
+
+
+def cmd_mcp(a):
+    """Run zero-dependency JSON-RPC 2.0 stdio MCP server exposing sot.py schema --json tools."""
+    from .mcp_server import serve_stdio
+    return serve_stdio()
 
 
 
@@ -862,6 +868,7 @@ def main(argv=None):
     p.add_argument("--parent", dest="parents", action="append", default=[])
     p.add_argument("--inherit-bindings", action="store_true",
                    help="for input_set.defined with extends: auto-inherit active calc bindings from parent set")
+    p.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash (or >=8-char prefix)")
     p.add_argument("--dry-run", action="store_true")
 
     b = sp.add_parser("bind-calc")
@@ -879,6 +886,7 @@ def main(argv=None):
     b.add_argument("--status")
     b.add_argument("--evidence", action="append", default=[])
     b.add_argument("--parent", dest="parents", action="append", default=[])
+    b.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash (or >=8-char prefix)")
     b.add_argument("--dry-run", action="store_true")
 
     for vname in ("view", "project"):
@@ -907,6 +915,8 @@ def main(argv=None):
     rc.add_argument("--evidence", action="append")
     rc.add_argument("--status", choices=STATUSES)
     rc.add_argument("--force", action="store_true", help="re-run even if binding is currently fresh")
+    rc.add_argument("--jobs", "-j", type=int, default=0, help="parallel calc workers per DAG level (0=auto, 1=sequential)")
+    rc.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash (or >=8-char prefix)")
     rc.add_argument("--dry-run", action="store_true")
 
     sm = sp.add_parser("simulate", help="transactional in-memory change-set simulation (atomic --commit only if clean)")
@@ -914,6 +924,8 @@ def main(argv=None):
     sm.add_argument("--role", help="acting role (overrides or supplies patch.role)")
     sm.add_argument("--commit", action="store_true", help="atomically append events only if all checks pass")
     sm.add_argument("--allow-warnings", action="store_true", help="allow commit even if warnings are present")
+    sm.add_argument("--jobs", "-j", type=int, default=0, help="parallel calc workers per DAG level (0=auto, 1=sequential)")
+    sm.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash (or >=8-char prefix)")
     sm.add_argument("--json", action="store_true", help="emit JSON (default)")
 
     vl = sp.add_parser("validate")
@@ -931,6 +943,8 @@ def main(argv=None):
     sp.add_parser("materialize")
     apn = sp.add_parser("append")
     apn.add_argument("file")
+    apn.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash (or >=8-char prefix)")
+    sp.add_parser("mcp", help="run native JSON-RPC 2.0 stdio MCP server over sot.py schema --json")
 
     a = ap.parse_args(argv)
     if a.root:
@@ -955,9 +969,19 @@ def main(argv=None):
         "check-stale": cmd_check_stale,
         "materialize": cmd_materialize,
         "append": cmd_append,
+        "mcp": cmd_mcp,
     }[a.cmd]
     try:
         return fn(a)
+    except HeadConflictError as e:
+        print(json.dumps({
+            "error": "head_conflict",
+            "expected_head": e.expected_head,
+            "actual_head": e.actual_head,
+            "head_event": e.head_event,
+            "hint": "Re-read store head via discover --json or delta --since <evt> and retry.",
+        }, indent=2, ensure_ascii=False), file=sys.stderr)
+        return 3
     except SchemaValidationError as e:
         print(json.dumps({
             "error": "schema_validation_failed",

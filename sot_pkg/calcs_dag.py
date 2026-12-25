@@ -1,4 +1,5 @@
 """Calculation dependency DAG, binding freshness, inheritance, execution, and atomic simulate."""
+import concurrent.futures
 import copy
 import json
 import os
@@ -15,6 +16,7 @@ from .core import (
     _evidence,
     _get_path,
     canonical,
+    check_expected_head,
     check_role,
     default_input_set,
     filter_warnings_since,
@@ -135,25 +137,55 @@ def binding_state(st, b, _seen=None):
 
 
 # ---------------------------------------------------------------- materialize
-def _topo_sort_bindings(st, bindings_list):
+def topo_levels_bindings(st, bindings_list):
+    """Group bindings into deterministic topological DAG levels (independent within each level)."""
     tmap = {b["id"]: b for b in bindings_list}
-    ordered, temp, perm = [], set(), set()
-    def _visit(bid):
-        if bid in perm:
-            return
-        if bid in temp:
-            raise SotError(f"calc dependency cycle involving {bid}")
-        temp.add(bid)
-        deps, _ = calc_dependencies(st, tmap[bid])
-        for d in sorted(deps):
-            if d in tmap:
-                _visit(d)
-        temp.remove(bid)
-        perm.add(bid)
-        ordered.append(tmap[bid])
+    deps_map = {}
     for bid in sorted(tmap):
-        _visit(bid)
-    return ordered
+        deps, _ = calc_dependencies(st, tmap[bid])
+        deps_map[bid] = {d for d in deps if d in tmap and d != bid}
+    remaining = set(tmap.keys())
+    levels = []
+    while remaining:
+        ready = sorted(bid for bid in remaining if not (deps_map[bid] & remaining))
+        if not ready:
+            raise SotError(f"calc dependency cycle involving {sorted(remaining)[0]}")
+        levels.append([tmap[bid] for bid in ready])
+        remaining -= set(ready)
+    return levels
+
+
+_topo_levels_bindings = topo_levels_bindings
+
+
+def _topo_sort_bindings(st, bindings_list):
+    return [b for lvl in topo_levels_bindings(st, bindings_list) for b in lvl]
+
+
+def _resolve_workers(max_workers, count):
+    if count <= 1:
+        return 1
+    if max_workers is not None and max_workers > 0:
+        return min(max_workers, count)
+    return min(max(1, min(os.cpu_count() or 4, 8)), count)
+
+
+def _run_level_parallel(st, snap, level_bindings, fallback_calcs=None, max_workers=None):
+    """Execute independent calc bindings in a DAG level concurrently, returning results in input order."""
+    if not level_bindings:
+        return []
+    workers = _resolve_workers(max_workers, len(level_bindings))
+    if workers <= 1:
+        return [_execute_calc_script(st, snap, b, fallback_calcs=fallback_calcs) for b in level_bindings]
+    results = [None] * len(level_bindings)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        futs = {
+            pool.submit(_execute_calc_script, st, snap, b, fallback_calcs): idx
+            for idx, b in enumerate(level_bindings)
+        }
+        for fut in concurrent.futures.as_completed(futs):
+            results[futs[fut]] = fut.result()
+    return results
 
 
 def _inherited_binding_id(parent_bid, parent_set_id, new_set_id, engine_name, existing_ids):
@@ -336,7 +368,7 @@ def _execute_calc_script(st, snap, b, fallback_calcs=None):
     return result, {"name": eng_name, "version": eng_ver, "path": epath}, None
 
 
-def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False):
+def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expected_head=None, max_workers=None):
     from .schema_check import _schema_dir, validate, validate_event_schema, validate_json_schema
     from .views import materialize
     """Evaluate a structured JSON change-set in memory; commit atomically only if clean."""
@@ -348,6 +380,9 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False):
             schema_errors.extend(vs)
 
     base_events = load_events()
+    eff_expected_head = expected_head or (patch.get("expected_head") if isinstance(patch, dict) else None)
+    check_expected_head(base_events, eff_expected_head)
+    base_head_hash = base_events[-1]["hash"] if base_events else None
     base_head_id = base_events[-1]["event_id"] if base_events else None
     base_st = replay(base_events)
 
@@ -659,70 +694,84 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False):
     calc_failures = []
     executed_ids = set()
 
-    def _run_binding_in_sim(b):
+    def _run_level_in_sim(level_bindings):
         nonlocal sim_st, sim_eval_st
+        if not level_bindings:
+            return
         check_role(role, "bind-calc")
-        res, eng_info, err = _execute_calc_script(sim_eval_st, target_snap, b, fallback_calcs=base_calcs_ctx)
-        if err:
-            calc_failures.append({"binding": b["id"], "engine": (b.get("engine") or {}).get("name"),
-                                  "field": "execution", "value": False, "detail": err})
-            return False
-        fails = _extract_calc_failures(b["id"], eng_info["name"], res)
-        calc_failures.extend(fails)
-        pb = base_st["bindings"].get(child_to_parent.get(b["id"], ""))
-        if pb is None:
-            pb = base_by_engine.get(eng_info["name"])
-        old_sum = ((pb.get("result") or {}).get("summary") or {}) if pb else {}
-        new_sum = (res.get("summary") or {}) if isinstance(res, dict) else {}
-        changed = {}
-        for k in sorted(set(old_sum.keys()) | set(new_sum.keys())):
-            if old_sum.get(k) != new_sum.get(k):
-                changed[k] = {"before": old_sum.get(k), "after": new_sum.get(k)}
-        calc_diffs[b["id"]] = {
-            "engine": f"{eng_info['name']}@{eng_info['version']}",
-            "passed": len(fails) == 0,
-            "changed": changed,
-        }
-        executed_ids.add(b["id"])
-        run_payload = {
-            "purpose": b.get("purpose", ""),
-            "engine": eng_info,
-            "inputs": b["inputs"],
-            "expects": b.get("expects", []),
-            "input_set_hash": target_snap["input_set_hash"],
-            "input_hash": sha(select_inputs(target_snap, b["inputs"], st=sim_eval_st, exclude_binding_id=b["id"])),
-            "run_state": "complete",
-            "result": res,
-        }
-        run_ev = {
-            "type": "calc.run_recorded",
-            "subject": b["id"],
-            "actor": actor, "role": role, "timestamp": ts,
-            "rationale": rationale,
-            "evidence": [{"kind": "calc_run", "ref": f"{eng_info['path']}@{eng_info['version']}"}],
-            "parents": [b["history"][-1]],
-            "input_set": eval_set_id,
-            "status": "Calculated",
-            "payload": run_payload,
-        }
-        if not ephemeral_set:
-            _stage(run_ev)
-            sim_st = replay(cand_events)
-            sim_eval_st = sim_st
-        else:
-            sim_eval_events.append(seal(run_ev, sim_eval_events[-1]))
-            sim_eval_st = replay(sim_eval_events)
-        return len(fails) == 0
+        outcomes = _run_level_parallel(
+            sim_eval_st, target_snap, level_bindings,
+            fallback_calcs=base_calcs_ctx, max_workers=max_workers,
+        )
+        staged_any = False
+        for b, (res, eng_info, err) in zip(level_bindings, outcomes):
+            if err:
+                calc_failures.append({"binding": b["id"], "engine": (b.get("engine") or {}).get("name"),
+                                      "field": "execution", "value": False, "detail": err})
+                continue
+            fails = _extract_calc_failures(b["id"], eng_info["name"], res)
+            calc_failures.extend(fails)
+            pb = base_st["bindings"].get(child_to_parent.get(b["id"], ""))
+            if pb is None:
+                pb = base_by_engine.get(eng_info["name"])
+            old_sum = ((pb.get("result") or {}).get("summary") or {}) if pb else {}
+            new_sum = (res.get("summary") or {}) if isinstance(res, dict) else {}
+            changed = {}
+            for k in sorted(set(old_sum.keys()) | set(new_sum.keys())):
+                if old_sum.get(k) != new_sum.get(k):
+                    changed[k] = {"before": old_sum.get(k), "after": new_sum.get(k)}
+            calc_diffs[b["id"]] = {
+                "engine": f"{eng_info['name']}@{eng_info['version']}",
+                "passed": len(fails) == 0,
+                "changed": changed,
+            }
+            executed_ids.add(b["id"])
+            run_payload = {
+                "purpose": b.get("purpose", ""),
+                "engine": eng_info,
+                "inputs": b["inputs"],
+                "expects": b.get("expects", []),
+                "input_set_hash": target_snap["input_set_hash"],
+                "input_hash": sha(select_inputs(target_snap, b["inputs"], st=sim_eval_st, exclude_binding_id=b["id"])),
+                "run_state": "complete",
+                "result": res,
+            }
+            run_ev = {
+                "type": "calc.run_recorded",
+                "subject": b["id"],
+                "actor": actor, "role": role, "timestamp": ts,
+                "rationale": rationale,
+                "evidence": [{"kind": "calc_run", "ref": f"{eng_info['path']}@{eng_info['version']}"}],
+                "parents": [b["history"][-1]],
+                "input_set": eval_set_id,
+                "status": "Calculated",
+                "payload": run_payload,
+            }
+            if not ephemeral_set:
+                _stage(run_ev)
+            else:
+                sim_eval_events.append(seal(run_ev, sim_eval_events[-1]))
+            staged_any = True
+        if staged_any:
+            if not ephemeral_set:
+                sim_st = replay(cand_events)
+                sim_eval_st = sim_st
+            else:
+                sim_eval_st = replay(sim_eval_events)
 
-    for b in ordered_eval:
-        if b["id"] in affected_ids:
-            _run_binding_in_sim(sim_eval_st["bindings"][b["id"]])
+    levels_eval = _topo_levels_bindings(sim_eval_st, active_eval_bindings) if active_eval_bindings else []
+    for lvl in levels_eval:
+        lvl_aff = [sim_eval_st["bindings"][b["id"]] for b in lvl if b["id"] in affected_ids]
+        _run_level_in_sim(lvl_aff)
 
     if commit and not ephemeral_set and not calc_failures and not schema_errors:
-        for b in ordered_eval:
-            cur_b = sim_eval_st["bindings"][b["id"]]
-            if cur_b["id"] not in executed_ids and cur_b.get("run_state") != "complete":
-                _run_binding_in_sim(cur_b)
+        for lvl in levels_eval:
+            lvl_rem = [
+                sim_eval_st["bindings"][b["id"]]
+                for b in lvl
+                if b["id"] not in executed_ids and sim_eval_st["bindings"][b["id"]].get("run_state") != "complete"
+            ]
+            _run_level_in_sim(lvl_rem)
 
     if not ephemeral_set and promote_default and target_set_id in sim_st["input_sets"]:
         _stage({
@@ -818,6 +867,8 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False):
     committed = False
     committed_event_ids = []
     if commit and ok:
+        latest = load_events()
+        check_expected_head(latest, eff_expected_head or base_head_hash)
         with open(core.LOG, "a", encoding="utf-8") as f:
             for s in new_sealed:
                 f.write(json.dumps(s, ensure_ascii=False) + "\n")

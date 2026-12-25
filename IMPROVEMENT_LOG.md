@@ -528,3 +528,40 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 3. **P1 — Native stdio MCP server wrapper over `sot.py schema --json`**: Zero-dependency Python stdlib JSON-RPC 2.0 stdio MCP server exposing the exact `sot.py schema --json` tool contract directly to MCP clients.
 4. **P2 — Clean engine-vs-domain plugin boundary**: Decouple `sot_pkg/` from house-specific view renderers and domain `calcs/` conventions via a declarative plugin/renderer registry so `fixtures/microgrid/` and arbitrary engineering domains plug in cleanly.
 5. **P2 — Expanded `bench.py`**: Add repeatable latency & payload benchmarks for `simulate`, `query`, `delta`, and `schema --json`.
+
+---
+
+## Cycle 13 (v0.13.0 -> v0.14.0 — Parallel DAG Execution, Optimistic Concurrency, Native Stdio MCP Server & Expanded Benchmarks) — 2026-12-25 (America/Chicago)
+
+### Upgrades Shipped
+1. **Parallel DAG-level calc execution + atomic batch recompute** (`sot_pkg/calcs_dag.py`, `sot_pkg/cli.py`):
+   - Added `topo_levels_bindings()` and `_run_level_parallel()` using stdlib `concurrent.futures.ThreadPoolExecutor` to execute independent bindings within each topological DAG level concurrently while preserving deterministic `binding_id` event ordering.
+   - Upgraded `cmd_recompute` (with `--jobs/-j`, supporting `-s default`) to replay once per DAG level and commit all `calc.run_recorded` events via a single atomic `append_events_batch()` call (eliminating 8 redundant validate/materialize cycles and preventing partial writes on mid-DAG calc failure).
+   - Upgraded `run_simulate()` to execute affected and inherited bindings level-by-level in parallel (with `--jobs/-j` override).
+   - Full 9-calc recompute (`--force --dry-run`): `2,355.4 ms` -> **`419.5 ms` parallel** (**5.6x faster** overall; `1.3x` faster than batched sequential `546.3 ms`).
+2. **Optimistic concurrency (`--expected-head <hash>`)** (`sot_pkg/core.py`, `sot_pkg/schema_check.py`, `sot_pkg/calcs_dag.py`, `sot_pkg/cli.py`, `schemas/simulate.schema.json`):
+   - Added `HeadConflictError` and `check_expected_head()` (accepting full 64-char hash or `>=8`-char prefix) enforced on `append_event()`, `append_events_batch()`, and `run_simulate()` (both pre-flight and immediately prior to log append to guard concurrent writers).
+   - Wired `--expected-head` into `propose`, `bind-calc`, `recompute`, `simulate` (CLI + `patch.expected_head`), `append`, and `schema --json` MCP tool descriptors.
+   - Mismatched head exits with code `3` and structured JSON (`error: "head_conflict"`, `expected_head`, `actual_head`, `head_event`, `hint`), leaving `events/events.jsonl` unchanged.
+3. **Native zero-dependency stdio MCP server** (`sot_pkg/mcp_server.py`, `sot_pkg/cli.py`, `sot.py`, `manifest.json`):
+   - Added stdlib JSON-RPC 2.0 stdio MCP server (`python3 sot.py [--root <dir>] mcp`) supporting `initialize`, `notifications/initialized`, `ping`, `tools/list`, and `tools/call`.
+   - Exposes all 13 tools directly from `build_mcp_tools()` (`sot.py schema --json`) and dispatches in-process with stdout/stderr capture and standard MCP `content`/`isError` responses.
+4. **Expanded `bench.py` & regression test suite** (`bench.py`, `tests/test_sot.py`):
+   - Added parallel vs sequential speedup measurement to `bench.py` plus Section 5 covering `query`, `delta(0)`, `schema --json`, and `simulate` dry-run latency & payload bytes.
+   - Expanded stdlib `unittest` suite from `10` to **`14` tests** covering parallel DAG determinism, optimistic concurrency CAS conflicts/prefix matches, end-to-end stdio MCP server protocol, and `import sot` backward compatibility.
+
+### Verification & Benchmark Metrics (v0.14.0)
+- `python3 sot.py validate --strict --since evt-0226 --json`: **exit 0** (`275` events, `0` errors, `0` new warnings, `12` legacy warnings, hash chain intact).
+- `python3 sot.py --root fixtures/microgrid validate --strict`: **exit 0** (`7` events, `3` entities, `1` input set, `1` binding, `1` view, `0` errors, `0` warnings).
+- `python3 sot.py check-stale --active-only`: **exit 0** (`15` active bindings, `61` retired, `0` flagged).
+- `python3 -m unittest discover -s tests`: **14/14 PASS** (`9.70 s`).
+- `python3 bench.py`:
+  - Cold-start onboarding: **`10,327 B` (~2,582 tok)** [`discover=4,273B`, `manifest=2,333B`, `views/index=3,721B`].
+  - 5 standard queries: **`8` ops** (avg `1.6`/query, `637.9 ms`).
+  - Full 9-calc recompute: **`419.5 ms` parallel** vs `546.3 ms` sequential (**1.3x** parallel speedup, **5.6x** faster than v0.13.0 `2,355.4 ms`).
+  - Agent contract ops: `query=432.2 ms (429 B)`, `delta(0)=180.6 ms (281 B)`, `schema=45.8 ms (43,870 B, 13 tools)`, `simulate=348.0 ms (4 calcs)`.
+
+### Queued Architecture Items for Cycles 14+
+1. **P1 — Clean engine-vs-domain plugin boundary**: Decouple `sot_pkg/views.py` from house-specific view renderers (`wall_assembly_spec`, `structural_schedule`, `mep_schedule`) and domain `calcs/` conventions via a declarative plugin/renderer registry (e.g., `domain_plugins/` or manifest-declared renderer modules) so `fixtures/microgrid/` and arbitrary engineering domains plug in cleanly with zero residential code in `sot_pkg/`.
+2. **P1 — File-locked atomic append + in-process MCP state caching**: Add POSIX `fcntl.flock` advisory locking around `events/events.jsonl` appends (pairing with `--expected-head` for true multi-process agent safety) and read-through head-hash caching in `sot_pkg/mcp_server.py` so repeated MCP read/query calls skip redundant log replays.
+3. **P2 — MCP `resources/list` & `resources/read` + `sot.py` onboarding trim**: Expose `sot://manifest`, `sot://index`, and `sot://views/<id>` as native MCP resources and trim `manifest.json`/`views/index.json` to keep cold-start onboarding `<10,000 B`.

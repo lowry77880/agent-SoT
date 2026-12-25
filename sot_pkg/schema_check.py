@@ -14,7 +14,9 @@ from .core import (
     RENDERERS,
     ROLES,
     STATUSES,
+    HeadConflictError,
     SchemaValidationError,
+    check_expected_head,
     SotError,
     default_input_set,
     load_events,
@@ -250,22 +252,28 @@ def _validate_candidate(events_after):
     return st
 
 
-def append_event(event, dry_run=False):
+def append_event(event, dry_run=False, expected_head=None):
     from .views import materialize
     events = load_events()
+    check_expected_head(events, expected_head)
+    base_hash = events[-1]["hash"] if events else None
     sealed = seal(event, events[-1] if events else None)
     validate_event_schema(sealed)
     st = _validate_candidate(events + [sealed])
     if not dry_run:
+        latest = load_events()
+        check_expected_head(latest, expected_head or base_hash)
         with open(core.LOG, "a", encoding="utf-8") as f:
             f.write(json.dumps(sealed, ensure_ascii=False) + "\n")
         materialize(st)
     return sealed
 
 
-def append_events_batch(event_list, dry_run=False):
+def append_events_batch(event_list, dry_run=False, expected_head=None):
     from .views import materialize
     events = load_events()
+    check_expected_head(events, expected_head)
+    base_hash = events[-1]["hash"] if events else None
     cand = list(events)
     sealed_list = []
     for ev in event_list:
@@ -275,6 +283,8 @@ def append_events_batch(event_list, dry_run=False):
         sealed_list.append(s)
     st = _validate_candidate(cand)
     if not dry_run:
+        latest = load_events()
+        check_expected_head(latest, expected_head or base_hash)
         with open(core.LOG, "a", encoding="utf-8") as f:
             for s in sealed_list:
                 f.write(json.dumps(s, ensure_ascii=False) + "\n")
@@ -572,6 +582,7 @@ def build_mcp_tools():
                     "evidence": {"type": "array", "items": {"type": "string"}, "description": "List of 'kind:ref' evidence strings."},
                     "parents": {"type": "array", "items": {"type": "string"}},
                     "inherit_bindings": {"type": "boolean", "default": False},
+                    "expected_head": {"type": "string", "minLength": 8, "description": "Optimistic concurrency guard: expected log_head hash (or >=8-char prefix)."},
                     "dry_run": {"type": "boolean", "default": False},
                 },
             },
@@ -597,6 +608,7 @@ def build_mcp_tools():
                     "result": {"type": "object"},
                     "status": status_prop,
                     "evidence": {"type": "array", "items": {"type": "string"}},
+                    "expected_head": {"type": "string", "minLength": 8, "description": "Optimistic concurrency guard: expected log_head hash (or >=8-char prefix)."},
                     "dry_run": {"type": "boolean", "default": False},
                 },
             },
@@ -615,6 +627,8 @@ def build_mcp_tools():
                     "rationale": {"type": "string", "minLength": 1},
                     "status": status_prop,
                     "force": {"type": "boolean", "default": False},
+                    "jobs": {"type": "integer", "minimum": 0, "default": 0, "description": "Max parallel calc workers per DAG level (0 = auto, 1 = sequential)."},
+                    "expected_head": {"type": "string", "minLength": 8, "description": "Optimistic concurrency guard: expected log_head hash (or >=8-char prefix)."},
                     "dry_run": {"type": "boolean", "default": False},
                 },
             },
@@ -631,6 +645,8 @@ def build_mcp_tools():
                     "role": role_prop,
                     "commit": {"type": "boolean", "default": False},
                     "allow_warnings": {"type": "boolean", "default": False},
+                    "jobs": {"type": "integer", "minimum": 0, "default": 0, "description": "Max parallel calc workers per DAG level (0 = auto, 1 = sequential)."},
+                    "expected_head": {"type": "string", "minLength": 8, "description": "Optimistic concurrency guard: expected log_head hash (or >=8-char prefix)."},
                     "json": {"type": "boolean", "default": True},
                 },
             },

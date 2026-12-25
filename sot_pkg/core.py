@@ -63,6 +63,32 @@ class SchemaValidationError(SotError):
         super().__init__(f"{schema_name}: {len(violations)} schema violation(s)")
 
 
+class HeadConflictError(SotError):
+    def __init__(self, expected_head, actual_head, head_event=None):
+        self.expected_head = expected_head
+        self.actual_head = actual_head
+        self.head_event = head_event
+        super().__init__(
+            f"head conflict: expected {expected_head}, actual {actual_head} (head_event={head_event})"
+        )
+
+
+def check_expected_head(events, expected_head):
+    """Verify optimistic concurrency head hash (exact or >=8-char prefix) before mutating."""
+    if not expected_head:
+        return
+    exp = str(expected_head).strip()
+    actual = events[-1]["hash"] if events else None
+    head_event = events[-1]["event_id"] if events else None
+    if actual is None:
+        if exp in ("genesis", "null", "none"):
+            return
+        raise HeadConflictError(exp, None, None)
+    if actual == exp or (len(exp) >= 8 and actual.startswith(exp)):
+        return
+    raise HeadConflictError(exp, actual, head_event)
+
+
 # ---------------------------------------------------------------- utilities
 def canonical(obj):
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)

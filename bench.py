@@ -153,15 +153,67 @@ def measure_validate():
 def measure_recompute():
     rc, out, err, dt_ms = run_sot([
         "recompute", "--input-set", _default_set(), "--force", "--dry-run",
-        "--role", "system", "--rationale", "benchmark full calc chain"
+        "--role", "system", "--rationale", "benchmark full calc chain (parallel)"
     ])
     if rc != 0:
         raise RuntimeError(f"recompute --dry-run failed: {err}")
     calcs_run = len(json.loads(out).get("actions", []))
+    rc_s, _, err_s, seq_ms = run_sot([
+        "recompute", "--input-set", _default_set(), "--force", "--dry-run", "--jobs", "1",
+        "--role", "system", "--rationale", "benchmark full calc chain (sequential)"
+    ])
+    if rc_s != 0:
+        raise RuntimeError(f"recompute --jobs 1 --dry-run failed: {err_s}")
+    speedup = round(seq_ms / dt_ms, 2) if dt_ms > 0 else 1.0
     return {
         "exit_code": rc,
         "calcs_run": calcs_run,
         "recompute_ms": round(dt_ms, 1),
+        "sequential_ms": round(seq_ms, 1),
+        "speedup": speedup,
+    }
+
+
+def measure_contract_ops():
+    with open(os.path.join(ROOT, "views", "index.json"), "r", encoding="utf-8") as f:
+        head_evt = json.load(f).get("head_event", "evt-0001")
+
+    rc_q, out_q, err_q, ms_q = run_sot([
+        "query", "--kind", "binding", "--input-set", "default",
+        "--where", "result.summary.bracing_pass=true",
+        "--fields", "id,engine.name,status",
+    ])
+    if rc_q != 0:
+        raise RuntimeError(f"query bench failed: {err_q}")
+
+    rc_d, out_d, err_d, ms_d = run_sot(["delta", "--since", head_evt, "--json"])
+    if rc_d != 0:
+        raise RuntimeError(f"delta bench failed: {err_d}")
+
+    rc_sc, out_sc, err_sc, ms_sc = run_sot(["schema", "--json"])
+    if rc_sc != 0:
+        raise RuntimeError(f"schema bench failed: {err_sc}")
+    tool_count = len(json.loads(out_sc).get("mcp_tools", []))
+
+    sim_patch = json.dumps({
+        "role": "energy_modeler",
+        "rationale": "benchmark dry-run simulate",
+        "evidence": [{"kind": "assumption", "ref": "bench:simulate"}],
+        "revisions": [{
+            "subject": "assembly.wall.ext.cz2a",
+            "data": {"thermal_params": {"ci_r": 10}},
+        }],
+    })
+    rc_sim, out_sim, err_sim, ms_sim = run_sot(["simulate", "--patch", sim_patch])
+    if rc_sim != 0:
+        raise RuntimeError(f"simulate bench failed: {err_sim} {out_sim}")
+    sim_calcs = len(json.loads(out_sim).get("calc_diffs", {}))
+
+    return {
+        "query": {"ms": round(ms_q, 1), "bytes": len(out_q.encode("utf-8")), "matches": json.loads(out_q).get("count", 0)},
+        "delta_zero": {"ms": round(ms_d, 1), "bytes": len(out_d.encode("utf-8"))},
+        "schema": {"ms": round(ms_sc, 1), "bytes": len(out_sc.encode("utf-8")), "tools": tool_count},
+        "simulate_dry_run": {"ms": round(ms_sim, 1), "bytes": len(out_sim.encode("utf-8")), "calcs_run": sim_calcs},
     }
 
 
@@ -175,6 +227,7 @@ def main():
         "queries": measure_queries(),
         "validate": measure_validate(),
         "recompute": measure_recompute(),
+        "contract_ops": measure_contract_ops(),
     }
     if as_json:
         print(json.dumps(report, indent=2))
@@ -192,7 +245,9 @@ def main():
         print(f"   - {q['id']}: {q['ops']} op(s) -> {q['answer']}")
     print(f"3. Validate health:       exit={vl['exit_code']}, errors={vl['errors']}, warnings={vl['warnings']} "
           f"(events={vl['events']}, active_bindings={vl['active_bindings']}, retired={vl['retired_bindings']}, {vl['validate_ms']} ms)")
-    print(f"4. Full calc recompute:   {rc['calcs_run']} calcs on {_default_set()} in {rc['recompute_ms']} ms (--force --dry-run)")
+    print(f"4. Full calc recompute:   {rc['calcs_run']} calcs on {_default_set()} in {rc['recompute_ms']} ms parallel vs {rc['sequential_ms']} ms seq ({rc['speedup']}x speedup, --force --dry-run)")
+    co = report["contract_ops"]
+    print(f"5. Agent contract ops:    query={co['query']['ms']}ms ({co['query']['bytes']}B), delta(0)={co['delta_zero']['ms']}ms ({co['delta_zero']['bytes']}B), schema={co['schema']['ms']}ms ({co['schema']['bytes']}B, {co['schema']['tools']} tools), simulate={co['simulate_dry_run']['ms']}ms ({co['simulate_dry_run']['calcs_run']} calcs)")
     return 0
 
 
