@@ -482,3 +482,49 @@ Eliminated multi-step write friction and dead-event pollution for AI agents by s
 1. **P1 — Parallel DAG-level calc execution in `recompute` & `simulate`**: Full 9-calc recompute is now `1,920.6 ms` sequentially; executing independent topological DAG levels concurrently with `concurrent.futures.ThreadPoolExecutor` (stdlib) will cut wall-clock latency by ~2–3x while keeping deterministic event ordering.
 2. **P1 — Trim `discover --json` (`14,018 B`) & keep text onboarding `<10,000 B`**: When `--role` is passed to `discover --json`, omit full `permissions_by_role` for all 8 other roles and compact binding/view summaries so `discover --json` drops under ~8 KB and text cold-start stays under 10 KB as the calc suite grows.
 3. **P2 — Expand Brenham case study with `calcs/annual_energy_pv.py` (or `calcs/construction_schedule.py`)**: Add annual kWh / solar PV + battery sizing (linking `calc:envelope-ua`, `calc:manual-j-lite`, `calc:plumbing-dhw`, and `calc:nec-220-load`) or critical-path construction schedule & draw cash-flow modeling.
+
+---
+
+## Cycle 12 (v0.12.0 -> v0.13.0 — Pure SoT Architecture Mandate: Core Engine Polish & Fixture Hygiene) — 2026-12-25 (America/Chicago)
+
+### Strategic Direction
+Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house calculators + 1 `fixtures/microgrid/` calculator remain the complete test harness) and focused 100% on core agent-first SoT engine correctness, schema drift guards, compact typed discovery, scenario alignment, and fixture completeness.
+
+### Upgrades Shipped
+1. **RFC 7396 JSON Merge Patch for `simulate` `revisions[].data`** (`sot_pkg/core.py`, `sot_pkg/calcs_dag.py`, `schemas/simulate.schema.json`):
+   - Added `rfc7396_merge(base, patch)` in `sot_pkg/core.py` and applied it per top-level key in `simulate()` `revisions[].data` against current entity data (nested dicts merge recursively, `null` deletes keys, arrays/scalars replace) while keeping historical `entity.revised` replay 100% backward-compatible.
+   - Updated `replay()` for `entity.revised` to treat top-level `null` as key deletion (verified 0 historical events affected).
+2. **Auto-running newly inherited `pending` bindings in `simulate`** (`sot_pkg/calcs_dag.py`):
+   - `simulate()` now automatically includes newly inherited `pending`/`pending_run` bindings on non-ephemeral `new_input_set`s (and any binding whose parent is not `complete`) in `affected_ids`, ensuring dry-run and `--commit` evaluate the exact same calc DAG with zero spurious `pending_run` warnings.
+3. **`compare --calcs`/`--fields` scoping fix** (`sot_pkg/views.py`):
+   - Fixed `compare_sets()` so passing `--calcs <c> --fields <metric>` or metric-only `--fields <metric>` scopes output strictly to `calculation_deltas` (omitting `entity_deltas` and `requirement_deltas`), and omits calcs with zero matching metrics when `--fields` is passed without `--calcs`.
+4. **`evidence[].kind` enum sync + automated drift guard** (`sot_pkg/core.py`, `sot_pkg/schema_check.py`, all 7 `schemas/*.json`):
+   - Defined canonical `EVIDENCE_KINDS` (19 kinds) in `sot_pkg/core.py`, synced `evidence[].kind` `enum` across all 7 JSON schemas (closing drift in `binding`, `entity`, `input-set`, `requirement`, and `simulate` schemas), and added an automated drift guard in `validate()`.
+5. **Compact `discover --json`** (`sot_pkg/views.py`):
+   - Scoped default `discover --json` bindings to `default_input_set` with `other_set_bindings_counts` (matching text mode; `--all` still returns everything), omitted empty default binding fields, trimmed `manifest` summary, and omitted `permissions_by_role` when `--role` is passed:
+     - `discover --json`: `14,018 B` -> **`8,990 B` (-35.9%)**
+     - `discover --role <r> --json`: **`8,326 B` (-40.6%)**
+6. **CLI dogfood fixes** (`sot_pkg/cli.py`):
+   - Fixed `cmd_propose` reading `a.data` (with `--payload` alias and `@file` support) and `cmd_bind_calc` handling `action="append"` `--input` lists and auto-resolving `calcs/<tool>.py`.
+7. **Scenario rebasing & `fixtures/microgrid/` view spec** (`evt-0256`..`evt-0275`, microgrid `evt-0007`):
+   - Rebased `high-r-envelope-v9` (committed atomically via `simulate --commit`) and `builder-value-opt-v9` onto `permit-basis-v9`, retired all 6 superseded v6 scenario bindings (`15` active / `61` retired, `0` flagged).
+   - Added `view.agent_brief` (`view.defined`, `evt-0007`) to `fixtures/microgrid/` so the domain-general fixture exercises the full view contract (`view view.agent_brief` in Markdown and scoped JSON).
+8. **Regression test suite expanded** (`tests/test_sot.py`):
+   - Expanded stdlib `unittest` suite from `6` to **`10` tests** covering RFC 7396 merge + inherited pending auto-run, `compare --calcs`/`--fields` scoping, compact/role-scoped `discover --json`, and `fixtures/microgrid` `view.agent_brief`.
+
+### Verification & Benchmark Metrics (v0.13.0)
+- `python3 sot.py validate --strict --since evt-0226 --json`: **exit 0** (`275` events, `0` errors, `0` new warnings, `12` legacy warnings, hash chain intact).
+- `python3 sot.py --root fixtures/microgrid validate --strict`: **exit 0** (`7` events, `3` entities, `1` input set, `1` binding, `1` view, `0` errors, `0` warnings).
+- `python3 sot.py check-stale --active-only`: **exit 0** (`15` active bindings, `61` retired, `0` flagged).
+- `python3 -m unittest discover -s tests`: **10/10 PASS** (`6.78 s`).
+- `python3 bench.py`:
+  - Cold-start onboarding: **`10,198 B` (~2,550 tok)** [`discover=4,273B`, `manifest=2,204B`, `views/index=3,721B`]; `discover --json` **`8,990 B`** (`8,326 B` with `--role`).
+  - 5 standard queries: **`8` ops** (avg `1.6`/query, `631.5 ms`); Q3 GC scenario compare now apples-to-apples on `permit-basis-v9` vs `builder-value-opt-v9` (`entity_diffs=2`).
+  - Full 9-calc recompute: **`2,355.4 ms`** (`--force --dry-run`).
+
+### Queued Architecture Items for Cycles 13+
+1. **P1 — Parallel DAG-level calc execution in `recompute` & `simulate`**: Execute independent topological DAG levels concurrently with `concurrent.futures.ThreadPoolExecutor` (stdlib) while preserving deterministic event ordering (target: ~2–3x faster full 9-calc recompute, from `2,355 ms` to `<1,000 ms`).
+2. **P1 — Optimistic concurrency (`--expected-head <hash>`)**: Add CAS head-hash guard on mutating commands (`propose`, `bind-calc`, `recompute`, `simulate --commit`) returning structured conflict error on concurrent writes for multi-agent safety.
+3. **P1 — Native stdio MCP server wrapper over `sot.py schema --json`**: Zero-dependency Python stdlib JSON-RPC 2.0 stdio MCP server exposing the exact `sot.py schema --json` tool contract directly to MCP clients.
+4. **P2 — Clean engine-vs-domain plugin boundary**: Decouple `sot_pkg/` from house-specific view renderers and domain `calcs/` conventions via a declarative plugin/renderer registry so `fixtures/microgrid/` and arbitrary engineering domains plug in cleanly.
+5. **P2 — Expanded `bench.py`**: Add repeatable latency & payload benchmarks for `simulate`, `query`, `delta`, and `schema --json`.

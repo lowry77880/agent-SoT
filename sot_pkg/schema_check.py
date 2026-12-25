@@ -9,6 +9,7 @@ from .core import (
     CODE_LAYERS,
     ENTITY_KINDS,
     EVENT_TYPES,
+    EVIDENCE_KINDS,
     LAYERS,
     RENDERERS,
     ROLES,
@@ -306,6 +307,37 @@ def validate(st):
                             f"schemas/view-spec.schema.json: renderer enum drift vs sot.RENDERERS "
                             f"(missing={missing}, extra={extra})"
                         )
+                # Guard evidence[].kind enum drift across every schema file
+                if isinstance(doc, dict):
+                    def _check_evidence_enums(node, spath="$"):
+                        if isinstance(node, dict):
+                            ev_node = node.get("evidence")
+                            if isinstance(ev_node, dict) and ev_node.get("type") == "array":
+                                items = ev_node.get("items") or {}
+                                objs = []
+                                if isinstance(items, dict) and "oneOf" in items:
+                                    objs = [o for o in items["oneOf"] if isinstance(o, dict) and o.get("type") == "object"]
+                                elif isinstance(items, dict):
+                                    objs = [items]
+                                for obj in objs:
+                                    kind_spec = (obj.get("properties") or {}).get("kind")
+                                    if isinstance(kind_spec, dict):
+                                        enum_vals = kind_spec.get("enum")
+                                        if not isinstance(enum_vals, list):
+                                            errors.append(f"schemas/{fname}: {spath}.evidence.items.properties.kind missing enum")
+                                        elif set(enum_vals) != set(EVIDENCE_KINDS):
+                                            miss = sorted(set(EVIDENCE_KINDS) - set(enum_vals))
+                                            ext = sorted(set(enum_vals) - set(EVIDENCE_KINDS))
+                                            errors.append(
+                                                f"schemas/{fname}: evidence[].kind enum drift vs sot.EVIDENCE_KINDS "
+                                                f"(missing={miss}, extra={ext})"
+                                            )
+                            for k, v in node.items():
+                                _check_evidence_enums(v, f"{spath}.{k}")
+                        elif isinstance(node, list):
+                            for idx, v in enumerate(node):
+                                _check_evidence_enums(v, f"{spath}[{idx}]")
+                    _check_evidence_enums(doc)
             except (OSError, json.JSONDecodeError) as ex:
                 errors.append(f"schemas/{fname}: invalid JSON: {ex}")
     prev, seen = None, set()

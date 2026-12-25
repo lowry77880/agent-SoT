@@ -390,9 +390,13 @@ def cmd_propose(a):
     if a.status == "Verified" and "verify" not in PERMISSIONS[a.role]:
         raise SotError(f"role '{a.role}' may not set status Verified")
     st = replay(load_events())
-    payload = json.loads(a.payload) if a.payload else {}
+    raw_data = getattr(a, "data", None)
+    if raw_data and raw_data.startswith("@"):
+        with open(raw_data[1:], encoding="utf-8") as _f:
+            raw_data = _f.read()
+    payload = json.loads(raw_data) if raw_data else {}
     if not isinstance(payload, dict):
-        raise SotError("--payload must be a JSON object")
+        raise SotError("--data must be a JSON object")
     if a.type == "status.changed":
         if _find_any(st, a.subject) is None:
             raise SotError(f"unknown subject {a.subject}")
@@ -476,14 +480,35 @@ def cmd_bind_calc(a):
     check_role(a.role, "bind-calc")
     st = replay(load_events())
     snap = resolve(st, a.input_set)
+    record_run = bool(getattr(a, "record_run", False))
+    tool_path = getattr(a, "tool_path", None)
+    if not tool_path:
+        cand_rel = f"calcs/{a.tool.replace('-', '_')}.py"
+        if os.path.isfile(os.path.join(core.ROOT, cand_rel)):
+            tool_path = cand_rel
     if a.inputs:
-        selectors = json.loads(a.inputs)
-    elif a.record_run and a.id in st["bindings"]:
+        if isinstance(a.inputs, list):
+            selectors = []
+            for item in a.inputs:
+                s = item.strip()
+                if s.startswith("["):
+                    selectors.extend(json.loads(s))
+                elif s.startswith("{"):
+                    selectors.append(json.loads(s))
+                else:
+                    selectors.append({"selector": s})
+        else:
+            selectors = json.loads(a.inputs)
+    elif record_run and a.id in st["bindings"]:
         selectors = st["bindings"][a.id]["inputs"]
     else:
         selectors = [{"selector": "*"}]
-    result = json.loads(a.result) if a.result else None
-    if a.record_run:
+    raw_res = a.result
+    if raw_res and raw_res.startswith("@"):
+        with open(raw_res[1:], encoding="utf-8") as _f:
+            raw_res = _f.read()
+    result = json.loads(raw_res) if raw_res else None
+    if record_run:
         if a.id not in st["bindings"]:
             raise SotError(f"unknown binding {a.id}")
         if st["bindings"][a.id]["input_set"] != a.input_set:
@@ -508,10 +533,13 @@ def cmd_bind_calc(a):
         parents = [st["bindings"][a.id]["history"][-1]]
     _parents_ok(parents)
     ev_kind = "calc_run" if etype == "calc.run_recorded" else "calc_spec"
-    ev_ref = f"{a.tool_path or a.tool}@{a.tool_version}"
+    ev_ref = f"{tool_path or a.tool}@{a.tool_version}"
     evidence = _evidence(a.evidence) if a.evidence else [{"kind": ev_kind, "ref": ev_ref}]
-    payload = {"purpose": a.purpose or "", "engine": {"name": a.tool, "version": a.tool_version, "path": a.tool_path},
-               "inputs": selectors, "expects": a.expects if a.expects is not None else (st["bindings"][a.id].get("expects", []) if a.record_run and a.id in st["bindings"] else []), "input_set_hash": snap["input_set_hash"],
+    eng_obj = {"name": a.tool, "version": a.tool_version}
+    if tool_path:
+        eng_obj["path"] = tool_path
+    payload = {"purpose": a.purpose or "", "engine": eng_obj,
+               "inputs": selectors, "expects": a.expects if a.expects is not None else (st["bindings"][a.id].get("expects", []) if record_run and a.id in st["bindings"] else []), "input_set_hash": snap["input_set_hash"],
                "input_hash": sha(select_inputs(snap, selectors, st=st, exclude_binding_id=a.id)),
                "run_state": "complete" if result is not None else "pending_run", "result": result}
     ev = {"type": etype, "subject": a.id, "actor": a.actor or f"{a.role}.agent", "role": a.role,
@@ -829,7 +857,7 @@ def main(argv=None):
     p.add_argument("--input-set", "-s")
     p.add_argument("--kind")
     p.add_argument("--title")
-    p.add_argument("--data", help="JSON string or @file")
+    p.add_argument("--data", "--payload", dest="data", help="JSON string or @file")
     p.add_argument("--evidence", action="append", default=[])
     p.add_argument("--parent", dest="parents", action="append", default=[])
     p.add_argument("--inherit-bindings", action="store_true",

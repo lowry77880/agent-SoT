@@ -1,0 +1,26 @@
+{
+  "id": "view.agent_brief",
+  "renderer": "agent_brief",
+  "input_set": "default",
+  "select": [],
+  "format": "markdown",
+  "description": "Orientation brief for microgrid agents: project, entities, effective requirements, calc bindings, open issues.",
+  "status": "Preliminary",
+  "provenance": {
+    "role": "architect",
+    "actor": "architect.lead",
+    "timestamp": "2026-12-25T10:09:00-06:00",
+    "rationale": "Define minimal agent_brief view spec so fixtures/microgrid exercises the full view contract.",
+    "evidence": [
+      {
+        "kind": "event",
+        "ref": "evt-0006"
+      }
+    ]
+  },
+  "event_id": "evt-0007",
+  "history": [
+    "evt-0007"
+  ],
+  "materialized": true
+}

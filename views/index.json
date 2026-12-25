@@ -1,23 +1,23 @@
 {
   "generated_from": "events/events.jsonl",
-  "log_head": "ed2d9806e10a091bae303094d8a5a0980a9b206ac2bbdc3e286913f0c4ea9726",
-  "head_event": "evt-0255",
+  "log_head": "86ade3ce1c638b8c013155e29891d3261b210ad09fb2e6944b0b902152b861d2",
+  "head_event": "evt-0275",
   "default_input_set": "permit-basis-v9",
   "counts": {
-    "events": 255,
+    "events": 275,
     "entities": 13,
-    "input_sets": 16,
+    "input_sets": 18,
     "input_sets_active": 3,
     "bindings": 15,
-    "bindings_retired": 55,
+    "bindings_retired": 61,
     "views": 4,
     "issues": 0,
     "issues_open": 0,
     "issues_resolved": 3
   },
   "status_counts": {
-    "Preliminary": 30,
-    "Calculated": 70,
+    "Preliminary": 32,
+    "Calculated": 76,
     "Verified": 3
   },
   "entities": [
@@ -36,18 +36,12 @@
     "system.plumbing (system v3, Preliminary)"
   ],
   "input_sets": [
-    "builder-value-opt-v6 (scenario, Preliminary)",
-    "high-r-envelope-v6 (scenario, Preliminary)",
+    "builder-value-opt-v9 (scenario, Preliminary)",
+    "high-r-envelope-v9 (scenario, Preliminary)",
     "permit-basis-v9 (baseline, Preliminary)"
   ],
-  "historical_input_sets_count": 13,
+  "historical_input_sets_count": 15,
   "bindings": [
-    "calc.envelope_ua.builder_value_opt_v6 -> builder-value-opt-v6 [envelope-ua@0.3.0] complete/fresh, Calculated",
-    "calc.manual_j_lite.builder_value_opt_v6 -> builder-value-opt-v6 [manual-j-lite@0.2.0] complete/fresh, Calculated",
-    "calc.cost_delta.builder_value_opt_v6 -> builder-value-opt-v6 [cost-delta@0.2.0] complete/fresh, Calculated deps=calc.manual_j_lite.builder_value_opt_v6",
-    "calc.envelope_ua.high_r_envelope_v6 -> high-r-envelope-v6 [envelope-ua@0.3.0] complete/fresh, Calculated",
-    "calc.manual_j_lite.high_r_envelope_v6 -> high-r-envelope-v6 [manual-j-lite@0.2.0] complete/fresh, Calculated",
-    "calc.cost_delta.high_r_envelope_v6 -> high-r-envelope-v6 [cost-delta@0.2.0] complete/fresh, Calculated deps=calc.manual_j_lite.high_r_envelope_v6",
     "calc.manual_j_lite.permit_basis_v9 -> permit-basis-v9 [manual-j-lite@0.2.0] complete/fresh, Calculated",
     "calc.cost_delta.permit_basis_v9 -> permit-basis-v9 [cost-delta@0.2.0] complete/fresh, Calculated deps=calc.manual_j_lite.permit_basis_v9",
     "calc.duct_vent.permit_basis_v9 -> permit-basis-v9 [duct-vent@0.1.0] complete/fresh, Calculated deps=calc.manual_j_lite.permit_basis_v9",
@@ -56,9 +50,15 @@
     "calc.plumbing_dhw.permit_basis_v9 -> permit-basis-v9 [plumbing-dhw@0.1.0] complete/fresh, Calculated",
     "calc.structural_header.permit_basis_v9 -> permit-basis-v9 [structural-header@0.1.0] complete/fresh, Calculated",
     "calc.slab_pier.permit_basis_v9 -> permit-basis-v9 [slab-pier@0.1.0] complete/fresh, Calculated deps=calc.structural_header.permit_basis_v9",
-    "calc.wind_lateral.permit_basis_v9 -> permit-basis-v9 [wind-lateral@0.1.0] complete/fresh, Calculated"
+    "calc.wind_lateral.permit_basis_v9 -> permit-basis-v9 [wind-lateral@0.1.0] complete/fresh, Calculated",
+    "calc.envelope_ua.high_r_envelope_v9 -> high-r-envelope-v9 [envelope-ua@0.3.0] complete/fresh, Calculated",
+    "calc.manual_j_lite.high_r_envelope_v9 -> high-r-envelope-v9 [manual-j-lite@0.2.0] complete/fresh, Calculated",
+    "calc.cost_delta.high_r_envelope_v9 -> high-r-envelope-v9 [cost-delta@0.2.0] complete/fresh, Calculated deps=calc.manual_j_lite.high_r_envelope_v9",
+    "calc.envelope_ua.builder_value_opt_v9 -> builder-value-opt-v9 [envelope-ua@0.3.0] complete/fresh, Calculated",
+    "calc.manual_j_lite.builder_value_opt_v9 -> builder-value-opt-v9 [manual-j-lite@0.2.0] complete/fresh, Calculated",
+    "calc.cost_delta.builder_value_opt_v9 -> builder-value-opt-v9 [cost-delta@0.2.0] complete/fresh, Calculated deps=calc.manual_j_lite.builder_value_opt_v9"
   ],
-  "retired_bindings_count": 55,
+  "retired_bindings_count": 61,
   "views": [
     "view.agent_brief renderer=agent_brief input_set=default",
     "view.mep_schedule renderer=mep_schedule input_set=default",

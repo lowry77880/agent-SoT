@@ -184,28 +184,27 @@
     }
   ],
   "provenance": {
-    "role": "general_contractor",
-    "actor": "general_contractor.agent",
-    "timestamp": "2026-12-24T16:54:40-06:00",
-    "rationale": "Bind cost-delta@0.2.0 onto builder-value-opt-v6 for clean apples-to-apples scenario comparison.",
+    "role": "energy_modeler",
+    "actor": "energy_modeler.lead",
+    "timestamp": "2026-12-25T10:08:54-06:00",
+    "rationale": "Superseded by calc.cost_delta.builder_value_opt_v9 rebased onto permit-basis-v9",
     "evidence": [
       {
-        "kind": "calc_spec",
-        "ref": "calcs/cost_delta.py@0.2.0"
+        "kind": "binding",
+        "ref": "calc.cost_delta.builder_value_opt_v9"
       }
     ]
   },
-  "retired": false,
-  "retired_at_event": null,
-  "superseded_by": null,
+  "retired": true,
+  "retired_at_event": "evt-0275",
+  "superseded_by": "calc.cost_delta.builder_value_opt_v9",
   "history": [
     "evt-0140",
-    "evt-0153"
+    "evt-0153",
+    "evt-0275"
   ],
-  "freshness": "fresh",
-  "depends_on": [
-    "calc.manual_j_lite.builder_value_opt_v6"
-  ],
+  "freshness": "retired",
+  "depends_on": [],
   "stale_upstream": [],
   "missing_expected_inputs": [],
   "materialized": true

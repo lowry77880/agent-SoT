@@ -28,6 +28,11 @@ EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requireme
                "issue.raised", "issue.resolved"]
 RENDERERS = ["agent_brief", "wall_assembly_spec", "requirements", "status_board",
              "assumptions", "schedule", "structural_schedule", "mep_schedule", "staleness"]
+EVIDENCE_KINDS = [
+    "code_citation", "statute", "ordinance", "web_source", "document", "drawing",
+    "calculation", "event", "statement", "assumption", "standard", "script",
+    "entity", "calc_binding", "calc_run", "calc_spec", "binding", "decision", "note",
+]
 OPS5 = ["discover", "read", "propose", "bind-calc", "view"]
 
 # Role permissions for the 5-op contract. "verify" governs Verified; "promote" governs default_input_set promotion.
@@ -137,6 +142,21 @@ def _eseq(event_id):
     return int(event_id.split("-")[1])
 
 
+def rfc7396_merge(base, patch):
+    """RFC 7396 JSON Merge Patch: recursively merge dicts; null deletes keys; non-dict replaces."""
+    if not isinstance(patch, dict):
+        return copy.deepcopy(patch)
+    out = copy.deepcopy(base) if isinstance(base, dict) else {}
+    for k, v in patch.items():
+        if v is None:
+            out.pop(k, None)
+        elif isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = rfc7396_merge(out[k], v)
+        else:
+            out[k] = copy.deepcopy(v)
+    return out
+
+
 def replay(events):
     """Fold the event log into current state. Pure and deterministic."""
     st = {"project": None, "entities": {}, "input_sets": {}, "bindings": {}, "views": {},
@@ -154,7 +174,11 @@ def replay(events):
                 e = ents[sid]
                 ver = e["version"] + 1
                 data = copy.deepcopy(e["data"])
-                data.update(copy.deepcopy(p.get("data", {})))
+                for k, v in (p.get("data") or {}).items():
+                    if v is None:
+                        data.pop(k, None)
+                    else:
+                        data[k] = copy.deepcopy(v)
             else:
                 if sid in ents:
                     st["errors"].append(f"{ev['event_id']}: create of existing entity {sid}")

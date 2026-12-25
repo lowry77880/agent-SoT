@@ -44,8 +44,27 @@
             ],
             "properties": {
               "kind": {
-                "type": "string",
-                "minLength": 1
+                "enum": [
+                  "code_citation",
+                  "statute",
+                  "ordinance",
+                  "web_source",
+                  "document",
+                  "drawing",
+                  "calculation",
+                  "event",
+                  "statement",
+                  "assumption",
+                  "standard",
+                  "script",
+                  "entity",
+                  "calc_binding",
+                  "calc_run",
+                  "calc_spec",
+                  "binding",
+                  "decision",
+                  "note"
+                ]
               },
               "ref": {
                 "type": "string",
@@ -192,7 +211,8 @@
             "minLength": 1
           },
           "data": {
-            "type": "object"
+            "type": "object",
+            "description": "RFC 7396 JSON Merge Patch applied against the entity's current data (nested objects merge recursively; null deletes keys; arrays/scalars replace)."
           },
           "title": {
             "type": "string"

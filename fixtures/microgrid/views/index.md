@@ -1,6 +1,6 @@
 # Agent index (materialized from events/events.jsonl; do not edit)
 
-- events: 6 (head 19f29f2024e1)
+- events: 7 (head 4c9aace47370)
 - default_input_set: baseline-v1
 - active: 3 entities, 1 input_sets (0 historical), 1 bindings (0 retired), 0 open issues (0 resolved)
 
@@ -16,7 +16,7 @@
 - calc.battery_autonomy.baseline_v1 -> baseline-v1 [battery-autonomy@0.1.0] complete/fresh, Calculated
 
 ## views
-- (none)
+- view.agent_brief renderer=agent_brief input_set=default
 
 ## issues
 - (none)

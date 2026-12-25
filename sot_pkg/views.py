@@ -170,9 +170,21 @@ def build_typed_discover_payload(st, m, index, show_all=False, role=None):
         if show_all or k in active_set_ids
     ]
 
-    shown_bs = b_states if show_all else active_bs
-    bindings_typed = [
-        {
+    other_set_bindings_counts = {}
+    if show_all:
+        shown_bs = b_states
+    elif def_set:
+        shown_bs = []
+        for b in active_bs:
+            if b["input_set"] == def_set:
+                shown_bs.append(b)
+            else:
+                other_set_bindings_counts[b["input_set"]] = other_set_bindings_counts.get(b["input_set"], 0) + 1
+    else:
+        shown_bs = active_bs
+    bindings_typed = []
+    for b in shown_bs:
+        entry = {
             "id": b["binding"],
             "input_set": b["input_set"],
             "engine": b["engine"].get("name"),
@@ -180,13 +192,18 @@ def build_typed_discover_payload(st, m, index, show_all=False, role=None):
             "run_state": b["run_state"],
             "freshness": b["freshness"],
             "status": b["status"],
-            "depends_on": list(b.get("depends_on", [])),
-            "stale_upstream": list(b.get("stale_upstream", [])),
-            "retired": bool(b.get("retired")),
-            "superseded_by": b.get("superseded_by"),
         }
-        for b in shown_bs
-    ]
+        deps_l = list(b.get("depends_on", []))
+        stale_l = list(b.get("stale_upstream", []))
+        if show_all or deps_l:
+            entry["depends_on"] = deps_l
+        if show_all or stale_l:
+            entry["stale_upstream"] = stale_l
+        if show_all or b.get("retired"):
+            entry["retired"] = bool(b.get("retired"))
+        if show_all or b.get("superseded_by"):
+            entry["superseded_by"] = b.get("superseded_by")
+        bindings_typed.append(entry)
 
     views_typed = [
         {
@@ -226,8 +243,12 @@ def build_typed_discover_payload(st, m, index, show_all=False, role=None):
         next_reads.append("views/index.json")
     next_reads.append("python3 sot.py schema --json")
 
+    manifest_view = m if show_all else {
+        k: m[k] for k in ("name", "version", "title", "default_input_set", "status_vocabulary", "requirement_layers", "roles")
+        if k in m
+    }
     payload = {
-        "manifest": m,
+        "manifest": manifest_view,
         "head_event": index["head_event"],
         "log_head": index["log_head"],
         "default_input_set": def_set,
@@ -241,14 +262,17 @@ def build_typed_discover_payload(st, m, index, show_all=False, role=None):
         "views": views_typed,
         "issues": issues_typed,
         "resolved_issues_count": len(ri),
-        "permissions_by_role": permissions,
         "next_reads": next_reads,
     }
+    if other_set_bindings_counts:
+        payload["other_set_bindings_counts"] = dict(sorted(other_set_bindings_counts.items()))
     if role:
         if role not in PERMISSIONS:
             raise SotError(f"unknown role '{role}'")
         payload["acting_role"] = role
         payload["permitted_ops"] = [o for o in OPS5 + ["verify"] if o in PERMISSIONS[role]]
+    else:
+        payload["permissions_by_role"] = permissions
     return payload
 
 
@@ -983,6 +1007,8 @@ def compare_sets(st, set_a, set_b, only_shared=False, calcs=None, fields=None):
                 if isinstance(va, (int, float)) and isinstance(vb, (int, float)) and not isinstance(va, bool) and not isinstance(vb, bool):
                     delta = round(vb - va, 4)
                 metric_rows.append({"metric": mk, "a": va, "b": vb, "delta": delta})
+        if metric_fields and calc_filter is None and not metric_rows:
+            continue
         calc_deltas.append({
             "engine": ck,
             "binding_a": xa["id"] if xa else None,
@@ -1008,8 +1034,8 @@ def compare_sets(st, set_a, set_b, only_shared=False, calcs=None, fields=None):
     if section_fields:
         keep = {"set_a", "set_b", "filters"} | set(section_fields)
         result = {k: v for k, v in result.items() if k in keep}
-    elif calc_filter is not None and not field_list:
-        # Compact focused output when --calcs is requested without explicit section list
+    elif calc_filter is not None or metric_fields:
+        # Compact focused output when --calcs or metric --fields is requested without explicit section list
         result = {
             "set_a": result["set_a"],
             "set_b": result["set_b"],

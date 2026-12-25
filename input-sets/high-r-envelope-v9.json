@@ -1,0 +1,57 @@
+{
+  "id": "high-r-envelope-v9",
+  "kind": "scenario",
+  "title": "Scenario v9: High-R Envelope (R-8 CI, U-0.24/SHGC-0.20, 1.0 ACH50)",
+  "description": "Upgraded envelope scenario branched from permit-basis-v9 for apples-to-apples thermal, load, and cost-delta comparison.",
+  "extends": "permit-basis-v9",
+  "members": {},
+  "overrides": {
+    "assembly.wall.ext.cz2a": {
+      "thermal_params.ci_r": 8,
+      "thermal_params.ci_thickness_in": 2,
+      "nominal_r_value": "~R-29 nominal (R-21 cavity + R-8 ci), before framing factor"
+    },
+    "envelope.geometry": {
+      "target_airtightness_ach50": 1,
+      "window_schedule.N.u_factor": 0.24,
+      "window_schedule.N.shgc": 0.2,
+      "window_schedule.S.u_factor": 0.24,
+      "window_schedule.S.shgc": 0.2,
+      "window_schedule.E.u_factor": 0.24,
+      "window_schedule.E.shgc": 0.2,
+      "window_schedule.W.u_factor": 0.24,
+      "window_schedule.W.shgc": 0.2
+    }
+  },
+  "status": "Preliminary",
+  "provenance": {
+    "role": "energy_modeler",
+    "actor": "energy_modeler.lead",
+    "timestamp": "2026-12-25T10:07:46-06:00",
+    "rationale": "Rebase high-R envelope scenario onto permit-basis-v9 so cross-scenario compare isolates envelope choices cleanly against current baseline.",
+    "evidence": [
+      {
+        "kind": "assumption",
+        "ref": "high-R envelope sensitivity study rebased onto permit-basis-v9"
+      }
+    ]
+  },
+  "event_id": "evt-0256",
+  "resolved_input_set_hash": "6fadbfc93fd6d7e0f619d80a40400077d04d782fd7f9bac116bb75f67a621e6a",
+  "resolved_members": {
+    "assembly.roof.cz2a": 1,
+    "assembly.slab.cz2a": 3,
+    "assembly.wall.ext.cz2a": 3,
+    "decision.builder_wall_override_disposition": 1,
+    "decision.jurisdiction_brenham": 3,
+    "envelope.geometry": 1,
+    "project.house": 2,
+    "requirement.ext_wall.thermal_vapor_air": 3,
+    "site.location": 1,
+    "structure.framing": 2,
+    "system.electrical": 1,
+    "system.hvac": 2,
+    "system.plumbing": 3
+  },
+  "materialized": true
+}

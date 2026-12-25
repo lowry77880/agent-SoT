@@ -1,4 +1,4 @@
-"""Zero-dependency stdlib regression tests for house-sot (v0.12.0)."""
+"""Zero-dependency stdlib regression tests for house-sot (v0.13.0)."""
 import hashlib
 import json
 import os
@@ -106,6 +106,87 @@ class TestHouseSoT(unittest.TestCase):
         self.assertFalse(res["committed"])
         self.assertEqual(res["schema_errors"], [])
         self.assertEqual(res["staged_issues"], [{"id": "issue.unittest_dry_run", "action": "open"}])
+
+
+    def test_simulate_rfc7396_deep_merge_and_inherited_pending(self):
+        patch = {
+            "role": "energy_modeler",
+            "rationale": "Regression test: RFC 7396 nested merge + auto-run inherited pending bindings",
+            "evidence": [{"kind": "assumption", "ref": "unittest:rfc7396"}],
+            "revisions": [{
+                "subject": "assembly.wall.ext.cz2a",
+                "data": {"thermal_params": {"ci_r": 10}},
+            }],
+            "new_input_set": {
+                "id": "sim-test-rfc7396",
+                "kind": "scenario",
+                "extends": "default",
+                "inherit_bindings": True,
+            },
+        }
+        p = run_sot("simulate", "--patch", json.dumps(patch))
+        self.assertEqual(p.returncode, 0, p.stderr + p.stdout)
+        res = json.loads(p.stdout)
+        self.assertTrue(res["ok"])
+        self.assertFalse(res["committed"])
+        self.assertEqual(res["schema_errors"], [])
+        self.assertEqual(res["validation_warnings"], [])
+        self.assertEqual(len(res["inherited_bindings"]), 9)
+        self.assertEqual(len(res["calc_diffs"]), 9)
+        ua_diff = res["calc_diffs"]["calc.envelope_ua.sim_test_rfc7396"]
+        self.assertTrue(ua_diff["passed"])
+        self.assertLess(
+            ua_diff["changed"]["total_envelope_ua_btu_hr_f"]["after"],
+            ua_diff["changed"]["total_envelope_ua_btu_hr_f"]["before"],
+        )
+
+    def test_compare_calcs_and_fields_scoping(self):
+        p1 = run_sot(
+            "compare", "permit-basis-v9", "high-r-envelope-v9",
+            "--calcs", "envelope-ua",
+            "--fields", "total_envelope_ua_btu_hr_f",
+            "--format", "json",
+        )
+        self.assertEqual(p1.returncode, 0, p1.stderr)
+        d1 = json.loads(p1.stdout)
+        self.assertNotIn("entity_deltas", d1)
+        self.assertNotIn("requirement_deltas", d1)
+        self.assertEqual(len(d1["calculation_deltas"]), 1)
+        self.assertEqual(d1["calculation_deltas"][0]["engine"], "envelope-ua")
+        self.assertEqual([m["metric"] for m in d1["calculation_deltas"][0]["metrics"]], ["total_envelope_ua_btu_hr_f"])
+
+        p2 = run_sot(
+            "compare", "permit-basis-v9", "builder-value-opt-v9",
+            "--fields", "total_envelope_ua_btu_hr_f",
+            "--format", "json",
+        )
+        self.assertEqual(p2.returncode, 0, p2.stderr)
+        d2 = json.loads(p2.stdout)
+        self.assertNotIn("entity_deltas", d2)
+        self.assertNotIn("requirement_deltas", d2)
+        self.assertEqual([c["engine"] for c in d2["calculation_deltas"]], ["envelope-ua"])
+
+    def test_discover_json_compact_and_role_scoped(self):
+        p_def = run_sot("discover", "--json")
+        self.assertEqual(p_def.returncode, 0, p_def.stderr)
+        self.assertLess(len(p_def.stdout), 10000, "compact discover --json should be <10 KB")
+        d_def = json.loads(p_def.stdout)
+        self.assertIn("other_set_bindings_counts", d_def)
+        self.assertTrue(all(b["input_set"] == d_def["default_input_set"] for b in d_def["bindings"]))
+        self.assertIn("permissions_by_role", d_def)
+
+        p_role = run_sot("discover", "--role", "inspector", "--json")
+        self.assertEqual(p_role.returncode, 0, p_role.stderr)
+        d_role = json.loads(p_role.stdout)
+        self.assertEqual(d_role["acting_role"], "inspector")
+        self.assertNotIn("permissions_by_role", d_role)
+        self.assertLess(len(p_role.stdout), len(p_def.stdout))
+
+    def test_microgrid_view_agent_brief(self):
+        p = run_sot("--root", os.path.join(ROOT, "fixtures", "microgrid"), "view", "view.agent_brief", "--no-write")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("baseline-v1", p.stdout)
+        self.assertIn("battery-autonomy", p.stdout)
 
 
 if __name__ == "__main__":

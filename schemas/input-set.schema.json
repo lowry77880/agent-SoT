@@ -119,7 +119,16 @@
                   "calculation",
                   "event",
                   "statement",
-                  "assumption"
+                  "assumption",
+                  "standard",
+                  "script",
+                  "entity",
+                  "calc_binding",
+                  "calc_run",
+                  "calc_spec",
+                  "binding",
+                  "decision",
+                  "note"
                 ]
               },
               "ref": {

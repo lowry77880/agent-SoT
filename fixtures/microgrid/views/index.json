@@ -1,22 +1,22 @@
 {
   "generated_from": "events/events.jsonl",
-  "log_head": "19f29f2024e19b05f7d70b9b553ad50297040134fbdf181ef7b225d228143b93",
-  "head_event": "evt-0006",
+  "log_head": "4c9aace47370d9856f3450a27f27b1f94b27eee5cf1dab5920f5a75eabe1e14d",
+  "head_event": "evt-0007",
   "default_input_set": "baseline-v1",
   "counts": {
-    "events": 6,
+    "events": 7,
     "entities": 3,
     "input_sets": 1,
     "input_sets_active": 1,
     "bindings": 1,
     "bindings_retired": 0,
-    "views": 0,
+    "views": 1,
     "issues": 0,
     "issues_open": 0,
     "issues_resolved": 0
   },
   "status_counts": {
-    "Preliminary": 4,
+    "Preliminary": 5,
     "Calculated": 1,
     "Verified": 0
   },
@@ -33,7 +33,9 @@
     "calc.battery_autonomy.baseline_v1 -> baseline-v1 [battery-autonomy@0.1.0] complete/fresh, Calculated"
   ],
   "retired_bindings_count": 0,
-  "views": [],
+  "views": [
+    "view.agent_brief renderer=agent_brief input_set=default"
+  ],
   "issues": [],
   "resolved_issues_count": 0
 }

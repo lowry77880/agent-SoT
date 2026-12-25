@@ -181,25 +181,26 @@
     }
   ],
   "provenance": {
-    "role": "general_contractor",
-    "actor": "general_contractor.agent",
-    "timestamp": "2026-12-24T16:54:39-06:00",
-    "rationale": "Bind envelope-ua@0.3.0 onto builder-value-opt-v6 for clean apples-to-apples scenario comparison.",
+    "role": "energy_modeler",
+    "actor": "energy_modeler.lead",
+    "timestamp": "2026-12-25T10:08:50-06:00",
+    "rationale": "Superseded by calc.envelope_ua.builder_value_opt_v9 rebased onto permit-basis-v9",
     "evidence": [
       {
-        "kind": "calc_spec",
-        "ref": "calcs/envelope_ua.py@0.3.0"
+        "kind": "binding",
+        "ref": "calc.envelope_ua.builder_value_opt_v9"
       }
     ]
   },
-  "retired": false,
-  "retired_at_event": null,
-  "superseded_by": null,
+  "retired": true,
+  "retired_at_event": "evt-0273",
+  "superseded_by": "calc.envelope_ua.builder_value_opt_v9",
   "history": [
     "evt-0138",
-    "evt-0154"
+    "evt-0154",
+    "evt-0273"
   ],
-  "freshness": "fresh",
+  "freshness": "retired",
   "depends_on": [],
   "stale_upstream": [],
   "missing_expected_inputs": [],

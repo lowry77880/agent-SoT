@@ -23,6 +23,7 @@ from .core import (
     read_json,
     replay,
     resolve,
+    rfc7396_merge,
     seal,
     sha,
 )
@@ -419,7 +420,18 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False):
             raise SotError(f"role '{role}' may not set status Verified")
         prev_e = sim_st["entities"].get(sid)
         parents = [prev_e["history"][-1]] if prev_e and prev_e.get("history") else []
-        pl = {"data": rev.get("data", {})}
+        raw_rev_data = rev.get("data", {})
+        if prev_e and isinstance(raw_rev_data, dict):
+            merged_rev_data = {}
+            prev_data = prev_e.get("data") or {}
+            for rk, rv in raw_rev_data.items():
+                if isinstance(rv, dict) and isinstance(prev_data.get(rk), dict):
+                    merged_rev_data[rk] = rfc7396_merge(prev_data[rk], rv)
+                else:
+                    merged_rev_data[rk] = copy.deepcopy(rv)
+        else:
+            merged_rev_data = copy.deepcopy(raw_rev_data)
+        pl = {"data": merged_rev_data}
         for opt in ("title", "refs", "tags"):
             if opt in rev and rev[opt] is not None:
                 pl[opt] = rev[opt]
@@ -625,7 +637,18 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False):
             if pb is None:
                 pb = base_by_engine.get((b.get("engine") or {}).get("name"))
             deps, _ = calc_dependencies(sim_eval_st, b)
-            is_aff = recompute_all or pb is None or any(d in affected_ids for d in deps)
+            is_inherited_pending = (
+                not ephemeral_set
+                and b["id"] in child_to_parent
+                and b.get("run_state") in ("pending", "pending_run")
+            )
+            is_aff = (
+                recompute_all
+                or pb is None
+                or pb.get("run_state") != "complete"
+                or is_inherited_pending
+                or any(d in affected_ids for d in deps)
+            )
             if not is_aff:
                 if _entity_only_inputs_hash(target_snap, b["inputs"]) != _entity_only_inputs_hash(base_snap, pb["inputs"]):
                     is_aff = True
