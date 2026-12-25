@@ -631,6 +631,7 @@ def build_mcp_tools():
                     "name": {"type": "string", "description": "View ID (view.*) or renderer name."},
                     "input_set": {"type": "string"},
                     "format": {"type": "string", "enum": ["markdown", "json"]},
+                    "full": {"type": "boolean", "default": False, "description": "With --format json, emit legacy full resolved snapshot."},
                     "write": {"type": "boolean", "default": False},
                 },
             },

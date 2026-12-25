@@ -1,0 +1,321 @@
+{
+  "id": "calc.plumbing_dhw.permit_basis_v9",
+  "purpose": "2021 IPC WSFU fixture-unit hydraulics, 80-gal HPWH FHR/energy, IECC R403.5 demand recirc, and electrical VA sync on permit-basis-v7",
+  "input_set": "permit-basis-v9",
+  "engine": {
+    "name": "plumbing-dhw",
+    "version": "0.1.0",
+    "path": "calcs/plumbing_dhw.py"
+  },
+  "inputs": [
+    {
+      "selector": "id:system.plumbing"
+    },
+    {
+      "selector": "id:system.electrical"
+    }
+  ],
+  "expects": [
+    "system.plumbing:fixtures",
+    "system.plumbing:water_heater.first_hour_rating_gph"
+  ],
+  "input_set_hash": "172e26e59be7852e8567f820e29f42ecc770a88da631e434ccec80a491c087b0",
+  "input_hash": "bfd0dafe19a062d542ff7adf07f7a4f37a5b5ca2c25ca2f5b8175c84caf7f843",
+  "run_state": "complete",
+  "status": "Calculated",
+  "result": {
+    "engine": {
+      "name": "plumbing-dhw",
+      "version": "0.1.0"
+    },
+    "summary": {
+      "total_wsfu": 32.3,
+      "peak_demand_gpm": 24.04,
+      "main_pipe_spec": "1.5\" PEX-A (ID 1.244\")",
+      "main_velocity_fps": 6.35,
+      "max_cold_velocity_fps": 8.0,
+      "critical_branch_velocity_fps": 4.99,
+      "max_hot_velocity_fps": 5.0,
+      "static_pressure_psi": 65.0,
+      "total_pressure_loss_psi": 22.66,
+      "residual_pressure_psi": 42.34,
+      "min_residual_pressure_psi": 25.0,
+      "hydraulics_pass": true,
+      "hpwh_tank_gal": 80,
+      "hpwh_uef": 3.75,
+      "peak_hour_dhw_gph": 72.0,
+      "hpwh_fhr_gph": 87.0,
+      "fhr_margin_gph": 15.0,
+      "hpwh_fhr_passes": true,
+      "annual_dhw_kwh": 1037.9,
+      "annual_cooling_credit_kwh": 441.7,
+      "pipe_insulation_r": 6.0,
+      "recirc_wait_sec": 25.2,
+      "unrecirc_wait_sec": 52.0,
+      "recirc_loop_loss_kwh_yr": 29.5,
+      "continuous_recirc_loss_kwh_yr": 472.3,
+      "hpwh_nameplate_va": 4500,
+      "electrical_panel_hpwh_va": 4500,
+      "electrical_va_consistent": true
+    },
+    "details": {
+      "fixture_wsfu_breakdown": {
+        "wc_flush_tank_1_6gpf": {
+          "count": 4,
+          "unit_wsfu": 2.2,
+          "total_wsfu": 8.8
+        },
+        "lavatory": {
+          "count": 5,
+          "unit_wsfu": 0.7,
+          "total_wsfu": 3.5
+        },
+        "shower_dual_head": {
+          "count": 1,
+          "unit_wsfu": 2.8,
+          "total_wsfu": 2.8
+        },
+        "shower_single": {
+          "count": 2,
+          "unit_wsfu": 1.4,
+          "total_wsfu": 2.8
+        },
+        "bathtub_soaking": {
+          "count": 1,
+          "unit_wsfu": 2.0,
+          "total_wsfu": 2.0
+        },
+        "kitchen_sink": {
+          "count": 1,
+          "unit_wsfu": 1.4,
+          "total_wsfu": 1.4
+        },
+        "bar_prep_sink": {
+          "count": 1,
+          "unit_wsfu": 0.7,
+          "total_wsfu": 0.7
+        },
+        "dishwasher": {
+          "count": 1,
+          "unit_wsfu": 1.4,
+          "total_wsfu": 1.4
+        },
+        "clothes_washer": {
+          "count": 1,
+          "unit_wsfu": 1.4,
+          "total_wsfu": 1.4
+        },
+        "hose_bibb": {
+          "count": 3,
+          "unit_wsfu": 2.5,
+          "total_wsfu": 7.5
+        }
+      },
+      "pressure_budget_psi": {
+        "static_psi": 65.0,
+        "meter_and_backflow_loss_psi": 6.5,
+        "elevation_loss_psi": 3.03,
+        "main_friction_loss_psi": 5.78,
+        "critical_branch_friction_loss_psi": 7.35,
+        "residual_psi": 42.34
+      },
+      "dhw_thermal": {
+        "setpoint_f": 120.0,
+        "cold_inlet_temp_f": 68.0,
+        "delta_t_f": 52.0,
+        "daily_hot_water_gal": 84.0,
+        "annual_thermal_kwh": 3892.2,
+        "ambient_heat_extracted_kwh_yr": 2854.3
+      },
+      "recirculation": {
+        "control_mode": "demand_pushbutton_occupancy",
+        "loop_length_ft": 160.0,
+        "loop_volume_gal": 1.47,
+        "longest_branch_volume_gal": 1.56,
+        "active_loss_btuh": 689.8,
+        "demand_active_hours_per_day": 1.5,
+        "annual_savings_vs_continuous_kwh": 442.8
+      }
+    },
+    "assumptions": [
+      "2021 IPC Table E103.3(2) private-use WSFU and Table E103.3(3) flush-tank Hunter's curve.",
+      "Brenham TX municipal supply assumed 65 psi static, 68 F annual mean cold-water inlet.",
+      "PEX-A ASTM F876 SDR9 (Hazen-Williams C=150); max velocity 8 fps cold / 5 fps hot.",
+      "HPWH in conditioned utility room yields CZ 2A cooling-season HVAC credit (65% cooling season, COP 4.2).",
+      "2021 IECC R403.5 demand-controlled recirc loop with R-4 continuous pipe insulation."
+    ]
+  },
+  "runs": [
+    {
+      "event_id": "evt-0246",
+      "timestamp": "2026-12-25T08:03:02-06:00",
+      "engine": {
+        "name": "plumbing-dhw",
+        "version": "0.1.0",
+        "path": "calcs/plumbing_dhw.py"
+      },
+      "input_hash": "bfd0dafe19a062d542ff7adf07f7a4f37a5b5ca2c25ca2f5b8175c84caf7f843",
+      "result": {
+        "engine": {
+          "name": "plumbing-dhw",
+          "version": "0.1.0"
+        },
+        "summary": {
+          "total_wsfu": 32.3,
+          "peak_demand_gpm": 24.04,
+          "main_pipe_spec": "1.5\" PEX-A (ID 1.244\")",
+          "main_velocity_fps": 6.35,
+          "max_cold_velocity_fps": 8.0,
+          "critical_branch_velocity_fps": 4.99,
+          "max_hot_velocity_fps": 5.0,
+          "static_pressure_psi": 65.0,
+          "total_pressure_loss_psi": 22.66,
+          "residual_pressure_psi": 42.34,
+          "min_residual_pressure_psi": 25.0,
+          "hydraulics_pass": true,
+          "hpwh_tank_gal": 80,
+          "hpwh_uef": 3.75,
+          "peak_hour_dhw_gph": 72.0,
+          "hpwh_fhr_gph": 87.0,
+          "fhr_margin_gph": 15.0,
+          "hpwh_fhr_passes": true,
+          "annual_dhw_kwh": 1037.9,
+          "annual_cooling_credit_kwh": 441.7,
+          "pipe_insulation_r": 6.0,
+          "recirc_wait_sec": 25.2,
+          "unrecirc_wait_sec": 52.0,
+          "recirc_loop_loss_kwh_yr": 29.5,
+          "continuous_recirc_loss_kwh_yr": 472.3,
+          "hpwh_nameplate_va": 4500,
+          "electrical_panel_hpwh_va": 4500,
+          "electrical_va_consistent": true
+        },
+        "details": {
+          "fixture_wsfu_breakdown": {
+            "wc_flush_tank_1_6gpf": {
+              "count": 4,
+              "unit_wsfu": 2.2,
+              "total_wsfu": 8.8
+            },
+            "lavatory": {
+              "count": 5,
+              "unit_wsfu": 0.7,
+              "total_wsfu": 3.5
+            },
+            "shower_dual_head": {
+              "count": 1,
+              "unit_wsfu": 2.8,
+              "total_wsfu": 2.8
+            },
+            "shower_single": {
+              "count": 2,
+              "unit_wsfu": 1.4,
+              "total_wsfu": 2.8
+            },
+            "bathtub_soaking": {
+              "count": 1,
+              "unit_wsfu": 2.0,
+              "total_wsfu": 2.0
+            },
+            "kitchen_sink": {
+              "count": 1,
+              "unit_wsfu": 1.4,
+              "total_wsfu": 1.4
+            },
+            "bar_prep_sink": {
+              "count": 1,
+              "unit_wsfu": 0.7,
+              "total_wsfu": 0.7
+            },
+            "dishwasher": {
+              "count": 1,
+              "unit_wsfu": 1.4,
+              "total_wsfu": 1.4
+            },
+            "clothes_washer": {
+              "count": 1,
+              "unit_wsfu": 1.4,
+              "total_wsfu": 1.4
+            },
+            "hose_bibb": {
+              "count": 3,
+              "unit_wsfu": 2.5,
+              "total_wsfu": 7.5
+            }
+          },
+          "pressure_budget_psi": {
+            "static_psi": 65.0,
+            "meter_and_backflow_loss_psi": 6.5,
+            "elevation_loss_psi": 3.03,
+            "main_friction_loss_psi": 5.78,
+            "critical_branch_friction_loss_psi": 7.35,
+            "residual_psi": 42.34
+          },
+          "dhw_thermal": {
+            "setpoint_f": 120.0,
+            "cold_inlet_temp_f": 68.0,
+            "delta_t_f": 52.0,
+            "daily_hot_water_gal": 84.0,
+            "annual_thermal_kwh": 3892.2,
+            "ambient_heat_extracted_kwh_yr": 2854.3
+          },
+          "recirculation": {
+            "control_mode": "demand_pushbutton_occupancy",
+            "loop_length_ft": 160.0,
+            "loop_volume_gal": 1.47,
+            "longest_branch_volume_gal": 1.56,
+            "active_loss_btuh": 689.8,
+            "demand_active_hours_per_day": 1.5,
+            "annual_savings_vs_continuous_kwh": 442.8
+          }
+        },
+        "assumptions": [
+          "2021 IPC Table E103.3(2) private-use WSFU and Table E103.3(3) flush-tank Hunter's curve.",
+          "Brenham TX municipal supply assumed 65 psi static, 68 F annual mean cold-water inlet.",
+          "PEX-A ASTM F876 SDR9 (Hazen-Williams C=150); max velocity 8 fps cold / 5 fps hot.",
+          "HPWH in conditioned utility room yields CZ 2A cooling-season HVAC credit (65% cooling season, COP 4.2).",
+          "2021 IECC R403.5 demand-controlled recirc loop with R-4 continuous pipe insulation."
+        ]
+      },
+      "run_state": "complete",
+      "status": "Calculated",
+      "provenance": {
+        "role": "structural_engineer",
+        "actor": "structural.lead",
+        "timestamp": "2026-12-25T08:03:02-06:00",
+        "rationale": "Add 2021 IRC R602.10 CS-WSP wall bracing and R802.11 roof truss uplift parameters to structure.framing@v2, bind wind-lateral@0.1.0, and promote permit-basis-v9 atomically.",
+        "evidence": [
+          {
+            "kind": "calc_run",
+            "ref": "calcs/plumbing_dhw.py@0.1.0"
+          }
+        ]
+      }
+    }
+  ],
+  "provenance": {
+    "role": "structural_engineer",
+    "actor": "structural.lead",
+    "timestamp": "2026-12-25T08:03:02-06:00",
+    "rationale": "Add 2021 IRC R602.10 CS-WSP wall bracing and R802.11 roof truss uplift parameters to structure.framing@v2, bind wind-lateral@0.1.0, and promote permit-basis-v9 atomically. (inherited from calc.plumbing_dhw.permit_basis_v8 on permit-basis-v8)",
+    "evidence": [
+      {
+        "kind": "calc_spec",
+        "ref": "calcs/plumbing_dhw.py@0.1.0",
+        "note": "inherited from calc.plumbing_dhw.permit_basis_v8"
+      }
+    ]
+  },
+  "retired": false,
+  "retired_at_event": null,
+  "superseded_by": null,
+  "history": [
+    "evt-0234",
+    "evt-0246"
+  ],
+  "freshness": "fresh",
+  "depends_on": [],
+  "stale_upstream": [],
+  "missing_expected_inputs": [],
+  "materialized": true
+}

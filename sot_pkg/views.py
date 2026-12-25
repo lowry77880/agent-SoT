@@ -256,7 +256,152 @@ def _p(prov):
     return f"{prov['role']}/{prov['actor']} @ {prov['timestamp']}"
 
 
-def render(st, view_id, set_id=None, fmt=None):
+def _binding_brief(st, b):
+    if not b:
+        return None
+    bs = binding_state(st, b)
+    res = b.get("result") or {}
+    return {
+        "id": b["id"],
+        "engine": f"{(b.get('engine') or {}).get('name')}@{(b.get('engine') or {}).get('version')}",
+        "status": b["status"],
+        "run_state": bs["run_state"],
+        "freshness": bs["freshness"],
+        "input_hash": short(b.get("input_hash")),
+        "depends_on": list(bs.get("depends_on") or []),
+        "stale_upstream": list(bs.get("stale_upstream") or []),
+        "summary": res.get("summary") if isinstance(res, dict) else None,
+    }
+
+
+def render_json(st, view_id, renderer, snap, vs, full=False):
+    """Emit scoped, typed JSON for a view (or legacy full snapshot when full=True)."""
+    set_id = snap["input_set"]
+    if full:
+        return {
+            "view": view_id, "renderer": renderer, "input_set": set_id,
+            "input_set_hash": snap["input_set_hash"], "snapshot": snap,
+            "bindings": [binding_state(st, b) for b in st["bindings"].values() if b["input_set"] == set_id],
+        }
+    base = {
+        "view": view_id,
+        "renderer": renderer,
+        "input_set": set_id,
+        "input_set_hash": short(snap["input_set_hash"]),
+    }
+    active_bs = [b for b in st["bindings"].values() if b["input_set"] == set_id and not b.get("retired")]
+
+    if renderer == "structural_schedule":
+        sh = (_match_calc_bindings(st, set_id, "structural-header") or [None])[0]
+        sp = (_match_calc_bindings(st, set_id, "slab-pier") or [None])[0]
+        wl = (_match_calc_bindings(st, set_id, "wind-lateral") or [None])[0]
+        slab = snap["entities"].get("assembly.slab.cz2a")
+        base.update({
+            "bindings": {
+                "structural_header": _binding_brief(st, sh),
+                "slab_pier": _binding_brief(st, sp),
+                "wind_lateral": _binding_brief(st, wl),
+            },
+            "headers": ((sh or {}).get("result") or {}).get("members", []),
+            "foundation_supports": ((sp or {}).get("result") or {}).get("supports", []),
+            "lateral_bracing": {
+                "wall_bracing": ((wl or {}).get("result") or {}).get("wall_bracing"),
+                "roof_uplift": ((wl or {}).get("result") or {}).get("roof_uplift"),
+                "sill_anchorage": ((wl or {}).get("result") or {}).get("sill_anchorage"),
+            } if wl and wl.get("result") else None,
+            "slab_assembly": {"id": slab["id"], "version": slab["version"], "status": slab["status"]} if slab else None,
+        })
+        return base
+
+    if renderer == "mep_schedule":
+        mj = (_match_calc_bindings(st, set_id, "manual-j-lite") or [None])[0]
+        dv = (_match_calc_bindings(st, set_id, "duct-vent") or [None])[0]
+        nc = (_match_calc_bindings(st, set_id, "nec-220-load") or [None])[0]
+        pl = (_match_calc_bindings(st, set_id, "plumbing-dhw") or [None])[0]
+        base.update({
+            "bindings": {
+                "manual_j_lite": _binding_brief(st, mj),
+                "duct_vent": _binding_brief(st, dv),
+                "nec_220_load": _binding_brief(st, nc),
+                "plumbing_dhw": _binding_brief(st, pl),
+            },
+            "systems": {
+                k: {"version": snap["entities"][k]["version"], "status": snap["entities"][k]["status"]}
+                for k in ("system.hvac", "system.electrical", "system.plumbing") if k in snap["entities"]
+            },
+        })
+        return base
+
+    if renderer == "wall_assembly_spec":
+        wall = snap["entities"].get("assembly.wall.ext.cz2a")
+        ua = (_match_calc_bindings(st, set_id, "envelope-ua") or [None])[0]
+        req_id = "requirement.ext_wall.thermal_vapor_air"
+        req_res = snap["requirements"].get(req_id)
+        base.update({
+            "wall_assembly": {
+                "id": wall["id"], "version": wall["version"], "status": wall["status"],
+                "title": wall.get("title"), "data": wall.get("data"),
+            } if wall else None,
+            "effective_requirements": {
+                p: v.get("effective") for p, v in (req_res.get("parameters") or {}).items()
+            } if req_res else {},
+            "requirement_conflicts": req_res.get("conflicts", []) if req_res else [],
+            "envelope_ua": _binding_brief(st, ua),
+        })
+        return base
+
+    if renderer == "agent_brief":
+        proj = snap["entities"].get(st["project"] or "", {})
+        base.update({
+            "project": {"id": proj.get("id"), "title": proj.get("title"), "status": proj.get("status"),
+                        "summary": _project_summary_parts(proj.get("data", {}))} if proj else None,
+            "entities": [{"id": k, "kind": e["kind"], "version": e["version"], "status": e["status"], "title": e.get("title")}
+                         for k, e in sorted(snap["entities"].items())],
+            "requirements": [{"id": rid, "parameters": len(r.get("parameters", {})), "conflicts": len(r.get("conflicts", []))}
+                             for rid, r in sorted(snap["requirements"].items())],
+            "bindings": [_binding_brief(st, b) for b in sorted(active_bs, key=lambda x: x["id"])],
+            "open_issues": [{"id": i["id"], "summary": i["summary"], "status": i["status"], "role": i["provenance"]["role"]}
+                            for i in open_issues(st)],
+            "resolved_issues_count": len(resolved_issues(st)),
+        })
+        return base
+
+    if renderer == "status_board":
+        base["items"] = (
+            [{"id": k, "kind": e["kind"], "version": e["version"], "status": e["status"], "role": e["provenance"]["role"]}
+             for k, e in sorted(snap["entities"].items())]
+            + [{"id": b["id"], "kind": "calc_binding", "status": b["status"], "run_state": b["run_state"], "role": b["provenance"]["role"]}
+               for b in sorted(active_bs, key=lambda x: x["id"])]
+            + [{"id": i["id"], "kind": "issue", "status": i["status"], "state": i.get("state", "open"), "role": i["provenance"]["role"]}
+               for i in st["issues"]]
+        )
+        return base
+
+    if renderer == "assumptions":
+        base["preliminary_entities"] = [
+            {"id": k, "kind": e["kind"], "version": e["version"],
+             "assumptions": e["data"].get("assumptions", []),
+             "open_questions": e["data"].get("open_questions", [])}
+            for k, e in sorted(snap["entities"].items()) if e["status"] == "Preliminary"
+        ]
+        return base
+
+    if renderer == "requirements_matrix":
+        base["requirements"] = snap["requirements"]
+        return base
+
+    # Generic fallback scoped to vs["select"] if present
+    sel = (vs or {}).get("select")
+    picked = select_inputs(snap, sel, st=st) if sel else {
+        k: {"kind": e["kind"], "version": e["version"], "status": e["status"], "title": e.get("title")}
+        for k, e in sorted(snap["entities"].items())
+    }
+    base["selected"] = picked
+    base["bindings"] = [_binding_brief(st, b) for b in sorted(active_bs, key=lambda x: x["id"])]
+    return base
+
+
+def render(st, view_id, set_id=None, fmt=None, full=False):
     vs = st["views"].get(view_id)
     if vs:
         renderer = vs["renderer"]
@@ -273,10 +418,7 @@ def render(st, view_id, set_id=None, fmt=None):
         raise SotError("a named input set is required (--input-set)")
     snap = resolve(st, set_id)
     if fmt == "json":
-        return json.dumps({"view": view_id, "renderer": renderer, "input_set": set_id,
-                           "input_set_hash": snap["input_set_hash"], "snapshot": snap,
-                           "bindings": [binding_state(st, b) for b in st["bindings"].values()
-                                        if b["input_set"] == set_id]}, indent=2, ensure_ascii=False)
+        return json.dumps(render_json(st, view_id, renderer, snap, vs, full=full), indent=2, ensure_ascii=False)
     head = [f"<!-- live projection: {view_id} | renderer={renderer} | input_set={set_id} | "
             f"input_set_hash={short(snap['input_set_hash'])} | derived, not a primary record -->", ""]
     return "\n".join(head + globals()["render_" + renderer](st, snap, vs)) + "\n"
@@ -565,9 +707,38 @@ def render_structural_schedule(st, snap, vs):
     else:
         L.append("_No foundation pier/grade-beam results available._")
 
+    wl_matches = _match_calc_bindings(st, set_id, "wind-lateral")
+    wl = wl_matches[0] if wl_matches else None
+    L += ["", "## 3. Wind lateral bracing & roof uplift (2021 IRC R602.10 / R802.11)", ""]
+    if wl and (wl.get("result") or {}).get("wall_bracing"):
+        wres = wl["result"]
+        wb = wres.get("basis", {})
+        wl_s = binding_state(st, wl)
+        L.append(f"- **Lateral/uplift calc**: `{wl['id']}` ({wl['engine'].get('name')}@{wl['engine'].get('version')}) — "
+                 f"status={wl['status']}, freshness={wl_s['freshness']}, input_hash={short(wl['input_hash'])}")
+        L.append(f"_Basis: {wb.get('code', '')}; Vult={wb.get('wind_vult_mph')} mph, Exposure {wb.get('exposure_category')}, "
+                 f"wall height={wb.get('wall_height_ft')} ft (h_factor={wb.get('height_factor')}), method={wb.get('bracing_method')}._")
+        L += ["", "| braced wall line | orient | length (ft) | perp spacing (ft) | req (ft) | provided (ft) | panels | DCR | status |",
+              "|---|---|---:|---:|---:|---:|---:|---:|---|"]
+        for ln in (wres.get("wall_bracing") or {}).get("lines", []):
+            ok = "PASS" if ln.get("passes") else "FAIL"
+            L.append(f"| `{ln['id']}` | {ln.get('orientation', '')} | {ln.get('length_ft')} | {ln.get('perp_spacing_ft')} | "
+                     f"{ln.get('required_braced_ft')} | {ln.get('provided_braced_ft')} | {ln.get('panel_count')} | {ln.get('dcr')} | {ok} |")
+        ru = wres.get("roof_uplift") or {}
+        sa = wres.get("sill_anchorage") or {}
+        sm = wres.get("summary") or {}
+        L += ["", f"- **Roof uplift**: net ASD = **{ru.get('net_uplift_plf')} plf** (**{ru.get('uplift_per_truss_lb')} lb/truss** @ {ru.get('truss_spacing_in')} in o.c.), "
+                  f"specified connector **{ru.get('specified_connector')}** ({ru.get('specified_connector_asd_lb')} lb ASD, DCR={ru.get('uplift_dcr')}, "
+                  f"{'PASS' if ru.get('uplift_pass') else 'FAIL'})."]
+        L.append(f"- **Sill anchorage**: 1/2 in anchor bolts @ **{sa.get('specified_spacing_ft')} ft o.c.** "
+                 f"(max allowed {sa.get('max_allowed_spacing_ft')} ft o.c., {'PASS' if sa.get('anchor_bolts_pass') else 'FAIL'}). "
+                 f"Overall lateral_pass = **{sm.get('lateral_pass')}**.")
+    else:
+        L.append("_No wind lateral / roof uplift results bound on this input set._")
+
     slab = snap["entities"].get("assembly.slab.cz2a")
     if slab:
-        L += ["", "## 3. Foundation assembly notes & provenance",
+        L += ["", "## 4. Foundation assembly notes & provenance",
               f"- `assembly.slab.cz2a` v{slab['version']} ({slab['status']}) — {_p(slab['provenance'])}"]
         for x in (slab.get("data", {}).get("assumptions") or [])[:4]:
             L.append(f"  - {_fmt_val(x)}")
@@ -856,14 +1027,69 @@ def _project_record(rec, fields):
         if f in rec:
             out[f] = rec[f]
         elif "." in f:
-            ok, val = _get_path(rec, f)
-            out[f] = val if ok else None
+            out[f] = _get_path(rec, f)
         else:
             out[f] = None
     return out
 
 
-def query_records(st, kind, input_set=None, status=None, id_prefix=None, active_only=False, fields=None):
+def _coerce_where_rhs(raw):
+    s = raw.strip()
+    low = s.lower()
+    if low == "true":
+        return True
+    if low == "false":
+        return False
+    if low in ("null", "none"):
+        return None
+    try:
+        return int(s) if "." not in s else float(s)
+    except ValueError:
+        return s
+
+
+def _parse_where(expr):
+    for op in ("!=", "<=", ">=", "=", "<", ">", "~"):
+        if op in expr:
+            lhs, rhs = expr.split(op, 1)
+            lhs = lhs.strip()
+            if not lhs:
+                raise SotError(f"invalid --where predicate '{expr}': empty path")
+            return lhs, op, _coerce_where_rhs(rhs)
+    raise SotError(f"invalid --where predicate '{expr}': expected path<op>value with op in (=, !=, <, <=, >, >=, ~)")
+
+
+def _match_where(rec, parsed_preds):
+    for path, op, rhs in parsed_preds:
+        lhs = rec.get(path) if path in rec else (_get_path(rec, path) if "." in path else None)
+        if op == "=":
+            if lhs != rhs and str(lhs) != str(rhs):
+                return False
+        elif op == "!=":
+            if lhs == rhs or (lhs is not None and str(lhs) == str(rhs)):
+                return False
+        elif op == "~":
+            if lhs is None or str(rhs).lower() not in str(lhs).lower():
+                return False
+        else:
+            if lhs is None or rhs is None or isinstance(lhs, bool) or isinstance(rhs, bool):
+                return False
+            try:
+                lf, rf = float(lhs), float(rhs)
+            except (TypeError, ValueError):
+                return False
+            if op == "<" and not (lf < rf):
+                return False
+            if op == "<=" and not (lf <= rf):
+                return False
+            if op == ">" and not (lf > rf):
+                return False
+            if op == ">=" and not (lf >= rf):
+                return False
+    return True
+
+
+def query_records(st, kind, input_set=None, status=None, id_prefix=None, active_only=False, fields=None, where=None):
     """Structured JSON query over entities, bindings, issues, or input_sets with field projection."""
     valid_kinds = ("entity", "binding", "issue", "input_set")
     if kind not in valid_kinds:
@@ -932,10 +1158,14 @@ def query_records(st, kind, input_set=None, status=None, id_prefix=None, active_
             rec["active"] = (sid in active_set_ids)
             items.append(rec)
 
+    where_list = [w.strip() for w in (where or []) if w and w.strip()]
+    parsed_where = [_parse_where(w) for w in where_list]
     if status:
         items = [it for it in items if it.get("status") == status]
     if id_prefix:
         items = [it for it in items if str(it.get("id", "")).startswith(id_prefix)]
+    if parsed_where:
+        items = [it for it in items if _match_where(it, parsed_where)]
 
     if field_list:
         items = [_project_record(it, field_list) for it in items]
@@ -948,6 +1178,7 @@ def query_records(st, kind, input_set=None, status=None, id_prefix=None, active_
             "status": status,
             "id_prefix": id_prefix,
             "active_only": bool(active_only),
+            "where": where_list or None,
             "fields": field_list,
         },
         "items": items,

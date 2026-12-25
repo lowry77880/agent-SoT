@@ -105,26 +105,26 @@
     }
   ],
   "provenance": {
-    "role": "architect",
-    "actor": "architect.lead",
-    "timestamp": "2026-12-24T22:22:22-06:00",
-    "rationale": "Upgrade DHW recirc loop pipe insulation from R-4 to R-6 (3/4 in elastomeric foam) on permit-basis-v8; inherit all 8 calc bindings, recompute, promote permit-basis-v8 as event-sourced default, and retire superseded v7 bindings atomically. (inherited from calc.nec_load.permit_basis_v7 on permit-basis-v7)",
+    "role": "structural_engineer",
+    "actor": "structural.lead",
+    "timestamp": "2026-12-25T08:03:02-06:00",
+    "rationale": "Superseded by calc.nec_load.permit_basis_v9 on permit-basis-v9",
     "evidence": [
       {
-        "kind": "calc_spec",
-        "ref": "calcs/nec_load.py@0.2.0",
-        "note": "inherited from calc.nec_load.permit_basis_v7"
+        "kind": "binding",
+        "ref": "calc.nec_load.permit_basis_v9"
       }
     ]
   },
-  "retired": false,
-  "retired_at_event": null,
-  "superseded_by": null,
+  "retired": true,
+  "retired_at_event": "evt-0252",
+  "superseded_by": "calc.nec_load.permit_basis_v9",
   "history": [
     "evt-0206",
-    "evt-0215"
+    "evt-0215",
+    "evt-0252"
   ],
-  "freshness": "fresh",
+  "freshness": "retired",
   "depends_on": [],
   "stale_upstream": [],
   "missing_expected_inputs": [],

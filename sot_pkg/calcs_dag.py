@@ -524,6 +524,62 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False):
         sim_eval_st = sim_st
 
     target_snap = resolve(sim_eval_st, eval_set_id) if eval_set_id in sim_eval_st["input_sets"] else base_snap
+
+    new_binding_ids = set()
+    for bspec in patch.get("bindings") or []:
+        check_role(role, "bind-calc")
+        bid = bspec["id"]
+        b_status = bspec.get("status", "Preliminary")
+        if b_status == "Verified" and "verify" not in PERMISSIONS[role]:
+            raise SotError(f"role '{role}' may not set status Verified")
+        raw_inputs = bspec.get("inputs") or []
+        norm_inputs = []
+        for inp in raw_inputs:
+            if isinstance(inp, str):
+                norm_inputs.append({"selector": inp})
+            elif isinstance(inp, dict):
+                norm_inputs.append(inp)
+        eng_path = bspec.get("path")
+        if not eng_path:
+            cand_rel = f"calcs/{bspec['tool'].replace('-', '_')}.py"
+            if os.path.isfile(os.path.join(core.ROOT, cand_rel)):
+                eng_path = cand_rel
+        eng_obj = {"name": bspec["tool"], "version": bspec["tool_version"]}
+        if eng_path:
+            eng_obj["path"] = eng_path
+        b_parents = []
+        if eval_set_id in sim_eval_st["input_sets"]:
+            b_parents.append(sim_eval_st["input_sets"][eval_set_id]["event_id"])
+        b_ev = {
+            "type": "calc.bound",
+            "subject": bid,
+            "actor": actor,
+            "role": role,
+            "timestamp": ts,
+            "rationale": rationale,
+            "evidence": [{"kind": "calc_spec", "ref": f"{eng_obj['name']}@{eng_obj['version']}"}],
+            "parents": b_parents,
+            "input_set": eval_set_id,
+            "status": b_status,
+            "payload": {
+                "purpose": bspec.get("purpose", ""),
+                "engine": eng_obj,
+                "inputs": norm_inputs,
+                "expects": list(bspec.get("expects") or []),
+                "input_set_hash": target_snap["input_set_hash"],
+                "input_hash": sha(select_inputs(target_snap, norm_inputs, st=sim_eval_st, exclude_binding_id=bid)),
+                "run_state": "pending_run",
+                "result": None,
+            },
+        }
+        if not ephemeral_set:
+            _stage(b_ev)
+            sim_st = replay(cand_events)
+            sim_eval_st = sim_st
+        else:
+            sim_eval_events.append(seal(b_ev, sim_eval_events[-1]))
+            sim_eval_st = replay(sim_eval_events)
+        new_binding_ids.add(bid)
     requirement_checks = []
     req_ok = True
     for rid, r_after in sorted(target_snap["requirements"].items()):
@@ -573,7 +629,7 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False):
             if not is_aff:
                 if _entity_only_inputs_hash(target_snap, b["inputs"]) != _entity_only_inputs_hash(base_snap, pb["inputs"]):
                     is_aff = True
-            if is_aff:
+            if is_aff or b["id"] in new_binding_ids:
                 affected_ids.add(b["id"])
 
     calc_diffs = {}
@@ -675,6 +731,55 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False):
                 })
         sim_st = replay(cand_events)
 
+    staged_issues = []
+    if not ephemeral_set:
+        for ispec in patch.get("issues") or []:
+            iid = ispec["id"]
+            act = ispec["action"]
+            i_status = ispec.get("status", "Preliminary")
+            if i_status == "Verified" and "verify" not in PERMISSIONS[role]:
+                raise SotError(f"role '{role}' may not set status Verified")
+            if act == "open":
+                _stage({
+                    "type": "issue.raised",
+                    "subject": iid,
+                    "actor": actor,
+                    "role": role,
+                    "timestamp": ts,
+                    "rationale": rationale,
+                    "evidence": base_ev_evidence,
+                    "parents": [],
+                    "input_set": target_set_id,
+                    "status": i_status,
+                    "payload": {
+                        "summary": ispec.get("summary", rationale),
+                        "affects": list(ispec.get("affects") or []),
+                        "severity": ispec.get("severity", "warning"),
+                    },
+                })
+                staged_issues.append({"id": iid, "action": "open"})
+            elif act == "resolve":
+                existing = next((x for x in sim_st["issues"] if x["id"] == iid), None)
+                i_parents = [existing["event_id"]] if existing and existing.get("event_id") else []
+                res_payload = {"summary": ispec.get("summary", rationale)}
+                if ispec.get("resolved_by"):
+                    res_payload["resolved_by"] = ispec["resolved_by"]
+                _stage({
+                    "type": "issue.resolved",
+                    "subject": iid,
+                    "actor": actor,
+                    "role": role,
+                    "timestamp": ts,
+                    "rationale": rationale,
+                    "evidence": base_ev_evidence,
+                    "parents": i_parents,
+                    "input_set": target_set_id,
+                    "status": i_status,
+                    "payload": res_payload,
+                })
+                staged_issues.append({"id": iid, "action": "resolve"})
+            sim_st = replay(cand_events)
+
     val_errors, val_all_warnings = validate(sim_st)
     new_warnings, _ = filter_warnings_since(sim_st, val_all_warnings, base_head_id) if base_head_id else (val_all_warnings, [])
     blocking_warnings = [] if allow_warnings else (new_warnings if commit else [])
@@ -709,6 +814,8 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False):
         "calc_diffs": calc_diffs,
         "calc_failures": calc_failures,
         "inherited_bindings": sorted(parent_to_child.values()),
+        "new_bindings": sorted(new_binding_ids),
+        "staged_issues": staged_issues,
         "candidate_events_count": len(new_sealed),
         "committed_event_ids": committed_event_ids,
     }

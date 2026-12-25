@@ -230,6 +230,134 @@
     "recompute_all": {
       "type": "boolean",
       "default": false
+    },
+    "bindings": {
+      "type": "array",
+      "description": "New calculation bindings (calc.bound) to register and execute on the target input set.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "tool",
+          "tool_version",
+          "inputs"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tool": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tool_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "inputs": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "selector"
+                  ],
+                  "properties": {
+                    "selector": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "expects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "enum": [
+              "Preliminary",
+              "Calculated",
+              "Verified"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "issues": {
+      "type": "array",
+      "description": "Issues to raise (issue.raised) or resolve (issue.resolved) atomically with the change-set.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "action"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "action": {
+            "enum": [
+              "open",
+              "resolve"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "affects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "warning",
+              "error",
+              "blocker"
+            ]
+          },
+          "status": {
+            "enum": [
+              "Preliminary",
+              "Calculated",
+              "Verified"
+            ]
+          },
+          "resolved_by": {
+            "type": "string"
+          }
+        }
+      }
     }
   }
 }

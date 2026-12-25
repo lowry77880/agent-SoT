@@ -1,0 +1,132 @@
+{
+  "id": "calc.nec_load.permit_basis_v9",
+  "purpose": "NEC 220 Optional residential service load calculation on permit-basis-v7",
+  "input_set": "permit-basis-v9",
+  "engine": {
+    "name": "nec-220-load",
+    "version": "0.2.0",
+    "path": "calcs/nec_load.py"
+  },
+  "inputs": [
+    {
+      "selector": "id:envelope.geometry"
+    },
+    {
+      "selector": "id:system.electrical"
+    }
+  ],
+  "expects": [],
+  "input_set_hash": "172e26e59be7852e8567f820e29f42ecc770a88da631e434ccec80a491c087b0",
+  "input_hash": "336585e98224b6bc044978eaeec5c1fef8d84f572031080fbfec5ea9e3bfd04e",
+  "run_state": "complete",
+  "status": "Calculated",
+  "result": {
+    "engine": {
+      "name": "nec-220-load",
+      "version": "0.2.0"
+    },
+    "summary": {
+      "total_calculated_va": 49445,
+      "required_amps_at_240v": 206.0,
+      "recommended_service_panel": "320A/400A",
+      "fits_200a_without_load_mgmt": false,
+      "hvac_governing_mode": "heating"
+    },
+    "details": {
+      "general_lighting_va": 10500,
+      "small_appliance_va": 3000,
+      "laundry_va": 1500,
+      "general_subtotal_va": 15000,
+      "general_demand_va": 7200,
+      "fixed_appliances_count": 6,
+      "fixed_appliances_raw_va": 9800,
+      "fixed_appliances_demand_factor": 0.75,
+      "fixed_appliances_demand_va": 7350,
+      "dryer_demand_va": 5000,
+      "range_demand_va": 8000,
+      "hvac_demand_va": 10000,
+      "ev_charger_demand_va": 11520,
+      "largest_motor_25pct_va": 375
+    }
+  },
+  "runs": [
+    {
+      "event_id": "evt-0245",
+      "timestamp": "2026-12-25T08:03:02-06:00",
+      "engine": {
+        "name": "nec-220-load",
+        "version": "0.2.0",
+        "path": "calcs/nec_load.py"
+      },
+      "input_hash": "336585e98224b6bc044978eaeec5c1fef8d84f572031080fbfec5ea9e3bfd04e",
+      "result": {
+        "engine": {
+          "name": "nec-220-load",
+          "version": "0.2.0"
+        },
+        "summary": {
+          "total_calculated_va": 49445,
+          "required_amps_at_240v": 206.0,
+          "recommended_service_panel": "320A/400A",
+          "fits_200a_without_load_mgmt": false,
+          "hvac_governing_mode": "heating"
+        },
+        "details": {
+          "general_lighting_va": 10500,
+          "small_appliance_va": 3000,
+          "laundry_va": 1500,
+          "general_subtotal_va": 15000,
+          "general_demand_va": 7200,
+          "fixed_appliances_count": 6,
+          "fixed_appliances_raw_va": 9800,
+          "fixed_appliances_demand_factor": 0.75,
+          "fixed_appliances_demand_va": 7350,
+          "dryer_demand_va": 5000,
+          "range_demand_va": 8000,
+          "hvac_demand_va": 10000,
+          "ev_charger_demand_va": 11520,
+          "largest_motor_25pct_va": 375
+        }
+      },
+      "run_state": "complete",
+      "status": "Calculated",
+      "provenance": {
+        "role": "structural_engineer",
+        "actor": "structural.lead",
+        "timestamp": "2026-12-25T08:03:02-06:00",
+        "rationale": "Add 2021 IRC R602.10 CS-WSP wall bracing and R802.11 roof truss uplift parameters to structure.framing@v2, bind wind-lateral@0.1.0, and promote permit-basis-v9 atomically.",
+        "evidence": [
+          {
+            "kind": "calc_run",
+            "ref": "calcs/nec_load.py@0.2.0"
+          }
+        ]
+      }
+    }
+  ],
+  "provenance": {
+    "role": "structural_engineer",
+    "actor": "structural.lead",
+    "timestamp": "2026-12-25T08:03:02-06:00",
+    "rationale": "Add 2021 IRC R602.10 CS-WSP wall bracing and R802.11 roof truss uplift parameters to structure.framing@v2, bind wind-lateral@0.1.0, and promote permit-basis-v9 atomically. (inherited from calc.nec_load.permit_basis_v8 on permit-basis-v8)",
+    "evidence": [
+      {
+        "kind": "calc_spec",
+        "ref": "calcs/nec_load.py@0.2.0",
+        "note": "inherited from calc.nec_load.permit_basis_v8"
+      }
+    ]
+  },
+  "retired": false,
+  "retired_at_event": null,
+  "superseded_by": null,
+  "history": [
+    "evt-0233",
+    "evt-0245"
+  ],
+  "freshness": "fresh",
+  "depends_on": [],
+  "stale_upstream": [],
+  "missing_expected_inputs": [],
+  "materialized": true
+}

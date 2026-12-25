@@ -1,9 +1,9 @@
 {
   "name": "house-sot",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "title": "Agent-first event-sourced source of truth",
   "primary_record": "events/events.jsonl",
-  "default_input_set": "permit-basis-v8",
+  "default_input_set": "permit-basis-v9",
   "live_index": "views/index.json",
   "status_vocabulary": [
     "Preliminary",
@@ -44,11 +44,11 @@
     },
     {
       "op": "view",
-      "usage": "sot.py view <view|renderer> [-s <set>] [--format markdown|json]"
+      "usage": "sot.py view <view|renderer> [-s <set>] [--format markdown|json] [--full]"
     }
   ],
   "supporting_commands": {
-    "query": "sot.py query --kind entity|binding|issue|input_set [-s <set|@head>] [--fields f1,f2] [--json]",
+    "query": "sot.py query --kind entity|binding|issue|input_set [-s <set|@head>] [--where path=val] [--fields f1,f2] [--json]",
     "schema": "sot.py schema [--op <op>|--event <type>] [--json]",
     "simulate": "sot.py simulate --patch <file|JSON|-> [--commit]",
     "delta": "sot.py delta --since <evt> [--json]",

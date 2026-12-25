@@ -1,0 +1,308 @@
+{
+  "id": "calc.wind_lateral.permit_basis_v9",
+  "purpose": "2021 IRC R602.10 CS-WSP wall bracing, R802.11 roof truss uplift, and R403.1.6 sill anchorage check",
+  "input_set": "permit-basis-v9",
+  "engine": {
+    "name": "wind-lateral",
+    "version": "0.1.0",
+    "path": "calcs/wind_lateral.py"
+  },
+  "inputs": [
+    {
+      "selector": "id:structure.framing"
+    },
+    {
+      "selector": "id:envelope.geometry"
+    },
+    {
+      "selector": "id:assembly.roof.cz2a"
+    },
+    {
+      "selector": "id:site.location"
+    }
+  ],
+  "expects": [
+    "structure.framing:lateral_bracing",
+    "envelope.geometry:avg_ceiling_height_ft"
+  ],
+  "input_set_hash": "172e26e59be7852e8567f820e29f42ecc770a88da631e434ccec80a491c087b0",
+  "input_hash": "67fc2992dcec3eb3b340157c1fcfd28913976e122b1065e84aa9d96fa7774361",
+  "run_state": "complete",
+  "status": "Calculated",
+  "result": {
+    "engine": {
+      "name": "wind-lateral",
+      "version": "0.1.0"
+    },
+    "tool": "wind-lateral",
+    "version": "0.1.0",
+    "basis": {
+      "code": "2021 IRC R602.10 (CS-WSP) & R802.11 / ASCE 7-16 ASD",
+      "location": "Brenham, TX",
+      "wind_vult_mph": 115.0,
+      "exposure_category": "B",
+      "wall_height_ft": 10.0,
+      "bracing_method": "CS-WSP",
+      "height_factor": 1.1,
+      "exposure_factor": 1.0,
+      "ridge_height_ft": 10.5,
+      "ridge_factor": 1.01
+    },
+    "wall_bracing": {
+      "lines": [
+        {
+          "id": "BWL-N",
+          "orientation": "N",
+          "length_ft": 82.0,
+          "perp_spacing_ft": 42.0,
+          "required_braced_ft": 5.22,
+          "provided_braced_ft": 18.0,
+          "margin_ft": 12.78,
+          "panel_count": 4,
+          "dcr": 0.29,
+          "passes": true
+        },
+        {
+          "id": "BWL-S",
+          "orientation": "S",
+          "length_ft": 82.0,
+          "perp_spacing_ft": 42.0,
+          "required_braced_ft": 5.22,
+          "provided_braced_ft": 22.0,
+          "margin_ft": 16.78,
+          "panel_count": 4,
+          "dcr": 0.237,
+          "passes": true
+        },
+        {
+          "id": "BWL-E",
+          "orientation": "E",
+          "length_ft": 60.0,
+          "perp_spacing_ft": 45.0,
+          "required_braced_ft": 5.55,
+          "provided_braced_ft": 12.0,
+          "margin_ft": 6.45,
+          "panel_count": 3,
+          "dcr": 0.462,
+          "passes": true
+        },
+        {
+          "id": "BWL-W",
+          "orientation": "W",
+          "length_ft": 60.0,
+          "perp_spacing_ft": 45.0,
+          "required_braced_ft": 5.55,
+          "provided_braced_ft": 24.0,
+          "margin_ft": 18.45,
+          "panel_count": 4,
+          "dcr": 0.231,
+          "passes": true
+        }
+      ],
+      "all_lines_pass": true,
+      "max_bracing_dcr": 0.462,
+      "min_bracing_margin_ft": 6.45
+    },
+    "roof_uplift": {
+      "kz_15ft": 0.57,
+      "qh_ult_psf": 16.4,
+      "w_uplift_asd_psf": 8.86,
+      "dead_resist_asd_psf": 9.0,
+      "net_uplift_asd_psf": 0.0,
+      "tributary_width_ft": 23.0,
+      "net_uplift_plf": 0.0,
+      "truss_spacing_in": 24.0,
+      "uplift_per_truss_lb": 0.0,
+      "specified_connector": "Simpson H2.5A",
+      "specified_connector_asd_lb": 565.0,
+      "uplift_dcr": 0.0,
+      "recommended_connector": "Simpson H2.5A",
+      "recommended_fasteners": "(10) 8d x 1.5 in nails",
+      "uplift_pass": true
+    },
+    "sill_anchorage": {
+      "specified_spacing_ft": 6.0,
+      "max_allowed_spacing_ft": 6.0,
+      "anchor_bolts_pass": true
+    },
+    "summary": {
+      "wind_vult_mph": 115.0,
+      "exposure_category": "B",
+      "bracing_lines_checked": 4,
+      "max_bracing_dcr": 0.462,
+      "min_bracing_margin_ft": 6.45,
+      "bracing_pass": true,
+      "net_uplift_plf": 0.0,
+      "uplift_per_truss_lb": 0.0,
+      "specified_connector": "Simpson H2.5A",
+      "uplift_dcr": 0.0,
+      "uplift_pass": true,
+      "anchor_bolt_spacing_ft": 6.0,
+      "anchor_bolts_pass": true,
+      "lateral_pass": true
+    }
+  },
+  "runs": [
+    {
+      "event_id": "evt-0240",
+      "timestamp": "2026-12-25T08:03:02-06:00",
+      "engine": {
+        "name": "wind-lateral",
+        "version": "0.1.0",
+        "path": "calcs/wind_lateral.py"
+      },
+      "input_hash": "67fc2992dcec3eb3b340157c1fcfd28913976e122b1065e84aa9d96fa7774361",
+      "result": {
+        "engine": {
+          "name": "wind-lateral",
+          "version": "0.1.0"
+        },
+        "tool": "wind-lateral",
+        "version": "0.1.0",
+        "basis": {
+          "code": "2021 IRC R602.10 (CS-WSP) & R802.11 / ASCE 7-16 ASD",
+          "location": "Brenham, TX",
+          "wind_vult_mph": 115.0,
+          "exposure_category": "B",
+          "wall_height_ft": 10.0,
+          "bracing_method": "CS-WSP",
+          "height_factor": 1.1,
+          "exposure_factor": 1.0,
+          "ridge_height_ft": 10.5,
+          "ridge_factor": 1.01
+        },
+        "wall_bracing": {
+          "lines": [
+            {
+              "id": "BWL-N",
+              "orientation": "N",
+              "length_ft": 82.0,
+              "perp_spacing_ft": 42.0,
+              "required_braced_ft": 5.22,
+              "provided_braced_ft": 18.0,
+              "margin_ft": 12.78,
+              "panel_count": 4,
+              "dcr": 0.29,
+              "passes": true
+            },
+            {
+              "id": "BWL-S",
+              "orientation": "S",
+              "length_ft": 82.0,
+              "perp_spacing_ft": 42.0,
+              "required_braced_ft": 5.22,
+              "provided_braced_ft": 22.0,
+              "margin_ft": 16.78,
+              "panel_count": 4,
+              "dcr": 0.237,
+              "passes": true
+            },
+            {
+              "id": "BWL-E",
+              "orientation": "E",
+              "length_ft": 60.0,
+              "perp_spacing_ft": 45.0,
+              "required_braced_ft": 5.55,
+              "provided_braced_ft": 12.0,
+              "margin_ft": 6.45,
+              "panel_count": 3,
+              "dcr": 0.462,
+              "passes": true
+            },
+            {
+              "id": "BWL-W",
+              "orientation": "W",
+              "length_ft": 60.0,
+              "perp_spacing_ft": 45.0,
+              "required_braced_ft": 5.55,
+              "provided_braced_ft": 24.0,
+              "margin_ft": 18.45,
+              "panel_count": 4,
+              "dcr": 0.231,
+              "passes": true
+            }
+          ],
+          "all_lines_pass": true,
+          "max_bracing_dcr": 0.462,
+          "min_bracing_margin_ft": 6.45
+        },
+        "roof_uplift": {
+          "kz_15ft": 0.57,
+          "qh_ult_psf": 16.4,
+          "w_uplift_asd_psf": 8.86,
+          "dead_resist_asd_psf": 9.0,
+          "net_uplift_asd_psf": 0.0,
+          "tributary_width_ft": 23.0,
+          "net_uplift_plf": 0.0,
+          "truss_spacing_in": 24.0,
+          "uplift_per_truss_lb": 0.0,
+          "specified_connector": "Simpson H2.5A",
+          "specified_connector_asd_lb": 565.0,
+          "uplift_dcr": 0.0,
+          "recommended_connector": "Simpson H2.5A",
+          "recommended_fasteners": "(10) 8d x 1.5 in nails",
+          "uplift_pass": true
+        },
+        "sill_anchorage": {
+          "specified_spacing_ft": 6.0,
+          "max_allowed_spacing_ft": 6.0,
+          "anchor_bolts_pass": true
+        },
+        "summary": {
+          "wind_vult_mph": 115.0,
+          "exposure_category": "B",
+          "bracing_lines_checked": 4,
+          "max_bracing_dcr": 0.462,
+          "min_bracing_margin_ft": 6.45,
+          "bracing_pass": true,
+          "net_uplift_plf": 0.0,
+          "uplift_per_truss_lb": 0.0,
+          "specified_connector": "Simpson H2.5A",
+          "uplift_dcr": 0.0,
+          "uplift_pass": true,
+          "anchor_bolt_spacing_ft": 6.0,
+          "anchor_bolts_pass": true,
+          "lateral_pass": true
+        }
+      },
+      "run_state": "complete",
+      "status": "Calculated",
+      "provenance": {
+        "role": "structural_engineer",
+        "actor": "structural.lead",
+        "timestamp": "2026-12-25T08:03:02-06:00",
+        "rationale": "Add 2021 IRC R602.10 CS-WSP wall bracing and R802.11 roof truss uplift parameters to structure.framing@v2, bind wind-lateral@0.1.0, and promote permit-basis-v9 atomically.",
+        "evidence": [
+          {
+            "kind": "calc_run",
+            "ref": "calcs/wind_lateral.py@0.1.0"
+          }
+        ]
+      }
+    }
+  ],
+  "provenance": {
+    "role": "structural_engineer",
+    "actor": "structural.lead",
+    "timestamp": "2026-12-25T08:03:02-06:00",
+    "rationale": "Add 2021 IRC R602.10 CS-WSP wall bracing and R802.11 roof truss uplift parameters to structure.framing@v2, bind wind-lateral@0.1.0, and promote permit-basis-v9 atomically.",
+    "evidence": [
+      {
+        "kind": "calc_spec",
+        "ref": "wind-lateral@0.1.0"
+      }
+    ]
+  },
+  "retired": false,
+  "retired_at_event": null,
+  "superseded_by": null,
+  "history": [
+    "evt-0237",
+    "evt-0240"
+  ],
+  "freshness": "fresh",
+  "depends_on": [],
+  "stale_upstream": [],
+  "missing_expected_inputs": [],
+  "materialized": true
+}

@@ -285,6 +285,7 @@ def cmd_query(a):
         id_prefix=a.id_prefix,
         active_only=bool(a.active_only),
         fields=fields,
+        where=getattr(a, "where", None),
     )
     if a.role:
         res["read_receipt"] = {
@@ -525,7 +526,7 @@ def cmd_view(a):
     if a.role:
         check_role(a.role, "view")
     st = replay(load_events())
-    text = render(st, a.name, a.input_set, a.format)
+    text = render(st, a.name, a.input_set, a.format, full=getattr(a, "full", False))
     set_id = a.input_set or (st["views"].get(a.name) or {}).get("input_set")
     if set_id == "default":
         set_id = default_input_set(st)
@@ -807,6 +808,7 @@ def main(argv=None):
     q.add_argument("--status", choices=STATUSES)
     q.add_argument("--id-prefix", help="filter records whose id starts with this prefix")
     q.add_argument("--active-only", action="store_true", help="exclude retired bindings, resolved issues, or historical sets")
+    q.add_argument("--where", action="append", default=[], help="repeatable predicate path<op>val (ops: =, !=, <, <=, >, >=, ~)")
     q.add_argument("--fields", help="comma-separated field names or dotted paths to project")
     q.add_argument("--role")
     q.add_argument("--purpose")
@@ -857,6 +859,7 @@ def main(argv=None):
         v.add_argument("--input-set", "-s")
         v.add_argument("--role")
         v.add_argument("--format", choices=["markdown", "json"])
+        v.add_argument("--full", action="store_true", help="with --format json, emit legacy full resolved snapshot")
         v.add_argument("--no-write", action="store_true")
 
     cm = sp.add_parser("compare")

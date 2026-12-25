@@ -442,3 +442,43 @@ Eliminated multi-step write friction and dead-event pollution for AI agents by s
 1. **Cycle 8 (`v0.9.0`):** Fail-closed write-time Draft 2020-12 schema enforcement, `O(active)` compact index (dropping onboarding from `12,528 B` to `9,833 B`), `--since` delta reads (-94% on 0-delta), and resolved `issue.plumbing_main_undersized` on `permit-basis-v7`.
 2. **Cycle 9 (`v0.10.0`):** Atomic in-memory `simulate` / transactional `--commit` (zero dead events on failing explorations), automatic calc-binding inheritance on `extends`, event-sourced `input_set.promoted`, and strict write gate `validate --strict --since <evt> --json`.
 3. **Cycle 10 (`v0.11.0`):** 100% typed `discover --json`, extended `read` (issues, input sets, `@head`), structured `query` + projected `compare` (-80.6% to -94.0% bytes), self-describing `schema --json` MCP tool & 15-event payload contract, and clean zero-dep `sot_pkg/` modularization.
+
+---
+
+## Cycle 11 (v0.11.0 -> v0.12.0) — 2026-12-25 (America/Chicago)
+
+### 1. Core Schema / CLI / Contract Upgrades
+1. **Scoped, typed `view --format json` (-84.9% to -93.8% bytes):**
+   - Previously, `sot.py view <view> --format json` ignored the view's renderer and dumped the entire 63.6 KB resolved store for every view.
+   - Added `render_json()` in `sot_pkg/views.py` emitting compact, renderer-scoped typed JSON for `agent_brief`, `structural_schedule`, `mep_schedule`, `wall_assembly_spec`, `status_board`, `assumptions`, `requirements_matrix`, and generic `select`-scoped views (with `--full` opt-in for the legacy raw snapshot).
+   - Measured JSON sizes vs `--full` (~63.6 KB): `view.mep_schedule` `3,938 B` (**-93.8%**), `view.wall_assembly_spec` `5,531 B` (**-91.3%**), `view.structural_schedule` `7,756 B` -> `10,656 B` with wind-lateral (**-83% to -88%**), `view.agent_brief` `9,591 B` (**-84.9%**).
+2. **Complete transactional `simulate` (`bindings` + `issues` support):**
+   - Upgraded `schemas/simulate.schema.json` and `run_simulate()` in `sot_pkg/calcs_dag.py` to accept new `bindings` (`calc.bound`, with automatic `calcs/<tool>.py` path inference and topological execution) and `issues` (`issue.raised` / `issue.resolved`) atomically inside a single `simulate --commit` transaction.
+   - Verified fail-closed rollback on Exposure C / undersized east garage bracing: exited `2`, caught `bracing_pass=false` (`max_bracing_dcr=1.667 > 1.0`), and left `events/events.jsonl` byte-identical (0 dead events).
+3. **Structured predicate filtering in `query` (`--where`) + dotted-path projection fix + stdlib regression suite:**
+   - Added repeatable `--where <path><op><val>` (`=`, `!=`, `<`, `<=`, `>`, `>=`, `~`) to `query_records()`, CLI, `manifest.json` (`v0.12.0`), and `sot.py schema --json`.
+   - Fixed a latent `_project_record` unpacking bug on dotted `--fields` paths (e.g., `result.summary.hydraulics_pass`).
+   - Added zero-dependency stdlib test suite `tests/test_sot.py` (6 regression tests covering `validate --strict`, `fixtures/microgrid`, `check-stale`, scoped `view --format json`, `query --where`, and `simulate` fail-closed + issue staging).
+
+### 2. Brenham 3,500 sq ft Case Study Expansion (`permit-basis-v9`)
+- Added deterministic external calculator **`calcs/wind_lateral.py`** (`wind-lateral@0.1.0`): 2021 IRC R602.10 `CS-WSP` wall bracing (10 ft plate height factor `1.10`, 42 ft truss @ 6:12 ridge factor `1.01`), 2021 IRC Table R802.11 / ASCE 7-16 ASD roof truss net uplift, hurricane tie sizing, and R403.1.6 sill anchor bolt check.
+- Extended `render_structural_schedule` (Markdown + scoped JSON) with **Section 3: Wind lateral bracing & roof uplift**.
+- Committed **29 events (`evt-0227`–`evt-0255`) in 1 atomic `simulate --commit`**: revised `structure.framing@v2` with `lateral_bracing`, created `permit-basis-v9` extending `permit-basis-v8`, inherited all 8 existing calcs + bound `calc.wind_lateral.permit_basis_v9`, recomputed all 9 calcs, promoted `permit-basis-v9` as default, and retired all 8 superseded `permit-basis-v8` bindings. Regenerated `projections/*.permit-basis-v9.md`.
+- **Key engineering numbers (`permit-basis-v9`, `Vult=115 mph`, Exposure B, 10 ft wall):**
+  - All 4 braced wall lines pass: `BWL-N` (`5.22/18.0 ft`, DCR `0.290`), `BWL-S` (`5.22/22.0 ft`, DCR `0.237`), governing `BWL-E` east garage wall (`5.55/12.0 ft`, DCR `0.462`, `+6.45 ft` margin), `BWL-W` (`5.55/24.0 ft`, DCR `0.231`).
+  - Roof uplift under Exposure B (`Kz=0.57`, `qh_ult=16.41 psf`): ASD wind uplift (`8.86 psf`) is fully offset by `0.6D = 9.00 psf` dead load (`net_uplift = 0.0 plf`, Simpson `H2.5A` 565 lb ASD PASS; 1/2" sill bolts @ `6.0 ft o.c.` PASS; `lateral_pass = true`). Under Exposure C sensitivity test, `net_uplift` rises to `96.8 plf` (`193.6 lb/truss`, `H2.5A` DCR `0.343`).
+
+### 3. Cold-Start Audit (2 Roles) & Verification
+- **`structural_engineer`**: `discover --role structural_engineer --json` (14,018 B) -> `view view.structural_schedule --format json` (10,656 B, all 3 structural calcs PASS: headers max reaction `4,950 lb`, pier soil DCR `0.585`, lateral max bracing DCR `0.462`).
+- **`inspector`**: `discover --role inspector --json` -> `query --kind entity --where status=Verified` (1 op, confirmed `decision.jurisdiction_brenham@v3`) -> `view view.structural_schedule` Section 3 verified 2021 IRC R602.10/R802.11 compliance.
+- **Verification**:
+  - `python3 -m unittest discover -s tests`: **6/6 PASS** (0 warnings).
+  - `python3 sot.py validate --strict --since evt-0226 --json`: **exit 0** (`255` events, `0` errors, `0` new warnings, hash chain intact).
+  - `python3 sot.py --root fixtures/microgrid validate --strict`: **exit 0** (`6` events, `0` errors, `0` warnings).
+  - `python3 sot.py check-stale --active-only`: **exit 0** (`15` active bindings, `55` retired, `0` flagged).
+  - `python3 bench.py`: Cold-start onboarding **10,198 B (~2,550 tok)** [`discover=4,273B`, `manifest=2,204B`, `views/index=3,721B`], 5 standard queries in **8 ops** (avg 1.6/query), full 9-calc recompute **1,920.6 ms**.
+
+### Queued Friction Items for Cycle 12
+1. **P1 — Parallel DAG-level calc execution in `recompute` & `simulate`**: Full 9-calc recompute is now `1,920.6 ms` sequentially; executing independent topological DAG levels concurrently with `concurrent.futures.ThreadPoolExecutor` (stdlib) will cut wall-clock latency by ~2–3x while keeping deterministic event ordering.
+2. **P1 — Trim `discover --json` (`14,018 B`) & keep text onboarding `<10,000 B`**: When `--role` is passed to `discover --json`, omit full `permissions_by_role` for all 8 other roles and compact binding/view summaries so `discover --json` drops under ~8 KB and text cold-start stays under 10 KB as the calc suite grows.
+3. **P2 — Expand Brenham case study with `calcs/annual_energy_pv.py` (or `calcs/construction_schedule.py`)**: Add annual kWh / solar PV + battery sizing (linking `calc:envelope-ua`, `calc:manual-j-lite`, `calc:plumbing-dhw`, and `calc:nec-220-load`) or critical-path construction schedule & draw cash-flow modeling.
