@@ -2,11 +2,14 @@
 import argparse
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 
 from . import core
 from .core import (
+    BUILTIN_RENDERERS,
     EVENT_TYPES,
     OPS5,
     PERMISSIONS,
@@ -21,6 +24,7 @@ from .core import (
     check_role,
     compute_delta,
     default_input_set,
+    ensure_events,
     filter_warnings_since,
     cached_state,
     clear_snapshot,
@@ -39,6 +43,7 @@ from .core import (
     set_root,
     sha,
     short,
+    state_head,
 )
 from .schema_check import (
     append_event,
@@ -245,7 +250,7 @@ def cmd_read(a):
         "purpose": a.purpose,
         "input_set": set_id,
         "input_set_hash": snap["input_set_hash"],
-        "log_head": st["events"][-1]["hash"] if st["events"] else None,
+        "log_head": state_head(st)[1],
         "permitted_ops": [o for o in OPS5 + ["verify"] if o in PERMISSIONS[a.role]],
     }
     issue_matches = [i for i in st["issues"] if i["id"] == target] if target else []
@@ -283,7 +288,7 @@ def cmd_read(a):
     elif target in st["views"]:
         body = st["views"][target]
     else:
-        ev = [e for e in st["events"] if e["event_id"] == target]
+        ev = [e for e in ensure_events(st) if e["event_id"] == target]
         if not ev:
             raise SotError(f"unknown target '{target}'")
         body = ev[0]
@@ -311,7 +316,7 @@ def cmd_query(a):
             "op": "query",
             "role": a.role,
             "purpose": a.purpose or "query",
-            "log_head": st["events"][-1]["hash"] if st["events"] else None,
+            "log_head": state_head(st)[1],
         }
     print(json.dumps(res, indent=2, ensure_ascii=False))
     return 0
@@ -606,7 +611,7 @@ def cmd_validate(a):
             "ok": ok,
             "strict": strict,
             "since": since_id,
-            "events": len(st["events"]),
+            "events": state_head(st)[3],
             "entities": len(st["entities"]),
             "input_sets": len(st["input_sets"]),
             "bindings_active": active_b,
@@ -839,6 +844,183 @@ def cmd_snapshot(a):
     return 0
 
 
+def init_store(
+    target_dir,
+    name=None,
+    title=None,
+    domain="general",
+    calcs_dir="calcs",
+    input_set="baseline-v1",
+    role="architect",
+    actor=None,
+    force=False,
+):
+    """Scaffold a clean, zero-domain event-sourced SoT store that passes validate --strict immediately."""
+    if role not in PERMISSIONS:
+        raise SotError(f"unknown role '{role}'. Known roles: {', '.join(sorted(PERMISSIONS))}")
+    abs_dir = os.path.abspath(target_dir)
+    man_path = os.path.join(abs_dir, "manifest.json")
+    log_path = os.path.join(abs_dir, "events", "events.jsonl")
+    if not force and (os.path.exists(man_path) or os.path.exists(log_path)):
+        raise SotError(f"store already exists at {abs_dir} (pass --force to overwrite)")
+    if os.path.isabs(calcs_dir) or ".." in os.path.normpath(calcs_dir).split(os.sep):
+        raise SotError(f"calcs_dir must be a relative path inside the store root: {calcs_dir}")
+
+    raw_name = name or os.path.basename(abs_dir.rstrip(os.sep)) or "sot-store"
+    slug = re.sub(r"[^a-z0-9_]+", "_", raw_name.lower()).strip("_") or "store"
+    store_title = title or f"{raw_name} — event-sourced source of truth"
+    act = actor or f"{role}.init"
+
+    os.makedirs(os.path.join(abs_dir, "events"), exist_ok=True)
+    os.makedirs(os.path.join(abs_dir, calcs_dir), exist_ok=True)
+
+    # Copy canonical Draft 2020-12 schemas from engine package root (domain-agnostic renderer enum)
+    engine_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    src_schemas = os.path.join(engine_root, "schemas")
+    dst_schemas = os.path.join(abs_dir, "schemas")
+    os.makedirs(dst_schemas, exist_ok=True)
+    schema_files = []
+    if os.path.isdir(src_schemas):
+        for fname in sorted(os.listdir(src_schemas)):
+            if fname.endswith(".schema.json"):
+                src_p = os.path.join(src_schemas, fname)
+                dst_p = os.path.join(dst_schemas, fname)
+                if fname == "view-spec.schema.json":
+                    sdoc = read_json(src_p)
+                    sdoc.setdefault("properties", {}).setdefault("renderer", {})["enum"] = list(BUILTIN_RENDERERS)
+                    if isinstance(sdoc.get("$id"), str) and sdoc["$id"].startswith("house-sot/"):
+                        sdoc["$id"] = raw_name + "/" + sdoc["$id"].split("/", 1)[1]
+                    with open(dst_p, "w", encoding="utf-8") as sf:
+                        json.dump(sdoc, sf, indent=2, ensure_ascii=False)
+                        sf.write("\n")
+                else:
+                    shutil.copy2(src_p, dst_p)
+                schema_files.append(f"schemas/{fname}")
+
+    man_doc = {
+        "name": raw_name,
+        "version": "0.1.0",
+        "title": store_title,
+        "primary_record": "events/events.jsonl",
+        "default_input_set": input_set,
+        "live_index": "views/index.json",
+        "status_vocabulary": list(STATUSES),
+        "requirement_layers": ["national_code", "state_local", "owner", "builder"],
+        "roles": [r for r in ROLES if r != "system"],
+        "agent_contract": [
+            {"op": "discover", "usage": "sot.py discover [--role <r>] [--since <evt>] [--all] [--json]"},
+            {"op": "read", "usage": "sot.py read [<id>] [-s <set|@head>] --role <r> --purpose <why>"},
+            {"op": "propose", "usage": "sot.py propose --type <t> --subject <id> --role <r> --rationale <why>"},
+            {"op": "bind-calc", "usage": "sot.py bind-calc --id <id> -s <set> --tool <n> --tool-version <v> --role <r>"},
+            {"op": "view", "usage": "sot.py view <view|renderer> [-s <set>] [--format markdown|json] [--full]"},
+        ],
+        "schemas": schema_files,
+        "calcs_dir": calcs_dir,
+    }
+    with open(man_path, "w", encoding="utf-8") as f:
+        json.dump(man_doc, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+
+    if force and os.path.exists(log_path):
+        os.remove(log_path)
+
+    proj_id = f"project.{slug}"
+    genesis_events = [
+        {
+            "type": "project.defined",
+            "subject": proj_id,
+            "actor": act,
+            "role": role,
+            "rationale": f"Initialize event-sourced store '{raw_name}'.",
+            "evidence": [{"kind": "note", "ref": "sot.py init"}],
+            "status": "Preliminary",
+            "payload": {
+                "kind": "project",
+                "title": store_title,
+                "data": {"domain": domain},
+            },
+        },
+        {
+            "type": "input_set.defined",
+            "subject": input_set,
+            "actor": act,
+            "role": role,
+            "rationale": f"Pin initial baseline input set '{input_set}'.",
+            "evidence": [{"kind": "note", "ref": "sot.py init"}],
+            "status": "Preliminary",
+            "payload": {
+                "kind": "baseline",
+                "title": f"{raw_name} ({input_set})",
+                "members": {proj_id: 1},
+                "overrides": {},
+            },
+        },
+        {
+            "type": "view.defined",
+            "subject": "view.agent_brief",
+            "actor": act,
+            "role": role,
+            "input_set": input_set,
+            "rationale": "Register default agent orientation brief view.",
+            "evidence": [{"kind": "note", "ref": "sot.py init"}],
+            "status": "Preliminary",
+            "payload": {
+                "renderer": "agent_brief",
+                "input_set": "default",
+                "select": [],
+                "format": "markdown",
+                "description": f"Orientation brief for {raw_name}: project, entities, requirements, calc bindings, open issues.",
+            },
+        },
+    ]
+
+    orig_root = core.ROOT
+    try:
+        set_root(abs_dir)
+        sealed = append_events_batch(genesis_events)
+        st = cached_state()
+        materialize(st)
+    finally:
+        set_root(orig_root)
+
+    return {
+        "root": abs_dir,
+        "name": raw_name,
+        "title": store_title,
+        "domain": domain,
+        "project_id": proj_id,
+        "default_input_set": input_set,
+        "calcs_dir": calcs_dir,
+        "schemas_copied": len(schema_files),
+        "events_written": len(sealed),
+        "head_event": sealed[-1]["event_id"] if sealed else None,
+        "head_hash": sealed[-1]["hash"] if sealed else None,
+    }
+
+
+def cmd_init(a):
+    info = init_store(
+        a.dir,
+        name=a.name,
+        title=a.title,
+        domain=a.domain,
+        calcs_dir=a.calcs_dir,
+        input_set=a.input_set,
+        role=a.role,
+        actor=a.actor,
+        force=bool(a.force),
+    )
+    if getattr(a, "json", False):
+        print(json.dumps(info, indent=2, ensure_ascii=False))
+    else:
+        print(
+            f"initialized store '{info['name']}' at {info['root']} "
+            f"(project={info['project_id']}, default_input_set={info['default_input_set']}, "
+            f"events={info['events_written']}, calcs_dir={info['calcs_dir']})"
+        )
+    return 0
+
+
 def cmd_mcp(a):
     """Run zero-dependency JSON-RPC 2.0 stdio MCP server exposing sot.py schema --json tools."""
     from .mcp_server import serve_stdio
@@ -981,11 +1163,22 @@ def main(argv=None):
     sn.add_argument("--clear", action="store_true", help="remove existing derived snapshot checkpoint")
     sn.add_argument("--json", action="store_true", help="emit JSON metadata")
     sp.add_parser("mcp", help="run native JSON-RPC 2.0 stdio MCP server over sot.py schema --json")
+    ini = sp.add_parser("init", help="scaffold a clean zero-domain event-sourced store in <dir>")
+    ini.add_argument("dir", help="target directory for the new store")
+    ini.add_argument("--name", help="store name (default: directory basename)")
+    ini.add_argument("--title", help="human-readable store title")
+    ini.add_argument("--domain", default="general", help="domain label recorded in genesis project entity")
+    ini.add_argument("--calcs-dir", default="calcs", help="relative directory for external calculators (default: calcs)")
+    ini.add_argument("--input-set", default="baseline-v1", help="initial default input set id (default: baseline-v1)")
+    ini.add_argument("--role", default="architect", help="acting role for genesis events (default: architect)")
+    ini.add_argument("--actor", help="actor id for genesis events")
+    ini.add_argument("--force", action="store_true", help="overwrite existing store files if present")
+    ini.add_argument("--json", action="store_true", help="emit JSON metadata")
 
     a = ap.parse_args(argv)
     if a.root:
         set_root(a.root)
-    if getattr(a, "name", None):
+    if a.cmd in ("view", "project") and getattr(a, "name", None):
         a.name = a.name.replace("-", "_") if a.name.replace("-", "_") in available_renderers() else a.name
     fn = {
         "discover": cmd_discover,
@@ -1006,6 +1199,7 @@ def main(argv=None):
         "materialize": cmd_materialize,
         "append": cmd_append,
         "snapshot": cmd_snapshot,
+        "init": cmd_init,
         "mcp": cmd_mcp,
     }[a.cmd]
     try:

@@ -19,6 +19,7 @@ from .core import (
     check_expected_head,
     SotError,
     default_input_set,
+    ensure_events,
     invalidate_state_cache,
     snapshot_path,
     write_snapshot,
@@ -33,7 +34,7 @@ from .core import (
     short,
 )
 from .calcs_dag import binding_state
-from .plugins import available_entity_kinds, available_renderers, load_plugin_validators
+from .plugins import available_entity_kinds, available_renderers, get_calcs_dir, load_plugin_validators, plugin_info
 
 def _schema_dir():
     local = os.path.join(core.ROOT, "schemas")
@@ -369,7 +370,7 @@ def validate(st):
             except (OSError, json.JSONDecodeError) as ex:
                 errors.append(f"schemas/{fname}: invalid JSON: {ex}")
     prev, seen = None, set()
-    for i, ev in enumerate(st["events"], 1):
+    for i, ev in enumerate(ensure_events(st), 1):
         eid = ev.get("event_id", f"line{i}")
         for f in ("seq", "event_id", "type", "subject", "actor", "role", "timestamp", "rationale",
                   "evidence", "parents", "status", "payload", "prev_hash", "hash"):
@@ -787,10 +788,21 @@ def get_schema_contract(op=None, event_type=None):
             "envelope_schema": "schemas/event.schema.json",
             "payload_schema": ev_schemas[event_type],
         }
+    calcs_dir_rel = m.get("calcs_dir", "calcs")
+    try:
+        calcs_dir_rel = os.path.relpath(get_calcs_dir(), core.ROOT)
+    except Exception:
+        pass
     return {
         "schema_version": "mcp-tool-contract/1.0",
         "store_version": m.get("version"),
         "store_name": m.get("name"),
+        "store_capabilities": {
+            "calcs_dir": calcs_dir_rel,
+            "entity_kinds": available_entity_kinds(),
+            "renderers": available_renderers(),
+            "plugins": plugin_info(),
+        },
         "mcp_tools": tools,
         "event_payload_schemas": ev_schemas,
     }

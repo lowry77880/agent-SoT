@@ -472,16 +472,20 @@ class TestHouseSoT(unittest.TestCase):
                 self.assertEqual(sn_info["event_count"], 7)
                 self.assertTrue(os.path.isfile(sn_info["path"]))
 
-                # 3. Clear in-memory cache -> next cached_state() loads from snapshot with 0 full misses
+                # 3. Clear in-memory cache -> next cached_state() loads slim v2 snapshot (omitting events[])
+                self.assertTrue(sn_info.get("slim"))
+                self.assertEqual(sn_info.get("snapshot_version"), 2)
                 sot.invalidate_state_cache()
                 b_snap = sot.state_cache_stats()
                 st3 = sot.cached_state()
                 a_snap = sot.state_cache_stats()
-                self.assertEqual(len(st3["events"]), 7)
+                self.assertIsNone(st3["events"])
+                self.assertEqual(st3["event_count"], 7)
+                self.assertEqual(sot.state_head(st3)[3], 7)
                 self.assertEqual(a_snap["snapshot_hits"], b_snap["snapshot_hits"] + 1)
                 self.assertEqual(a_snap["misses"], b_snap["misses"])
 
-                # 4. Append event directly (without refreshing snapshot) -> snapshot + tail-replay
+                # 4. Append event directly (without refreshing snapshot) -> slim snapshot + tail-replay
                 sot.invalidate_state_cache()
                 evs = sot.load_events()
                 new_ev = sot.seal({
@@ -494,7 +498,9 @@ class TestHouseSoT(unittest.TestCase):
                 b_tail = sot.state_cache_stats()
                 st4 = sot.cached_state()
                 a_tail = sot.state_cache_stats()
-                self.assertEqual(len(st4["events"]), 8)
+                self.assertIsNone(st4["events"])
+                self.assertEqual(st4["event_count"], 8)
+                self.assertEqual(len(sot.ensure_events(st4)), 8)
                 self.assertEqual(a_tail["snapshot_hits"], b_tail["snapshot_hits"] + 1)
                 self.assertEqual(a_tail["incremental_hits"], b_tail["incremental_hits"] + 1)
                 self.assertEqual(a_tail["misses"], b_tail["misses"])
@@ -629,20 +635,148 @@ class TestHouseSoT(unittest.TestCase):
             p_val = run_sot("--root", dst, "validate", "--strict")
             self.assertEqual(p_val.returncode, 0, p_val.stderr + p_val.stdout)
 
+    def test_mcp_resource_subscriptions_and_notifications(self):
+        with tempfile.TemporaryDirectory() as td:
+            dst = os.path.join(td, "mg")
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), dst)
+            reqs = [
+                {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+                {"jsonrpc": "2.0", "id": 2, "method": "resources/subscribe", "params": {"uri": "sot://index"}},
+                {"jsonrpc": "2.0", "id": 3, "method": "resources/subscribe", "params": {"uri": "sot://views/view.agent_brief"}},
+                {"jsonrpc": "2.0", "id": 4, "method": "resources/subscribe", "params": {"uri": "sot://entities/site.remote_outpost"}},
+                {"jsonrpc": "2.0", "id": 5, "method": "resources/subscribe", "params": {"uri": "sot://entities/system.microgrid"}},
+                # Read-only call emits no notifications
+                {"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "discover", "arguments": {"json": True}}},
+                # Mutating propose on site.remote_outpost triggers notifications for index, views, and site.remote_outpost only
+                {"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {
+                    "name": "propose",
+                    "arguments": {
+                        "type": "entity.revised",
+                        "subject": "site.remote_outpost",
+                        "role": "energy_modeler",
+                        "status": "Preliminary",
+                        "rationale": "Update peak sun hours in MCP subscription test",
+                        "evidence": ["assumption:mcp:sub_test"],
+                        "data": {"winter_peak_sun_hours": 4.8},
+                    },
+                }},
+                # Unsubscribe from sot://index and sot://views/view.agent_brief
+                {"jsonrpc": "2.0", "id": 8, "method": "resources/unsubscribe", "params": {"uri": "sot://index"}},
+                {"jsonrpc": "2.0", "id": 9, "method": "resources/unsubscribe", "params": {"uri": "sot://views/view.agent_brief"}},
+                # Second mutation should only notify site.remote_outpost
+                {"jsonrpc": "2.0", "id": 10, "method": "tools/call", "params": {
+                    "name": "propose",
+                    "arguments": {
+                        "type": "entity.revised",
+                        "subject": "site.remote_outpost",
+                        "role": "energy_modeler",
+                        "status": "Preliminary",
+                        "rationale": "Second update after unsubscribe",
+                        "evidence": ["assumption:mcp:sub_test2"],
+                        "data": {"winter_peak_sun_hours": 4.9},
+                    },
+                }},
+            ]
+            p = subprocess.run(
+                SOT + ["--root", dst, "mcp"],
+                input="\n".join(json.dumps(r) for r in reqs) + "\n",
+                capture_output=True, text=True, cwd=ROOT,
+            )
+            self.assertEqual(p.returncode, 0, p.stderr)
+            msgs = [json.loads(line) for line in p.stdout.strip().splitlines()]
+            # Verify initialize advertises resources.subscribe
+            init_msg = next(m for m in msgs if m.get("id") == 1)
+            self.assertTrue(init_msg["result"]["capabilities"]["resources"]["subscribe"])
+            # Split responses vs notifications around id 7 and id 10
+            idx7 = next(i for i, m in enumerate(msgs) if m.get("id") == 7)
+            idx8 = next(i for i, m in enumerate(msgs) if m.get("id") == 8)
+            idx10 = next(i for i, m in enumerate(msgs) if m.get("id") == 10)
+            notifs_after_7 = [m["params"]["uri"] for m in msgs[idx7 + 1:idx8] if m.get("method") == "notifications/resources/updated"]
+            self.assertEqual(notifs_after_7, [
+                "sot://entities/site.remote_outpost",
+                "sot://index",
+                "sot://views/view.agent_brief",
+            ])
+            # No notifications before id 7 (read-only discover)
+            self.assertFalse(any(m.get("method") == "notifications/resources/updated" for m in msgs[:idx7]))
+            # After unsubscribe, only site.remote_outpost is notified
+            notifs_after_10 = [m["params"]["uri"] for m in msgs[idx10 + 1:] if m.get("method") == "notifications/resources/updated"]
+            self.assertEqual(notifs_after_10, ["sot://entities/site.remote_outpost"])
+
+    def test_init_scaffolder_creates_valid_zero_domain_store(self):
+        with tempfile.TemporaryDirectory() as td:
+            target = os.path.join(td, "drone-sot")
+            p_init = run_sot(
+                "init", target,
+                "--title", "Autonomous Quadrotor SoT",
+                "--domain", "robotics",
+                "--calcs-dir", "models",
+                "--json",
+            )
+            self.assertEqual(p_init.returncode, 0, p_init.stderr)
+            info = json.loads(p_init.stdout)
+            self.assertEqual(info["name"], "drone-sot")
+            self.assertEqual(info["calcs_dir"], "models")
+            self.assertEqual(info["events_written"], 3)
+            self.assertTrue(os.path.isdir(os.path.join(target, "models")))
+
+            # Strict validation passes with 0 errors and 0 warnings immediately
+            p_val = run_sot("--root", target, "validate", "--strict", "--json")
+            self.assertEqual(p_val.returncode, 0, p_val.stderr + p_val.stdout)
+            vdoc = json.loads(p_val.stdout)
+            self.assertEqual(vdoc["errors"], [])
+            self.assertEqual(vdoc["warnings"], [])
+
+            # View and schema introspection work with zero residential assumptions
+            p_view = run_sot("--root", target, "view", "view.agent_brief", "--no-write")
+            self.assertEqual(p_view.returncode, 0, p_view.stderr)
+            self.assertIn("Autonomous Quadrotor SoT", p_view.stdout)
+
+            p_sc = run_sot("--root", target, "schema", "--json")
+            self.assertEqual(p_sc.returncode, 0, p_sc.stderr)
+            caps = json.loads(p_sc.stdout)["store_capabilities"]
+            self.assertEqual(caps["calcs_dir"], "models")
+            self.assertEqual(caps["plugins"], [])
+            self.assertNotIn("wall_assembly_spec", caps["renderers"])
+
+            # Re-initializing without --force fails cleanly
+            p_dup = run_sot("init", target)
+            self.assertNotEqual(p_dup.returncode, 0)
+
+    def test_schema_json_plugin_introspection(self):
+        p_main = run_sot("schema", "--json")
+        self.assertEqual(p_main.returncode, 0, p_main.stderr)
+        caps_main = json.loads(p_main.stdout)["store_capabilities"]
+        self.assertEqual(caps_main["calcs_dir"], "calcs")
+        self.assertIn("wall_assembly_spec", caps_main["renderers"])
+        self.assertTrue(any(pl["path"] == "domain_plugins/house_renderers.py" for pl in caps_main["plugins"]))
+        self.assertIn("assembly", caps_main["entity_kinds"])
+
+        p_mg = run_sot("--root", os.path.join(ROOT, "fixtures", "microgrid"), "schema", "--json")
+        self.assertEqual(p_mg.returncode, 0, p_mg.stderr)
+        caps_mg = json.loads(p_mg.stdout)["store_capabilities"]
+        self.assertEqual(caps_mg["calcs_dir"], "calcs")
+        self.assertEqual(caps_mg["plugins"], [])
+        self.assertNotIn("wall_assembly_spec", caps_mg["renderers"])
+
     def test_backward_compat_import_sot(self):
         import sot
         self.assertTrue(callable(sot.run_simulate))
         self.assertTrue(callable(sot.handle_mcp_message))
+        self.assertTrue(callable(sot.handle_mcp_message_with_notifications))
         self.assertTrue(callable(sot.check_expected_head))
         self.assertTrue(callable(sot.topo_levels_bindings))
         self.assertTrue(callable(sot.available_renderers))
         self.assertTrue(callable(sot.available_entity_kinds))
         self.assertTrue(callable(sot.get_calcs_dir))
         self.assertTrue(callable(sot.apply_event))
+        self.assertTrue(callable(sot.state_head))
+        self.assertTrue(callable(sot.ensure_events))
         self.assertTrue(callable(sot.write_snapshot))
         self.assertTrue(callable(sot.load_snapshot))
         self.assertTrue(callable(sot.cached_state))
         self.assertTrue(callable(sot.log_write_lock))
+        self.assertTrue(callable(sot.init_store))
 
 
 if __name__ == "__main__":

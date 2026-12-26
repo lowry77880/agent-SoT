@@ -121,11 +121,12 @@ def write_json(path, obj):
         f.write("\n")
 
 
-def load_events():
-    if not os.path.exists(LOG):
+def load_events(log_path=None):
+    lp = log_path or LOG
+    if not os.path.exists(lp):
         return []
     events = []
-    with open(LOG, encoding="utf-8") as f:
+    with open(lp, encoding="utf-8") as f:
         for n, line in enumerate(f, 1):
             if not line.strip():
                 continue
@@ -137,7 +138,7 @@ def load_events():
 
 
 
-SNAPSHOT_VERSION = 1
+SNAPSHOT_VERSION = 2
 _STATE_CACHE = {
     "key": None,
     "state": None,
@@ -182,6 +183,28 @@ def _read_tail_events(log_path, byte_offset):
     return tail
 
 
+def state_head(st):
+    """Return (head_event_id, head_hash, head_seq, event_count) for full or slim-snapshot state."""
+    if st.get("event_count") is not None and (st.get("head_hash") is not None or st.get("event_count") == 0):
+        return (st.get("head_event_id"), st.get("head_hash"), st.get("head_seq", 0), st.get("event_count", 0))
+    evs = st.get("events") or []
+    if not evs:
+        return (None, None, 0, 0)
+    last = evs[-1]
+    return (last.get("event_id"), last.get("hash"), last.get("seq", len(evs)), len(evs))
+
+
+def ensure_events(st, log_path=None):
+    """Hydrate st['events'] lazily from events.jsonl if st was loaded from a slim snapshot."""
+    evs = st.get("events")
+    expected = st.get("event_count")
+    if isinstance(evs, list) and (expected is None or len(evs) == expected):
+        return evs
+    loaded = load_events(log_path or LOG)
+    st["events"] = loaded
+    return loaded
+
+
 def _try_incremental_apply(st, log_path, prev_size):
     """Apply newly appended events from prev_size..EOF onto st if hash-chain links cleanly."""
     try:
@@ -190,9 +213,7 @@ def _try_incremental_apply(st, log_path, prev_size):
         return False
     if not tail:
         return True
-    prev_events = st.get("events") or []
-    prev_head = prev_events[-1]["hash"] if prev_events else None
-    prev_seq = prev_events[-1]["seq"] if prev_events else 0
+    _, prev_head, prev_seq, _ = state_head(st)
     if tail[0].get("prev_hash") != prev_head or tail[0].get("seq") != prev_seq + 1:
         return False
     cur_prev_hash = prev_head
@@ -201,30 +222,38 @@ def _try_incremental_apply(st, log_path, prev_size):
         if ev.get("prev_hash") != cur_prev_hash or ev.get("seq") != cur_seq + 1:
             return False
         apply_event(st, ev)
-        st["events"].append(ev)
+        if st.get("events") is not None:
+            st["events"].append(ev)
         cur_prev_hash = ev.get("hash")
         cur_seq = ev.get("seq")
     return True
 
 
 def write_snapshot(st=None, log_path=None):
-    """Write a derived state snapshot checkpoint next to events.jsonl for O(delta) cold-start."""
+    """Write a slim derived state snapshot checkpoint (omitting redundant events[]) for O(delta) cold-start."""
     lp = log_path or LOG
     if not os.path.isfile(lp):
         raise SotError(f"cannot snapshot missing event log: {lp}")
     s = os.stat(lp)
     if st is None:
         st = replay(load_events(lp))
-    events = st.get("events") or []
+    head_event_id, head_hash, head_seq, event_count = state_head(st)
+    slim_state = {k: v for k, v in st.items() if k != "events"}
+    slim_state["event_count"] = event_count
+    slim_state["head_event_id"] = head_event_id
+    slim_state["head_hash"] = head_hash
+    slim_state["head_seq"] = head_seq
     payload = {
         "snapshot_version": SNAPSHOT_VERSION,
+        "slim": True,
         "log_ino": s.st_ino,
         "log_mtime_ns": s.st_mtime_ns,
         "log_size": s.st_size,
-        "event_count": len(events),
-        "head_event_id": events[-1]["event_id"] if events else None,
-        "head_hash": events[-1]["hash"] if events else None,
-        "state": st,
+        "event_count": event_count,
+        "head_event_id": head_event_id,
+        "head_hash": head_hash,
+        "head_seq": head_seq,
+        "state": slim_state,
     }
     sp = snapshot_path(lp)
     tmp = sp + f".tmp.{os.getpid()}"
@@ -235,9 +264,11 @@ def write_snapshot(st=None, log_path=None):
     os.replace(tmp, sp)
     return {
         "path": sp,
-        "event_count": payload["event_count"],
-        "head_event_id": payload["head_event_id"],
-        "head_hash": payload["head_hash"],
+        "snapshot_version": SNAPSHOT_VERSION,
+        "slim": True,
+        "event_count": event_count,
+        "head_event_id": head_event_id,
+        "head_hash": head_hash,
         "log_size": s.st_size,
         "snapshot_bytes": os.path.getsize(sp),
     }
@@ -252,7 +283,7 @@ def clear_snapshot(log_path=None):
 
 
 def load_snapshot(log_path=None):
-    """Load derived snapshot checkpoint if valid, tail-replaying any newly appended events."""
+    """Load slim derived snapshot checkpoint if valid, tail-replaying any newly appended events."""
     lp = log_path or LOG
     sp = snapshot_path(lp)
     if not os.path.isfile(sp) or not os.path.isfile(lp):
@@ -267,6 +298,11 @@ def load_snapshot(log_path=None):
         st = doc.get("state")
         if not isinstance(snap_size, int) or not isinstance(st, dict):
             return None
+        st["events"] = None
+        st.setdefault("event_count", doc.get("event_count", 0))
+        st.setdefault("head_event_id", doc.get("head_event_id"))
+        st.setdefault("head_hash", doc.get("head_hash"))
+        st.setdefault("head_seq", doc.get("head_seq", st["event_count"]))
         if s.st_size < snap_size:
             return None
         if s.st_size == snap_size:
@@ -569,6 +605,10 @@ def apply_event(st, ev):
         }
     else:
         st["errors"].append(f"{ev.get('event_id')}: unknown event type {t}")
+    st["event_count"] = st.get("event_count", 0) + 1
+    st["head_event_id"] = ev.get("event_id")
+    st["head_hash"] = ev.get("hash")
+    st["head_seq"] = ev.get("seq", st["event_count"])
     return st
 
 
@@ -576,11 +616,13 @@ def replay(events, base_state=None):
     """Fold the event log (or a delta slice onto base_state) into current state. Pure and deterministic."""
     if base_state is None:
         st = {"project": None, "entities": {}, "input_sets": {}, "bindings": {}, "views": {},
-              "issues": [], "events": list(events), "errors": [],
+              "issues": [], "events": list(events), "event_count": 0,
+              "head_event_id": None, "head_hash": None, "head_seq": 0, "errors": [],
               "default_input_set": None, "default_input_set_event": None}
     else:
         st = base_state
-        st["events"].extend(events)
+        if st.get("events") is not None:
+            st["events"].extend(events)
     for ev in events:
         apply_event(st, ev)
     return st
@@ -802,7 +844,7 @@ def check_role(role, op):
 
 def compute_delta(st, since_id):
     from .calcs_dag import binding_state
-    events = st["events"]
+    events = ensure_events(st)
     if not any(e["event_id"] == since_id for e in events):
         raise SotError(f"unknown event_id '{since_id}' for --since")
     since_seq = _eseq(since_id)
@@ -891,7 +933,7 @@ _EVT_WARN_RE = re.compile(r"^(evt-[0-9]{4,}):")
 def filter_warnings_since(st, warnings, since_id):
     if not since_id:
         return list(warnings), []
-    if not any(e["event_id"] == since_id for e in st["events"]):
+    if not any(e["event_id"] == since_id for e in ensure_events(st)):
         raise SotError(f"unknown event_id '{since_id}' for --since")
     cutoff = _eseq(since_id)
     active, legacy = [], []

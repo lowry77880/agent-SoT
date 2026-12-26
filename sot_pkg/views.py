@@ -15,6 +15,7 @@ from .core import (
     _status_counts,
     canonical,
     default_input_set,
+    state_head,
     open_issues,
     read_json,
     resolve,
@@ -97,7 +98,7 @@ def materialize(st):
 
 
 def build_index(st, binding_states):
-    ev = st["events"]
+    head_event_id, head_hash, _, event_count = state_head(st)
     oi = open_issues(st)
     ri = resolved_issues(st)
     active_bs = [b for b in binding_states if not b.get("retired")]
@@ -121,10 +122,10 @@ def build_index(st, binding_states):
                 other_b_counts[b["input_set"]] = other_b_counts.get(b["input_set"], 0) + 1
     return {
         "generated_from": "events/events.jsonl",
-        "log_head": ev[-1]["hash"] if ev else None,
-        "head_event": ev[-1]["event_id"] if ev else None,
+        "log_head": head_hash,
+        "head_event": head_event_id,
         "default_input_set": def_set,
-        "counts": {"events": len(ev), "entities": len(st["entities"]), "input_sets": len(st["input_sets"]),
+        "counts": {"events": event_count, "entities": len(st["entities"]), "input_sets": len(st["input_sets"]),
                    "input_sets_active": len(active_is), "bindings": len(active_bs), "bindings_retired": len(retired_bs),
                    "views": len(st["views"]), "issues": len(oi), "issues_open": len(oi), "issues_resolved": len(ri)},
         "status_counts": _status_counts(st),

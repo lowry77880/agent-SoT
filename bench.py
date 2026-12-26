@@ -228,10 +228,11 @@ def measure_contract_ops():
     mcp_res_count = len(mcp_resps[1]["result"]["resources"])
     mcp_tpl_count = len(mcp_resps[2]["result"]["resourceTemplates"])
 
-    # Derived snapshot checkpoint cold-start read (create, measure cold discover, clean up)
-    rc_sn, _, err_sn, ms_sn_write = run_sot(["snapshot", "--json"])
+    # Derived slim snapshot checkpoint cold-start read (create, measure cold discover, clean up)
+    rc_sn, out_sn, err_sn, ms_sn_write = run_sot(["snapshot", "--json"])
     if rc_sn != 0:
         raise RuntimeError(f"snapshot write bench failed: {err_sn}")
+    sn_bytes = json.loads(out_sn).get("snapshot_bytes", 0)
     try:
         rc_sd, _, err_sd, ms_sn_read = run_sot(["discover", "--json"])
         if rc_sd != 0:
@@ -245,7 +246,7 @@ def measure_contract_ops():
         "schema": {"ms": round(ms_sc, 1), "bytes": len(out_sc.encode("utf-8")), "tools": tool_count},
         "simulate_dry_run": {"ms": round(ms_sim, 1), "bytes": len(out_sim.encode("utf-8")), "calcs_run": sim_calcs},
         "mcp_session_7ops": {"ms": round(ms_mcp, 1), "resources": mcp_res_count, "templates": mcp_tpl_count},
-        "snapshot_discover": {"write_ms": round(ms_sn_write, 1), "read_ms": round(ms_sn_read, 1)},
+        "snapshot_discover": {"write_ms": round(ms_sn_write, 1), "read_ms": round(ms_sn_read, 1), "snapshot_bytes": sn_bytes},
     }
 
 
@@ -279,7 +280,7 @@ def main():
           f"(events={vl['events']}, active_bindings={vl['active_bindings']}, retired={vl['retired_bindings']}, {vl['validate_ms']} ms)")
     print(f"4. Full calc recompute:   {rc['calcs_run']} calcs on {_default_set()} in {rc['recompute_ms']} ms parallel vs {rc['sequential_ms']} ms seq ({rc['speedup']}x speedup, --force --dry-run)")
     co = report["contract_ops"]
-    print(f"5. Agent contract ops:    query={co['query']['ms']}ms ({co['query']['bytes']}B), delta(0)={co['delta_zero']['ms']}ms ({co['delta_zero']['bytes']}B), schema={co['schema']['ms']}ms ({co['schema']['bytes']}B, {co['schema']['tools']} tools), simulate={co['simulate_dry_run']['ms']}ms ({co['simulate_dry_run']['calcs_run']} calcs), mcp(7ops)={co['mcp_session_7ops']['ms']}ms ({co['mcp_session_7ops']['resources']} res/{co['mcp_session_7ops']['templates']} tpl), snap_discover={co['snapshot_discover']['read_ms']}ms")
+    print(f"5. Agent contract ops:    query={co['query']['ms']}ms ({co['query']['bytes']}B), delta(0)={co['delta_zero']['ms']}ms ({co['delta_zero']['bytes']}B), schema={co['schema']['ms']}ms ({co['schema']['bytes']}B, {co['schema']['tools']} tools), simulate={co['simulate_dry_run']['ms']}ms ({co['simulate_dry_run']['calcs_run']} calcs), mcp(7ops)={co['mcp_session_7ops']['ms']}ms ({co['mcp_session_7ops']['resources']} res/{co['mcp_session_7ops']['templates']} tpl), snap_discover={co['snapshot_discover']['read_ms']}ms ({co['snapshot_discover']['snapshot_bytes'] // 1024}KB)")
     return 0
 
 

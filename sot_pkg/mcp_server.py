@@ -12,7 +12,7 @@ import sys
 import urllib.parse
 
 from . import core
-from .core import _get_path, cached_state, default_input_set, manifest, read_json, resolve, resolve_requirement
+from .core import _get_path, cached_state, default_input_set, ensure_events, manifest, read_json, resolve, resolve_requirement, state_head
 from .views import build_index, render
 from .schema_check import build_mcp_tools
 
@@ -395,30 +395,77 @@ def _list_mcp_resource_templates():
     ]
 
 
-def handle_mcp_message(msg):
-    """Handle one parsed JSON-RPC 2.0 MCP message; returns response dict or None for notifications."""
+def _resource_updated_notifications(subscriptions, prev_count, new_st):
+    """Compute sorted MCP notifications/resources/updated payloads for subscribed URIs affected by new events."""
+    if not subscriptions:
+        return []
+    evs = ensure_events(new_st)
+    new_events = evs[prev_count:] if prev_count < len(evs) else []
+    if not new_events:
+        return []
+    changed_subjects = {ev.get("subject") for ev in new_events if ev.get("subject")}
+    changed_types = {ev.get("type") for ev in new_events}
+    has_promoted = "input_set.promoted" in changed_types
+    has_entity_change = bool(changed_types & {
+        "project.defined", "entity.created", "entity.revised",
+        "requirement.defined", "decision.recorded", "status.changed",
+    })
+    notifs = []
+    for uri in sorted(subscriptions):
+        parsed = urllib.parse.urlparse(uri)
+        if parsed.scheme != "sot":
+            continue
+        host = parsed.netloc
+        path = parsed.path.lstrip("/")
+        qs = urllib.parse.parse_qs(parsed.query)
+        impacted = False
+        if host in ("index", "views"):
+            impacted = True
+        elif host == "manifest":
+            impacted = has_promoted
+        elif host == "entities" and path:
+            set_q = (qs.get("input_set") or [None])[0]
+            impacted = (path in changed_subjects) or (set_q in changed_subjects) or (set_q == "default" and has_promoted)
+        elif host == "requirements" and path:
+            set_q = (qs.get("input_set") or [None])[0]
+            impacted = (path in changed_subjects) or (set_q in changed_subjects) or (set_q == "default" and has_promoted)
+        elif host == "bindings" and path:
+            impacted = (path in changed_subjects) or has_entity_change
+        elif host == "input-sets" and path:
+            impacted = (path in changed_subjects) or (path == "default" and (has_promoted or has_entity_change))
+        if impacted:
+            notifs.append({
+                "jsonrpc": "2.0",
+                "method": "notifications/resources/updated",
+                "params": {"uri": uri},
+            })
+    return notifs
+
+
+def handle_mcp_message_with_notifications(msg, subscriptions=None):
+    """Handle one parsed JSON-RPC 2.0 MCP message; returns (response_or_None, notifications_list)."""
     if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0":
-        return _err(msg.get("id") if isinstance(msg, dict) else None, -32600, "Invalid Request")
+        return _err(msg.get("id") if isinstance(msg, dict) else None, -32600, "Invalid Request"), []
     method = msg.get("method")
     req_id = msg.get("id")
     params = msg.get("params") or {}
 
     if not isinstance(method, str):
-        return _err(req_id, -32600, "Invalid Request: missing method")
+        return _err(req_id, -32600, "Invalid Request: missing method"), []
 
     # Notifications (no id) produce no response
     if req_id is None and method.startswith("notifications/"):
-        return None
+        return None, []
 
     if method == "initialize":
         m = manifest()
         return _ok(req_id, {
             "protocolVersion": PROTOCOL_VERSION,
-            "capabilities": {"tools": {}, "resources": {}},
-            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.16.0")},
-        })
+            "capabilities": {"tools": {}, "resources": {"subscribe": True}},
+            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.17.0")},
+        }), []
     if method == "ping":
-        return _ok(req_id, {})
+        return _ok(req_id, {}), []
     if method == "tools/list":
         tools = [
             {
@@ -428,35 +475,64 @@ def handle_mcp_message(msg):
             }
             for t in build_mcp_tools()
         ]
-        return _ok(req_id, {"tools": tools})
+        return _ok(req_id, {"tools": tools}), []
     if method == "resources/list":
-        return _ok(req_id, {"resources": _list_mcp_resources()})
+        return _ok(req_id, {"resources": _list_mcp_resources()}), []
     if method == "resources/templates/list":
-        return _ok(req_id, {"resourceTemplates": _list_mcp_resource_templates()})
+        return _ok(req_id, {"resourceTemplates": _list_mcp_resource_templates()}), []
     if method == "resources/read":
         if not isinstance(params, dict) or not params.get("uri"):
-            return _err(req_id, -32602, "Invalid params: 'uri' is required")
+            return _err(req_id, -32602, "Invalid params: 'uri' is required"), []
         res, rerr = _read_mcp_resource(params["uri"])
         if rerr:
-            return _err(req_id, -32602, rerr)
-        return _ok(req_id, res)
+            return _err(req_id, -32602, rerr), []
+        return _ok(req_id, res), []
+    if method == "resources/subscribe":
+        if not isinstance(params, dict) or not isinstance(params.get("uri"), str) or not params["uri"].startswith("sot://"):
+            return _err(req_id, -32602, "Invalid params: 'uri' must be a sot:// URI"), []
+        if subscriptions is not None:
+            subscriptions.add(params["uri"])
+        return _ok(req_id, {}), []
+    if method == "resources/unsubscribe":
+        if not isinstance(params, dict) or not isinstance(params.get("uri"), str):
+            return _err(req_id, -32602, "Invalid params: 'uri' is required"), []
+        if subscriptions is not None:
+            subscriptions.discard(params["uri"])
+        return _ok(req_id, {}), []
     if method == "tools/call":
         if not isinstance(params, dict) or not params.get("name"):
-            return _err(req_id, -32602, "Invalid params: 'name' is required")
+            return _err(req_id, -32602, "Invalid params: 'name' is required"), []
+        prev_head = None
+        prev_count = 0
+        if subscriptions:
+            _, prev_head, _, prev_count = state_head(cached_state())
         result, unknown_err = _invoke_tool(params["name"], params.get("arguments") or {})
         if unknown_err:
-            return _err(req_id, -32602, unknown_err)
-        return _ok(req_id, result)
+            return _err(req_id, -32602, unknown_err), []
+        notifs = []
+        if subscriptions:
+            new_st = cached_state()
+            _, new_head, _, new_count = state_head(new_st)
+            if new_head != prev_head or new_count != prev_count:
+                notifs = _resource_updated_notifications(subscriptions, prev_count, new_st)
+        return _ok(req_id, result), notifs
 
     if req_id is None:
-        return None
-    return _err(req_id, -32601, f"Method not found: {method}")
+        return None, []
+    return _err(req_id, -32601, f"Method not found: {method}"), []
+
+
+def handle_mcp_message(msg, subscriptions=None):
+    """Handle one parsed JSON-RPC 2.0 MCP message; returns response dict or None for notifications."""
+    resp, _ = handle_mcp_message_with_notifications(msg, subscriptions=subscriptions)
+    return resp
 
 
 def serve_stdio(in_stream=None, out_stream=None):
     """Run newline-delimited JSON-RPC 2.0 MCP server loop over stdio."""
     inp = in_stream if in_stream is not None else sys.stdin
     out = out_stream if out_stream is not None else sys.stdout
+    subscriptions = set()
     for raw_line in inp:
         line = raw_line.strip()
         if not line:
@@ -464,10 +540,13 @@ def serve_stdio(in_stream=None, out_stream=None):
         try:
             msg = json.loads(line)
         except json.JSONDecodeError as e:
-            resp = _err(None, -32700, f"Parse error: {e}")
+            resp, notifs = _err(None, -32700, f"Parse error: {e}"), []
         else:
-            resp = handle_mcp_message(msg)
+            resp, notifs = handle_mcp_message_with_notifications(msg, subscriptions=subscriptions)
         if resp is not None:
             out.write(json.dumps(resp, ensure_ascii=False) + "\n")
+        for n in notifs:
+            out.write(json.dumps(n, ensure_ascii=False) + "\n")
+        if resp is not None or notifs:
             out.flush()
     return 0

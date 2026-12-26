@@ -635,3 +635,37 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 1. **P1 — Slim snapshot checkpoint format (omit redundant `events` array)**: Currently `.state.snapshot.json` stores both materialized `state` and full `state["events"]` (`954 KB` vs `478 KB` log); storing only `head_event_id`/`head_hash`/`event_count` + compact event index metadata cuts snapshot size ~50% and makes snapshot cold-start strictly faster than full replay even on small stores.
 2. **P1 — MCP `notifications/resources/updated` + resource subscriptions (`resources/subscribe`)**: Allow long-lived MCP clients to subscribe to `sot://index` or `sot://views/*` and receive push notifications whenever a write tool mutates the log.
 3. **P2 — `sot.py init` generic store scaffolder + `schema --json` plugin introspection**: Provide a zero-domain `sot.py init <dir>` command to bootstrap a clean new domain store (manifest, schemas, empty log, default `view.agent_brief`) and expose active `calcs_dir` / `available_entity_kinds()` / `plugin_info()` in `schema --json`.
+---
+
+## Cycle 16 (v0.16.0 -> v0.17.0 — Slim v2 Snapshot Checkpoints, MCP Resource Subscriptions & Push Notifications, Zero-Domain `sot.py init` Scaffolder & Plugin Introspection) — 2026-12-25 (America/Chicago)
+
+### Upgrades Shipped
+1. **Slim v2 snapshot checkpoint format (`SNAPSHOT_VERSION = 2`) + lazy event hydration** (`sot_pkg/core.py`, `sot_pkg/views.py`, `sot_pkg/schema_check.py`, `sot_pkg/cli.py`):
+   - Maintained lightweight head metadata (`event_count`, `head_event_id`, `head_hash`, `head_seq`) directly on state dicts via `apply_event()` and added `state_head(st)` + lazy `ensure_events(st)` helpers (with optional `log_path` on `load_events()`).
+   - Updated `write_snapshot()` to omit the redundant `events[]` array from `.state.snapshot.json`, cutting snapshot footprint from `954 KB` to **`489 KB` (-48.7%)** while keeping O(delta) tail-replay on top of slim snapshots and lazy hydration for `delta` / `validate` / `read evt-*`.
+   - Switched `build_index()`, `cmd_read`, `cmd_query`, and `cmd_validate` head/count reads to `state_head(st)` so snapshot-backed reads never touch `events.jsonl`.
+2. **MCP `resources/subscribe`, `resources/unsubscribe`, and `notifications/resources/updated`** (`sot_pkg/mcp_server.py`):
+   - Advertised `capabilities.resources.subscribe: true` in MCP `initialize`.
+   - Implemented session-scoped `resources/subscribe` and `resources/unsubscribe` plus `handle_mcp_message_with_notifications()`, emitting deterministic JSON-RPC 2.0 `notifications/resources/updated` events immediately after any mutating `tools/call` for impacted subscribed URIs (`sot://index`, `sot://views/*`, `sot://entities/<id>`, `sot://bindings/<id>`, `sot://requirements/<id>`, `sot://input-sets/<id>`, `sot://manifest`), while keeping read-only tool calls silent.
+3. **Zero-domain `sot.py init <dir>` store scaffolder + `schema --json` plugin introspection** (`sot_pkg/cli.py`, `sot_pkg/schema_check.py`, `manifest.json`):
+   - Added `init_store()` and CLI `sot.py init <dir> [--name] [--title] [--domain] [--calcs-dir] [--input-set] [--role] [--actor] [--force] [--json]` to bootstrap a self-contained, zero-domain store (`manifest.json`, domain-sanitized `schemas/*.schema.json` with `BUILTIN_RENDERERS` enum, `<calcs_dir>/`, 3 genesis events including `view.agent_brief`, and materialized `views/index.json`) that passes `validate --strict` with 0 errors and 0 warnings immediately.
+   - Added `store_capabilities` (`calcs_dir`, `entity_kinds`, `renderers`, `plugins`) to `sot.py schema --json` via `get_schema_contract()`.
+4. **Expanded regression test suite & benchmark metrics** (`tests/test_sot.py`, `bench.py`):
+   - Expanded stdlib `unittest` suite from `20` to **`23` tests** covering slim v2 snapshot lazy hydration, MCP resource subscribe/unsubscribe + selective push notifications, `sot.py init` zero-domain scaffolding, and `schema --json` plugin introspection.
+   - Updated `bench.py` Section 5 to report slim snapshot size (`489 KB`) alongside cold-start snapshot discover latency.
+
+### Verification & Benchmark Metrics (v0.17.0)
+- `python3 sot.py validate --strict --since evt-0226 --json`: **exit 0** (`275` events, `0` errors, `0` new warnings, `12` legacy warnings, hash chain intact).
+- `python3 sot.py --root fixtures/microgrid validate --strict`: **exit 0** (`7` events, `3` entities, `1` input set, `1` binding, `1` view, `0` errors, `0` warnings).
+- `python3 sot.py check-stale --active-only`: **exit 0** (`15` active bindings, `61` retired, `0` flagged).
+- `python3 -m unittest discover -s tests`: **23/23 PASS** (`12.02 s`).
+- `python3 bench.py`:
+  - Cold-start onboarding: **`9,534 B` (~2,384 tok)** [`discover=4,102B`, `manifest=2,561B`, `views/index=2,871B`].
+  - 5 standard queries: **`8` ops** (avg `1.6`/query, `724.2 ms`).
+  - Full 9-calc recompute: **`446.7 ms` parallel** vs `569.8 ms` sequential (**1.28x** speedup).
+  - Agent contract ops: `query=436.3 ms (429 B)`, `delta(0)=191.3 ms (281 B)`, `schema=51.6 ms (44,283 B, 13 tools)`, `simulate=360.5 ms (4 calcs)`, `mcp(7ops)=969.7 ms (6 res / 5 tpl)`, `snap_discover=855.2 ms (489 KB, -48.7%)`.
+
+### Queued Architecture Items for Cycles 17+
+1. **P1 — Active-only / retired-pruned slim snapshots + fast cold-start**: Currently ~382 KB of the `489 KB` slim snapshot is 61 retired historical binding payloads; separating active bindings from lazy-loaded retired payloads (or optional stdlib `zlib` compression) will shrink snapshots to `<120 KB` and make snapshot cold-start strictly faster than full JSONL replay.
+2. **P1 — Event-log checkpoint sealing & archival segment rotation**: Support sealing a verifiable `checkpoint.sealed` anchor and rotating older log segments into `events/archive/` so 10,000+-event stores stay fast without losing hash-chain auditability.
+3. **P2 — MCP `prompts/list` & `prompts/get` role-scoped workflow templates**: Expose reusable role-scoped workflow prompts (`architect-review`, `energy-tradeoff`, `inspector-audit`) over stdio MCP alongside tools and subscribed resources.
