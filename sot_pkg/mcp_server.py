@@ -92,6 +92,7 @@ def _tool_args_to_argv(name, args):
             _add_opt(argv, "--expected-subject-version", int(a["expected_subject_version"]))
         _add_opt(argv, "--strict", bool(a.get("strict", False)))
         _add_opt(argv, "--dry-run", bool(a.get("dry_run", False)))
+        _add_opt(argv, "--respect-leases", bool(a.get("respect_leases", False)))
     elif name == "bind-calc":
         _add_opt(argv, "--id", a.get("id"))
         _add_opt(argv, "--input-set", a.get("input_set"))
@@ -110,6 +111,7 @@ def _tool_args_to_argv(name, args):
         if a.get("expected_subject_version") is not None:
             _add_opt(argv, "--expected-subject-version", int(a["expected_subject_version"]))
         _add_opt(argv, "--dry-run", bool(a.get("dry_run", False)))
+        _add_opt(argv, "--respect-leases", bool(a.get("respect_leases", False)))
     elif name == "recompute":
         _add_opt(argv, "--input-set", a.get("input_set"))
         _add_opt(argv, "--binding", a.get("binding"))
@@ -127,6 +129,7 @@ def _tool_args_to_argv(name, args):
         _add_opt(argv, "--role", a.get("role"))
         _add_opt(argv, "--commit", bool(a.get("commit", False)))
         _add_opt(argv, "--allow-warnings", bool(a.get("allow_warnings", False)))
+        _add_opt(argv, "--respect-leases", bool(a.get("respect_leases", False)))
         if a.get("jobs") is not None:
             _add_opt(argv, "--jobs", int(a["jobs"]))
         _add_opt(argv, "--expected-head", a.get("expected_head"))
@@ -354,6 +357,13 @@ def _read_mcp_resource(uri):
         text = json.dumps(payload, indent=2, ensure_ascii=False)
         return {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}, None
 
+    if host == "leases" and path:
+        subj = urllib.parse.unquote(path)
+        leases, _ = list_leases(subject=subj)
+        payload = {"subject": subj, "held": bool(leases), "lease": leases[0] if leases else None}
+        text = json.dumps(payload, indent=2, ensure_ascii=False)
+        return {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}, None
+
     if host == "views" and path:
         st = cached_state()
         fmt = (qs.get("format") or [None])[0]
@@ -487,6 +497,12 @@ def _list_mcp_resource_templates():
             "uriTemplate": "sot://input-sets/{id}",
             "name": "Input Set Snapshot",
             "description": "Read an input set definition (or 'default') with its resolved hash and entity versions.",
+            "mimeType": "application/json",
+        },
+        {
+            "uriTemplate": "sot://leases/{subject}",
+            "name": "Subject Lease",
+            "description": "Read the active advisory lease (holder, role, expiry, remaining_seconds) for one subject; held=false if free.",
             "mimeType": "application/json",
         },
         {
@@ -673,7 +689,7 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None):
         return _ok(req_id, {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {"tools": {}, "resources": {"subscribe": True}, "prompts": {}},
-            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.21.0")},
+            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.22.0")},
         }), []
     if method == "ping":
         return _ok(req_id, {}), []
@@ -735,8 +751,8 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None):
             _, new_head, _, new_count = state_head(new_st)
             if new_head != prev_head or new_count != prev_count:
                 notifs = _resource_updated_notifications(subscriptions, prev_count, new_st)
-            if params["name"] in ("lease", "release") and not result.get("isError") and "sot://leases" in subscriptions:
-                notifs.append({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "sot://leases"}})
+            if params["name"] in ("lease", "release") and not result.get("isError"):
+                notifs.extend(_lease_notifications(subscriptions, (params.get("arguments") or {}).get("subject")))
         return _ok(req_id, result), notifs
 
     if req_id is None:
@@ -769,6 +785,15 @@ def _snapshot_tracker():
     }
 
 
+def _lease_notifications(subscriptions, subject=None):
+    """notifications/resources/updated for sot://leases and matching sot://leases/{subject} subscriptions."""
+    out = []
+    for uri in sorted(subscriptions or ()):
+        if uri == "sot://leases" or (uri.startswith("sot://leases/") and (subject is None or urllib.parse.unquote(uri[len("sot://leases/"):]) == subject)):
+            out.append({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": uri}})
+    return out
+
+
 def check_external_updates(subscriptions, tracker):
     """Detect external process writes to events.jsonl or leases.json and return MCP resource notifications."""
     if not subscriptions or tracker is None:
@@ -788,12 +813,7 @@ def check_external_updates(subscriptions, tracker):
     cur_leases_sig = _file_sig(leases_path())
     if cur_leases_sig != tracker.get("leases_sig"):
         tracker["leases_sig"] = cur_leases_sig
-        if "sot://leases" in subscriptions:
-            notifs.append({
-                "jsonrpc": "2.0",
-                "method": "notifications/resources/updated",
-                "params": {"uri": "sot://leases"},
-            })
+        notifs.extend(_lease_notifications(subscriptions))
     return notifs
 
 

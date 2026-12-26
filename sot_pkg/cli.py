@@ -23,6 +23,8 @@ from .core import (
     SubjectConflictError,
     SotError,
     acquire_lease,
+    enforce_leases,
+    respect_leases_enabled,
     export_bundle,
     import_bundle,
     list_leases,
@@ -516,6 +518,8 @@ def cmd_propose(a):
         evidence = [{"kind": "decision", "ref": f"promote:{a.subject}"}]
     if getattr(a, "strict", False) and not evidence:
         raise SotError("propose --strict requires at least one --evidence entry")
+    if respect_leases_enabled(getattr(a, "respect_leases", False)):
+        enforce_leases([a.subject], actor)
     ev = {"type": a.type, "subject": a.subject, "actor": actor, "role": a.role,
           "timestamp": ts, "rationale": a.rationale, "evidence": evidence,
           "parents": parents, "input_set": a.input_set, "status": status, "payload": payload}
@@ -617,6 +621,8 @@ def cmd_bind_calc(a):
                "inputs": selectors, "expects": a.expects if a.expects is not None else (st["bindings"][a.id].get("expects", []) if record_run and a.id in st["bindings"] else []), "input_set_hash": snap["input_set_hash"],
                "input_hash": sha(select_inputs(snap, selectors, st=st, exclude_binding_id=a.id)),
                "run_state": "complete" if result is not None else "pending_run", "result": result}
+    if respect_leases_enabled(getattr(a, "respect_leases", False)):
+        enforce_leases([a.id], a.actor or f"{a.role}.agent")
     ev = {"type": etype, "subject": a.id, "actor": a.actor or f"{a.role}.agent", "role": a.role,
           "timestamp": now_iso(), "rationale": a.rationale, "evidence": evidence,
           "parents": parents, "input_set": a.input_set, "status": status, "payload": payload}
@@ -874,6 +880,7 @@ def cmd_simulate(a):
         expected_head=getattr(a, "expected_head", None),
         expected_subject_versions=cli_esv or None,
         max_workers=jobs if (jobs is not None and jobs > 0) else None,
+        respect_leases=bool(getattr(a, "respect_leases", False)),
     )
     print(json.dumps(res, indent=2, ensure_ascii=False))
     return 0 if res["ok"] else 2
@@ -1269,6 +1276,7 @@ def main(argv=None):
     p.add_argument("--expected-subject-version", type=int, default=None, help="single-subject CAS guard: expected current version of --subject (0 = must not exist); see simulate --expected-subject-version <subject>=<ver> for multi-subject guards")
     p.add_argument("--strict", action="store_true", help="reject empty evidence list on propose")
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--respect-leases", action="store_true", help="fail closed if another actor holds an active lease on a target subject (or set SOT_RESPECT_LEASES=1)")
 
     b = sp.add_parser("bind-calc")
     b.add_argument("--id", required=True)
@@ -1288,6 +1296,7 @@ def main(argv=None):
     b.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash (or >=8-char prefix)")
     b.add_argument("--expected-subject-version", type=int, default=None, help="subject-level optimistic concurrency guard: expected current history version of --id (0 = new binding)")
     b.add_argument("--dry-run", action="store_true")
+    b.add_argument("--respect-leases", action="store_true", help="fail closed if another actor holds an active lease on a target subject (or set SOT_RESPECT_LEASES=1)")
 
     for vname in ("view", "project"):
         v = sp.add_parser(vname, help="render a live projection of a named input set")
@@ -1328,6 +1337,7 @@ def main(argv=None):
     sm.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash (or >=8-char prefix)")
     sm.add_argument("--expected-subject-version", dest="expected_subject_versions", action="append", default=[], help="subject-level optimistic concurrency guard '<subject>=<version>' (repeatable)")
     sm.add_argument("--json", action="store_true", help="emit JSON (default)")
+    sm.add_argument("--respect-leases", action="store_true", help="fail closed if another actor holds an active lease on a target subject (or set SOT_RESPECT_LEASES=1)")
 
     vl = sp.add_parser("validate")
     vl.add_argument("--strict", action="store_true", help="exit non-zero if any warnings are present")

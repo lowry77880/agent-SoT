@@ -396,6 +396,11 @@
         "minimum": 0
       },
       "description": "Subject-level optimistic concurrency guards: map of subject_id -> expected current version (0 = must not exist)."
+    },
+    "respect_leases": {
+      "type": "boolean",
+      "default": false,
+      "description": "Fail closed if another actor holds an active advisory lease on any written subject."
     }
   }
 }

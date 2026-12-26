@@ -20,6 +20,8 @@ from .core import (
     canonical,
     check_expected_head,
     check_expected_subject_versions,
+    enforce_leases,
+    respect_leases_enabled,
     log_write_lock,
     snapshot_path,
     write_snapshot,
@@ -384,7 +386,22 @@ def _execute_calc_script(st, snap, b, fallback_calcs=None):
     return result, {"name": eng_name, "version": eng_ver, "path": epath}, None
 
 
-def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expected_head=None, expected_subject_versions=None, max_workers=None):
+def _simulate_subjects(patch):
+    """Subjects a simulate change-set would write (entities, revisions, bindings, new input set)."""
+    out = []
+    for key, fld in (("entities", "id"), ("revisions", "subject"), ("bindings", "id")):
+        for item in patch.get(key) or []:
+            if isinstance(item, dict) and item.get(fld):
+                out.append(str(item[fld]))
+    nis = patch.get("new_input_set")
+    if isinstance(nis, dict) and nis.get("id"):
+        out.append(str(nis["id"]))
+    elif isinstance(nis, str) and nis:
+        out.append(nis)
+    return out
+
+
+def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expected_head=None, expected_subject_versions=None, max_workers=None, respect_leases=False):
     from .schema_check import _schema_dir, validate, validate_event_schema, validate_json_schema
     from .views import materialize
     """Evaluate a structured JSON change-set in memory; commit atomically only if clean."""
@@ -422,6 +439,8 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
         raise SotError("simulate requires 'role' in patch JSON or --role on CLI")
     check_role(role, "propose")
     actor = patch.get("actor") or f"{role}.agent"
+    if respect_leases_enabled(respect_leases or patch.get("respect_leases")):
+        enforce_leases(_simulate_subjects(patch), actor)
     rationale = str(patch.get("rationale") or "").strip()
     if not rationale:
         schema_errors.append({"path": "$.rationale", "keyword": "required", "message": "rationale is required"})

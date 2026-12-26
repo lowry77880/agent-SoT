@@ -1411,6 +1411,26 @@ def list_leases(include_expired=False, subject=None, log_path=None):
     return out, pruned
 
 
+def respect_leases_enabled(flag=False):
+    """Opt-in lease enforcement: explicit flag or SOT_RESPECT_LEASES=1 in the environment."""
+    return bool(flag) or os.environ.get("SOT_RESPECT_LEASES", "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def enforce_leases(subjects, actor, log_path=None):
+    """Fail closed (LeaseConflictError) if any subject holds an active lease owned by a different actor."""
+    wanted = [s for s in dict.fromkeys(subjects or []) if isinstance(s, str) and s]
+    if not wanted:
+        return []
+    active, _ = _prune_expired_leases(_load_leases_unlocked(log_path), now=_now_dt())
+    checked = []
+    for sid in wanted:
+        rec = active.get(sid)
+        if rec and rec.get("holder") != actor:
+            raise LeaseConflictError(sid, rec)
+        checked.append(sid)
+    return checked
+
+
 def acquire_lease(subject, holder, role, ttl_seconds=300, purpose="", force=False, log_path=None):
     """Acquire or renew an advisory subject lease with TTL in gitignored .leases.json."""
     if not isinstance(subject, str) or not subject.strip():

@@ -821,3 +821,28 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 1. **P1 — Incremental verified delta sync (`export-delta` / `import-delta`)**: Export and apply hash-chained event slices (`--since <evt>`) across cloned or remote agent stores with strict parent-hash continuity and conflict detection.
 2. **P1 — Opt-in lease enforcement (`--respect-leases`) & `sot://leases/{subject}` URI template**: Allow `propose` / `simulate` / `bind-calc` to fail closed when another actor holds an active lease on a target subject, plus direct single-subject MCP lease reads.
 3. **P2 — Provenance lineage graph (`sot.py lineage <subject>`)**: One-op upstream/downstream dependency and provenance graph (events, requirements, entities, calc bindings) in JSON and Markdown for inspector and architect audits.
+
+## Cycle 21 (v0.21.0 -> v0.22.0) — 2026-12-26 (America/Chicago)
+
+### 1. Core Architecture Upgrades (`sot_pkg/`, `schemas/`, `manifest.json`)
+- **Opt-in lease enforcement (`--respect-leases`)**:
+  - Added `respect_leases_enabled()` and `enforce_leases(subjects, actor)` to `sot_pkg/core.py`. These read active, non-expired leases and raise `LeaseConflictError` when another actor holds a lease on a target subject. Leases stay advisory by default.
+  - `propose`, `bind-calc` and `simulate` accept `--respect-leases`. You can also turn it on for the whole store with the `SOT_RESPECT_LEASES=1` environment variable. `simulate` also accepts `patch.respect_leases` and checks every subject it would write (`entities[].id`, `revisions[].subject`, `bindings[].id` and `new_input_set.id`) before evaluating.
+  - When a lease blocks a write, the command fails closed with exit `3` and the existing structured `lease_conflict` JSON error (holder, role, expires_at, purpose).
+  - The MCP `propose`, `bind-calc` and `simulate` tool schemas, the argv mapping and `schemas/simulate.schema.json` all expose `respect_leases`.
+- **`sot://leases/{subject}` MCP resource template**:
+  - A single read returns one subject's lease: `{subject, held, lease}`, where `lease` includes `remaining_seconds`.
+  - Lease notifications are now handled per subject by a new `_lease_notifications()`. In-process `lease`/`release` tool calls notify `sot://leases` plus the matching `sot://leases/{subject}` subscriptions. A `.leases.json` change from another process notifies every lease subscription.
+- Tests: added `test_respect_leases_enforcement_and_subject_lease_template`. It covers the advisory default, the CLI flag, the env var, the holder passing, the `simulate` patch block, the template listing, held and free reads, and per-subject notification fan-out.
+
+### Verification & Benchmark Metrics (v0.22.0)
+- `python3 sot.py validate --strict --since evt-0226 --json`: **exit 0** (`295` events, `0` errors, `0` new warnings, `12` legacy warnings, hash chain intact).
+- `python3 sot.py --root fixtures/microgrid validate --strict`: **exit 0** (`7` events, `0` errors, `0` warnings).
+- `python3 sot.py check-stale --active-only`: **exit 0** (`15` active, `67` retired, `0` flagged).
+- `python3 -m unittest discover -s tests`: **38/38 PASS** (`14.01 s`).
+- `python3 bench.py`: cold-start onboarding **`9,149 B`** (unchanged, `851 B` under 10 KB); 5 queries `8` ops (`651.1 ms`); 9-calc recompute `451.2 ms` parallel vs `615.7 ms` sequential (**1.36x**); schema `56,233 B` / 19 tools; MCP `8` resources, **`6` templates**, `3` prompts (`540.3 ms`); simulate `393.1 ms`.
+
+### Queued Architecture Items for Cycles 22+
+1. **P1 — Incremental verified delta sync (`export-delta` / `import-delta`)**: export and apply hash-chained event slices (`--since <evt>`) across cloned stores, with strict parent-hash continuity and conflict detection.
+2. **P2 — Provenance lineage graph (`sot.py lineage <subject>`)**: one-op upstream/downstream provenance graph in JSON and Markdown.
+3. **P3 — Lease-aware `recompute`**: extend `--respect-leases` to `recompute` binding writes, and surface the lease holder in `simulate` dry-run diagnostics.

@@ -1065,6 +1065,58 @@ class TestHouseSoT(unittest.TestCase):
         self.assertTrue(callable(sot.export_bundle))
         self.assertTrue(callable(sot.import_bundle))
 
+    def test_respect_leases_enforcement_and_subject_lease_template(self):
+        from sot_pkg.mcp_server import _lease_notifications, _list_mcp_resource_templates
+        with tempfile.TemporaryDirectory() as td:
+            mg = os.path.join(td, "mg")
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), mg)
+            p_acq = run_sot("--root", mg, "lease", "--subject", "site.remote_outpost", "--role", "architect",
+                            "--actor", "agent-a", "--ttl", "120", "--json")
+            self.assertEqual(p_acq.returncode, 0, p_acq.stderr)
+            base = ["--root", mg, "propose", "--type", "entity.revised", "--subject", "site.remote_outpost",
+                    "--role", "architect", "--data", '{"notes": "x"}', "--rationale", "lease test", "--dry-run"]
+            # Advisory by default: agent-b may still write
+            p_adv = run_sot(*(base + ["--actor", "agent-b"]))
+            self.assertEqual(p_adv.returncode, 0, p_adv.stderr)
+            # Opt-in enforcement fails closed for agent-b
+            p_blk = run_sot(*(base + ["--actor", "agent-b", "--respect-leases"]))
+            self.assertEqual(p_blk.returncode, 3)
+            err = json.loads(p_blk.stderr)
+            self.assertEqual(err["error"], "lease_conflict")
+            self.assertEqual(err["holder"], "agent-a")
+            # Holder passes with enforcement on
+            p_own = run_sot(*(base + ["--actor", "agent-a", "--respect-leases"]))
+            self.assertEqual(p_own.returncode, 0, p_own.stderr)
+            # Env var opt-in works too
+            env = dict(os.environ, SOT_RESPECT_LEASES="1")
+            p_env = subprocess.run(SOT + base + ["--actor", "agent-b"], cwd=ROOT, capture_output=True, text=True, env=env)
+            self.assertEqual(p_env.returncode, 3)
+            # simulate patch.respect_leases fails closed on a written subject
+            patch = json.dumps({"role": "architect", "actor": "agent-b", "rationale": "sim lease", "respect_leases": True,
+                                "revisions": [{"subject": "site.remote_outpost", "data": {"notes": "y"}}]})
+            p_sim = run_sot("--root", mg, "simulate", "--patch", patch)
+            self.assertEqual(p_sim.returncode, 3, p_sim.stdout + p_sim.stderr)
+            self.assertEqual(json.loads(p_sim.stderr)["error"], "lease_conflict")
+            # MCP sot://leases/{subject} template + read
+            self.assertIn("sot://leases/{subject}", [t["uriTemplate"] for t in _list_mcp_resource_templates()])
+            import sot_pkg.core as core_mod
+            from sot_pkg.mcp_server import _read_mcp_resource
+            prev_root = core_mod.ROOT
+            core_mod.set_root(mg)
+            try:
+                held = json.loads(_read_mcp_resource("sot://leases/site.remote_outpost")[0]["contents"][0]["text"])
+                free = json.loads(_read_mcp_resource("sot://leases/system.microgrid")[0]["contents"][0]["text"])
+            finally:
+                core_mod.set_root(prev_root)
+            self.assertTrue(held["held"])
+            self.assertEqual(held["lease"]["holder"], "agent-a")
+            self.assertFalse(free["held"])
+            self.assertIsNone(free["lease"])
+            subs = {"sot://leases", "sot://leases/site.remote_outpost", "sot://leases/system.microgrid", "sot://manifest"}
+            uris = [n["params"]["uri"] for n in _lease_notifications(subs, "site.remote_outpost")]
+            self.assertEqual(uris, ["sot://leases", "sot://leases/site.remote_outpost"])
+            self.assertEqual(len(_lease_notifications(subs)), 3)
+
     def test_advisory_subject_leases_cli_and_mcp(self):
         with tempfile.TemporaryDirectory() as td:
             mg = os.path.join(td, "mg")
