@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import re
+import zlib
 from zoneinfo import ZoneInfo
 
 ROOT = os.path.abspath(os.environ.get("SOT_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -31,7 +32,7 @@ ENTITY_KINDS = ["project", "site", "assembly", "wall", "opening", "space", "mate
 EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requirement.defined",
                "input_set.defined", "input_set.promoted", "calc.bound", "calc.run_recorded", "calc.retired",
                "view.defined", "view.updated", "status.changed", "decision.recorded",
-               "issue.raised", "issue.resolved"]
+               "issue.raised", "issue.resolved", "checkpoint.sealed"]
 BUILTIN_RENDERERS = ["agent_brief", "requirements", "status_board",
                      "assumptions", "schedule", "staleness"]
 RENDERERS = list(BUILTIN_RENDERERS)
@@ -121,24 +122,46 @@ def write_json(path, obj):
         f.write("\n")
 
 
-def load_events(log_path=None):
+def archive_dir(log_path=None):
     lp = log_path or LOG
-    if not os.path.exists(lp):
+    return os.path.join(os.path.dirname(lp), "archive")
+
+
+def archive_segments(log_path=None):
+    ad = archive_dir(log_path)
+    if not os.path.isdir(ad):
         return []
-    events = []
-    with open(lp, encoding="utf-8") as f:
+    segs = [f for f in os.listdir(ad) if f.startswith("segment-") and f.endswith(".jsonl")]
+    segs.sort()
+    return [os.path.join(ad, f) for f in segs]
+
+
+def _read_jsonl_file(path):
+    out = []
+    with open(path, encoding="utf-8") as f:
         for n, line in enumerate(f, 1):
             if not line.strip():
                 continue
             try:
-                events.append(json.loads(line))
+                out.append(json.loads(line))
             except json.JSONDecodeError as e:
-                raise SotError(f"events.jsonl line {n}: invalid JSON: {e}")
+                raise SotError(f"{os.path.basename(path)} line {n}: invalid JSON: {e}")
+    return out
+
+
+def load_events(log_path=None, include_archive=True):
+    lp = log_path or LOG
+    events = []
+    if include_archive:
+        for seg_path in archive_segments(lp):
+            events.extend(_read_jsonl_file(seg_path))
+    if os.path.exists(lp):
+        events.extend(_read_jsonl_file(lp))
     return events
 
 
 
-SNAPSHOT_VERSION = 2
+SNAPSHOT_VERSION = 3
 _STATE_CACHE = {
     "key": None,
     "state": None,
@@ -229,8 +252,44 @@ def _try_incremental_apply(st, log_path, prev_size):
     return True
 
 
+def _prune_retired_binding(b):
+    return {
+        "id": b["id"],
+        "input_set": b["input_set"],
+        "engine": b["engine"],
+        "run_state": b.get("run_state"),
+        "status": b.get("status"),
+        "retired": True,
+        "retired_at_event": b.get("retired_at_event"),
+        "superseded_by": b.get("superseded_by"),
+        "input_hash": b.get("input_hash"),
+        "input_set_hash": b.get("input_set_hash"),
+        "history": b.get("history", []),
+        "_pruned": True,
+    }
+
+
+def ensure_full_bindings(st, log_path=None):
+    """Hydrate pruned retired binding payloads lazily from the event log when needed."""
+    if not st.get("_retired_bindings_pruned"):
+        return st["bindings"]
+    full = replay(ensure_events(st, log_path))
+    st["bindings"] = full["bindings"]
+    st["_retired_bindings_pruned"] = False
+    return st["bindings"]
+
+
+def hydrate_binding(st, bid, log_path=None):
+    """Return full binding record for bid, lazily hydrating if it was pruned in a slim snapshot."""
+    b = st["bindings"].get(bid)
+    if b is not None and b.get("_pruned"):
+        ensure_full_bindings(st, log_path)
+        b = st["bindings"].get(bid)
+    return b
+
+
 def write_snapshot(st=None, log_path=None):
-    """Write a slim derived state snapshot checkpoint (omitting redundant events[]) for O(delta) cold-start."""
+    """Write a slim v3 derived state snapshot checkpoint (omitting events[] and pruning retired binding payloads)."""
     lp = log_path or LOG
     if not os.path.isfile(lp):
         raise SotError(f"cannot snapshot missing event log: {lp}")
@@ -238,7 +297,19 @@ def write_snapshot(st=None, log_path=None):
     if st is None:
         st = replay(load_events(lp))
     head_event_id, head_hash, head_seq, event_count = state_head(st)
-    slim_state = {k: v for k, v in st.items() if k != "events"}
+    slim_bindings = {}
+    active_count = 0
+    retired_count = 0
+    for bid, b in st.get("bindings", {}).items():
+        if b.get("retired"):
+            slim_bindings[bid] = _prune_retired_binding(b)
+            retired_count += 1
+        else:
+            slim_bindings[bid] = b
+            active_count += 1
+    slim_state = {k: v for k, v in st.items() if k not in ("events", "bindings")}
+    slim_state["bindings"] = slim_bindings
+    slim_state["_retired_bindings_pruned"] = retired_count > 0
     slim_state["event_count"] = event_count
     slim_state["head_event_id"] = head_event_id
     slim_state["head_hash"] = head_hash
@@ -246,6 +317,9 @@ def write_snapshot(st=None, log_path=None):
     payload = {
         "snapshot_version": SNAPSHOT_VERSION,
         "slim": True,
+        "retired_pruned": retired_count > 0,
+        "active_bindings": active_count,
+        "retired_bindings": retired_count,
         "log_ino": s.st_ino,
         "log_mtime_ns": s.st_mtime_ns,
         "log_size": s.st_size,
@@ -255,10 +329,12 @@ def write_snapshot(st=None, log_path=None):
         "head_seq": head_seq,
         "state": slim_state,
     }
+    raw_bytes = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    comp_bytes = zlib.compress(raw_bytes, level=6)
     sp = snapshot_path(lp)
     tmp = sp + f".tmp.{os.getpid()}"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+    with open(tmp, "wb") as f:
+        f.write(comp_bytes)
         f.flush()
         os.fsync(f.fileno())
     os.replace(tmp, sp)
@@ -266,10 +342,15 @@ def write_snapshot(st=None, log_path=None):
         "path": sp,
         "snapshot_version": SNAPSHOT_VERSION,
         "slim": True,
+        "compressed": True,
+        "retired_pruned": retired_count > 0,
+        "active_bindings": active_count,
+        "retired_bindings": retired_count,
         "event_count": event_count,
         "head_event_id": head_event_id,
         "head_hash": head_hash,
         "log_size": s.st_size,
+        "uncompressed_bytes": len(raw_bytes),
         "snapshot_bytes": os.path.getsize(sp),
     }
 
@@ -290,8 +371,12 @@ def load_snapshot(log_path=None):
         return None
     try:
         s = os.stat(lp)
-        with open(sp, encoding="utf-8") as f:
-            doc = json.load(f)
+        with open(sp, "rb") as f:
+            raw_snap = f.read()
+        if raw_snap[:1] == b"{":
+            doc = json.loads(raw_snap.decode("utf-8"))
+        else:
+            doc = json.loads(zlib.decompress(raw_snap).decode("utf-8"))
         if not isinstance(doc, dict) or doc.get("snapshot_version") != SNAPSHOT_VERSION:
             return None
         snap_size = doc.get("log_size")
@@ -603,6 +688,20 @@ def apply_event(st, ev):
             "summary": p.get("summary") or ev.get("rationale", ""),
             "provenance": _prov_of(ev),
         }
+    elif t == "checkpoint.sealed":
+        st.setdefault("checkpoints", []).append({
+            "event_id": ev["event_id"],
+            "seq": ev.get("seq"),
+            "hash": ev.get("hash"),
+            "timestamp": ev.get("timestamp"),
+            "sealed_through_event": p.get("sealed_through_event"),
+            "sealed_through_seq": p.get("sealed_through_seq"),
+            "sealed_through_hash": p.get("sealed_through_hash"),
+            "state_hash": p.get("state_hash"),
+            "event_count": p.get("event_count"),
+            "archive_segment": p.get("archive_segment"),
+            "provenance": _prov_of(ev),
+        })
     else:
         st["errors"].append(f"{ev.get('event_id')}: unknown event type {t}")
     st["event_count"] = st.get("event_count", 0) + 1
@@ -616,16 +715,183 @@ def replay(events, base_state=None):
     """Fold the event log (or a delta slice onto base_state) into current state. Pure and deterministic."""
     if base_state is None:
         st = {"project": None, "entities": {}, "input_sets": {}, "bindings": {}, "views": {},
-              "issues": [], "events": list(events), "event_count": 0,
+              "issues": [], "checkpoints": [], "events": list(events), "event_count": 0,
               "head_event_id": None, "head_hash": None, "head_seq": 0, "errors": [],
               "default_input_set": None, "default_input_set_event": None}
     else:
         st = base_state
+        st.setdefault("checkpoints", [])
         if st.get("events") is not None:
             st["events"].extend(events)
     for ev in events:
         apply_event(st, ev)
     return st
+
+
+def compute_state_hash(st):
+    """Deterministic SHA-256 hash of canonical materialized state (independent of events[] or snapshot flags)."""
+    if st.get("_retired_bindings_pruned"):
+        ensure_full_bindings(st)
+    materialized = {
+        "project": st.get("project"),
+        "default_input_set": st.get("default_input_set"),
+        "default_input_set_event": st.get("default_input_set_event"),
+        "entities": st.get("entities", {}),
+        "input_sets": st.get("input_sets", {}),
+        "bindings": st.get("bindings", {}),
+        "views": st.get("views", {}),
+        "issues": st.get("issues", []),
+    }
+    return sha(materialized)
+
+
+def seal_checkpoint(role="system", actor="checkpoint", rationale="Seal verifiable checkpoint",
+                    rotate=False, expected_head=None, log_path=None):
+    """Append a verifiable checkpoint.sealed event and optionally rotate older active events into events/archive/."""
+    lp = log_path or LOG
+    with log_write_lock(lp):
+        all_events = load_events(lp, include_archive=True)
+        if not all_events:
+            raise SotError("cannot seal checkpoint on empty event log")
+        check_expected_head(all_events, expected_head)
+        st = replay(all_events)
+        if st["errors"]:
+            raise SotError(f"cannot seal checkpoint with replay errors: {st['errors'][0]}")
+        last_ev = all_events[-1]
+        state_hash = compute_state_hash(st)
+        archive_rel = None
+        active_events = _read_jsonl_file(lp) if os.path.isfile(lp) else []
+        if rotate and active_events:
+            first_seq = active_events[0].get("seq", 1)
+            last_seq = active_events[-1].get("seq", len(all_events))
+            ad = archive_dir(lp)
+            os.makedirs(ad, exist_ok=True)
+            seg_name = f"segment-{first_seq:04d}-{last_seq:04d}.jsonl"
+            seg_path = os.path.join(ad, seg_name)
+            if os.path.exists(seg_path):
+                raise SotError(f"archive segment already exists: {seg_name}")
+            tmp_seg = seg_path + f".tmp.{os.getpid()}"
+            with open(tmp_seg, "w", encoding="utf-8") as sf:
+                for ev in active_events:
+                    sf.write(json.dumps(ev, ensure_ascii=False) + "\n")
+                sf.flush()
+                os.fsync(sf.fileno())
+            os.replace(tmp_seg, seg_path)
+            archive_rel = f"events/archive/{seg_name}"
+            # Update archive manifest
+            am_path = os.path.join(ad, "manifest.json")
+            am = read_json(am_path) if os.path.isfile(am_path) else {"segments": []}
+            am["segments"].append({
+                "file": seg_name,
+                "first_seq": first_seq,
+                "last_seq": last_seq,
+                "first_event_id": active_events[0].get("event_id"),
+                "last_event_id": active_events[-1].get("event_id"),
+                "first_hash": active_events[0].get("hash"),
+                "last_hash": active_events[-1].get("hash"),
+                "event_count": len(active_events),
+            })
+            write_json(am_path, am)
+        payload = {
+            "sealed_through_event": last_ev["event_id"],
+            "sealed_through_seq": last_ev["seq"],
+            "sealed_through_hash": last_ev["hash"],
+            "state_hash": state_hash,
+            "event_count": len(all_events),
+        }
+        if archive_rel:
+            payload["archive_segment"] = archive_rel
+        cp_ev = seal({
+            "type": "checkpoint.sealed",
+            "subject": f"checkpoint.{last_ev['seq']:04d}",
+            "role": role,
+            "actor": actor,
+            "status": "Verified",
+            "rationale": rationale,
+            "evidence": [{"kind": "event", "ref": last_ev["event_id"]}],
+            "parents": [last_ev["event_id"]],
+            "payload": payload,
+        }, last_ev)
+        if rotate:
+            tmp_log = lp + f".tmp.{os.getpid()}"
+            with open(tmp_log, "w", encoding="utf-8") as lf:
+                lf.write(json.dumps(cp_ev, ensure_ascii=False) + "\n")
+                lf.flush()
+                os.fsync(lf.fileno())
+            os.replace(tmp_log, lp)
+        else:
+            with open(lp, "a", encoding="utf-8") as lf:
+                lf.write(json.dumps(cp_ev, ensure_ascii=False) + "\n")
+                lf.flush()
+                os.fsync(lf.fileno())
+        apply_event(st, cp_ev)
+        if st.get("events") is not None:
+            st["events"].append(cp_ev)
+        invalidate_state_cache()
+        snap_info = None
+        if rotate or os.path.isfile(snapshot_path(lp)):
+            snap_info = write_snapshot(st, lp)
+        return {
+            "event": cp_ev,
+            "rotated": bool(rotate and archive_rel),
+            "archive_segment": archive_rel,
+            "active_log_events": 1 if rotate else len(active_events) + 1,
+            "total_events": len(all_events) + 1,
+            "state_hash": state_hash,
+            "snapshot": snap_info,
+        }
+
+
+def verify_checkpoints(log_path=None):
+    """Verify full hash chain across archive segments + active log and every checkpoint.sealed state_hash."""
+    lp = log_path or LOG
+    segs = archive_segments(lp)
+    events = load_events(lp, include_archive=True)
+    errors = []
+    verified = []
+    st = replay([])
+    prev = None
+    for idx, ev in enumerate(events, 1):
+        eid = ev.get("event_id", f"line{idx}")
+        if ev.get("seq") != idx:
+            errors.append(f"{eid}: seq={ev.get('seq')} expected {idx}")
+        if ev.get("prev_hash") != (prev["hash"] if prev else None):
+            errors.append(f"{eid}: prev_hash mismatch")
+        if sha({k: v for k, v in ev.items() if k != "hash"}) != ev.get("hash"):
+            errors.append(f"{eid}: hash mismatch")
+        if ev.get("type") == "checkpoint.sealed":
+            p = ev.get("payload") or {}
+            actual_sh = compute_state_hash(st)
+            ok = True
+            if p.get("state_hash") != actual_sh:
+                errors.append(f"{eid}: checkpoint state_hash mismatch (expected {p.get('state_hash')}, got {actual_sh})")
+                ok = False
+            if prev is None or p.get("sealed_through_hash") != prev.get("hash") or p.get("sealed_through_seq") != prev.get("seq"):
+                errors.append(f"{eid}: checkpoint sealed_through anchor mismatch")
+                ok = False
+            seg_rel = p.get("archive_segment")
+            if seg_rel:
+                seg_abs = os.path.join(os.path.dirname(os.path.dirname(lp)), seg_rel)
+                if not os.path.isfile(seg_abs):
+                    errors.append(f"{eid}: missing archive_segment {seg_rel}")
+                    ok = False
+            verified.append({
+                "event_id": eid,
+                "seq": ev.get("seq"),
+                "sealed_through_event": p.get("sealed_through_event"),
+                "state_hash": actual_sh,
+                "archive_segment": seg_rel,
+                "ok": ok,
+            })
+        apply_event(st, ev)
+        prev = ev
+    return {
+        "ok": len(errors) == 0,
+        "archive_segments": [os.path.basename(s) for s in segs],
+        "total_events": len(events),
+        "checkpoints_verified": verified,
+        "errors": errors,
+    }
 
 
 def _find_any(st, sid):

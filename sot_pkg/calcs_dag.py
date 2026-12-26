@@ -106,6 +106,16 @@ def binding_state(st, b, _seen=None):
     if b["id"] in seen:
         raise SotError(f"calc dependency cycle involving {b['id']}")
     seen.add(b["id"])
+    if b.get("retired"):
+        return {
+            "binding": b["id"], "input_set": b["input_set"], "engine": b["engine"],
+            "run_state": b.get("run_state"), "status": b["status"], "freshness": "retired",
+            "retired": True, "superseded_by": b.get("superseded_by"),
+            "depends_on": [], "stale_upstream": [],
+            "recorded_input_hash": b.get("input_hash"), "current_input_hash": b.get("input_hash"),
+            "recorded_input_set_hash": b.get("input_set_hash"), "current_input_set_hash": b.get("input_set_hash"),
+            "missing_expected_inputs": [],
+        }
     snap = resolve(st, b["input_set"])
     cur_in = sha(select_inputs(snap, b["inputs"], st=st, exclude_binding_id=b["id"]))
     missing = [x for x in b.get("expects", []) if not _expected_present(snap, x)]

@@ -25,10 +25,14 @@ from .core import (
     compute_delta,
     default_input_set,
     ensure_events,
+    ensure_full_bindings,
     filter_warnings_since,
+    hydrate_binding,
     cached_state,
     clear_snapshot,
+    seal_checkpoint,
     snapshot_path,
+    verify_checkpoints,
     write_snapshot,
     load_events,
     manifest,
@@ -255,6 +259,8 @@ def cmd_read(a):
     }
     issue_matches = [i for i in st["issues"] if i["id"] == target] if target else []
     if target is None or target == "state":
+        if set_id == "@head" and st.get("_retired_bindings_pruned"):
+            ensure_full_bindings(st)
         body = {
             "entities": snap["entities"],
             "requirements_resolved": snap["requirements"],
@@ -284,7 +290,8 @@ def cmd_read(a):
     elif target in st["entities"]:
         raise SotError(f"{target} exists but is not a member of input set {set_id}")
     elif target in st["bindings"]:
-        body = dict(st["bindings"][target], state=binding_state(st, st["bindings"][target]))
+        b = hydrate_binding(st, target)
+        body = dict(b, state=binding_state(st, b))
     elif target in st["views"]:
         body = st["views"][target]
     else:
@@ -838,8 +845,45 @@ def cmd_snapshot(a):
         print(json.dumps(info, indent=2, ensure_ascii=False))
     else:
         print(
-            f"snapshot written: {info['event_count']} events "
-            f"(head={info['head_event_id']}, {info['snapshot_bytes']} B) -> {info['path']}"
+            f"snapshot written: v{info['snapshot_version']}, {info['event_count']} events "
+            f"({info['active_bindings']} active / {info['retired_bindings']} retired pruned, "
+            f"head={info['head_event_id']}, {info['snapshot_bytes']:,} B) -> {info['path']}"
+        )
+    return 0
+
+
+def cmd_checkpoint(a):
+    if a.verify:
+        res = verify_checkpoints()
+        if a.json:
+            print(json.dumps(res, indent=2, ensure_ascii=False))
+        else:
+            status = "OK" if res["ok"] else "FAILED"
+            print(
+                f"checkpoint verify {status}: {res['total_events']} events across "
+                f"{len(res['archive_segments'])} archive segment(s), "
+                f"{len(res['checkpoints_verified'])} checkpoint(s) verified"
+            )
+            for err in res["errors"]:
+                print(f"  ERROR: {err}", file=sys.stderr)
+        return 0 if res["ok"] else 1
+    role = a.role or "system"
+    check_role(role, "propose")
+    res = seal_checkpoint(
+        role=role,
+        actor=a.actor or f"{role}-checkpoint",
+        rationale=a.rationale or ("Seal checkpoint and rotate log segment" if a.rotate else "Seal verifiable checkpoint"),
+        rotate=bool(a.rotate),
+        expected_head=a.expected_head,
+    )
+    if a.json:
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+    else:
+        ev = res["event"]
+        rot = f", rotated={res['archive_segment']}" if res["rotated"] else ""
+        print(
+            f"checkpoint sealed: {ev['event_id']} (seq={ev['seq']}, state_hash={short(res['state_hash'])}, "
+            f"active_log={res['active_log_events']} events{rot})"
         )
     return 0
 
@@ -1162,6 +1206,14 @@ def main(argv=None):
     sn = sp.add_parser("snapshot", help="write or clear derived state snapshot checkpoint for O(delta) cold-start")
     sn.add_argument("--clear", action="store_true", help="remove existing derived snapshot checkpoint")
     sn.add_argument("--json", action="store_true", help="emit JSON metadata")
+    cp = sp.add_parser("checkpoint", help="seal a verifiable checkpoint.sealed event, rotate log archive, or verify checkpoints")
+    cp.add_argument("--rotate", action="store_true", help="rotate prior active log events into events/archive/segment-*.jsonl")
+    cp.add_argument("--verify", action="store_true", help="verify full hash chain across archive + active log and all checkpoint state hashes")
+    cp.add_argument("--role", default="system", help="acting role for checkpoint event (default: system)")
+    cp.add_argument("--actor", help="actor id for checkpoint event")
+    cp.add_argument("--rationale", help="rationale for sealing checkpoint")
+    cp.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash")
+    cp.add_argument("--json", action="store_true", help="emit JSON output")
     sp.add_parser("mcp", help="run native JSON-RPC 2.0 stdio MCP server over sot.py schema --json")
     ini = sp.add_parser("init", help="scaffold a clean zero-domain event-sourced store in <dir>")
     ini.add_argument("dir", help="target directory for the new store")
@@ -1199,6 +1251,7 @@ def main(argv=None):
         "materialize": cmd_materialize,
         "append": cmd_append,
         "snapshot": cmd_snapshot,
+        "checkpoint": cmd_checkpoint,
         "init": cmd_init,
         "mcp": cmd_mcp,
     }[a.cmd]

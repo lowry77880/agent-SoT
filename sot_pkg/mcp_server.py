@@ -12,7 +12,7 @@ import sys
 import urllib.parse
 
 from . import core
-from .core import _get_path, cached_state, default_input_set, ensure_events, manifest, read_json, resolve, resolve_requirement, state_head
+from .core import _get_path, cached_state, default_input_set, ensure_events, hydrate_binding, manifest, open_issues, read_json, resolve, resolve_requirement, state_head
 from .views import build_index, render
 from .schema_check import build_mcp_tools
 
@@ -307,7 +307,7 @@ def _read_mcp_resource(uri):
     if host == "bindings" and path:
         from .calcs_dag import binding_state
         st = cached_state()
-        b = st["bindings"].get(path)
+        b = hydrate_binding(st, path)
         if b is None:
             return None, f"Unknown binding: {path}"
         bs = binding_state(st, b)
@@ -442,6 +442,112 @@ def _resource_updated_notifications(subscriptions, prev_count, new_st):
     return notifs
 
 
+
+
+def _list_mcp_prompts():
+    return [
+        {
+            "name": "architect-review",
+            "description": "Role-scoped architect design review workflow grounded in live store state, active input set, and open issues.",
+            "arguments": [
+                {"name": "input_set", "description": "Target input set id (default: store default_input_set)", "required": False},
+                {"name": "focus", "description": "Optional subsystem or entity prefix to prioritize", "required": False},
+            ],
+        },
+        {
+            "name": "energy-tradeoff",
+            "description": "Role-scoped energy/performance tradeoff workflow using compare, dry-run simulate, and calc binding freshness checks.",
+            "arguments": [
+                {"name": "baseline_set", "description": "Baseline input set id (default: store default_input_set)", "required": False},
+                {"name": "candidate_set", "description": "Optional candidate scenario input set id to compare", "required": False},
+                {"name": "parameter_goal", "description": "Optional target metric or design change to evaluate", "required": False},
+            ],
+        },
+        {
+            "name": "inspector-audit",
+            "description": "Role-scoped inspector / code-official audit workflow for code-layer requirements, provenance, staleness, and verification.",
+            "arguments": [
+                {"name": "input_set", "description": "Target input set id (default: store default_input_set)", "required": False},
+                {"name": "since_event", "description": "Optional event_id for incremental delta audit", "required": False},
+            ],
+        },
+    ]
+
+
+def _get_mcp_prompt(name, arguments=None):
+    args = arguments if isinstance(arguments, dict) else {}
+    st = cached_state()
+    m = manifest()
+    def_set = default_input_set(st)
+    head_evt, head_hash, _, ev_count = state_head(st)
+    title = m.get("title") or m.get("name") or "sot-store"
+    oi = open_issues(st)
+    prelim = sorted(eid for eid, e in st["entities"].items() if e.get("status") == "Preliminary")
+
+    if name == "architect-review":
+        target_set = args.get("input_set") or def_set or "default"
+        focus = args.get("focus")
+        focus_line = f"- Prioritize focus area: `{focus}`.\n" if focus else ""
+        text = (
+            f"You are acting as `architect` reviewing **{title}** (head: `{head_evt}`, {ev_count} events, input_set: `{target_set}`).\n\n"
+            f"Live store snapshot:\n"
+            f"- Open issues: {len(oi)}\n"
+            f"- Preliminary entities ({len(prelim)}): {', '.join(prelim[:10]) or 'none'}\n\n"
+            f"Workflow:\n"
+            f"1. Read `sot://views/view.agent_brief?input_set={target_set}` and `sot://input-sets/{target_set}`.\n"
+            f"{focus_line}"
+            f"2. Run `query` with `kind=binding`, `input_set={target_set}`, `active_only=true` to verify all calculations are fresh.\n"
+            f"3. Inspect any Preliminary entities via `sot://entities/<id>?input_set={target_set}` and propose revisions with `--expected-head {head_hash[:12] if head_hash else ''}` or run `simulate` first for design tradeoffs."
+        )
+        return {
+            "description": "Architect design review workflow grounded in current store state.",
+            "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
+        }, None
+
+    if name == "energy-tradeoff":
+        base_set = args.get("baseline_set") or def_set or "default"
+        cand_set = args.get("candidate_set")
+        goal = args.get("parameter_goal") or "evaluate envelope/system performance vs cost tradeoffs"
+        other_sets = sorted(k for k in st["input_sets"] if k != base_set)
+        cand_hint = cand_set or (other_sets[-1] if other_sets else "<candidate-input-set>")
+        text = (
+            f"You are acting as `energy_modeler` evaluating tradeoffs on **{title}** (baseline: `{base_set}`, head: `{head_evt}`).\n"
+            f"Goal: {goal}\n\n"
+            f"Workflow:\n"
+            f"1. Call `compare` between `{base_set}` and `{cand_hint}` (optionally scoping with `calcs` / `fields`).\n"
+            f"2. To test a new parameter hypothesis without mutating the store, call `simulate` with RFC 7396 `revisions` and inspect `calc_diffs`.\n"
+            f"3. Verify downstream binding freshness before proposing a new scenario input set or committing with `simulate` (`commit=true`, `expected_head={head_hash[:12] if head_hash else ''}`)."
+        )
+        return {
+            "description": "Energy/performance tradeoff analysis workflow.",
+            "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
+        }, None
+
+    if name == "inspector-audit":
+        target_set = args.get("input_set") or def_set or "default"
+        since_evt = args.get("since_event")
+        reqs = sorted(eid for eid, e in st["entities"].items() if e.get("kind") == "requirement")
+        delta_step = (
+            f"1. Call `delta` with `since={since_evt}` to inspect every entity, binding, and issue changed since the last audit.\n"
+            if since_evt else
+            f"1. Read `sot://index` and call `validate` (`strict=true`) to confirm hash-chain and schema integrity.\n"
+        )
+        text = (
+            f"You are acting as `inspector` auditing **{title}** (input_set: `{target_set}`, head: `{head_evt}`).\n"
+            f"Requirements on record ({len(reqs)}): {', '.join(reqs[:10]) or 'none'}\n\n"
+            f"Workflow:\n"
+            f"{delta_step}"
+            f"2. Inspect effective layered requirements via `sot://requirements/<id>?input_set={target_set}` to verify code-layer minimums are not relaxed by owner/builder layers.\n"
+            f"3. Run `check_stale` (`active_only=true`) and review provenance evidence on all Calculated/Verified records before issuing status changes or raising compliance issues."
+        )
+        return {
+            "description": "Inspector / code-official compliance audit workflow.",
+            "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
+        }, None
+
+    return None, f"Unknown prompt: {name}"
+
+
 def handle_mcp_message_with_notifications(msg, subscriptions=None):
     """Handle one parsed JSON-RPC 2.0 MCP message; returns (response_or_None, notifications_list)."""
     if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0":
@@ -461,8 +567,8 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None):
         m = manifest()
         return _ok(req_id, {
             "protocolVersion": PROTOCOL_VERSION,
-            "capabilities": {"tools": {}, "resources": {"subscribe": True}},
-            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.17.0")},
+            "capabilities": {"tools": {}, "resources": {"subscribe": True}, "prompts": {}},
+            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.18.0")},
         }), []
     if method == "ping":
         return _ok(req_id, {}), []
@@ -499,6 +605,15 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None):
         if subscriptions is not None:
             subscriptions.discard(params["uri"])
         return _ok(req_id, {}), []
+    if method == "prompts/list":
+        return _ok(req_id, {"prompts": _list_mcp_prompts()}), []
+    if method == "prompts/get":
+        if not isinstance(params, dict) or not isinstance(params.get("name"), str) or not params["name"].strip():
+            return _err(req_id, -32602, "Invalid params: 'name' is required"), []
+        pres, perr = _get_mcp_prompt(params["name"], params.get("arguments"))
+        if perr:
+            return _err(req_id, -32602, perr), []
+        return _ok(req_id, pres), []
     if method == "tools/call":
         if not isinstance(params, dict) or not params.get("name"):
             return _err(req_id, -32602, "Invalid params: 'name' is required"), []

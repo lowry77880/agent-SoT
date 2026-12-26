@@ -474,7 +474,7 @@ class TestHouseSoT(unittest.TestCase):
 
                 # 3. Clear in-memory cache -> next cached_state() loads slim v2 snapshot (omitting events[])
                 self.assertTrue(sn_info.get("slim"))
-                self.assertEqual(sn_info.get("snapshot_version"), 2)
+                self.assertEqual(sn_info.get("snapshot_version"), 3)
                 sot.invalidate_state_cache()
                 b_snap = sot.state_cache_stats()
                 st3 = sot.cached_state()
@@ -759,6 +759,109 @@ class TestHouseSoT(unittest.TestCase):
         self.assertEqual(caps_mg["plugins"], [])
         self.assertNotIn("wall_assembly_spec", caps_mg["renderers"])
 
+    def test_v3_retired_pruned_snapshot_and_lazy_binding_hydration(self):
+        with tempfile.TemporaryDirectory() as td:
+            # Copy full house-sot store (which has 61 retired bindings) into isolated temp dir
+            dst = os.path.join(td, "house-copy")
+            os.makedirs(os.path.join(dst, "events"), exist_ok=True)
+            shutil.copy2(os.path.join(ROOT, "manifest.json"), os.path.join(dst, "manifest.json"))
+            shutil.copy2(os.path.join(ROOT, "events", "events.jsonl"), os.path.join(dst, "events", "events.jsonl"))
+            shutil.copytree(os.path.join(ROOT, "schemas"), os.path.join(dst, "schemas"))
+            shutil.copytree(os.path.join(ROOT, "domain_plugins"), os.path.join(dst, "domain_plugins"))
+
+            p_sn = run_sot("--root", dst, "snapshot", "--json")
+            self.assertEqual(p_sn.returncode, 0, p_sn.stderr)
+            info = json.loads(p_sn.stdout)
+            self.assertEqual(info["snapshot_version"], 3)
+            self.assertTrue(info["retired_pruned"])
+            self.assertEqual(info["retired_bindings"], 61)
+            self.assertTrue(info.get("compressed"))
+            self.assertLess(info["snapshot_bytes"], 64_000, f"v3 compressed snapshot too large: {info['snapshot_bytes']} B")
+
+            # Discover works directly off v3 pruned snapshot without hydrating events
+            p_disc = run_sot("--root", dst, "discover", "--json")
+            self.assertEqual(p_disc.returncode, 0, p_disc.stderr)
+            ddoc = json.loads(p_disc.stdout)
+            self.assertEqual(ddoc["retired_bindings_count"], 61)
+
+            # Reading a specific retired binding lazily hydrates full runs[] and result
+            p_all = run_sot("--root", dst, "discover", "--all", "--json")
+            self.assertEqual(p_all.returncode, 0, p_all.stderr)
+            retired_ids = [b["id"] for b in json.loads(p_all.stdout)["bindings"] if b.get("retired")]
+            self.assertTrue(retired_ids)
+            p_read = run_sot("--root", dst, "read", retired_ids[0], "--role", "architect", "--purpose", "inspect retired")
+            self.assertEqual(p_read.returncode, 0, p_read.stderr)
+            rdoc = json.loads(p_read.stdout)["result"]
+            self.assertFalse(rdoc.get("_pruned", False))
+            self.assertIn("runs", rdoc)
+
+    def test_checkpoint_sealing_and_archive_rotation(self):
+        with tempfile.TemporaryDirectory() as td:
+            mg = os.path.join(td, "mg")
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), mg)
+
+            # Seal + rotate the 7 genesis events into events/archive/segment-0001-0007.jsonl
+            p_cp = run_sot("--root", mg, "checkpoint", "--rotate", "--json")
+            self.assertEqual(p_cp.returncode, 0, p_cp.stderr)
+            cp = json.loads(p_cp.stdout)
+            self.assertTrue(cp["rotated"])
+            self.assertEqual(cp["archive_segment"], "events/archive/segment-0001-0007.jsonl")
+            self.assertEqual(cp["active_log_events"], 1)
+            self.assertEqual(cp["total_events"], 8)
+            self.assertTrue(os.path.isfile(os.path.join(mg, "events", "archive", "segment-0001-0007.jsonl")))
+            self.assertTrue(os.path.isfile(os.path.join(mg, "events", "archive", "manifest.json")))
+
+            # Verify checkpoints & strict validation across archive + active log
+            p_ver = run_sot("--root", mg, "checkpoint", "--verify", "--json")
+            self.assertEqual(p_ver.returncode, 0, p_ver.stderr)
+            vdoc = json.loads(p_ver.stdout)
+            self.assertTrue(vdoc["ok"])
+            self.assertEqual(vdoc["total_events"], 8)
+            self.assertEqual(len(vdoc["checkpoints_verified"]), 1)
+            self.assertTrue(vdoc["checkpoints_verified"][0]["ok"])
+
+            p_val = run_sot("--root", mg, "validate", "--strict", "--json")
+            self.assertEqual(p_val.returncode, 0, p_val.stderr + p_val.stdout)
+            self.assertEqual(json.loads(p_val.stdout)["errors"], [])
+
+            # Subsequent mutation appends cleanly to rotated active log and keeps checkpoint verification green
+            p_prop = run_sot(
+                "--root", mg, "propose",
+                "--type", "entity.revised",
+                "--status", "Preliminary",
+                "--role", "architect",
+                "--subject", "site.remote_outpost",
+                "--data", '{"notes":"post-rotation revision"}',
+                "--rationale", "verify post-rotation append",
+            )
+            self.assertEqual(p_prop.returncode, 0, p_prop.stderr)
+            p_ver2 = run_sot("--root", mg, "checkpoint", "--verify", "--json")
+            self.assertEqual(p_ver2.returncode, 0, p_ver2.stderr)
+            self.assertEqual(json.loads(p_ver2.stdout)["total_events"], 9)
+
+    def test_mcp_prompts_list_and_get(self):
+        reqs = [
+            json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
+            json.dumps({"jsonrpc": "2.0", "id": 2, "method": "prompts/list"}),
+            json.dumps({"jsonrpc": "2.0", "id": 3, "method": "prompts/get", "params": {"name": "architect-review", "arguments": {"focus": "envelope"}}}),
+            json.dumps({"jsonrpc": "2.0", "id": 4, "method": "prompts/get", "params": {"name": "energy-tradeoff"}}),
+            json.dumps({"jsonrpc": "2.0", "id": 5, "method": "prompts/get", "params": {"name": "inspector-audit", "arguments": {"since_event": "evt-0226"}}}),
+            json.dumps({"jsonrpc": "2.0", "id": 6, "method": "prompts/get", "params": {"name": "nonexistent-prompt"}}),
+        ]
+        p = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "sot.py"), "mcp"],
+            cwd=ROOT, input="\n".join(reqs) + "\n", capture_output=True, text=True,
+        )
+        self.assertEqual(p.returncode, 0, p.stderr)
+        resps = [json.loads(x) for x in p.stdout.strip().splitlines()]
+        self.assertIn("prompts", resps[0]["result"]["capabilities"])
+        names = [pr["name"] for pr in resps[1]["result"]["prompts"]]
+        self.assertEqual(names, ["architect-review", "energy-tradeoff", "inspector-audit"])
+        self.assertIn("envelope", resps[2]["result"]["messages"][0]["content"]["text"])
+        self.assertIn("compare", resps[3]["result"]["messages"][0]["content"]["text"])
+        self.assertIn("evt-0226", resps[4]["result"]["messages"][0]["content"]["text"])
+        self.assertEqual(resps[5]["error"]["code"], -32602)
+
     def test_backward_compat_import_sot(self):
         import sot
         self.assertTrue(callable(sot.run_simulate))
@@ -777,6 +880,10 @@ class TestHouseSoT(unittest.TestCase):
         self.assertTrue(callable(sot.cached_state))
         self.assertTrue(callable(sot.log_write_lock))
         self.assertTrue(callable(sot.init_store))
+        self.assertTrue(callable(sot.seal_checkpoint))
+        self.assertTrue(callable(sot.verify_checkpoints))
+        self.assertTrue(callable(sot.hydrate_binding))
+        self.assertTrue(callable(sot.ensure_full_bindings))
 
 
 if __name__ == "__main__":

@@ -44,7 +44,8 @@
         "issue.resolved",
         "calc.retired",
         "view.updated",
-        "input_set.promoted"
+        "input_set.promoted",
+        "checkpoint.sealed"
       ]
     },
     "subject": {
@@ -666,6 +667,45 @@
           ]
         }
       }
+    },
+    "payload_checkpoint_sealed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sealed_through_event",
+        "sealed_through_seq",
+        "sealed_through_hash",
+        "state_hash",
+        "event_count"
+      ],
+      "properties": {
+        "sealed_through_event": {
+          "type": "string",
+          "pattern": "^evt-[0-9]{4,}$"
+        },
+        "sealed_through_seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sealed_through_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "state_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "event_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "archive_segment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
     }
   },
   "allOf": [
@@ -905,6 +945,22 @@
         "properties": {
           "payload": {
             "$ref": "#/$defs/payload_input_set_promoted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "checkpoint.sealed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_checkpoint_sealed"
           }
         }
       }

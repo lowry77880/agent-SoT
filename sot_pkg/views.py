@@ -15,6 +15,7 @@ from .core import (
     _status_counts,
     canonical,
     default_input_set,
+    ensure_full_bindings,
     state_head,
     open_issues,
     read_json,
@@ -876,6 +877,13 @@ def query_records(st, kind, input_set=None, status=None, id_prefix=None, active_
                 rec["resolved"] = snap["requirements"][eid]
             items.append(rec)
     elif kind == "binding":
+        if not active_only and st.get("_retired_bindings_pruned"):
+            needs_retired = any(
+                b.get("_pruned") and (not eff_set or eff_set == "@head" or b["input_set"] == eff_set)
+                for b in st["bindings"].values()
+            )
+            if needs_retired:
+                ensure_full_bindings(st)
         for bid, b in sorted(st["bindings"].items()):
             bs = binding_state(st, b)
             if active_only and bs.get("retired"):

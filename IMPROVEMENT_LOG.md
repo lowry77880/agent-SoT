@@ -669,3 +669,39 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 1. **P1 — Active-only / retired-pruned slim snapshots + fast cold-start**: Currently ~382 KB of the `489 KB` slim snapshot is 61 retired historical binding payloads; separating active bindings from lazy-loaded retired payloads (or optional stdlib `zlib` compression) will shrink snapshots to `<120 KB` and make snapshot cold-start strictly faster than full JSONL replay.
 2. **P1 — Event-log checkpoint sealing & archival segment rotation**: Support sealing a verifiable `checkpoint.sealed` anchor and rotating older log segments into `events/archive/` so 10,000+-event stores stay fast without losing hash-chain auditability.
 3. **P2 — MCP `prompts/list` & `prompts/get` role-scoped workflow templates**: Expose reusable role-scoped workflow prompts (`architect-review`, `energy-tradeoff`, `inspector-audit`) over stdio MCP alongside tools and subscribed resources.
+
+---
+
+## Cycle 17 (v0.17.0 -> v0.18.0 — Retired-Pruned Zlib v3 Snapshots, Verifiable Checkpoint Sealing & Archive Rotation, MCP Workflow Prompts & Fast Binding State) — 2026-12-26 (America/Chicago)
+
+### Upgrades Shipped
+1. **Retired-pruned, zlib-compressed v3 slim snapshots (`SNAPSHOT_VERSION = 3`) + lazy binding hydration + retired `binding_state()` short-circuit** (`sot_pkg/core.py`, `sot_pkg/calcs_dag.py`, `sot_pkg/views.py`, `sot_pkg/cli.py`, `sot_pkg/mcp_server.py`):
+   - Pruned retired historical binding payloads (`result`, `runs[]`, `provenance`, `inputs`, `expects`) into compact `_pruned` metadata stubs inside `write_snapshot()` and compressed v3 snapshots with stdlib `zlib` (with transparent raw-JSON/zlib auto-detection in `load_snapshot()`), cutting snapshot size from `489 KB` to **`31 KB` (-93.7% vs v2; -96.8% vs v1 `954 KB`)**.
+   - Added `ensure_full_bindings()` and `hydrate_binding()` so direct reads of retired bindings (`sot.py read <retired_bid>`, `sot://bindings/<retired_bid>`, `query --kind binding` without `--active-only`, or `read state --input-set @head`) lazily hydrate full `runs[]` and `result` payloads on demand.
+   - Short-circuited `binding_state()` immediately for retired bindings (skipping 61 redundant `resolve()` + `select_inputs()` + SHA-256 passes on every `discover`, `query`, and `build_index`), cutting `snap_discover` from `855.2 ms` to **`389.7 ms` (2.19x faster)**, `query` from `436.3 ms` to **`190.2 ms` (2.29x faster)**, and 9-op MCP session latency to **`508.8 ms`**.
+2. **Verifiable event-log checkpoint sealing & archival segment rotation** (`sot_pkg/core.py`, `sot_pkg/cli.py`, `schemas/event.schema.json`):
+   - Added `checkpoint.sealed` event type to `EVENT_TYPES` and `schemas/event.schema.json` (`payload_checkpoint_sealed`), recording `sealed_through_event`, `sealed_through_seq`, `sealed_through_hash`, deterministic `compute_state_hash(st)`, `event_count`, and optional `archive_segment`.
+   - Implemented `seal_checkpoint(rotate=..., expected_head=...)`, `verify_checkpoints()`, archive-aware `load_events(include_archive=True)`, and CLI `sot.py checkpoint [--rotate] [--verify] [--expected-head ...] [--json]`.
+   - `--rotate` atomically archives prior active-log events into `events/archive/segment-<first>-<last>.jsonl` + `events/archive/manifest.json`, writes the `checkpoint.sealed` anchor as the new active log head, and refreshes the v3 snapshot while keeping full `seq=1..N` hash-chain verification unbroken.
+3. **MCP `prompts/list` & `prompts/get` role-scoped workflow templates** (`sot_pkg/mcp_server.py`, `manifest.json`):
+   - Advertised `capabilities.prompts` in MCP `initialize` and exposed 3 store-grounded, domain-agnostic workflow templates (`architect-review`, `energy-tradeoff`, `inspector-audit`) via `prompts/list` and `prompts/get`, pre-populated with live head event, open issues, preliminary entities, requirements, and `sot://` resource URIs.
+   - Bumped `manifest.json` version to `0.18.0`.
+4. **Expanded regression test suite & benchmark metrics** (`tests/test_sot.py`, `bench.py`):
+   - Expanded stdlib `unittest` suite from `23` to **`26` tests** covering v3 retired-pruned zlib snapshots + lazy retired-binding hydration, `checkpoint --rotate` / `checkpoint --verify` + post-rotation appends, and MCP `prompts/list` + `prompts/get`.
+   - Updated `bench.py` MCP session benchmark from 7 ops to 9 ops (adding `prompts/list` + `prompts/get`).
+
+### Verification & Benchmark Metrics (v0.18.0)
+- `python3 sot.py validate --strict --since evt-0226 --json`: **exit 0** (`275` events, `0` errors, `0` new warnings, `12` legacy warnings, hash chain intact).
+- `python3 sot.py --root fixtures/microgrid validate --strict`: **exit 0** (`7` events, `3` entities, `1` input set, `1` binding, `1` view, `0` errors, `0` warnings).
+- `python3 sot.py check-stale --active-only`: **exit 0** (`15` active bindings, `61` retired, `0` flagged).
+- `python3 -m unittest discover -s tests`: **26/26 PASS** (`9.95 s`).
+- `python3 bench.py`:
+  - Cold-start onboarding: **`9,534 B` (~2,384 tok)** [`discover=4,102B`, `manifest=2,561B`, `views/index=2,871B`] (`280.9 ms`).
+  - 5 standard queries: **`8` ops** (avg `1.6`/query, `680.5 ms`).
+  - Full 9-calc recompute: **`409.3 ms` parallel** vs `543.9 ms` sequential (**1.33x** speedup).
+  - Agent contract ops: `query=190.2 ms (429 B)`, `delta(0)=188.1 ms (281 B)`, `schema=48.8 ms (45,262 B, 13 tools)`, `simulate=351.9 ms (4 calcs)`, `mcp(9ops)=508.8 ms (6 res / 5 tpl / 3 prm)`, `snap_discover=389.7 ms (31 KB, -93.7%)`.
+
+### Queued Architecture Items for Cycles 18+
+1. **P1 — Expose `checkpoint` & `snapshot` in `sot.py schema --json` / MCP tools + `sot://checkpoints` resource**: Allow MCP agents and orchestrators to inspect sealed checkpoints, verify archive integrity, and trigger snapshots/checkpoints through the typed MCP contract.
+2. **P1 — Multi-agent lease / optimistic lock advisory claims (`claim` / `release` or `--expected-subject-version`)**: Support fine-grained subject-level optimistic concurrency alongside store-wide `--expected-head` so two agents editing disjoint entities concurrently never collide unnecessarily.
+3. **P2 — Synthetic scale benchmark (`bench.py --scale`)**: Generate a temporary 2,000-event store with archived segments and v3 snapshots to benchmark cold-start, incremental tail-replay, and archive verification at scale without bloating the main repository.
