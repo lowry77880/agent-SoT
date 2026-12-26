@@ -15,6 +15,7 @@ from .core import (
     _status_counts,
     canonical,
     default_input_set,
+    list_leases,
     ensure_full_bindings,
     state_head,
     open_issues,
@@ -277,6 +278,9 @@ def build_typed_discover_payload(st, m, index, show_all=False, role=None):
     }
     if other_set_bindings_counts:
         payload["other_set_bindings_counts"] = dict(sorted(other_set_bindings_counts.items()))
+    active_leases, _ = list_leases()
+    if active_leases:
+        payload["active_leases"] = active_leases
     if role:
         if role not in PERMISSIONS:
             raise SotError(f"unknown role '{role}'")

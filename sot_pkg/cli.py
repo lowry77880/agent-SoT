@@ -17,9 +17,15 @@ from .core import (
     ROLES,
     STATUSES,
     HeadConflictError,
+    LeaseConflictError,
     SchemaValidationError,
     SubjectConflictError,
     SotError,
+    acquire_lease,
+    export_bundle,
+    import_bundle,
+    list_leases,
+    release_lease,
     _find_any,
     check_expected_head,
     check_expected_subject_versions,
@@ -1082,6 +1088,84 @@ def cmd_init(a):
     return 0
 
 
+def cmd_lease(a):
+    if getattr(a, "list", False) or not getattr(a, "subject", None):
+        leases, pruned = list_leases(subject=getattr(a, "subject", None))
+        if getattr(a, "json", False):
+            print(json.dumps({"count": len(leases), "expired_pruned": pruned, "leases": leases}, indent=2, ensure_ascii=False))
+        else:
+            if not leases:
+                print("active leases: (none)")
+            else:
+                print(f"active leases ({len(leases)}):")
+                for l in leases:
+                    purp = f" — {l['purpose']}" if l.get("purpose") else ""
+                    print(f"  - {l['subject']} held by {l['holder']} ({l['role']}) ttl={l['remaining_seconds']}s{purp}")
+        return 0
+    role = getattr(a, "role", None) or "architect"
+    actor = getattr(a, "actor", None) or f"{role}.agent"
+    rec = acquire_lease(
+        a.subject,
+        holder=actor,
+        role=role,
+        ttl_seconds=getattr(a, "ttl", 300) or 300,
+        purpose=getattr(a, "purpose", "") or "",
+        force=bool(getattr(a, "force", False)),
+    )
+    if getattr(a, "json", False):
+        print(json.dumps(rec, indent=2, ensure_ascii=False))
+    else:
+        verb = "renewed" if rec.get("renewed") else ("overridden" if rec.get("overridden") else "acquired")
+        print(f"lease {verb}: {rec['subject']} by {rec['holder']} ({rec['role']}) until {rec['expires_at']}")
+    return 0
+
+
+def cmd_release(a):
+    res = release_lease(
+        a.subject,
+        holder=getattr(a, "actor", None),
+        force=bool(getattr(a, "force", False)),
+    )
+    if getattr(a, "json", False):
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+    else:
+        if res.get("released"):
+            print(f"lease released: {a.subject}")
+        else:
+            print(f"no active lease for: {a.subject}")
+    return 0
+
+
+def cmd_export_bundle(a):
+    res = export_bundle(
+        a.out,
+        include_snapshot=not bool(getattr(a, "no_snapshot", False)),
+        include_calcs=not bool(getattr(a, "no_calcs", False)),
+    )
+    if getattr(a, "json", False):
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+    else:
+        print(f"exported bundle: {res['path']} ({res['bytes']} B, {res['file_count']} files, head={res['head_event']}/{short(res['log_head'])})")
+    return 0
+
+
+def cmd_import_bundle(a):
+    res = import_bundle(
+        a.bundle,
+        dest_dir=getattr(a, "dest", None),
+        overwrite=bool(getattr(a, "overwrite", False)),
+        verify_only=bool(getattr(a, "verify_only", False)),
+    )
+    if getattr(a, "json", False):
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+    else:
+        if res.get("verified_only"):
+            print(f"verified bundle: {res['bundle_path']} ({res['file_count']} files, head={res['head_event']}/{short(res['log_head'])})")
+        else:
+            print(f"imported bundle into {res['dest']} ({res['file_count']} files, head={res['head_event']}/{short(res['log_head'])})")
+    return 0
+
+
 def cmd_mcp(a):
     """Run zero-dependency JSON-RPC 2.0 stdio MCP server exposing sot.py schema --json tools."""
     from .mcp_server import serve_stdio
@@ -1234,6 +1318,35 @@ def main(argv=None):
     cp.add_argument("--rationale", help="rationale for sealing checkpoint")
     cp.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash")
     cp.add_argument("--json", action="store_true", help="emit JSON output")
+    ls = sp.add_parser("lease", help="acquire, renew, or list advisory subject leases (.leases.json)")
+    ls.add_argument("--subject", help="subject id to claim or renew")
+    ls.add_argument("--role", default="architect")
+    ls.add_argument("--actor", help="holder/agent identifier")
+    ls.add_argument("--ttl", type=int, default=300, help="lease TTL in seconds (default 300)")
+    ls.add_argument("--purpose", default="", help="short work-in-progress note")
+    ls.add_argument("--force", action="store_true", help="override an existing lease held by another actor")
+    ls.add_argument("--list", action="store_true", help="list active leases")
+    ls.add_argument("--json", action="store_true")
+
+    rl = sp.add_parser("release", help="release an advisory subject lease")
+    rl.add_argument("--subject", required=True)
+    rl.add_argument("--actor", help="verify holder matches actor before releasing")
+    rl.add_argument("--force", action="store_true")
+    rl.add_argument("--json", action="store_true")
+
+    eb = sp.add_parser("export-bundle", help="export a hash-verified portable .tar.gz store bundle")
+    eb.add_argument("--out", required=True, help="output .tar.gz bundle path")
+    eb.add_argument("--no-snapshot", action="store_true", help="exclude .state.snapshot.json")
+    eb.add_argument("--no-calcs", action="store_true", help="exclude calcs/ directory")
+    eb.add_argument("--json", action="store_true")
+
+    ib = sp.add_parser("import-bundle", help="verify and extract a portable .tar.gz store bundle")
+    ib.add_argument("--bundle", required=True, help="input .tar.gz bundle path")
+    ib.add_argument("--dest", help="destination directory (required unless --verify-only)")
+    ib.add_argument("--verify-only", action="store_true", help="verify bundle hashes without extracting")
+    ib.add_argument("--overwrite", action="store_true", help="allow extracting into non-empty destination")
+    ib.add_argument("--json", action="store_true")
+
     sp.add_parser("mcp", help="run native JSON-RPC 2.0 stdio MCP server over sot.py schema --json")
     ini = sp.add_parser("init", help="scaffold a clean zero-domain event-sourced store in <dir>")
     ini.add_argument("dir", help="target directory for the new store")
@@ -1273,6 +1386,10 @@ def main(argv=None):
         "snapshot": cmd_snapshot,
         "checkpoint": cmd_checkpoint,
         "init": cmd_init,
+        "lease": cmd_lease,
+        "release": cmd_release,
+        "export-bundle": cmd_export_bundle,
+        "import-bundle": cmd_import_bundle,
         "mcp": cmd_mcp,
     }[a.cmd]
     try:
@@ -1284,6 +1401,17 @@ def main(argv=None):
             "actual_head": e.actual_head,
             "head_event": e.head_event,
             "hint": "Re-read store head via discover --json or delta --since <evt> and retry.",
+        }, indent=2, ensure_ascii=False), file=sys.stderr)
+        return 3
+    except LeaseConflictError as e:
+        print(json.dumps({
+            "error": "lease_conflict",
+            "subject": e.subject,
+            "holder": e.existing.get("holder"),
+            "role": e.existing.get("role"),
+            "expires_at": e.existing.get("expires_at"),
+            "purpose": e.existing.get("purpose", ""),
+            "hint": "Wait for lease expiry, coordinate with holder, or pass --force to override.",
         }, indent=2, ensure_ascii=False), file=sys.stderr)
         return 3
     except SubjectConflictError as e:

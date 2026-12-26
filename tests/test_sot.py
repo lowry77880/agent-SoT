@@ -869,7 +869,9 @@ class TestHouseSoT(unittest.TestCase):
         tool_names = [t["name"] for t in json.loads(p_sc.stdout)["mcp_tools"]]
         self.assertIn("snapshot", tool_names)
         self.assertIn("checkpoint", tool_names)
-        self.assertEqual(len(tool_names), 15)
+        for tname in ("lease", "release", "export-bundle", "import-bundle"):
+            self.assertIn(tname, tool_names)
+        self.assertEqual(len(tool_names), 19)
 
         # 2. Exercise snapshot, checkpoint (verify + rotate), sot://checkpoints read & subscription over stdio MCP
         with tempfile.TemporaryDirectory() as td:
@@ -1051,6 +1053,328 @@ class TestHouseSoT(unittest.TestCase):
         self.assertTrue(callable(sot.verify_checkpoints))
         self.assertTrue(callable(sot.hydrate_binding))
         self.assertTrue(callable(sot.ensure_full_bindings))
+        self.assertTrue(callable(sot.acquire_lease))
+        self.assertTrue(callable(sot.release_lease))
+        self.assertTrue(callable(sot.list_leases))
+        self.assertTrue(issubclass(sot.LeaseConflictError, sot.SotError))
+        self.assertTrue(callable(sot.export_bundle))
+        self.assertTrue(callable(sot.import_bundle))
+
+    def test_advisory_subject_leases_cli_and_mcp(self):
+        with tempfile.TemporaryDirectory() as td:
+            mg = os.path.join(td, "mg")
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), mg)
+
+            # Initially no active_leases key in discover --json
+            p0 = run_sot("--root", mg, "discover", "--json")
+            self.assertEqual(p0.returncode, 0, p0.stderr)
+            self.assertNotIn("active_leases", json.loads(p0.stdout))
+
+            # Acquire lease as agent-a
+            p_acq = run_sot(
+                "--root", mg, "lease",
+                "--subject", "system.microgrid",
+                "--role", "architect",
+                "--actor", "agent-a",
+                "--ttl", "120",
+                "--purpose", "sizing battery bank",
+                "--json",
+            )
+            self.assertEqual(p_acq.returncode, 0, p_acq.stderr)
+            rec = json.loads(p_acq.stdout)
+            self.assertEqual(rec["holder"], "agent-a")
+            self.assertFalse(rec["renewed"])
+
+            # Same holder renews cleanly
+            p_ren = run_sot(
+                "--root", mg, "lease",
+                "--subject", "system.microgrid",
+                "--role", "architect",
+                "--actor", "agent-a",
+                "--ttl", "240",
+                "--json",
+            )
+            self.assertEqual(p_ren.returncode, 0, p_ren.stderr)
+            self.assertTrue(json.loads(p_ren.stdout)["renewed"])
+
+            # Different holder hits exit 3 lease_conflict
+            p_conf = run_sot(
+                "--root", mg, "lease",
+                "--subject", "system.microgrid",
+                "--role", "energy_modeler",
+                "--actor", "agent-b",
+                "--json",
+            )
+            self.assertEqual(p_conf.returncode, 3)
+            self.assertEqual(json.loads(p_conf.stderr)["error"], "lease_conflict")
+
+            # discover --json now surfaces active_leases
+            p1 = run_sot("--root", mg, "discover", "--json")
+            self.assertEqual(p1.returncode, 0, p1.stderr)
+            d1 = json.loads(p1.stdout)
+            self.assertEqual(len(d1.get("active_leases", [])), 1)
+            self.assertEqual(d1["active_leases"][0]["holder"], "agent-a")
+
+            # Force override by agent-b succeeds
+            p_ovr = run_sot(
+                "--root", mg, "lease",
+                "--subject", "system.microgrid",
+                "--role", "energy_modeler",
+                "--actor", "agent-b",
+                "--force",
+                "--json",
+            )
+            self.assertEqual(p_ovr.returncode, 0, p_ovr.stderr)
+            self.assertTrue(json.loads(p_ovr.stdout)["overridden"])
+
+            # Release by wrong actor fails with exit 3; release by holder succeeds
+            p_rel_bad = run_sot("--root", mg, "release", "--subject", "system.microgrid", "--actor", "agent-a", "--json")
+            self.assertEqual(p_rel_bad.returncode, 3)
+            p_rel_ok = run_sot("--root", mg, "release", "--subject", "system.microgrid", "--actor", "agent-b", "--json")
+            self.assertEqual(p_rel_ok.returncode, 0, p_rel_ok.stderr)
+            self.assertTrue(json.loads(p_rel_ok.stdout)["released"])
+
+            # Expired leases are pruned automatically
+            lp = os.path.join(mg, "events", ".leases.json")
+            with open(lp, "w", encoding="utf-8") as f:
+                json.dump({"version": 1, "leases": {
+                    "site.remote_outpost": {
+                        "subject": "site.remote_outpost",
+                        "holder": "stale-agent",
+                        "role": "architect",
+                        "purpose": "old",
+                        "acquired_at": "2020-01-01T00:00:00-06:00",
+                        "expires_at": "2020-01-01T00:05:00-06:00",
+                        "ttl_seconds": 300,
+                        "token": "deadbeef1234",
+                    }
+                }}, f)
+            p_ls = run_sot("--root", mg, "lease", "--list", "--json")
+            self.assertEqual(p_ls.returncode, 0, p_ls.stderr)
+            ls_doc = json.loads(p_ls.stdout)
+            self.assertEqual(ls_doc["count"], 0)
+            self.assertEqual(ls_doc["expired_pruned"], 1)
+
+            # MCP sot://leases resource + subscription notification on lease/release
+            reqs = [
+                json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
+                json.dumps({"jsonrpc": "2.0", "id": 2, "method": "resources/list"}),
+                json.dumps({"jsonrpc": "2.0", "id": 3, "method": "resources/subscribe", "params": {"uri": "sot://leases"}}),
+                json.dumps({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {
+                    "name": "lease",
+                    "arguments": {"subject": "site.remote_outpost", "role": "architect", "actor": "mcp-agent", "ttl": 180, "purpose": "mcp test"},
+                }}),
+                json.dumps({"jsonrpc": "2.0", "id": 5, "method": "resources/read", "params": {"uri": "sot://leases"}}),
+                json.dumps({"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {
+                    "name": "release",
+                    "arguments": {"subject": "site.remote_outpost", "actor": "mcp-agent"},
+                }}),
+            ]
+            p_mcp = subprocess.run(
+                [sys.executable, os.path.join(ROOT, "sot.py"), "--root", mg, "mcp"],
+                cwd=ROOT, input="\n".join(reqs) + "\n", capture_output=True, text=True,
+            )
+            self.assertEqual(p_mcp.returncode, 0, p_mcp.stderr)
+            msgs = [json.loads(x) for x in p_mcp.stdout.strip().splitlines()]
+            by_id = {m["id"]: m for m in msgs if "id" in m}
+            notifs = [m for m in msgs if m.get("method") == "notifications/resources/updated"]
+            self.assertIn("sot://leases", [r["uri"] for r in by_id[2]["result"]["resources"]])
+            lease_res = json.loads(by_id[5]["result"]["contents"][0]["text"])
+            self.assertEqual(lease_res["count"], 1)
+            self.assertEqual(lease_res["leases"][0]["holder"], "mcp-agent")
+            self.assertGreaterEqual(sum(1 for n in notifs if n["params"]["uri"] == "sot://leases"), 2)
+
+    def test_simulate_commit_disjoint_subject_auto_rebase(self):
+        import sot
+        import sot_pkg.calcs_dag as calcs_dag
+
+        with tempfile.TemporaryDirectory() as td:
+            mg = os.path.join(td, "mg")
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), mg)
+            prev_root = sot.core.ROOT
+            sot.set_root(mg)
+            try:
+                # Create a disjoint entity that baseline-v1 calcs do not read
+                sot.append_event({
+                    "type": "entity.created",
+                    "subject": "decision.maintenance_plan",
+                    "actor": "architect.agent",
+                    "role": "architect",
+                    "rationale": "create disjoint entity",
+                    "evidence": [{"kind": "statement", "ref": "test"}],
+                    "parents": [],
+                    "input_set": None,
+                    "status": "Preliminary",
+                    "payload": {"kind": "decision", "title": "Maintenance plan", "data": {"interval_days": 30}},
+                })
+
+                # Hook _run_level_parallel so a concurrent agent revises decision.maintenance_plan while simulate runs calcs
+                orig_run = calcs_dag._run_level_parallel
+                injected = {"done": False}
+
+                def hooked_run(*args, **kwargs):
+                    out = orig_run(*args, **kwargs)
+                    if not injected["done"]:
+                        injected["done"] = True
+                        sot.append_event({
+                            "type": "entity.revised",
+                            "subject": "decision.maintenance_plan",
+                            "actor": "gc.agent",
+                            "role": "general_contractor",
+                            "rationale": "concurrent disjoint edit",
+                            "evidence": [{"kind": "statement", "ref": "concurrent"}],
+                            "parents": [],
+                            "input_set": None,
+                            "status": "Preliminary",
+                            "payload": {"data": {"interval_days": 60}},
+                        })
+                    return out
+
+                calcs_dag._run_level_parallel = hooked_run
+                try:
+                    patch = {
+                        "role": "architect",
+                        "rationale": "upgrade battery capacity with subject-level CAS",
+                        "base_input_set": "baseline-v1",
+                        "revisions": [
+                            {"subject": "system.microgrid", "expected_version": 1, "data": {"battery_nominal_kwh": 60}}
+                        ],
+                        "new_input_set": {
+                            "id": "baseline-v2",
+                            "title": "Baseline v2 (60 kWh)",
+                            "extends": "baseline-v1",
+                            "inherit_bindings": True,
+                        },
+                    }
+                    res = sot.run_simulate(patch, commit=True)
+                finally:
+                    calcs_dag._run_level_parallel = orig_run
+
+                self.assertTrue(res["ok"])
+                self.assertTrue(res["committed"])
+                self.assertTrue(res["rebased"])
+                self.assertTrue(injected["done"])
+                self.assertNotEqual(res["rebased_from_head"], res["rebased_onto_head"])
+
+                # Verify full store integrity after auto-rebase
+                st = sot.replay(sot.load_events())
+                errs, warns = sot.validate(st)
+                self.assertEqual(errs, [])
+                self.assertEqual(warns, [])
+                self.assertEqual(st["entities"]["decision.maintenance_plan"]["data"]["interval_days"], 60)
+                self.assertEqual(st["entities"]["system.microgrid"]["data"]["battery_nominal_kwh"], 60)
+
+                # Now verify overlapping concurrent edit on guarded subject fails closed with SubjectConflictError
+                injected2 = {"done": False}
+
+                def hooked_conflict(*args, **kwargs):
+                    out = orig_run(*args, **kwargs)
+                    if not injected2["done"]:
+                        injected2["done"] = True
+                        sot.append_event({
+                            "type": "entity.revised",
+                            "subject": "system.microgrid",
+                            "actor": "other.agent",
+                            "role": "architect",
+                            "rationale": "overlapping concurrent edit",
+                            "evidence": [{"kind": "statement", "ref": "conflict"}],
+                            "parents": [],
+                            "input_set": None,
+                            "status": "Preliminary",
+                            "payload": {"data": {"battery_nominal_kwh": 75}},
+                        })
+                    return out
+
+                calcs_dag._run_level_parallel = hooked_conflict
+                try:
+                    patch2 = {
+                        "role": "architect",
+                        "rationale": "conflicting battery edit",
+                        "base_input_set": "baseline-v2",
+                        "revisions": [
+                            {"subject": "system.microgrid", "expected_version": 2, "data": {"battery_nominal_kwh": 90}}
+                        ],
+                        "new_input_set": {
+                            "id": "baseline-v3",
+                            "title": "Baseline v3",
+                            "extends": "baseline-v2",
+                            "inherit_bindings": True,
+                        },
+                    }
+                    with self.assertRaises(sot.SubjectConflictError):
+                        sot.run_simulate(patch2, commit=True)
+                finally:
+                    calcs_dag._run_level_parallel = orig_run
+            finally:
+                sot.set_root(prev_root)
+
+    def test_portable_verified_store_bundles(self):
+        import io
+        import tarfile
+
+        with tempfile.TemporaryDirectory() as td:
+            mg = os.path.join(td, "mg_src")
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), mg)
+
+            # Rotate a checkpoint so the bundle exercises archive segments + active log + v3 snapshot
+            p_cp = run_sot("--root", mg, "checkpoint", "--rotate", "--json")
+            self.assertEqual(p_cp.returncode, 0, p_cp.stderr)
+
+            bundle_path = os.path.join(td, "mg.sotbundle.tar.gz")
+            p_exp = run_sot("--root", mg, "export-bundle", "--out", bundle_path, "--json")
+            self.assertEqual(p_exp.returncode, 0, p_exp.stderr)
+            exp = json.loads(p_exp.stdout)
+            self.assertTrue(exp["ok"])
+            self.assertTrue(os.path.isfile(bundle_path))
+            self.assertGreater(exp["file_count"], 5)
+
+            # Verify-only passes
+            p_ver = run_sot("import-bundle", "--bundle", bundle_path, "--verify-only", "--json")
+            self.assertEqual(p_ver.returncode, 0, p_ver.stderr)
+            ver = json.loads(p_ver.stdout)
+            self.assertTrue(ver["ok"])
+            self.assertTrue(ver["verified_only"])
+            self.assertEqual(ver["bundle_hash"], exp["bundle_hash"])
+
+            # Full import into a fresh directory passes strict validation & checkpoint verification
+            dest = os.path.join(td, "mg_imported")
+            p_imp = run_sot("import-bundle", "--bundle", bundle_path, "--dest", dest, "--json")
+            self.assertEqual(p_imp.returncode, 0, p_imp.stderr)
+            imp = json.loads(p_imp.stdout)
+            self.assertTrue(imp["ok"])
+            self.assertEqual(imp["head_event"], exp["head_event"])
+            self.assertTrue(os.path.isfile(os.path.join(dest, "views", "index.json")))
+
+            p_val = run_sot("--root", dest, "validate", "--strict", "--json")
+            self.assertEqual(p_val.returncode, 0, p_val.stderr)
+            p_cpv = run_sot("--root", dest, "checkpoint", "--verify", "--json")
+            self.assertEqual(p_cpv.returncode, 0, p_cpv.stderr)
+            self.assertTrue(json.loads(p_cpv.stdout)["ok"])
+
+            # Tamper detection: corrupt a file inside the bundle -> must fail closed
+            tampered = os.path.join(td, "tampered.tar.gz")
+            with tarfile.open(bundle_path, "r:gz") as tin, tarfile.open(tampered, "w:gz") as tout:
+                for m in tin.getmembers():
+                    data = tin.extractfile(m).read()
+                    if m.name == "manifest.json":
+                        data = data + b" "
+                    ti = tarfile.TarInfo(name=m.name)
+                    ti.size = len(data)
+                    tout.addfile(ti, io.BytesIO(data))
+            p_bad = run_sot("import-bundle", "--bundle", tampered, "--verify-only", "--json")
+            self.assertNotEqual(p_bad.returncode, 0)
+            self.assertIn("integrity failure", p_bad.stderr)
+
+            # Path traversal rejection
+            evil = os.path.join(td, "evil.tar.gz")
+            with tarfile.open(evil, "w:gz") as tout:
+                ti = tarfile.TarInfo(name="../escape.txt")
+                ti.size = 4
+                tout.addfile(ti, io.BytesIO(b"evil"))
+            p_evil = run_sot("import-bundle", "--bundle", evil, "--verify-only", "--json")
+            self.assertNotEqual(p_evil.returncode, 0)
+            self.assertIn("traversal", p_evil.stderr)
+
 
 
 if __name__ == "__main__":

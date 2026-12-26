@@ -792,6 +792,70 @@ def build_mcp_tools():
             },
         },
         {
+            "name": "lease",
+            "description": "Acquire, renew, or list non-blocking advisory subject leases with TTL (.leases.json) for multi-agent coordination.",
+            "cli_usage": "python3 sot.py lease [--subject <id> --role <r> --actor <a> --ttl <sec> --purpose <why> --force] [--list] [--json]",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "subject": {"type": "string", "description": "Subject id to claim or renew (omit or pass list=true to list active leases)."},
+                    "role": role_prop,
+                    "actor": {"type": "string", "description": "Holder/agent identifier."},
+                    "ttl": {"type": "integer", "minimum": 1, "maximum": 86400, "default": 300, "description": "Lease TTL in seconds."},
+                    "purpose": {"type": "string", "description": "Short work-in-progress note for other agents."},
+                    "force": {"type": "boolean", "default": False, "description": "Override an active lease held by another actor."},
+                    "list": {"type": "boolean", "default": False, "description": "List active advisory leases."},
+                    "json": {"type": "boolean", "default": True},
+                },
+            },
+        },
+        {
+            "name": "release",
+            "description": "Release an advisory subject lease held in .leases.json.",
+            "cli_usage": "python3 sot.py release --subject <id> [--actor <a>] [--force] [--json]",
+            "inputSchema": {
+                "type": "object",
+                "required": ["subject"],
+                "properties": {
+                    "subject": {"type": "string"},
+                    "actor": {"type": "string", "description": "Verify holder matches actor before releasing."},
+                    "force": {"type": "boolean", "default": False, "description": "Release even if held by another actor."},
+                    "json": {"type": "boolean", "default": True},
+                },
+            },
+        },
+        {
+            "name": "export-bundle",
+            "description": "Export a hash-verified portable .tar.gz store bundle (manifest, events, archives, schemas, plugins, optional v3 snapshot and calcs).",
+            "cli_usage": "python3 sot.py export-bundle --out <path> [--no-snapshot] [--no-calcs] [--json]",
+            "inputSchema": {
+                "type": "object",
+                "required": ["out"],
+                "properties": {
+                    "out": {"type": "string", "description": "Output .tar.gz bundle path."},
+                    "no_snapshot": {"type": "boolean", "default": False},
+                    "no_calcs": {"type": "boolean", "default": False},
+                    "json": {"type": "boolean", "default": True},
+                },
+            },
+        },
+        {
+            "name": "import-bundle",
+            "description": "Verify and optionally extract a portable .tar.gz store bundle, checking bundle_hash, per-file SHA-256, checkpoint chain, and strict validation.",
+            "cli_usage": "python3 sot.py import-bundle --bundle <path> [--dest <dir>] [--verify-only] [--overwrite] [--json]",
+            "inputSchema": {
+                "type": "object",
+                "required": ["bundle"],
+                "properties": {
+                    "bundle": {"type": "string", "description": "Input .tar.gz bundle path."},
+                    "dest": {"type": "string", "description": "Destination directory (required unless verify_only=true)."},
+                    "verify_only": {"type": "boolean", "default": False},
+                    "overwrite": {"type": "boolean", "default": False},
+                    "json": {"type": "boolean", "default": True},
+                },
+            },
+        },
+        {
             "name": "schema",
             "description": "Self-describing machine/MCP tool contract and discriminated per-event payload schemas.",
             "cli_usage": "python3 sot.py schema [--op <op> | --event <type>] [--json]",

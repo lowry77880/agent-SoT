@@ -12,7 +12,7 @@ import sys
 import urllib.parse
 
 from . import core
-from .core import _get_path, archive_dir, cached_state, default_input_set, ensure_events, hydrate_binding, manifest, open_issues, read_json, resolve, resolve_requirement, state_head, verify_checkpoints
+from .core import _get_path, archive_dir, cached_state, default_input_set, ensure_events, list_leases, hydrate_binding, manifest, open_issues, read_json, resolve, resolve_requirement, state_head, verify_checkpoints
 from .views import build_index, render
 from .schema_check import build_mcp_tools
 
@@ -172,6 +172,32 @@ def _tool_args_to_argv(name, args):
         _add_opt(argv, "--rationale", a.get("rationale"))
         _add_opt(argv, "--expected-head", a.get("expected_head"))
         _add_opt(argv, "--json", bool(a.get("json", True)))
+    elif name == "lease":
+        _add_opt(argv, "--subject", a.get("subject"))
+        _add_opt(argv, "--role", a.get("role"))
+        _add_opt(argv, "--actor", a.get("actor"))
+        if a.get("ttl") is not None:
+            _add_opt(argv, "--ttl", str(a["ttl"]))
+        _add_opt(argv, "--purpose", a.get("purpose"))
+        _add_opt(argv, "--force", bool(a.get("force", False)))
+        _add_opt(argv, "--list", bool(a.get("list", False)))
+        _add_opt(argv, "--json", bool(a.get("json", True)))
+    elif name == "release":
+        _add_opt(argv, "--subject", a.get("subject"))
+        _add_opt(argv, "--actor", a.get("actor"))
+        _add_opt(argv, "--force", bool(a.get("force", False)))
+        _add_opt(argv, "--json", bool(a.get("json", True)))
+    elif name == "export-bundle":
+        _add_opt(argv, "--out", a.get("out"))
+        _add_opt(argv, "--no-snapshot", bool(a.get("no_snapshot", False)))
+        _add_opt(argv, "--no-calcs", bool(a.get("no_calcs", False)))
+        _add_opt(argv, "--json", bool(a.get("json", True)))
+    elif name == "import-bundle":
+        _add_opt(argv, "--bundle", a.get("bundle"))
+        _add_opt(argv, "--dest", a.get("dest"))
+        _add_opt(argv, "--verify-only", bool(a.get("verify_only", False)))
+        _add_opt(argv, "--overwrite", bool(a.get("overwrite", False)))
+        _add_opt(argv, "--json", bool(a.get("json", True)))
     elif name == "schema":
         _add_opt(argv, "--op", a.get("op"))
         _add_opt(argv, "--event", a.get("event"))
@@ -241,6 +267,12 @@ def _list_mcp_resources():
             "description": "Sealed checkpoint anchors, archive segments, and live hash-chain verification summary.",
             "mimeType": "application/json",
         },
+        {
+            "uri": "sot://leases",
+            "name": "Advisory Subject Leases",
+            "description": "Active non-blocking multi-agent advisory subject claims with TTL (.leases.json).",
+            "mimeType": "application/json",
+        },
     ]
     for vid, v in sorted(st["views"].items()):
         fmt = v.get("format", "markdown")
@@ -289,6 +321,12 @@ def _read_mcp_resource(uri):
             "verification": ver,
             "archive_manifest": arch_man,
         }
+        text = json.dumps(payload, indent=2, ensure_ascii=False)
+        return {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}, None
+
+    if host == "leases" and not path:
+        leases, pruned = list_leases()
+        payload = {"count": len(leases), "expired_pruned": pruned, "leases": leases}
         text = json.dumps(payload, indent=2, ensure_ascii=False)
         return {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}, None
 
@@ -611,7 +649,7 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None):
         return _ok(req_id, {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {"tools": {}, "resources": {"subscribe": True}, "prompts": {}},
-            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.18.0")},
+            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.20.0")},
         }), []
     if method == "ping":
         return _ok(req_id, {}), []
@@ -673,6 +711,8 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None):
             _, new_head, _, new_count = state_head(new_st)
             if new_head != prev_head or new_count != prev_count:
                 notifs = _resource_updated_notifications(subscriptions, prev_count, new_st)
+            if params["name"] in ("lease", "release") and not result.get("isError") and "sot://leases" in subscriptions:
+                notifs.append({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "sot://leases"}})
         return _ok(req_id, result), notifs
 
     if req_id is None:

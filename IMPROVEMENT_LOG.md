@@ -743,3 +743,41 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 1. **P1 — Multi-agent advisory subject leases (`lease` / `release` with TTL + `sot://leases`)**: Expose lightweight, non-blocking advisory claims (in gitignored `.leases.json`) over CLI and MCP so concurrent autonomous agents can see active work-in-progress on subjects before proposing changes.
 2. **P1 — `simulate --commit` disjoint-subject auto-rebase under `--expected-subject-version`**: When `simulate --commit` uses subject-level guards (without global `--expected-head`) and a disjoint entity changed while calcs ran, verify simulated inputs are unaffected and re-seal onto the new log head under `log_write_lock()`.
 3. **P2 — Portable verified store bundles (`export-bundle` / `import-bundle`)**: Package manifest, schemas, archive segments, active log, and v3 snapshot into a single hash-verified archive for offline handoff, CI artifacts, and multi-machine agent sync.
+
+---
+
+## Cycle 19 (v0.19.0 -> v0.20.0 — Advisory Subject Leases & `sot://leases`, `simulate --commit` Disjoint-Subject Auto-Rebase, and Portable Verified Store Bundles) — 2026-12-26 (America/Chicago)
+
+### Upgrades Shipped
+1. **Multi-agent advisory subject leases (`lease` / `release` with TTL + `sot://leases`)** (`sot_pkg/core.py`, `sot_pkg/views.py`, `sot_pkg/schema_check.py`, `sot_pkg/mcp_server.py`, `sot_pkg/cli.py`, `.gitignore`, `manifest.json`):
+   - Added `LeaseConflictError` (exit code `3` with structured JSON error payload), `leases_path()`, `list_leases()`, `acquire_lease()`, and `release_lease()` backed by gitignored `events/.leases.json` with atomic `os.replace` writes under `log_write_lock()` and automatic TTL expiration pruning.
+   - Same-holder re-acquisition renews TTL cleanly; different-holder collisions fail closed unless `--force` is passed.
+   - Surfaced `active_leases` in `discover --json` only when non-empty (keeping cold-start onboarding `<10 KB`), exposed `lease` and `release` in `sot.py schema --json` / stdio MCP, added `sot://leases` to MCP `resources/list` & `resources/read` (expanding listed resources from `7` to **`8`**), and wired `notifications/resources/updated` for `sot://leases` subscriptions.
+2. **`simulate --commit` disjoint-subject auto-rebase under `--expected-subject-version`** (`sot_pkg/calcs_dag.py`):
+   - When `simulate --commit` runs with subject-level guards (`expected_subject_versions` / per-revision `expected_version`) and no global `--expected-head`, and a concurrent agent appends disjoint events while calculations execute, `_try_disjoint_rebase()` verifies under `log_write_lock()` that:
+     - All guarded subject versions still match (`SubjectConflictError` otherwise);
+     - No concurrent event touches any staged subject, `base_input_set`, `target_input_set`, `checkpoint.sealed`, or conflicting `input_set.promoted`;
+     - Re-sealing staged events onto the new log head (remapping internal `parents` event IDs) preserves exact `input_hash` / `input_set_hash` for every simulated `calc.run_recorded` and passes `validate()` with zero errors and zero new blocking warnings.
+   - Returns `"rebased": true`, `"rebased_from_head"`, and `"rebased_onto_head"` when auto-rebased; fails closed on any overlap or explicit `--expected-head`.
+3. **Portable verified store bundles (`export-bundle` / `import-bundle`)** (`sot_pkg/core.py`, `sot_pkg/schema_check.py`, `sot_pkg/mcp_server.py`, `sot_pkg/cli.py`, `manifest.json`):
+   - Added stdlib `tarfile` (`.tar.gz`) `export_bundle()` and `import_bundle()` packaging `manifest.json`, `events/events.jsonl`, `events/archive/*`, `schemas/*.json`, declared plugins, and optional v3 snapshot & `calcs/` with a canonical `bundle_manifest.json` (`bundle_hash` + per-file SHA-256 and byte lengths).
+   - `import_bundle()` rejects symlinks, non-file members, extra/missing files, hash mismatches, and path traversal (`../`), supports `--verify-only`, and validates checkpoint chain + strict `validate()` + fresh `materialize()` on extraction.
+   - Exposed `export-bundle` and `import-bundle` in CLI and MCP (expanding the self-describing contract from `15` to **`19` tools**).
+4. **Tests & backward compatibility** (`tests/test_sot.py`):
+   - Expanded stdlib `unittest` suite from `29` to **`32` tests** covering advisory leases (CLI + TTL pruning + `discover` + MCP `sot://leases` notifications), `simulate --commit` disjoint auto-rebase + overlapping conflict rejection, and verified bundle round-trip + tamper/traversal rejection.
+
+### Verification & Benchmark Metrics (v0.20.0)
+- `python3 sot.py validate --strict --since evt-0226 --json`: **exit 0** (`275` events, `0` errors, `0` new warnings, `12` legacy warnings, hash chain intact).
+- `python3 sot.py --root fixtures/microgrid validate --strict`: **exit 0** (`7` events, `3` entities, `1` input set, `1` binding, `1` view, `0` errors, `0` warnings).
+- `python3 sot.py check-stale --active-only`: **exit 0** (`15` active bindings, `61` retired, `0` flagged).
+- `python3 -m unittest discover -s tests`: **32/32 PASS** (`11.79 s`).
+- `python3 bench.py`:
+  - Cold-start onboarding: **`9,933 B` (~2,483 tok)** [`discover=4,102B`, `manifest=2,960B`, `views/index=2,871B`] (`282.4 ms`).
+  - 5 standard queries: **`8` ops** (avg `1.6`/query, `687.9 ms`).
+  - Full 9-calc recompute: **`419.2 ms` parallel** vs `547.7 ms` sequential (**1.31x** speedup).
+  - Agent contract ops: `query=193.7 ms (429 B)`, `delta(0)=195.7 ms (281 B)`, `schema=50.3 ms (53,540 B, 19 tools)`, `simulate=340.7 ms (4 calcs)`, `mcp(9ops)=520.3 ms (8 res / 5 tpl / 3 prm)`, `snap_discover=410.2 ms (31 KB)`.
+
+### Queued Architecture Items for Cycles 20+
+1. **P1 — Incremental verified delta sync (`export-delta` / `import-delta`)**: Export and apply hash-chained event slices (`--since <evt>`) across cloned or remote agent stores with strict parent-hash continuity and conflict detection.
+2. **P1 — Opt-in lease enforcement (`--respect-leases`) & `sot://leases/{subject}` URI template**: Allow `propose` / `simulate` / `bind-calc` to fail closed when another actor holds an active lease on a target subject, plus direct single-subject MCP lease reads.
+3. **P2 — Provenance lineage graph (`sot.py lineage <subject>`)**: One-op upstream/downstream dependency and provenance graph (events, requirements, entities, calc bindings) in JSON and Markdown for inspector and architect audits.

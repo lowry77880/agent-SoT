@@ -10,6 +10,7 @@ import sys
 from . import core
 from .plugins import get_calcs_dir
 from .core import (
+    HeadConflictError,
     PERMISSIONS,
     STATUSES,
     SchemaValidationError,
@@ -894,28 +895,101 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
         and len(blocking_warnings) == 0
     )
 
+    def _try_disjoint_rebase(latest):
+        latest_head_id = latest[-1]["event_id"] if latest else None
+        latest_head_hash = latest[-1]["hash"] if latest else None
+        if len(latest) < len(base_events):
+            raise HeadConflictError(base_head_hash, latest_head_hash, latest_head_id)
+        if base_events and latest[len(base_events) - 1]["hash"] != base_head_hash:
+            raise HeadConflictError(base_head_hash, latest_head_hash, latest_head_id)
+
+        concurrent_evs = latest[len(base_events):]
+        written_subjects = {s["subject"] for s in new_sealed}
+        protected_subjects = set(written_subjects) | {base_set_id, target_set_id}
+        for cev in concurrent_evs:
+            ctype = cev.get("type")
+            csub = cev.get("subject")
+            if csub in protected_subjects:
+                raise HeadConflictError(base_head_hash, latest_head_hash, latest_head_id)
+            if ctype == "checkpoint.sealed":
+                raise HeadConflictError(base_head_hash, latest_head_hash, latest_head_id)
+            if promote_default and ctype == "input_set.promoted":
+                raise HeadConflictError(base_head_hash, latest_head_hash, latest_head_id)
+
+        rebased_events = list(latest)
+        rebased_sealed = []
+        id_map = {}
+        for s in new_sealed:
+            ev_copy = copy.deepcopy(s)
+            old_id = ev_copy["event_id"]
+            if ev_copy.get("parents"):
+                ev_copy["parents"] = [id_map.get(pid, pid) for pid in ev_copy["parents"]]
+            for k in ("seq", "event_id", "prev_hash", "hash"):
+                ev_copy.pop(k, None)
+            rs = seal(ev_copy, rebased_events[-1] if rebased_events else None)
+            id_map[old_id] = rs["event_id"]
+            rebased_events.append(rs)
+            rebased_sealed.append(rs)
+
+        rebased_st = replay(rebased_events)
+        if eval_set_id in rebased_st["input_sets"]:
+            rebased_snap = resolve(rebased_st, eval_set_id)
+            for rs in rebased_sealed:
+                if rs.get("type") == "calc.run_recorded":
+                    pl = rs.get("payload") or {}
+                    cur_ih = sha(select_inputs(rebased_snap, pl.get("inputs") or [], st=rebased_st, exclude_binding_id=rs["subject"]))
+                    if cur_ih != pl.get("input_hash"):
+                        raise HeadConflictError(base_head_hash, latest_head_hash, latest_head_id)
+                    if rebased_snap["input_set_hash"] != pl.get("input_set_hash"):
+                        raise HeadConflictError(base_head_hash, latest_head_hash, latest_head_id)
+
+        rb_errors, rb_all_warnings = validate(rebased_st)
+        if rb_errors:
+            raise HeadConflictError(base_head_hash, latest_head_hash, latest_head_id)
+        if not allow_warnings and latest_head_id:
+            rb_new_w, _ = filter_warnings_since(rebased_st, rb_all_warnings, latest_head_id)
+            if rb_new_w:
+                raise HeadConflictError(base_head_hash, latest_head_hash, latest_head_id)
+        return rebased_sealed, rebased_st, latest_head_id
+
     committed = False
     committed_event_ids = []
+    rebased = False
+    rebased_from_head = None
+    rebased_onto_head = None
     if commit and ok:
         with log_write_lock():
             latest = load_events()
-            check_expected_head(latest, eff_expected_head or base_head_hash)
+            if eff_expected_head:
+                check_expected_head(latest, eff_expected_head)
             if eff_expected_subjects:
                 check_expected_subject_versions(replay(latest), eff_expected_subjects)
+            latest_head_hash = latest[-1]["hash"] if latest else None
+            to_write = new_sealed
+            final_st = sim_st
+            if latest_head_hash != base_head_hash:
+                if eff_expected_subjects and not eff_expected_head:
+                    to_write, final_st, onto_id = _try_disjoint_rebase(latest)
+                    rebased = True
+                    rebased_from_head = base_head_id
+                    rebased_onto_head = onto_id
+                else:
+                    check_expected_head(latest, eff_expected_head or base_head_hash)
             with open(core.LOG, "a", encoding="utf-8") as f:
-                for s in new_sealed:
+                for s in to_write:
                     f.write(json.dumps(s, ensure_ascii=False) + "\n")
                 f.flush()
                 os.fsync(f.fileno())
             if os.path.isfile(snapshot_path(core.LOG)):
-                write_snapshot(sim_st, core.LOG)
-            materialize(sim_st)
+                write_snapshot(final_st, core.LOG)
+            materialize(final_st)
         committed = True
-        committed_event_ids = [s["event_id"] for s in new_sealed]
+        committed_event_ids = [s["event_id"] for s in to_write]
 
-    return {
+    res_out = {
         "ok": ok,
         "committed": committed,
+        "rebased": rebased,
         "base_input_set": base_set_id,
         "target_input_set": target_set_id,
         "schema_errors": schema_errors,
@@ -930,5 +1004,9 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
         "candidate_events_count": len(new_sealed),
         "committed_event_ids": committed_event_ids,
     }
+    if rebased:
+        res_out["rebased_from_head"] = rebased_from_head
+        res_out["rebased_onto_head"] = rebased_onto_head
+    return res_out
 
 

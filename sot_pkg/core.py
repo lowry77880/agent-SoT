@@ -7,9 +7,11 @@ try:
 except ImportError:  # non-POSIX fallback
     fcntl = None
 import hashlib
+import io
 import json
 import os
 import re
+import tarfile
 import zlib
 from zoneinfo import ZoneInfo
 
@@ -89,6 +91,17 @@ class SubjectConflictError(SotError):
         self.head_event = head_event
         super().__init__(
             f"subject conflict on '{subject}': expected version {expected_version}, actual version {actual_version} (head_event={head_event})"
+        )
+
+
+class LeaseConflictError(SotError):
+    def __init__(self, subject, existing):
+        self.subject = subject
+        self.existing = dict(existing or {})
+        holder = self.existing.get("holder", "unknown")
+        exp = self.existing.get("expires_at", "")
+        super().__init__(
+            f"advisory lease conflict on '{subject}': held by '{holder}' until {exp}"
         )
 
 
@@ -1262,3 +1275,405 @@ def _evidence(items):
             kind, ref = "statement", it
         out.append({"kind": kind, "ref": ref})
     return out
+
+
+# ---------------------------------------------------------------- advisory subject leases
+def leases_path(log_path=None):
+    lp = log_path or LOG
+    return os.path.join(os.path.dirname(lp), ".leases.json")
+
+
+def _parse_iso_dt(val):
+    if not isinstance(val, str) or not val:
+        return None
+    try:
+        parsed = dt.datetime.fromisoformat(val)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=ZoneInfo("America/Chicago"))
+        return parsed
+    except ValueError:
+        return None
+
+
+def _now_dt():
+    return dt.datetime.now(ZoneInfo("America/Chicago"))
+
+
+def _load_leases_unlocked(log_path=None):
+    path = leases_path(log_path)
+    if not os.path.isfile(path):
+        return {}
+    try:
+        raw = read_json(path)
+    except Exception:
+        return {}
+    leases = raw.get("leases") if isinstance(raw, dict) else {}
+    return leases if isinstance(leases, dict) else {}
+
+
+def _save_leases_unlocked(leases, log_path=None):
+    path = leases_path(log_path)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + f".tmp.{os.getpid()}"
+    payload = {"version": 1, "leases": leases}
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def _prune_expired_leases(leases, now=None):
+    cur = now or _now_dt()
+    active = {}
+    pruned = 0
+    for sid, rec in (leases or {}).items():
+        if not isinstance(rec, dict):
+            pruned += 1
+            continue
+        exp = _parse_iso_dt(rec.get("expires_at"))
+        if exp is None or exp <= cur:
+            pruned += 1
+        else:
+            active[sid] = rec
+    return active, pruned
+
+
+def list_leases(include_expired=False, subject=None, log_path=None):
+    """Return active (or all) advisory subject leases sorted by subject."""
+    raw = _load_leases_unlocked(log_path)
+    now = _now_dt()
+    active, pruned = _prune_expired_leases(raw, now=now)
+    items = raw if include_expired else active
+    out = []
+    for sid in sorted(items.keys()):
+        if subject and sid != subject:
+            continue
+        rec = dict(items[sid])
+        exp = _parse_iso_dt(rec.get("expires_at"))
+        rem = int(max(0, (exp - now).total_seconds())) if exp else 0
+        rec["remaining_seconds"] = rem
+        rec["expired"] = (exp is None or exp <= now)
+        out.append(rec)
+    return out, pruned
+
+
+def acquire_lease(subject, holder, role, ttl_seconds=300, purpose="", force=False, log_path=None):
+    """Acquire or renew an advisory subject lease with TTL in gitignored .leases.json."""
+    if not isinstance(subject, str) or not subject.strip():
+        raise SotError("lease subject is required")
+    if not isinstance(holder, str) or not holder.strip():
+        raise SotError("lease holder/actor is required")
+    if role not in PERMISSIONS:
+        raise SotError(f"unknown role '{role}'")
+    ttl = int(ttl_seconds)
+    if ttl < 1 or ttl > 86400:
+        raise SotError("lease ttl_seconds must be between 1 and 86400")
+
+    with log_write_lock(log_path):
+        now = _now_dt()
+        raw = _load_leases_unlocked(log_path)
+        active, _ = _prune_expired_leases(raw, now=now)
+        existing = active.get(subject)
+        if existing and existing.get("holder") != holder and not force:
+            raise LeaseConflictError(subject, existing)
+        exp = now + dt.timedelta(seconds=ttl)
+        token = sha({"subject": subject, "holder": holder, "at": now.isoformat()})[:12]
+        rec = {
+            "subject": subject,
+            "holder": holder,
+            "role": role,
+            "purpose": str(purpose or ""),
+            "acquired_at": now.replace(microsecond=0).isoformat(),
+            "expires_at": exp.replace(microsecond=0).isoformat(),
+            "ttl_seconds": ttl,
+            "token": token,
+        }
+        active[subject] = rec
+        _save_leases_unlocked(active, log_path)
+    out = dict(rec)
+    out["remaining_seconds"] = ttl
+    out["renewed"] = bool(existing and existing.get("holder") == holder)
+    out["overridden"] = bool(existing and existing.get("holder") != holder and force)
+    return out
+
+
+def release_lease(subject, holder=None, force=False, log_path=None):
+    """Release an advisory subject lease."""
+    if not isinstance(subject, str) or not subject.strip():
+        raise SotError("lease subject is required")
+    with log_write_lock(log_path):
+        now = _now_dt()
+        raw = _load_leases_unlocked(log_path)
+        active, _ = _prune_expired_leases(raw, now=now)
+        existing = active.get(subject)
+        if not existing:
+            if len(active) != len(raw):
+                _save_leases_unlocked(active, log_path)
+            return {"released": False, "subject": subject, "reason": "not_found"}
+        if holder and existing.get("holder") != holder and not force:
+            raise LeaseConflictError(subject, existing)
+        del active[subject]
+        _save_leases_unlocked(active, log_path)
+    return {"released": True, "subject": subject, "previous": existing}
+
+
+# ---------------------------------------------------------------- portable verified store bundles
+def _sha256_bytes(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def _collect_bundle_files(root_dir, include_snapshot=True, include_calcs=True):
+    """Collect deterministic sorted relative paths for a portable verified store bundle."""
+    rel_paths = []
+
+    def _add_file(rel):
+        rel_norm = rel.replace("\\", "/").lstrip("/")
+        full = os.path.join(root_dir, rel_norm)
+        if os.path.isfile(full) and rel_norm not in rel_paths:
+            rel_paths.append(rel_norm)
+
+    _add_file("manifest.json")
+    _add_file("events/events.jsonl")
+
+    arch = os.path.join(root_dir, "events", "archive")
+    if os.path.isdir(arch):
+        for name in sorted(os.listdir(arch)):
+            if name.endswith(".json") or name.endswith(".jsonl"):
+                _add_file(f"events/archive/{name}")
+
+    if include_snapshot:
+        _add_file("events/.state.snapshot.json")
+
+    schemas_d = os.path.join(root_dir, "schemas")
+    if os.path.isdir(schemas_d):
+        for name in sorted(os.listdir(schemas_d)):
+            if name.endswith(".json"):
+                _add_file(f"schemas/{name}")
+
+    man_path = os.path.join(root_dir, "manifest.json")
+    man = read_json(man_path) if os.path.isfile(man_path) else {}
+    for plug in man.get("plugins") or []:
+        if isinstance(plug, str):
+            _add_file(plug)
+
+    if include_calcs:
+        cdir_rel = man.get("calcs_dir") or "calcs"
+        cdir = os.path.join(root_dir, cdir_rel)
+        if os.path.isdir(cdir):
+            for dirpath, dirnames, filenames in os.walk(cdir):
+                dirnames[:] = sorted(d for d in dirnames if d != "__pycache__" and not d.startswith("."))
+                for fn in sorted(filenames):
+                    if fn.endswith(".pyc") or fn.startswith("."):
+                        continue
+                    rel = os.path.relpath(os.path.join(dirpath, fn), root_dir)
+                    _add_file(rel)
+
+    return sorted(rel_paths)
+
+
+def export_bundle(output_path, include_snapshot=True, include_calcs=True, root=None):
+    """Export a hash-verified portable .tar.gz store bundle (manifest, events, archives, schemas, plugins, optional snapshot/calcs)."""
+    prev_root = ROOT
+    target_root = os.path.abspath(root) if root else ROOT
+    if target_root != prev_root:
+        set_root(target_root)
+    try:
+        ver = verify_checkpoints()
+        if not ver.get("ok"):
+            raise SotError(f"cannot export bundle: checkpoint/chain verification failed: {ver.get('errors')}")
+        st = cached_state()
+        head_evt, head_hash, _, ev_count = state_head(st)
+        man = manifest()
+        if include_snapshot and not os.path.isfile(snapshot_path(LOG)):
+            write_snapshot(st, LOG)
+        rel_files = _collect_bundle_files(target_root, include_snapshot=include_snapshot, include_calcs=include_calcs)
+        file_entries = []
+        file_blobs = {}
+        for rel in rel_files:
+            full = os.path.join(target_root, rel)
+            with open(full, "rb") as f:
+                raw = f.read()
+            file_blobs[rel] = raw
+            file_entries.append({
+                "path": rel,
+                "sha256": _sha256_bytes(raw),
+                "bytes": len(raw),
+            })
+
+        bman = {
+            "bundle_version": 1,
+            "sot_version": man.get("version", "0.20.0"),
+            "created_at": now_iso(),
+            "store_name": man.get("name", os.path.basename(target_root)),
+            "head_event": head_evt,
+            "log_head": head_hash,
+            "event_count": ev_count,
+            "include_snapshot": bool(include_snapshot),
+            "include_calcs": bool(include_calcs),
+            "files": file_entries,
+        }
+        bman["bundle_hash"] = sha(bman)
+        bman_bytes = (json.dumps(bman, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+
+        out_abs = os.path.abspath(output_path)
+        os.makedirs(os.path.dirname(out_abs) or ".", exist_ok=True)
+        tmp = out_abs + f".tmp.{os.getpid()}"
+        with tarfile.open(tmp, "w:gz") as tf:
+            mi = tarfile.TarInfo(name="bundle_manifest.json")
+            mi.size = len(bman_bytes)
+            mi.mode = 0o644
+            tf.addfile(mi, io.BytesIO(bman_bytes))
+            for rel in rel_files:
+                blob = file_blobs[rel]
+                ti = tarfile.TarInfo(name=rel)
+                ti.size = len(blob)
+                ti.mode = 0o644
+                tf.addfile(ti, io.BytesIO(blob))
+        os.replace(tmp, out_abs)
+        return {
+            "ok": True,
+            "path": out_abs,
+            "bytes": os.path.getsize(out_abs),
+            "file_count": len(file_entries),
+            "store_name": bman["store_name"],
+            "head_event": head_evt,
+            "log_head": head_hash,
+            "event_count": ev_count,
+            "bundle_hash": bman["bundle_hash"],
+        }
+    finally:
+        if target_root != prev_root:
+            set_root(prev_root)
+
+
+def _safe_bundle_member_name(name):
+    if not isinstance(name, str) or not name or name.startswith("/") or name.startswith("\\"):
+        raise SotError(f"unsafe bundle member path: {name!r}")
+    norm = os.path.normpath(name).replace("\\", "/")
+    if norm in (".", "..") or norm.startswith("../") or "/../" in norm:
+        raise SotError(f"path traversal in bundle member: {name!r}")
+    return norm
+
+
+def import_bundle(bundle_path, dest_dir=None, overwrite=False, materialize_views=True, verify_only=False):
+    """Verify and optionally extract a portable .tar.gz store bundle, validating its hashes and event chain."""
+    bpath = os.path.abspath(bundle_path)
+    if not os.path.isfile(bpath):
+        raise SotError(f"bundle not found: {bpath}")
+
+    blobs = {}
+    try:
+        with tarfile.open(bpath, "r:gz") as tf:
+            for member in tf.getmembers():
+                if not member.isfile():
+                    raise SotError(f"unsupported non-file member in bundle: {member.name!r}")
+                safe_name = _safe_bundle_member_name(member.name)
+                if safe_name in blobs:
+                    raise SotError(f"duplicate member in bundle: {safe_name}")
+                fobj = tf.extractfile(member)
+                if fobj is None:
+                    raise SotError(f"unable to read bundle member: {safe_name}")
+                blobs[safe_name] = fobj.read()
+    except tarfile.TarError as e:
+        raise SotError(f"invalid bundle archive: {e}")
+
+    if "bundle_manifest.json" not in blobs:
+        raise SotError("bundle missing bundle_manifest.json")
+    try:
+        bman = json.loads(blobs["bundle_manifest.json"].decode("utf-8"))
+    except Exception as e:
+        raise SotError(f"invalid bundle_manifest.json: {e}")
+
+    if bman.get("bundle_version") != 1:
+        raise SotError(f"unsupported bundle_version: {bman.get('bundle_version')}")
+    recorded_hash = bman.get("bundle_hash")
+    check_copy = dict(bman)
+    check_copy.pop("bundle_hash", None)
+    if not recorded_hash or sha(check_copy) != recorded_hash:
+        raise SotError("bundle_manifest.json bundle_hash mismatch (tampered or corrupted)")
+
+    expected_files = {}
+    for ent in bman.get("files") or []:
+        rel = _safe_bundle_member_name(ent.get("path", ""))
+        expected_files[rel] = ent
+
+    actual_files = set(blobs.keys()) - {"bundle_manifest.json"}
+    if actual_files != set(expected_files.keys()):
+        missing = sorted(set(expected_files.keys()) - actual_files)
+        extra = sorted(actual_files - set(expected_files.keys()))
+        raise SotError(f"bundle file set mismatch: missing={missing}, extra={extra}")
+
+    for rel, ent in expected_files.items():
+        raw = blobs[rel]
+        if len(raw) != ent.get("bytes") or _sha256_bytes(raw) != ent.get("sha256"):
+            raise SotError(f"bundle integrity failure on '{rel}': hash or byte-length mismatch")
+
+    if verify_only:
+        return {
+            "ok": True,
+            "verified_only": True,
+            "bundle_path": bpath,
+            "store_name": bman.get("store_name"),
+            "head_event": bman.get("head_event"),
+            "log_head": bman.get("log_head"),
+            "event_count": bman.get("event_count"),
+            "file_count": len(expected_files),
+            "bundle_hash": recorded_hash,
+        }
+
+    if not dest_dir:
+        raise SotError("--dest is required unless --verify-only is set")
+    dest_abs = os.path.abspath(dest_dir)
+    if os.path.exists(dest_abs):
+        if not os.path.isdir(dest_abs):
+            raise SotError(f"destination exists and is not a directory: {dest_abs}")
+        if os.listdir(dest_abs) and not overwrite:
+            raise SotError(f"destination directory is not empty (pass --overwrite to replace): {dest_abs}")
+    os.makedirs(dest_abs, exist_ok=True)
+
+    for rel, raw in sorted(blobs.items()):
+        if rel == "bundle_manifest.json":
+            continue
+        out_p = os.path.join(dest_abs, rel)
+        os.makedirs(os.path.dirname(out_p), exist_ok=True)
+        with open(out_p, "wb") as f:
+            f.write(raw)
+
+    prev_root = ROOT
+    set_root(dest_abs)
+    try:
+        from .schema_check import validate
+        from .views import materialize
+        ver = verify_checkpoints()
+        if not ver.get("ok"):
+            raise SotError(f"imported store failed checkpoint verification: {ver.get('errors')}")
+        st = replay(load_events())
+        head_evt, head_hash, _, ev_count = state_head(st)
+        if head_evt != bman.get("head_event") or head_hash != bman.get("log_head"):
+            raise SotError(
+                f"imported store head mismatch: expected {bman.get('head_event')}/{bman.get('log_head')}, "
+                f"got {head_evt}/{head_hash}"
+            )
+        errs, _ = validate(st)
+        if errs:
+            raise SotError(f"imported store failed validation ({len(errs)} error(s)): {errs[:3]}")
+        if materialize_views:
+            materialize(st)
+    finally:
+        set_root(prev_root)
+
+    return {
+        "ok": True,
+        "verified_only": False,
+        "bundle_path": bpath,
+        "dest": dest_abs,
+        "store_name": bman.get("store_name"),
+        "head_event": head_evt,
+        "log_head": head_hash,
+        "event_count": ev_count,
+        "file_count": len(expected_files),
+        "bundle_hash": recorded_hash,
+        "materialized": bool(materialize_views),
+    }
