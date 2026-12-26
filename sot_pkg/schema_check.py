@@ -841,6 +841,31 @@ def build_mcp_tools():
             },
         },
         {
+            "name": "export-delta",
+            "description": "Export a self-verifying sot-delta/1 slice of hash-chained events after a base event (for incremental clone sync).",
+            "cli_usage": "python3 sot.py export-delta [--since <evt|hash>] [--out <path>]",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "since": {"type": "string", "description": "Base event_id or >=8-char hash prefix (omit for genesis)."},
+                    "out": {"type": "string", "description": "Output file path (default: inline JSON)."},
+                },
+            },
+        },
+        {
+            "name": "import-delta",
+            "description": "Verify (digest, per-event hash, seq, prev_hash continuity, strict validation) and fast-forward the log with a delta; idempotent on overlap, exit 3 delta_conflict on divergence.",
+            "cli_usage": "python3 sot.py import-delta --delta <file|JSON|-> [--dry-run]",
+            "inputSchema": {
+                "type": "object",
+                "required": ["delta"],
+                "properties": {
+                    "delta": {"type": "string", "description": "Delta file path or inline JSON string."},
+                    "dry_run": {"type": "boolean", "default": False},
+                },
+            },
+        },
+        {
             "name": "export-bundle",
             "description": "Export a hash-verified portable .tar.gz store bundle (manifest, events, archives, schemas, plugins, optional v3 snapshot and calcs).",
             "cli_usage": "python3 sot.py export-bundle --out <path> [--no-snapshot] [--no-calcs] [--json]",

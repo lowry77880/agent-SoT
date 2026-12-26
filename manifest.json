@@ -1,6 +1,6 @@
 {
   "name": "house-sot",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "title": "Agent-first event-sourced source of truth",
   "primary_record": "events/events.jsonl",
   "default_input_set": "permit-basis-v9",

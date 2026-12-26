@@ -5,4 +5,5 @@ from .schema_check import *
 from .calcs_dag import *
 from .views import *
 from .mcp_server import *
+from .sync import *
 from .cli import *

@@ -846,3 +846,26 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 1. **P1 — Incremental verified delta sync (`export-delta` / `import-delta`)**: export and apply hash-chained event slices (`--since <evt>`) across cloned stores, with strict parent-hash continuity and conflict detection.
 2. **P2 — Provenance lineage graph (`sot.py lineage <subject>`)**: one-op upstream/downstream provenance graph in JSON and Markdown.
 3. **P3 — Lease-aware `recompute`**: extend `--respect-leases` to `recompute` binding writes, and surface the lease holder in `simulate` dry-run diagnostics.
+
+## Cycle 22 (v0.22.0 -> v0.23.0) — 2026-12-26 (America/Chicago)
+
+### 1. Core Architecture Upgrades (`sot_pkg/sync.py` new module, `sot_pkg/cli.py`, `sot_pkg/schema_check.py`, `sot_pkg/mcp_server.py`)
+- **Incremental verified delta sync (`export-delta` / `import-delta`)**:
+  - Added a new stdlib module `sot_pkg/sync.py` (exported from `sot_pkg` and `sot`; `import sot` still works unchanged). It provides `export_delta()`, `verify_delta()`, `import_delta()` and `DeltaConflictError`.
+  - `export-delta [--since <evt|hash-prefix>] [--out <path>]` writes a self-verifying `sot-delta/1` document. It holds `base_event`/`base_hash`, `head_event`/`head_hash`, `count`, a digest over the event hashes, and the sealed events copied byte-for-byte.
+  - `import-delta --delta <file|JSON|-> [--dry-run]` checks the format, count and digest. It then rehashes every event to catch tampering, checks that `seq` numbers are contiguous and that `prev_hash` links back to the base, and runs event-schema checks plus full store validation on the candidate log before appending under the log write lock. After appending it refreshes the snapshot and materialized views.
+  - The import is safe to repeat: events already in the local log are skipped, a delta that adds nothing returns `up_to_date`, and an overlapping delta appends only the new tail. If the local log is missing the delta's base or has diverged from it, the import fails closed with exit `3` and a structured `delta_conflict` error (`reason`, local head, delta base, hint).
+  - New MCP tools `export-delta` and `import-delta` (19 -> **21** tools), with schemas and argv mapping.
+- Tests: added `test_incremental_verified_delta_sync`. It covers a dry run with no write, a fast-forward that ends with an identical `log_head` and a clean strict validate, an idempotent re-import, rejection of a tampered payload, and a `delta_conflict` on divergence. The MCP tool-count assertion was updated to 21.
+
+### Verification & Benchmark Metrics (v0.23.0)
+- `python3 sot.py validate --strict --since evt-0226 --json`: **exit 0** (`295` events, `0` errors, `0` new warnings, `12` legacy warnings, hash chain intact).
+- `python3 sot.py --root fixtures/microgrid validate --strict`: **exit 0** (`0` errors, `0` warnings).
+- `python3 sot.py check-stale --active-only`: **exit 0** (`15` active, `67` retired, `0` flagged).
+- `python3 -m unittest discover -s tests`: **39/39 PASS**.
+- `python3 bench.py`: cold-start onboarding **`9,149 B`** (unchanged); 5 queries `8` ops; 9-calc recompute `462.2 ms` parallel vs `586.5 ms` sequential (1.27x); schema `57,570 B` / **21 tools**; MCP `8` resources, `6` templates, `3` prompts.
+
+### Queued Architecture Items for Cycles 23+
+1. **P1 — Provenance lineage graph (`sot.py lineage <subject>`)**: one-op upstream/downstream provenance graph (events, requirements, entities, calc bindings) in JSON and Markdown.
+2. **P2 — Lease-aware `recompute`**: extend `--respect-leases` to `recompute` binding writes, and surface the lease holder in `simulate` dry-run diagnostics.
+3. **P3 — Delta sync across rotated archives and checkpoints**: allow `--since` to target events inside archived segments, and add a `sot://delta?since=<evt>` MCP resource for pull-based sync.

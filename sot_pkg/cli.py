@@ -78,6 +78,7 @@ from .calcs_dag import (
     select_inputs,
 )
 from .plugins import available_renderers, get_calcs_dir
+from .sync import DeltaConflictError, export_delta, import_delta
 from .views import (
     _fmt_val,
     _project_summary_parts,
@@ -1192,6 +1193,33 @@ def cmd_export_bundle(a):
     return 0
 
 
+def cmd_export_delta(a):
+    delta = export_delta(since=getattr(a, "since", None))
+    text = json.dumps(delta, ensure_ascii=False) + "\n"
+    out = getattr(a, "out", None)
+    if out and out != "-":
+        with open(out, "w", encoding="utf-8") as f:
+            f.write(text)
+        print(json.dumps({k: delta[k] for k in ("format", "base_event", "head_event", "count", "digest")} | {"path": out}, indent=2))
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+def cmd_import_delta(a):
+    src = getattr(a, "delta", None)
+    if src in (None, "-"):
+        raw = sys.stdin.read()
+    elif src.lstrip().startswith("{"):
+        raw = src
+    else:
+        with open(src, encoding="utf-8") as f:
+            raw = f.read()
+    res = import_delta(json.loads(raw), dry_run=bool(getattr(a, "dry_run", False)))
+    print(json.dumps(res, indent=2, ensure_ascii=False))
+    return 0
+
+
 def cmd_import_bundle(a):
     res = import_bundle(
         a.bundle,
@@ -1382,6 +1410,14 @@ def main(argv=None):
     rl.add_argument("--force", action="store_true")
     rl.add_argument("--json", action="store_true")
 
+    ed = sp.add_parser("export-delta", help="export a self-verifying hash-chained event slice after --since")
+    ed.add_argument("--since", help="base event_id or >=8-char hash prefix (omit for genesis)")
+    ed.add_argument("--out", help="output file path (default stdout)")
+    idl = sp.add_parser("import-delta", help="verify and fast-forward the log with an exported delta (fails closed on divergence)")
+    idl.add_argument("--delta", help="delta file path, inline JSON, or '-' for stdin")
+    idl.add_argument("--dry-run", action="store_true")
+    idl.add_argument("--json", action="store_true", help="emit JSON (default)")
+
     eb = sp.add_parser("export-bundle", help="export a hash-verified portable .tar.gz store bundle")
     eb.add_argument("--out", required=True, help="output .tar.gz bundle path")
     eb.add_argument("--no-snapshot", action="store_true", help="exclude .state.snapshot.json")
@@ -1436,12 +1472,25 @@ def main(argv=None):
         "init": cmd_init,
         "lease": cmd_lease,
         "release": cmd_release,
+        "export-delta": cmd_export_delta,
+        "import-delta": cmd_import_delta,
         "export-bundle": cmd_export_bundle,
         "import-bundle": cmd_import_bundle,
         "mcp": cmd_mcp,
     }[a.cmd]
     try:
         return fn(a)
+    except DeltaConflictError as e:
+        print(json.dumps({
+            "error": "delta_conflict",
+            "reason": e.reason,
+            "local_head_event": e.local_head_event,
+            "local_head": e.local_head,
+            "base_event": e.base_event,
+            "base_hash": e.base_hash,
+            "hint": "Export a delta from a shared ancestor (export-delta --since <common evt>) or reconcile via simulate before re-importing.",
+        }, indent=2, ensure_ascii=False), file=sys.stderr)
+        return 3
     except HeadConflictError as e:
         print(json.dumps({
             "error": "head_conflict",

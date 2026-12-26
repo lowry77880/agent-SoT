@@ -874,9 +874,9 @@ class TestHouseSoT(unittest.TestCase):
         tool_names = [t["name"] for t in json.loads(p_sc.stdout)["mcp_tools"]]
         self.assertIn("snapshot", tool_names)
         self.assertIn("checkpoint", tool_names)
-        for tname in ("lease", "release", "export-bundle", "import-bundle"):
+        for tname in ("lease", "release", "export-bundle", "import-bundle", "export-delta", "import-delta"):
             self.assertIn(tname, tool_names)
-        self.assertEqual(len(tool_names), 19)
+        self.assertEqual(len(tool_names), 21)
 
         # 2. Exercise snapshot, checkpoint (verify + rotate), sot://checkpoints read & subscription over stdio MCP
         with tempfile.TemporaryDirectory() as td:
@@ -1064,6 +1064,55 @@ class TestHouseSoT(unittest.TestCase):
         self.assertTrue(issubclass(sot.LeaseConflictError, sot.SotError))
         self.assertTrue(callable(sot.export_bundle))
         self.assertTrue(callable(sot.import_bundle))
+
+    def test_incremental_verified_delta_sync(self):
+        with tempfile.TemporaryDirectory() as td:
+            a = os.path.join(td, "a")
+            b = os.path.join(td, "b")
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), a)
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), b)
+            base = json.loads(run_sot("--root", b, "discover", "--json").stdout)["head_event"]
+            for i, note in enumerate(["sync one", "sync two"]):
+                p = run_sot("--root", a, "propose", "--type", "entity.revised", "--subject", "site.remote_outpost",
+                            "--role", "architect", "--data", json.dumps({"notes": note}), "--rationale", note,
+                            "--evidence", "statement:delta sync test")
+                self.assertEqual(p.returncode, 0, p.stderr)
+            dpath = os.path.join(td, "d.json")
+            p_ex = run_sot("--root", a, "export-delta", "--since", base, "--out", dpath)
+            self.assertEqual(p_ex.returncode, 0, p_ex.stderr)
+            self.assertEqual(json.loads(p_ex.stdout)["count"], 2)
+            # Dry run verifies without writing
+            p_dry = run_sot("--root", b, "import-delta", "--delta", dpath, "--dry-run")
+            self.assertEqual(p_dry.returncode, 0, p_dry.stderr)
+            self.assertEqual(json.loads(p_dry.stdout)["would_apply"], 2)
+            self.assertEqual(json.loads(run_sot("--root", b, "discover", "--json").stdout)["head_event"], base)
+            # Fast-forward
+            p_im = run_sot("--root", b, "import-delta", "--delta", dpath)
+            self.assertEqual(p_im.returncode, 0, p_im.stderr)
+            r_im = json.loads(p_im.stdout)
+            self.assertEqual((r_im["status"], r_im["applied"]), ("fast_forwarded", 2))
+            ha = json.loads(run_sot("--root", a, "discover", "--json").stdout)["log_head"]
+            hb = json.loads(run_sot("--root", b, "discover", "--json").stdout)["log_head"]
+            self.assertEqual(ha, hb)
+            self.assertEqual(run_sot("--root", b, "validate", "--strict").returncode, 0)
+            # Idempotent re-import
+            r_again = json.loads(run_sot("--root", b, "import-delta", "--delta", dpath).stdout)
+            self.assertEqual((r_again["status"], r_again["skipped_existing"]), ("up_to_date", 2))
+            # Tampered payload rejected
+            d = json.load(open(dpath))
+            d["events"][0]["payload"]["data"]["notes"] = "evil"
+            p_t = run_sot("--root", b, "import-delta", "--delta", json.dumps(d))
+            self.assertNotEqual(p_t.returncode, 0)
+            self.assertIn("hash mismatch", p_t.stderr)
+            # Divergence fails closed with delta_conflict
+            c = os.path.join(td, "c")
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), c)
+            p_c = run_sot("--root", c, "propose", "--type", "entity.revised", "--subject", "site.remote_outpost",
+                          "--role", "architect", "--data", '{"notes": "fork"}', "--rationale", "fork")
+            self.assertEqual(p_c.returncode, 0, p_c.stderr)
+            p_div = run_sot("--root", c, "import-delta", "--delta", dpath)
+            self.assertEqual(p_div.returncode, 3)
+            self.assertEqual(json.loads(p_div.stderr)["reason"], "diverged")
 
     def test_respect_leases_enforcement_and_subject_lease_template(self):
         from sot_pkg.mcp_server import _lease_notifications, _list_mcp_resource_templates
