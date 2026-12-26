@@ -1,0 +1,47 @@
+{
+  "id": "builder-value-opt-v10",
+  "kind": "scenario",
+  "title": "Scenario v10: Builder Value-Opt (R-19 cavity only, U-0.32/SHGC-0.27, 3.0 ACH50)",
+  "description": "Resolves silent layer drift in builder-value-opt-v9 by syncing layers_outside_to_inside[2] (0 in / R-0 omitted) and [5] (R-19) with thermal_params.",
+  "extends": "builder-value-opt-v9",
+  "members": {},
+  "overrides": {
+    "assembly.wall.ext.cz2a": {
+      "layers_outside_to_inside[2].material": "none (omitted in builder VE)",
+      "layers_outside_to_inside[2].thickness": "0 in (omitted)",
+      "layers_outside_to_inside[2].property": "R-0 (none)",
+      "layers_outside_to_inside[5].property": "R-19 cavity fill (builder VE)"
+    }
+  },
+  "status": "Preliminary",
+  "provenance": {
+    "role": "general_contractor",
+    "actor": "general_contractor.lead",
+    "timestamp": "2026-12-26T14:09:52-06:00",
+    "rationale": "Sync exterior CI layer (omitted) and cavity layer with thermal_params to satisfy wall.ci_layer_matches_thermal_params invariant.",
+    "evidence": [
+      {
+        "kind": "decision",
+        "ref": "resolve-builder-ve-v9-ci-layer-drift"
+      }
+    ]
+  },
+  "event_id": "evt-0280",
+  "resolved_input_set_hash": "0c986cdeba840a25214726fcba012bfa1086eb0ac89679707170ad67d6b42e9e",
+  "resolved_members": {
+    "assembly.roof.cz2a": 1,
+    "assembly.slab.cz2a": 3,
+    "assembly.wall.ext.cz2a": 3,
+    "decision.builder_wall_override_disposition": 1,
+    "decision.jurisdiction_brenham": 3,
+    "envelope.geometry": 1,
+    "project.house": 2,
+    "requirement.ext_wall.thermal_vapor_air": 3,
+    "site.location": 1,
+    "structure.framing": 2,
+    "system.electrical": 1,
+    "system.hvac": 2,
+    "system.plumbing": 3
+  },
+  "materialized": true
+}

@@ -1,8 +1,8 @@
 # Agent index (materialized from events/events.jsonl; do not edit)
 
-- events: 275 (head 86ade3ce1c63)
+- events: 295 (head a26b0d404cf9)
 - default_input_set: permit-basis-v9
-- active: 13 entities, 3 input_sets (15 historical), 15 bindings (61 retired), 0 open issues (3 resolved)
+- active: 13 entities, 3 input_sets (17 historical), 15 bindings (67 retired), 0 open issues (3 resolved)
 
 ## entities
 - assembly.roof.cz2a (assembly v1, Preliminary)
@@ -20,8 +20,8 @@
 - system.plumbing (system v3, Preliminary)
 
 ## input_sets
-- builder-value-opt-v9 (scenario, Preliminary)
-- high-r-envelope-v9 (scenario, Preliminary)
+- builder-value-opt-v10 (scenario, Preliminary)
+- high-r-envelope-v10 (scenario, Preliminary)
 - permit-basis-v9 (baseline, Preliminary)
 
 ## bindings

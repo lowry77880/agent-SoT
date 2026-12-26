@@ -36,7 +36,7 @@ from .core import (
     short,
 )
 from .calcs_dag import binding_state
-from .plugins import available_entity_kinds, available_renderers, get_calcs_dir, load_plugin_validators, plugin_info
+from .plugins import available_entity_kinds, available_renderers, evaluate_invariants, get_calcs_dir, load_invariants, load_plugin_validators, plugin_info
 
 def _schema_dir():
     local = os.path.join(core.ROOT, "schemas")
@@ -434,8 +434,9 @@ def validate(st):
                 errors.append(f"{eid}: ref {r} does not exist")
         if e["kind"] == "requirement":
             present = []
+            allowed_layers = set(LAYERS) | set(manifest().get("requirement_layers") or [])
             for ly in e["data"].get("layers", []):
-                if ly.get("layer") not in LAYERS:
+                if ly.get("layer") not in allowed_layers:
                     errors.append(f"{eid}: unknown requirement layer {ly.get('layer')}")
                 present.append(ly.get("layer"))
                 for f in ("role", "actor", "timestamp", "rationale", "evidence"):
@@ -497,6 +498,16 @@ def validate(st):
                     errors.append(f"[{rel_path}] {msg}")
                 else:
                     warnings.append(f"[{rel_path}] {msg}")
+    try:
+        inv_findings = evaluate_invariants(st)
+    except Exception as ex:
+        errors.append(f"invariants evaluation failed: {ex}")
+        inv_findings = []
+    for level, msg in inv_findings:
+        if level == "error":
+            errors.append(msg)
+        else:
+            warnings.append(msg)
     return errors, warnings
 
 
@@ -624,16 +635,18 @@ def build_mcp_tools():
                     "role": role_prop,
                     "actor": {"type": "string"},
                     "rationale": {"type": "string", "minLength": 1},
-                    "status": status_prop,
+                    "status": {**status_prop, "default": "Preliminary", "description": "Event status (defaults to 'Preliminary')."},
                     "input_set": {"type": "string"},
                     "kind": {"type": "string"},
                     "title": {"type": "string"},
-                    "data": {"type": "object", "description": "JSON payload/data object (or @file)."},
-                    "evidence": {"type": "array", "items": {"type": "string"}, "description": "List of 'kind:ref' evidence strings."},
+                    "data": {"type": "object", "description": "Entity data JSON object (or @file); wrapped into payload.data for entity creation/revision."},
+                    "payload": {"type": "object", "description": "Full raw event payload JSON object (alternative to data)."},
+                    "evidence": {"type": "array", "items": {"type": "string"}, "description": "List of 'kind:ref' evidence strings (required non-empty when strict=true)."},
                     "parents": {"type": "array", "items": {"type": "string"}},
                     "inherit_bindings": {"type": "boolean", "default": False},
                     "expected_head": {"type": "string", "minLength": 8, "description": "Optimistic concurrency guard: expected log_head hash (or >=8-char prefix)."},
-                    "expected_subject_version": {"type": "integer", "minimum": 0, "description": "Subject-level optimistic concurrency guard: expected current version of subject (0 = must not exist)."},
+                    "expected_subject_version": {"type": "integer", "minimum": 0, "description": "Single-subject CAS guard: expected current version of subject (0 = must not exist). CLI: --expected-subject-version <int>; see simulate.expected_subject_versions for multi-subject map."},
+                    "strict": {"type": "boolean", "default": False, "description": "Reject empty evidence list when true."},
                     "dry_run": {"type": "boolean", "default": False},
                 },
             },
@@ -699,7 +712,7 @@ def build_mcp_tools():
                     "allow_warnings": {"type": "boolean", "default": False},
                     "jobs": {"type": "integer", "minimum": 0, "default": 0, "description": "Max parallel calc workers per DAG level (0 = auto, 1 = sequential)."},
                     "expected_head": {"type": "string", "minLength": 8, "description": "Optimistic concurrency guard: expected log_head hash (or >=8-char prefix)."},
-                    "expected_subject_versions": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}, "description": "Subject-level optimistic concurrency guards: map of subject_id -> expected version."},
+                    "expected_subject_versions": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}, "description": "Multi-subject CAS guards: map of subject_id -> expected version (CLI: repeatable --expected-subject-version <subject>=<int>; single-subject ops propose/bind-calc use expected_subject_version)."},
                     "json": {"type": "boolean", "default": True},
                 },
             },

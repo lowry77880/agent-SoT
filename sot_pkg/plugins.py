@@ -100,7 +100,19 @@ def _load_plugin_file(abs_path):
     else:
         raise SotError(f"plugin '{abs_path}': VALIDATORS must be a list/tuple of callables")
 
-    bundle = {"renderers": renderers, "entity_kinds": entity_kinds, "validators": validators}
+    raw_invs = getattr(mod, "INVARIANTS", None)
+    if raw_invs is None:
+        invariants = []
+    elif isinstance(raw_invs, (list, tuple)):
+        invariants = []
+        for rule in raw_invs:
+            if not isinstance(rule, dict):
+                raise SotError(f"plugin '{abs_path}': INVARIANTS entries must be dicts")
+            invariants.append(rule)
+    else:
+        raise SotError(f"plugin '{abs_path}': INVARIANTS must be a list/tuple of rule dicts")
+
+    bundle = {"renderers": renderers, "entity_kinds": entity_kinds, "validators": validators, "invariants": invariants}
     for old_k in [k for k in _MODULE_CACHE if k[0] == abs_path]:
         del _MODULE_CACHE[old_k]
     _MODULE_CACHE[key] = bundle
@@ -196,5 +208,218 @@ def plugin_info(root=None):
             entry["entity_kinds"] = sorted(bundle["entity_kinds"])
         if bundle["validators"]:
             entry["validators"] = [getattr(fn, "__name__", "validator") for fn in bundle["validators"]]
+        if bundle.get("invariants"):
+            entry["invariants"] = [str(r.get("id") or f"inv_{i}") for i, r in enumerate(bundle["invariants"])]
         out.append(entry)
     return out
+
+
+# ---------------------------------------------------------------- declarative cross-field invariants
+
+_MIXED_FRAC_RE = re.compile(r"(?<!\d)(\d+)\s*-\s*(\d+)\s*/\s*(\d+)")
+_SIMPLE_FRAC_RE = re.compile(r"(?<!\d)(\d+)\s*/\s*(\d+)")
+_FLOAT_RE = re.compile(r"-?\d+(?:\.\d+)?")
+
+
+def _extract_number(val, pattern=None, zero_words=None):
+    """Extract a float from a numeric value or string (supporting regex capture, mixed fractions like '1-1/2 in', or zero words like 'none')."""
+    if isinstance(val, bool):
+        return None
+    if isinstance(val, (int, float)):
+        return float(val)
+    if not isinstance(val, str):
+        return None
+    s = val.strip()
+    if zero_words:
+        low = s.lower()
+        for zw in zero_words:
+            if str(zw).lower() in low:
+                return 0.0
+    if pattern:
+        m = re.search(pattern, s)
+        if not m:
+            return None
+        s = m.group(1) if m.lastindex else m.group(0)
+    m_mix = _MIXED_FRAC_RE.search(s)
+    if m_mix:
+        w, n, d = int(m_mix.group(1)), int(m_mix.group(2)), int(m_mix.group(3))
+        return w + (n / d) if d else None
+    m_fr = _SIMPLE_FRAC_RE.search(s)
+    if m_fr:
+        n, d = int(m_fr.group(1)), int(m_fr.group(2))
+        return (n / d) if d else None
+    m_num = _FLOAT_RE.search(s)
+    if m_num:
+        return float(m_num.group(0))
+    return None
+
+
+def _eval_predicate(data, pred):
+    """Evaluate a declarative predicate dict against an entity data dict. Returns (passed: bool, detail: str)."""
+    if not isinstance(pred, dict):
+        return False, "invalid predicate (expected dict)"
+    if "all" in pred:
+        fails = []
+        for sub in pred["all"]:
+            ok, detail = _eval_predicate(data, sub)
+            if not ok:
+                fails.append(detail)
+        return (len(fails) == 0), "; ".join(fails)
+    if "any" in pred:
+        fails = []
+        for sub in pred["any"]:
+            ok, detail = _eval_predicate(data, sub)
+            if ok:
+                return True, ""
+            fails.append(detail)
+        return False, "none matched (" + "; ".join(fails) + ")"
+    if "not" in pred:
+        ok, _ = _eval_predicate(data, pred["not"])
+        return (not ok), "negated predicate matched"
+
+    path = pred.get("path")
+    op = pred.get("op", "eq")
+    actual = core._get_path(data, path) if path else None
+    has_ref = "ref_path" in pred
+    expected = core._get_path(data, pred["ref_path"]) if has_ref else pred.get("value")
+    rhs_label = f"{pred['ref_path']}={expected!r}" if has_ref else repr(expected)
+
+    if op == "exists":
+        ok = actual is not None
+        return ok, "" if ok else f"{path} is missing/null"
+    if op == "not_exists":
+        ok = actual is None
+        return ok, "" if ok else f"{path}={actual!r} expected absent"
+    if op == "matches_number":
+        tol = float(pred.get("tolerance", 1e-6))
+        zwords = pred.get("zero_words") or ["none", "omitted", "n/a"]
+        lhs_n = _extract_number(actual, pattern=pred.get("pattern"), zero_words=zwords)
+        rhs_n = _extract_number(expected, pattern=pred.get("ref_pattern"), zero_words=zwords)
+        if lhs_n is None or rhs_n is None:
+            return False, f"{path}={actual!r} (parsed={lhs_n}) does not match numeric {rhs_label} (parsed={rhs_n})"
+        ok = abs(lhs_n - rhs_n) <= tol
+        return ok, "" if ok else f"{path}={actual!r} ({lhs_n}) != {rhs_label} ({rhs_n}, tol={tol})"
+    if op == "eq":
+        tol = pred.get("tolerance")
+        if tol is not None and isinstance(actual, (int, float)) and isinstance(expected, (int, float)):
+            ok = abs(float(actual) - float(expected)) <= float(tol)
+        else:
+            ok = actual == expected
+        return ok, "" if ok else f"{path}={actual!r} != {rhs_label}"
+    if op == "ne":
+        ok = actual != expected
+        return ok, "" if ok else f"{path}={actual!r} == {rhs_label} (expected !=)"
+    if op in ("lt", "lte", "gt", "gte"):
+        if not isinstance(actual, (int, float)) or not isinstance(expected, (int, float)):
+            return False, f"{path}={actual!r} vs {rhs_label}: non-numeric comparison for '{op}'"
+        a_f, e_f = float(actual), float(expected)
+        ok = (a_f < e_f) if op == "lt" else (a_f <= e_f) if op == "lte" else (a_f > e_f) if op == "gt" else (a_f >= e_f)
+        return ok, "" if ok else f"{path}={actual!r} failed {op} {rhs_label}"
+    if op == "contains":
+        ok = isinstance(actual, str) and str(expected) in actual
+        return ok, "" if ok else f"{path}={actual!r} does not contain {rhs_label}"
+    if op == "not_contains":
+        ok = not (isinstance(actual, str) and str(expected) in actual)
+        return ok, "" if ok else f"{path}={actual!r} contains forbidden {rhs_label}"
+    if op == "regex":
+        ok = isinstance(actual, str) and bool(re.search(str(expected), actual))
+        return ok, "" if ok else f"{path}={actual!r} does not match regex {expected!r}"
+    if op == "in":
+        ok = isinstance(expected, (list, tuple, set)) and actual in expected
+        return ok, "" if ok else f"{path}={actual!r} not in {expected!r}"
+    if op == "not_in":
+        ok = not (isinstance(expected, (list, tuple, set)) and actual in expected)
+        return ok, "" if ok else f"{path}={actual!r} in forbidden {expected!r}"
+    return False, f"unknown invariant operator '{op}'"
+
+
+def load_invariants(root=None):
+    """Return list of (source_label, rule_dict) from manifest.json 'invariants' and plugin INVARIANTS."""
+    base, m = _read_manifest_for(root)
+    out = []
+    raw_man = m.get("invariants") or []
+    if not isinstance(raw_man, list):
+        raise SotError("manifest.json: 'invariants' must be a list of rule dicts")
+    for rule in raw_man:
+        if not isinstance(rule, dict):
+            raise SotError("manifest.json: each invariant entry must be a dict")
+        out.append(("manifest.json", rule))
+    _, rels = _declared_plugin_paths(root)
+    for rel in rels:
+        abs_path = os.path.normpath(os.path.join(base, rel))
+        for rule in _load_plugin_file(abs_path).get("invariants", []):
+            out.append((rel, rule))
+    return out
+
+
+def _active_input_set_ids(st):
+    active = {b["input_set"] for b in st["bindings"].values() if not b.get("retired") and b.get("input_set") in st["input_sets"]}
+    def_set = core.default_input_set(st)
+    if def_set and def_set in st["input_sets"]:
+        active.add(def_set)
+    return sorted(active)
+
+
+def evaluate_invariants(st, only_input_sets=None, root=None):
+    """Evaluate all declarative cross-field invariants against st. Returns list of (severity, message)."""
+    rules = load_invariants(root)
+    if not rules:
+        return []
+    active_sets = _active_input_set_ids(st)
+    all_sets = sorted(st["input_sets"].keys())
+    snap_cache = {}
+
+    def _get_snap(sid):
+        if sid not in snap_cache:
+            snap_cache[sid] = core.resolve(st, sid)
+        return snap_cache[sid]
+
+    findings = []
+    for src, rule in rules:
+        rid = str(rule.get("id") or "unnamed_invariant")
+        sev = "warning" if rule.get("severity") == "warning" else "error"
+        target_eid = rule.get("entity_id")
+        target_kind = rule.get("entity_kind")
+        when_pred = rule.get("when")
+        assert_pred = rule.get("assert")
+        if not assert_pred:
+            continue
+        scope = rule.get("input_sets", "active")
+        if only_input_sets is not None:
+            target_sets = [s for s in only_input_sets if s in st["input_sets"]]
+        elif scope == "active":
+            target_sets = active_sets
+        elif scope == "all":
+            target_sets = all_sets
+        elif scope == "head":
+            target_sets = [None]
+        elif isinstance(scope, list):
+            target_sets = [s for s in scope if s in st["input_sets"]]
+        else:
+            target_sets = active_sets
+
+        for sid in target_sets:
+            if sid is None:
+                ents = st["entities"]
+                ctx_label = "@head"
+            else:
+                try:
+                    ents = _get_snap(sid)["entities"]
+                except SotError:
+                    continue
+                ctx_label = sid
+            for eid, e in sorted(ents.items()):
+                if target_eid and eid != target_eid:
+                    continue
+                if target_kind and e.get("kind") != target_kind:
+                    continue
+                data = e.get("data") or {}
+                if when_pred:
+                    w_ok, _ = _eval_predicate(data, when_pred)
+                    if not w_ok:
+                        continue
+                ok, detail = _eval_predicate(data, assert_pred)
+                if not ok:
+                    desc = f" ({rule['description']})" if rule.get("description") else ""
+                    findings.append((sev, f"invariant {rid} [{src}] on {eid}@{ctx_label}: {detail}{desc}"))
+    return findings

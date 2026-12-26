@@ -202,7 +202,7 @@ def measure_contract_ops():
         "evidence": [{"kind": "assumption", "ref": "bench:simulate"}],
         "revisions": [{
             "subject": "assembly.wall.ext.cz2a",
-            "data": {"thermal_params": {"ci_r": 10}},
+            "data": {"thermal_params": {"cavity_r": 23}},
         }],
     })
     rc_sim, out_sim, err_sim, ms_sim = run_sot(["simulate", "--patch", sim_patch])

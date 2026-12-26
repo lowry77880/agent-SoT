@@ -124,6 +124,11 @@ class TestHouseSoT(unittest.TestCase):
                 "kind": "scenario",
                 "extends": "default",
                 "inherit_bindings": True,
+                "overrides": {
+                    "assembly.wall.ext.cz2a": {
+                        "layers_outside_to_inside[2].property": "R-10 nominal",
+                    }
+                },
             },
         }
         p = run_sot("simulate", "--patch", json.dumps(patch))
@@ -774,7 +779,7 @@ class TestHouseSoT(unittest.TestCase):
             info = json.loads(p_sn.stdout)
             self.assertEqual(info["snapshot_version"], 3)
             self.assertTrue(info["retired_pruned"])
-            self.assertEqual(info["retired_bindings"], 61)
+            self.assertEqual(info["retired_bindings"], 67)
             self.assertTrue(info.get("compressed"))
             self.assertLess(info["snapshot_bytes"], 64_000, f"v3 compressed snapshot too large: {info['snapshot_bytes']} B")
 
@@ -782,7 +787,7 @@ class TestHouseSoT(unittest.TestCase):
             p_disc = run_sot("--root", dst, "discover", "--json")
             self.assertEqual(p_disc.returncode, 0, p_disc.stderr)
             ddoc = json.loads(p_disc.stdout)
-            self.assertEqual(ddoc["retired_bindings_count"], 61)
+            self.assertEqual(ddoc["retired_bindings_count"], 67)
 
             # Reading a specific retired binding lazily hydrates full runs[] and result
             p_all = run_sot("--root", dst, "discover", "--all", "--json")
@@ -1376,6 +1381,290 @@ class TestHouseSoT(unittest.TestCase):
             self.assertIn("traversal", p_evil.stderr)
 
 
+
+
+    def test_cold_start_onboarding_under_10kb(self):
+        p = run_sot("discover")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        disc_b = len(p.stdout.encode("utf-8"))
+        man_b = os.path.getsize(os.path.join(ROOT, "manifest.json"))
+        idx_b = os.path.getsize(os.path.join(ROOT, "views", "index.json"))
+        total_b = disc_b + man_b + idx_b
+        self.assertLess(
+            total_b,
+            10_000,
+            f"Cold-start onboarding exceeded 10,000 B: total={total_b} B (discover={disc_b}, manifest={man_b}, index={idx_b})",
+        )
+
+    def test_declarative_cross_field_invariants_validate_and_simulate(self):
+        # 1. Plugin invariant catches unsynced thermal_params.ci_r vs layers_outside_to_inside[2] at simulate time
+        bad_patch = {
+            "role": "energy_modeler",
+            "rationale": "Test invariant rejection on unsynced CI layer",
+            "evidence": [{"kind": "assumption", "ref": "unittest:inv-bad"}],
+            "revisions": [{
+                "subject": "assembly.wall.ext.cz2a",
+                "data": {"thermal_params": {"ci_r": 12}},
+            }],
+        }
+        p_bad = run_sot("simulate", "--patch", json.dumps(bad_patch))
+        self.assertNotEqual(p_bad.returncode, 0)
+        res_bad = json.loads(p_bad.stdout)
+        self.assertFalse(res_bad["ok"])
+        self.assertTrue(
+            any("wall.ci_layer_matches_thermal_params" in e for e in res_bad["validation_errors"]),
+            res_bad["validation_errors"],
+        )
+
+        # 2. Domain-agnostic manifest.json declarative invariant on an initialized store
+        with tempfile.TemporaryDirectory() as td:
+            dst = os.path.join(td, "inv-store")
+            self.assertEqual(run_sot("init", dst, "--domain", "aerospace", "--json").returncode, 0)
+            man_path = os.path.join(dst, "manifest.json")
+            with open(man_path, encoding="utf-8") as mf:
+                man = json.load(mf)
+            man["invariants"] = [{
+                "id": "tank.max_pressure_gte_operating",
+                "severity": "error",
+                "entity_kind": "system",
+                "input_sets": "all",
+                "assert": {"path": "max_pressure_bar", "op": "gte", "ref_path": "operating_pressure_bar"},
+            }]
+            with open(man_path, "w", encoding="utf-8") as mf:
+                json.dump(man, mf, indent=2)
+
+            # Create valid entity + input set
+            p_ok = run_sot(
+                "--root", dst, "propose", "--type", "entity.created", "--subject", "system.tank",
+                "--role", "admin", "--kind", "system", "--title", "Propellant Tank",
+                "--rationale", "Add propellant tank", "--evidence", "note:spec",
+                "--data", json.dumps({"operating_pressure_bar": 30, "max_pressure_bar": 45}),
+            )
+            self.assertEqual(p_ok.returncode, 0, p_ok.stderr)
+            p_is = run_sot(
+                "--root", dst, "propose", "--type", "input_set.defined", "--subject", "flight-v1",
+                "--role", "admin", "--rationale", "Define flight baseline", "--evidence", "note:flight",
+                "--payload", json.dumps({"kind": "baseline", "extends": "baseline-v1", "members": "*", "overrides": {}}),
+            )
+            self.assertEqual(p_is.returncode, 0, p_is.stderr)
+            self.assertEqual(run_sot("--root", dst, "validate", "--strict").returncode, 0)
+
+            # Violating invariant via simulate fails closed
+            sim_fail = run_sot(
+                "--root", dst, "simulate", "--patch", json.dumps({
+                    "role": "admin",
+                    "base_input_set": "flight-v1",
+                    "rationale": "Over-pressurize operating pressure above max",
+                    "evidence": [{"kind": "assumption", "ref": "test:bad-pressure"}],
+                    "revisions": [{"subject": "system.tank", "data": {"operating_pressure_bar": 60}}],
+                }),
+            )
+            self.assertNotEqual(sim_fail.returncode, 0)
+            sdoc = json.loads(sim_fail.stdout)
+            self.assertTrue(any("tank.max_pressure_gte_operating" in e for e in sdoc["validation_errors"]))
+
+    def test_mcp_push_flush_immediate_and_cross_process_subscription(self):
+        import select
+        with tempfile.TemporaryDirectory() as td:
+            dst = os.path.join(td, "mcp-watch")
+            self.assertEqual(run_sot("init", dst, "--json").returncode, 0)
+            proc = subprocess.Popen(
+                [sys.executable, os.path.join(ROOT, "sot.py"), "--root", dst, "mcp"],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                bufsize=0,
+            )
+            rx_buf = bytearray()
+
+            def _send(obj):
+                proc.stdin.write((json.dumps(obj) + "\n").encode("utf-8"))
+                proc.stdin.flush()
+
+            def _read_msg(timeout=3.0):
+                import time as _time
+                deadline = _time.monotonic() + timeout
+                while True:
+                    nl = rx_buf.find(b"\n")
+                    if nl != -1:
+                        raw = bytes(rx_buf[:nl])
+                        del rx_buf[:nl + 1]
+                        return json.loads(raw.decode("utf-8"))
+                    rem = deadline - _time.monotonic()
+                    if rem <= 0:
+                        return None
+                    r, _, _ = select.select([proc.stdout], [], [], rem)
+                    if not r:
+                        return None
+                    chunk = os.read(proc.stdout.fileno(), 4096)
+                    if not chunk:
+                        return None
+                    rx_buf.extend(chunk)
+
+            try:
+                _send({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+                self.assertEqual(_read_msg()["id"], 1)
+                _send({"jsonrpc": "2.0", "id": 2, "method": "resources/subscribe", "params": {"uri": "sot://index"}})
+                self.assertEqual(_read_msg()["id"], 2)
+
+                # 1. Immediate push flush after mutating tools/call WITHOUT sending another client request
+                _send({
+                    "jsonrpc": "2.0", "id": 3, "method": "tools/call",
+                    "params": {
+                        "name": "propose",
+                        "arguments": {
+                            "type": "entity.created",
+                            "subject": "system.sensor",
+                            "role": "admin",
+                            "kind": "system",
+                            "title": "IMU Sensor",
+                            "rationale": "Add IMU",
+                            "data": {"rate_hz": 200},
+                            "evidence": ["note:imu"],
+                        },
+                    },
+                })
+                m1 = _read_msg(timeout=3.0)
+                m2 = _read_msg(timeout=3.0)
+                self.assertIsNotNone(m1)
+                self.assertIsNotNone(m2, "Expected immediate notifications/resources/updated before next request")
+                self.assertEqual(m1["id"], 3)
+                self.assertFalse(m1["result"]["isError"], m1["result"])
+                self.assertEqual(m2["method"], "notifications/resources/updated")
+                self.assertEqual(m2["params"]["uri"], "sot://index")
+
+                # 2. Cross-process write via external CLI triggers notification on idle MCP server
+                p_ext = run_sot(
+                    "--root", dst, "propose", "--type", "entity.revised", "--subject", "system.sensor",
+                    "--role", "admin", "--rationale", "Bump IMU rate", "--evidence", "note:imu2",
+                    "--data", json.dumps({"rate_hz": 400}),
+                )
+                self.assertEqual(p_ext.returncode, 0, p_ext.stderr)
+                m3 = _read_msg(timeout=3.0)
+                self.assertIsNotNone(m3, "Expected cross-process notifications/resources/updated on idle MCP server")
+                self.assertEqual(m3["method"], "notifications/resources/updated")
+                self.assertEqual(m3["params"]["uri"], "sot://index")
+            finally:
+                proc.stdin.close()
+                proc.stdout.close()
+                proc.stderr.close()
+                proc.wait(timeout=3.0)
+
+    def test_mcp_propose_default_status_and_structured_json_errors(self):
+        import sot
+        from sot_pkg.mcp_server import handle_mcp_message
+        with tempfile.TemporaryDirectory() as td:
+            dst = os.path.join(td, "mcp-err")
+            self.assertEqual(run_sot("init", dst, "--json").returncode, 0)
+            orig_root = sot.ROOT
+            try:
+                sot.set_root(dst)
+                # Omitting status succeeds with default Preliminary
+                resp_ok = handle_mcp_message({
+                    "jsonrpc": "2.0", "id": 10, "method": "tools/call",
+                    "params": {
+                        "name": "propose",
+                        "arguments": {
+                            "type": "entity.created",
+                            "subject": "system.radio",
+                            "role": "admin",
+                            "kind": "system",
+                            "title": "Telemetry Radio",
+                            "rationale": "Add radio",
+                            "data": {"freq_mhz": 915},
+                            "evidence": ["note:radio"],
+                        },
+                    },
+                })
+                self.assertFalse(resp_ok["result"]["isError"], resp_ok)
+                ev = json.loads(resp_ok["result"]["content"][0]["text"])["event"]
+                self.assertEqual(ev["status"], "Preliminary")
+                self.assertEqual(ev["payload"]["title"], "Telemetry Radio")
+                self.assertEqual(ev["payload"]["data"]["freq_mhz"], 915)
+
+                # Failing call returns structured JSON error
+                resp_err = handle_mcp_message({
+                    "jsonrpc": "2.0", "id": 11, "method": "tools/call",
+                    "params": {
+                        "name": "propose",
+                        "arguments": {
+                            "type": "entity.created",
+                            "subject": "system.radio",
+                            "role": "admin",
+                            "rationale": "Duplicate should fail",
+                            "strict": True,
+                            "evidence": [],
+                        },
+                    },
+                })
+                self.assertTrue(resp_err["result"]["isError"])
+                err_doc = json.loads(resp_err["result"]["content"][0]["text"])
+                self.assertFalse(err_doc["ok"])
+                self.assertEqual(err_doc["tool"], "propose")
+                self.assertIn("error", err_doc)
+            finally:
+                sot.set_root(orig_root)
+
+    def test_cli_propose_ergonomics_members_star_and_init_hygiene(self):
+        with tempfile.TemporaryDirectory() as td:
+            dst = os.path.join(td, "clean-sot")
+            p_init = run_sot("init", dst, "--domain", "satellites", "--json")
+            self.assertEqual(p_init.returncode, 0, p_init.stderr)
+
+            # Zero residential RBAC role leakage & zero house-sot $id in any schema
+            with open(os.path.join(dst, "manifest.json"), encoding="utf-8") as mf:
+                man = json.load(mf)
+            for res_role in ("architect", "structural_engineer", "energy_modeler", "homeowner", "general_contractor", "inspector", "code_official"):
+                self.assertNotIn(res_role, man["roles"])
+            for fname in os.listdir(os.path.join(dst, "schemas")):
+                if fname.endswith(".schema.json"):
+                    with open(os.path.join(dst, "schemas", fname), encoding="utf-8") as sf:
+                        sdoc = json.load(sf)
+                    self.assertFalse(str(sdoc.get("$id", "")).startswith("house-sot/"), f"{fname} leaked house-sot $id")
+
+            # CLI propose --strict rejects empty evidence
+            p_strict = run_sot(
+                "--root", dst, "propose", "--type", "entity.created", "--subject", "system.bus",
+                "--role", "admin", "--kind", "system", "--title", "Power Bus",
+                "--rationale", "Missing evidence", "--data", json.dumps({"v": 28}), "--strict",
+            )
+            self.assertNotEqual(p_strict.returncode, 0)
+            self.assertIn("evidence", p_strict.stderr)
+
+            # CLI propose --data preserves --title and wraps payload.data; --data + --payload together rejected
+            p_both = run_sot(
+                "--root", dst, "propose", "--type", "entity.created", "--subject", "system.bus",
+                "--role", "admin", "--rationale", "Conflict", "--data", "{}", "--payload", "{}",
+            )
+            self.assertNotEqual(p_both.returncode, 0)
+
+            p_bus = run_sot(
+                "--root", dst, "propose", "--type", "entity.created", "--subject", "system.bus",
+                "--role", "admin", "--kind", "system", "--title", "28V Power Bus",
+                "--rationale", "Add power bus", "--evidence", "note:bus",
+                "--data", json.dumps({"voltage_v": 28}),
+            )
+            self.assertEqual(p_bus.returncode, 0, p_bus.stderr)
+            bus_ev = json.loads(p_bus.stdout)["event"]
+            self.assertEqual(bus_ev["payload"]["title"], "28V Power Bus")
+            self.assertEqual(bus_ev["payload"]["data"]["voltage_v"], 28)
+
+            # input_set.defined with extends + members: "*" expands active entities for override validation
+            p_star = run_sot(
+                "--root", dst, "propose", "--type", "input_set.defined", "--subject", "orbit-v1",
+                "--role", "admin", "--title", "Orbit Scenario v1", "--rationale", "Override newly added bus",
+                "--evidence", "note:orbit",
+                "--payload", json.dumps({
+                    "kind": "scenario",
+                    "extends": "baseline-v1",
+                    "members": "*",
+                    "overrides": {"system.bus": {"voltage_v": 32}},
+                }),
+            )
+            self.assertEqual(p_star.returncode, 0, p_star.stderr)
+            p_res = run_sot("--root", dst, "resolve", "orbit-v1")
+            self.assertEqual(p_res.returncode, 0, p_res.stderr)
+            self.assertEqual(json.loads(p_res.stdout)["entities"]["system.bus"]["data"]["voltage_v"], 32)
 
 if __name__ == "__main__":
     unittest.main()

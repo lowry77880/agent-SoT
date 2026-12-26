@@ -1,6 +1,6 @@
 {
   "name": "house-sot",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "title": "Agent-first event-sourced source of truth",
   "primary_record": "events/events.jsonl",
   "default_input_set": "permit-basis-v9",
@@ -48,23 +48,23 @@
     }
   ],
   "supporting_commands": {
-    "query": "sot.py query --kind entity|binding|issue|input_set [-s <set>] [--where k=v] [--fields f] [--json]",
-    "schema": "sot.py schema [--op <op>|--event <type>] [--json]",
-    "simulate": "sot.py simulate --patch <file|JSON|-> [--commit] [--jobs N] [--expected-head <h>]",
+    "query": "sot.py query --kind <k> [-s <set>] [--where k=v] [--json]",
+    "schema": "sot.py schema [--op <op>|--event <t>] [--json]",
+    "simulate": "sot.py simulate --patch <file|JSON|-> [--commit] [--jobs N]",
     "delta": "sot.py delta --since <evt> [--json]",
     "validate": "sot.py validate [--strict] [--since <evt>] [--json]",
-    "compare": "sot.py compare <setA> <setB> [--only-shared] [--calcs c] [--fields f] [--format md|json]",
-    "recompute": "sot.py recompute -s <set> --role <r> --rationale <why> [--force] [--jobs N]",
+    "compare": "sot.py compare <setA> <setB> [--only-shared] [--format md|json]",
+    "recompute": "sot.py recompute -s <set> --role <r> --rationale <why> [--jobs N]",
     "check-stale": "sot.py check-stale [-s <set>] [--active-only]",
     "resolve": "sot.py resolve <set>",
-    "mcp": "sot.py mcp (stdio JSON-RPC 2.0 MCP server)",
+    "mcp": "sot.py mcp",
     "snapshot": "sot.py snapshot [--clear] [--json]",
-    "init": "sot.py init <dir> [--name <n>] [--domain <d>] [--calcs-dir <dir>] [--json]",
-    "checkpoint": "sot.py checkpoint [--verify|--rotate] [--role <r>] [--json]",
-    "lease": "sot.py lease [--subject <id> --role <r> --actor <a> --ttl <sec>] [--list] [--json]",
-    "release": "sot.py release --subject <id> [--actor <a>] [--force] [--json]",
-    "export-bundle": "sot.py export-bundle --out <path> [--no-snapshot] [--no-calcs] [--json]",
-    "import-bundle": "sot.py import-bundle --bundle <path> [--dest <dir>|--verify-only] [--json]"
+    "init": "sot.py init <dir> [--name <n>] [--domain <d>] [--json]",
+    "checkpoint": "sot.py checkpoint [--verify|--rotate] [--json]",
+    "lease": "sot.py lease [--subject <id> --role <r> --actor <a>] [--list]",
+    "release": "sot.py release --subject <id> [--actor <a>] [--force]",
+    "export-bundle": "sot.py export-bundle --out <path> [--json]",
+    "import-bundle": "sot.py import-bundle --bundle <path> [--dest <dir>|--verify-only]"
   },
   "schemas": [
     "schemas/event.schema.json",

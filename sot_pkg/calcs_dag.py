@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 from . import core
-from .plugins import get_calcs_dir
+from .plugins import evaluate_invariants, get_calcs_dir
 from .core import (
     HeadConflictError,
     PERMISSIONS,
@@ -884,6 +884,18 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
             sim_st = replay(cand_events)
 
     val_errors, val_all_warnings = validate(sim_st)
+    # Also enforce declarative cross-field invariants on the simulated target/ephemeral set
+    # even when it has no active bindings yet (e.g. ephemeral entity edit or new scenario without bindings).
+    sim_inv_st = sim_eval_st if ephemeral_set else sim_st
+    sim_inv_sets = [eval_set_id] if eval_set_id in sim_inv_st["input_sets"] else []
+    if sim_inv_sets:
+        for sev, msg in evaluate_invariants(sim_inv_st, only_input_sets=sim_inv_sets):
+            if sev == "error":
+                if msg not in val_errors:
+                    val_errors.append(msg)
+            else:
+                if msg not in val_all_warnings:
+                    val_all_warnings.append(msg)
     new_warnings, _ = filter_warnings_since(sim_st, val_all_warnings, base_head_id) if base_head_id else (val_all_warnings, [])
     blocking_warnings = [] if allow_warnings else (new_warnings if commit else [])
 

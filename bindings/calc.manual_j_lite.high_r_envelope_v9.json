@@ -161,23 +161,24 @@
   "provenance": {
     "role": "energy_modeler",
     "actor": "energy_modeler.lead",
-    "timestamp": "2026-12-25T10:07:46-06:00",
-    "rationale": "Rebase high-R envelope scenario onto permit-basis-v9 so cross-scenario compare isolates envelope choices cleanly against current baseline.",
+    "timestamp": "2026-12-26T14:09:52-06:00",
+    "rationale": "Retire v9 binding superseded by calc.manual_j_lite.high_r_envelope_v10 on high-r-envelope-v10.",
     "evidence": [
       {
-        "kind": "calc_spec",
-        "ref": "manual-j-lite@0.2.0"
+        "kind": "binding",
+        "ref": "calc.manual_j_lite.high_r_envelope_v10"
       }
     ]
   },
-  "retired": false,
-  "retired_at_event": null,
-  "superseded_by": null,
+  "retired": true,
+  "retired_at_event": "evt-0285",
+  "superseded_by": "calc.manual_j_lite.high_r_envelope_v10",
   "history": [
     "evt-0258",
-    "evt-0260"
+    "evt-0260",
+    "evt-0285"
   ],
-  "freshness": "fresh",
+  "freshness": "retired",
   "depends_on": [],
   "stale_upstream": [],
   "missing_expected_inputs": [],

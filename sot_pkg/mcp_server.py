@@ -9,10 +9,11 @@ import io
 import json
 import os
 import sys
+import threading
 import urllib.parse
 
 from . import core
-from .core import _get_path, archive_dir, cached_state, default_input_set, ensure_events, list_leases, hydrate_binding, manifest, open_issues, read_json, resolve, resolve_requirement, state_head, verify_checkpoints
+from .core import _get_path, archive_dir, cached_state, default_input_set, ensure_events, leases_path, list_leases, hydrate_binding, manifest, open_issues, read_json, resolve, resolve_requirement, state_head, verify_checkpoints
 from .views import build_index, render
 from .schema_check import build_mcp_tools
 
@@ -82,12 +83,14 @@ def _tool_args_to_argv(name, args):
         _add_opt(argv, "--kind", a.get("kind"))
         _add_opt(argv, "--title", a.get("title"))
         _add_opt(argv, "--data", a.get("data"))
+        _add_opt(argv, "--payload", a.get("payload"))
         _add_rep(argv, "--evidence", a.get("evidence"))
         _add_rep(argv, "--parent", a.get("parents"))
         _add_opt(argv, "--inherit-bindings", bool(a.get("inherit_bindings", False)))
         _add_opt(argv, "--expected-head", a.get("expected_head"))
         if a.get("expected_subject_version") is not None:
             _add_opt(argv, "--expected-subject-version", int(a["expected_subject_version"]))
+        _add_opt(argv, "--strict", bool(a.get("strict", False)))
         _add_opt(argv, "--dry-run", bool(a.get("dry_run", False)))
     elif name == "bind-calc":
         _add_opt(argv, "--id", a.get("id"))
@@ -228,9 +231,30 @@ def _invoke_tool(name, arguments):
 
     stdout_txt = out_buf.getvalue().strip()
     stderr_txt = err_buf.getvalue().strip()
-    text = stdout_txt if stdout_txt else stderr_txt
-    if stdout_txt and stderr_txt and rc != 0:
-        text = stdout_txt + "\n" + stderr_txt
+    if rc != 0:
+        err_obj = None
+        if stdout_txt:
+            try:
+                parsed = json.loads(stdout_txt)
+                if isinstance(parsed, dict):
+                    err_obj = parsed
+            except Exception:
+                pass
+        if err_obj is None:
+            raw_msg = stderr_txt or stdout_txt or f"tool '{name}' failed with exit code {rc}"
+            clean_msg = raw_msg[len("error: "):] if raw_msg.startswith("error: ") else raw_msg
+            err_obj = {"ok": False, "tool": name, "exit_code": rc, "error": clean_msg}
+            if stdout_txt and stderr_txt and stdout_txt != stderr_txt:
+                err_obj["stdout"] = stdout_txt
+        else:
+            err_obj.setdefault("ok", False)
+            err_obj.setdefault("tool", name)
+            err_obj.setdefault("exit_code", rc)
+            if stderr_txt and "error" not in err_obj:
+                err_obj["error"] = stderr_txt[len("error: "):] if stderr_txt.startswith("error: ") else stderr_txt
+        text = json.dumps(err_obj, ensure_ascii=False)
+    else:
+        text = stdout_txt if stdout_txt else stderr_txt
     return {"content": [{"type": "text", "text": text}], "isError": rc != 0}, None
 
 
@@ -649,7 +673,7 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None):
         return _ok(req_id, {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {"tools": {}, "resources": {"subscribe": True}, "prompts": {}},
-            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.20.0")},
+            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.21.0")},
         }), []
     if method == "ping":
         return _ok(req_id, {}), []
@@ -726,25 +750,112 @@ def handle_mcp_message(msg, subscriptions=None):
     return resp
 
 
-def serve_stdio(in_stream=None, out_stream=None):
-    """Run newline-delimited JSON-RPC 2.0 MCP server loop over stdio."""
+def _file_sig(path):
+    try:
+        st_info = os.stat(path)
+        return (st_info.st_mtime_ns, st_info.st_size)
+    except OSError:
+        return None
+
+
+def _snapshot_tracker():
+    st = cached_state()
+    _, head, _, count = state_head(st)
+    return {
+        "head": head,
+        "count": count,
+        "log_sig": _file_sig(core.LOG),
+        "leases_sig": _file_sig(leases_path()),
+    }
+
+
+def check_external_updates(subscriptions, tracker):
+    """Detect external process writes to events.jsonl or leases.json and return MCP resource notifications."""
+    if not subscriptions or tracker is None:
+        return []
+    notifs = []
+    cur_log_sig = _file_sig(core.LOG)
+    if cur_log_sig != tracker.get("log_sig"):
+        new_st = cached_state()
+        _, new_head, _, new_count = state_head(new_st)
+        prev_head = tracker.get("head")
+        prev_count = tracker.get("count", 0)
+        tracker["log_sig"] = cur_log_sig
+        tracker["head"] = new_head
+        tracker["count"] = new_count
+        if new_head != prev_head or new_count != prev_count:
+            notifs.extend(_resource_updated_notifications(subscriptions, prev_count, new_st))
+    cur_leases_sig = _file_sig(leases_path())
+    if cur_leases_sig != tracker.get("leases_sig"):
+        tracker["leases_sig"] = cur_leases_sig
+        if "sot://leases" in subscriptions:
+            notifs.append({
+                "jsonrpc": "2.0",
+                "method": "notifications/resources/updated",
+                "params": {"uri": "sot://leases"},
+            })
+    return notifs
+
+
+def serve_stdio(in_stream=None, out_stream=None, poll_interval=0.1):
+    """Run newline-delimited JSON-RPC 2.0 MCP server loop over stdio with immediate push flush and cross-process watch."""
     inp = in_stream if in_stream is not None else sys.stdin
     out = out_stream if out_stream is not None else sys.stdout
     subscriptions = set()
-    for raw_line in inp:
-        line = raw_line.strip()
-        if not line:
-            continue
-        try:
-            msg = json.loads(line)
-        except json.JSONDecodeError as e:
-            resp, notifs = _err(None, -32700, f"Parse error: {e}"), []
-        else:
-            resp, notifs = handle_mcp_message_with_notifications(msg, subscriptions=subscriptions)
-        if resp is not None:
-            out.write(json.dumps(resp, ensure_ascii=False) + "\n")
-        for n in notifs:
-            out.write(json.dumps(n, ensure_ascii=False) + "\n")
-        if resp is not None or notifs:
+    state_lock = threading.Lock()
+    out_lock = threading.Lock()
+    tracker = _snapshot_tracker()
+    stop_evt = threading.Event()
+
+    def _emit(payload):
+        line = json.dumps(payload, ensure_ascii=False) + "\n"
+        with out_lock:
+            out.write(line)
             out.flush()
+
+    def _watch_loop():
+        while not stop_evt.wait(poll_interval):
+            with state_lock:
+                if not subscriptions:
+                    continue
+                subs_snap = set(subscriptions)
+                ext_notifs = check_external_updates(subs_snap, tracker)
+            for n in ext_notifs:
+                _emit(n)
+
+    watcher = None
+    if poll_interval and poll_interval > 0 and not isinstance(inp, io.StringIO):
+        watcher = threading.Thread(target=_watch_loop, name="sot-mcp-watcher", daemon=True)
+        watcher.start()
+
+    try:
+        while True:
+            raw_line = inp.readline()
+            if not raw_line:
+                break
+            line = raw_line.strip()
+            if not line:
+                continue
+            try:
+                msg = json.loads(line)
+            except json.JSONDecodeError as e:
+                resp, notifs = _err(None, -32700, f"Parse error: {e}"), []
+            else:
+                with state_lock:
+                    resp, notifs = handle_mcp_message_with_notifications(msg, subscriptions=subscriptions)
+                    # Keep external watcher tracker synchronized with in-process state so notifications never duplicate
+                    new_st = cached_state()
+                    _, new_head, _, new_count = state_head(new_st)
+                    tracker["head"] = new_head
+                    tracker["count"] = new_count
+                    tracker["log_sig"] = _file_sig(core.LOG)
+                    tracker["leases_sig"] = _file_sig(leases_path())
+            if resp is not None:
+                _emit(resp)
+            for n in notifs:
+                _emit(n)
+    finally:
+        stop_evt.set()
+        if watcher is not None:
+            watcher.join(timeout=0.5)
     return 0

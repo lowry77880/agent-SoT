@@ -27,8 +27,10 @@ def set_root(path):
 STATUSES = ["Preliminary", "Calculated", "Verified"]
 LAYERS = ["national_code", "state_local", "owner", "builder"]
 CODE_LAYERS = {"national_code", "state_local"}
+GENERIC_ROLES = ["admin", "contributor", "reviewer", "observer"]
 ROLES = ["architect", "structural_engineer", "energy_modeler", "homeowner",
-         "general_contractor", "inspector", "code_official", "system"]
+         "general_contractor", "inspector", "code_official",
+         "admin", "contributor", "reviewer", "observer", "system"]
 ENTITY_KINDS = ["project", "site", "assembly", "wall", "opening", "space", "material",
                 "system", "requirement", "decision", "issue"]
 EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requirement.defined",
@@ -54,6 +56,10 @@ PERMISSIONS = {
     "general_contractor":   {"discover", "read", "propose", "bind-calc", "view"},
     "inspector":            {"discover", "read", "propose", "view", "verify"},
     "code_official":        {"discover", "read", "propose", "view", "verify", "promote"},
+    "admin":                {"discover", "read", "propose", "bind-calc", "view", "verify", "promote"},
+    "contributor":          {"discover", "read", "propose", "bind-calc", "view"},
+    "reviewer":             {"discover", "read", "propose", "view", "verify"},
+    "observer":             {"discover", "read", "view"},
     "system":               {"discover", "read", "propose", "bind-calc", "view", "verify", "promote"},
 }
 
@@ -955,19 +961,64 @@ def _find_any(st, sid):
 
 
 # ---------------------------------------------------------------- resolution
+def _split_path_tokens(dotted):
+    """Split a dotted/indexed path like 'a.b[2].c' into tokens ['a', 'b', 2, 'c']."""
+    tokens = []
+    for seg in str(dotted).split("."):
+        if not seg:
+            continue
+        if "[" in seg and seg.endswith("]"):
+            head, rest = seg.split("[", 1)
+            if head:
+                tokens.append(head)
+            for bracket in rest.split("["):
+                idx_s = bracket.rstrip("]")
+                if idx_s.isdigit() or (idx_s.startswith("-") and idx_s[1:].isdigit()):
+                    tokens.append(int(idx_s))
+                else:
+                    tokens.append(idx_s)
+        else:
+            tokens.append(seg)
+    return tokens
+
+
 def _set_path(obj, dotted, value):
-    parts = dotted.split(".")
+    tokens = _split_path_tokens(dotted)
+    if not tokens:
+        return
     cur = obj
-    for part in parts[:-1]:
-        cur = cur.setdefault(part, {})
-    cur[parts[-1]] = value
+    for idx, tok in enumerate(tokens[:-1]):
+        nxt = tokens[idx + 1]
+        if isinstance(cur, list):
+            li = int(tok) if isinstance(tok, str) and tok.isdigit() else tok
+            if not isinstance(li, int) or li < 0 or li >= len(cur):
+                raise SotError(f"path '{dotted}': list index {tok!r} out of range (len={len(cur)})")
+            cur = cur[li]
+        else:
+            if tok not in cur or cur[tok] is None:
+                cur[tok] = [] if isinstance(nxt, int) else {}
+            cur = cur[tok]
+    last = tokens[-1]
+    if isinstance(cur, list):
+        li = int(last) if isinstance(last, str) and last.isdigit() else last
+        if not isinstance(li, int) or li < 0 or li >= len(cur):
+            raise SotError(f"path '{dotted}': list index {last!r} out of range (len={len(cur)})")
+        cur[li] = value
+    else:
+        cur[last] = value
 
 
 def _get_path(obj, dotted):
     cur = obj
-    for part in dotted.split("."):
-        if isinstance(cur, dict) and part in cur:
-            cur = cur[part]
+    for tok in _split_path_tokens(dotted):
+        if isinstance(cur, dict) and tok in cur:
+            cur = cur[tok]
+        elif isinstance(cur, list):
+            li = int(tok) if isinstance(tok, str) and (tok.isdigit() or (tok.startswith("-") and tok[1:].isdigit())) else tok
+            if isinstance(li, int) and -len(cur) <= li < len(cur):
+                cur = cur[li]
+            else:
+                return None
         else:
             return None
     return cur
@@ -992,14 +1043,15 @@ def resolve(st, set_id, _stack=()):
         ents = {k: copy.deepcopy(v) for k, v in base["entities"].items()}
     members = s["members"]
     if members == "*":
-        if not s.get("extends"):
-            for eid, e in st["entities"].items():
-                pinned = None
-                for v in sorted(e["versions"], key=int):
-                    if _eseq(e["versions"][v]["event_id"]) <= s["_pin_seq"]:
-                        pinned = v
-                if pinned:
-                    ents[eid] = _entity_at(e, pinned)
+        for eid, e in st["entities"].items():
+            if eid in ents:
+                continue
+            pinned = None
+            for v in sorted(e["versions"], key=int):
+                if _eseq(e["versions"][v]["event_id"]) <= s["_pin_seq"]:
+                    pinned = v
+            if pinned:
+                ents[eid] = _entity_at(e, pinned)
     elif members:
         for eid, ver in members.items():
             e = st["entities"].get(eid)

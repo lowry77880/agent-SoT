@@ -312,3 +312,33 @@ RENDERERS = {
         "json": render_mep_schedule_json,
     },
 }
+
+INVARIANTS = [
+    {
+        "id": "wall.ci_layer_matches_thermal_params",
+        "description": "Exterior wall continuous insulation layer must stay in sync with thermal_params",
+        "severity": "error",
+        "entity_id": "assembly.wall.ext.cz2a",
+        "input_sets": "active",
+        "when": {"path": "thermal_params.ci_r", "op": "exists"},
+        "assert": {
+            "all": [
+                {
+                    "path": "layers_outside_to_inside[2].thickness",
+                    "op": "matches_number",
+                    "ref_path": "thermal_params.ci_thickness_in",
+                    "tolerance": 0.01,
+                    "zero_words": ["none", "omitted", "n/a"],
+                },
+                {
+                    "path": "layers_outside_to_inside[2].property",
+                    "op": "matches_number",
+                    "ref_path": "thermal_params.ci_r",
+                    "pattern": r"R-(\d+(?:\.\d+)?)",
+                    "tolerance": 0.01,
+                    "zero_words": ["none", "omitted", "n/a"],
+                },
+            ]
+        },
+    }
+]

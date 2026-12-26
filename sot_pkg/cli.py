@@ -14,6 +14,7 @@ from .core import (
     OPS5,
     PERMISSIONS,
     RENDERERS,
+    GENERIC_ROLES,
     ROLES,
     STATUSES,
     HeadConflictError,
@@ -222,15 +223,13 @@ def cmd_discover(a):
         if not rows:
             print("  - (none)")
     prelim = sorted(k for k, e in st["entities"].items() if e["status"] == "Preliminary")
-    print(f"open Preliminary entities ({len(prelim)}): {', '.join(prelim) or '(none)'}")
+    print(f"open Preliminary entities: {len(prelim)} (see entities above)")
     print(f"agent contract ({len(m['agent_contract'])} ops):")
     for op in m["agent_contract"]:
         print(f"  - {op['op']}: {op['usage']}")
-    print("permissions by role:")
     manifest_roles = [r for r in (m.get("roles") or ROLES[:-1]) if r in PERMISSIONS]
-    for role in manifest_roles:
-        ops = [o for o in OPS5 + ["verify"] if o in PERMISSIONS[role]]
-        print(f"  - {role}: {', '.join(ops)}")
+    role_tags = [f"{r}*" if "verify" in PERMISSIONS[r] else r for r in manifest_roles]
+    print("roles (*=verify): " + ", ".join(role_tags))
     if a.role:
         if a.role not in PERMISSIONS:
             raise SotError(f"unknown role '{a.role}'")
@@ -424,22 +423,37 @@ def _parents_ok(parents):
 
 def cmd_propose(a):
     check_role(a.role, "propose")
-    if a.status not in STATUSES:
+    status = a.status or "Preliminary"
+    if status not in STATUSES:
         raise SotError(f"status must be one of {STATUSES}")
-    if a.status == "Verified" and "verify" not in PERMISSIONS[a.role]:
+    if status == "Verified" and "verify" not in PERMISSIONS[a.role]:
         raise SotError(f"role '{a.role}' may not set status Verified")
     st = replay(load_events())
     raw_data = getattr(a, "data", None)
-    if raw_data and raw_data.startswith("@"):
-        with open(raw_data[1:], encoding="utf-8") as _f:
-            raw_data = _f.read()
-    payload = json.loads(raw_data) if raw_data else {}
-    if not isinstance(payload, dict):
-        raise SotError("--data must be a JSON object")
+    raw_payload = getattr(a, "payload", None)
+    if raw_data and raw_payload:
+        raise SotError("pass either --data or --payload, not both")
+    def _load_json_obj(raw, flag_name):
+        if not raw:
+            return {}
+        txt = raw
+        if isinstance(txt, str) and txt.startswith("@"):
+            with open(txt[1:], encoding="utf-8") as _f:
+                txt = _f.read()
+        obj = json.loads(txt) if isinstance(txt, str) else txt
+        if not isinstance(obj, dict):
+            raise SotError(f"{flag_name} must be a JSON object")
+        return obj
+    if raw_payload:
+        payload = _load_json_obj(raw_payload, "--payload")
+        from_data_flag = False
+    else:
+        payload = _load_json_obj(raw_data, "--data")
+        from_data_flag = bool(raw_data)
     if a.type == "status.changed":
         if _find_any(st, a.subject) is None:
             raise SotError(f"unknown subject {a.subject}")
-        payload = {"status": a.status}
+        payload = {"status": status}
     elif a.type == "entity.revised":
         if a.subject not in st["entities"]:
             raise SotError(f"cannot revise unknown entity {a.subject}")
@@ -449,7 +463,19 @@ def cmd_propose(a):
             check_expected_subject_versions(st, {a.subject: a.expected_subject_version})
         if a.subject in st["entities"]:
             raise SotError(f"{a.subject} already exists; use --type entity.revised")
-        payload.setdefault("kind", a.kind or {"requirement.defined": "requirement", "project.defined": "project"}.get(a.type, "decision"))
+        # If --data was passed with raw entity fields (not an envelope with 'data' dict), wrap into payload['data']
+        if from_data_flag and not (isinstance(payload.get("data"), dict) and any(k in payload for k in ("kind", "title", "refs", "tags"))):
+            if not (isinstance(payload.get("data"), dict) and len(payload) == 1):
+                payload = {"data": payload}
+        if a.kind:
+            payload["kind"] = a.kind
+        else:
+            payload.setdefault("kind", {"requirement.defined": "requirement", "project.defined": "project"}.get(a.type, "decision"))
+        if a.title:
+            payload["title"] = a.title
+        else:
+            payload.setdefault("title", a.subject)
+        payload.setdefault("data", {})
     elif a.type == "issue.raised":
         payload.setdefault("summary", a.rationale)
     elif a.type == "issue.resolved":
@@ -466,7 +492,10 @@ def cmd_propose(a):
         if a.subject in st["input_sets"]:
             raise SotError(f"input set {a.subject} already exists (input sets are immutable)")
         payload.setdefault("kind", "baseline")
-        payload.setdefault("title", a.subject)
+        if a.title:
+            payload["title"] = a.title
+        else:
+            payload.setdefault("title", a.subject)
         payload.setdefault("members", "*")
         payload.setdefault("overrides", {})
         if payload.get("extends") == "default":
@@ -485,9 +514,11 @@ def cmd_propose(a):
     evidence = _evidence(a.evidence)
     if not evidence and a.type == "input_set.promoted":
         evidence = [{"kind": "decision", "ref": f"promote:{a.subject}"}]
+    if getattr(a, "strict", False) and not evidence:
+        raise SotError("propose --strict requires at least one --evidence entry")
     ev = {"type": a.type, "subject": a.subject, "actor": actor, "role": a.role,
           "timestamp": ts, "rationale": a.rationale, "evidence": evidence,
-          "parents": parents, "input_set": a.input_set, "status": a.status, "payload": payload}
+          "parents": parents, "input_set": a.input_set, "status": status, "payload": payload}
     if a.type == "input_set.defined" and getattr(a, "inherit_bindings", False):
         parent_set = payload.get("extends")
         if not parent_set:
@@ -918,7 +949,7 @@ def init_store(
     domain="general",
     calcs_dir="calcs",
     input_set="baseline-v1",
-    role="architect",
+    role="admin",
     actor=None,
     force=False,
 ):
@@ -952,16 +983,21 @@ def init_store(
             if fname.endswith(".schema.json"):
                 src_p = os.path.join(src_schemas, fname)
                 dst_p = os.path.join(dst_schemas, fname)
+                sdoc = read_json(src_p)
+                if isinstance(sdoc.get("$id"), str) and sdoc["$id"].startswith("house-sot/"):
+                    sdoc["$id"] = raw_name + "/" + sdoc["$id"].split("/", 1)[1]
                 if fname == "view-spec.schema.json":
-                    sdoc = read_json(src_p)
                     sdoc.setdefault("properties", {}).setdefault("renderer", {})["enum"] = list(BUILTIN_RENDERERS)
-                    if isinstance(sdoc.get("$id"), str) and sdoc["$id"].startswith("house-sot/"):
-                        sdoc["$id"] = raw_name + "/" + sdoc["$id"].split("/", 1)[1]
-                    with open(dst_p, "w", encoding="utf-8") as sf:
-                        json.dump(sdoc, sf, indent=2, ensure_ascii=False)
-                        sf.write("\n")
-                else:
-                    shutil.copy2(src_p, dst_p)
+                init_roles = list(GENERIC_ROLES)
+                if role not in init_roles and role != "system":
+                    init_roles.append(role)
+                if fname == "event.schema.json":
+                    rprop = sdoc.get("properties", {}).get("role")
+                    if isinstance(rprop, dict) and "enum" in rprop:
+                        rprop["enum"] = init_roles + ["system"]
+                with open(dst_p, "w", encoding="utf-8") as sf:
+                    json.dump(sdoc, sf, indent=2, ensure_ascii=False)
+                    sf.write("\n")
                 schema_files.append(f"schemas/{fname}")
 
     man_doc = {
@@ -973,7 +1009,7 @@ def init_store(
         "live_index": "views/index.json",
         "status_vocabulary": list(STATUSES),
         "requirement_layers": ["national_code", "state_local", "owner", "builder"],
-        "roles": [r for r in ROLES if r != "system"],
+        "roles": list(GENERIC_ROLES) if role in GENERIC_ROLES or role == "system" else list(GENERIC_ROLES) + [role],
         "agent_contract": [
             {"op": "discover", "usage": "sot.py discover [--role <r>] [--since <evt>] [--all] [--json]"},
             {"op": "read", "usage": "sot.py read [<id>] [-s <set|@head>] --role <r> --purpose <why>"},
@@ -1219,17 +1255,19 @@ def main(argv=None):
     p.add_argument("--role", required=True)
     p.add_argument("--actor")
     p.add_argument("--rationale", required=True)
-    p.add_argument("--status")
+    p.add_argument("--status", default="Preliminary", help="event status (default: Preliminary)")
     p.add_argument("--input-set", "-s")
     p.add_argument("--kind")
     p.add_argument("--title")
-    p.add_argument("--data", "--payload", dest="data", help="JSON string or @file")
+    p.add_argument("--data", dest="data", help="entity/event data JSON string or @file (wrapped into payload.data for entity creation/revision)")
+    p.add_argument("--payload", dest="payload", help="full raw event payload JSON string or @file (alternative to --data)")
     p.add_argument("--evidence", action="append", default=[])
     p.add_argument("--parent", dest="parents", action="append", default=[])
     p.add_argument("--inherit-bindings", action="store_true",
                    help="for input_set.defined with extends: auto-inherit active calc bindings from parent set")
     p.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash (or >=8-char prefix)")
-    p.add_argument("--expected-subject-version", type=int, default=None, help="subject-level optimistic concurrency guard: expected current version of --subject (0 = must not exist)")
+    p.add_argument("--expected-subject-version", type=int, default=None, help="single-subject CAS guard: expected current version of --subject (0 = must not exist); see simulate --expected-subject-version <subject>=<ver> for multi-subject guards")
+    p.add_argument("--strict", action="store_true", help="reject empty evidence list on propose")
     p.add_argument("--dry-run", action="store_true")
 
     b = sp.add_parser("bind-calc")
@@ -1355,7 +1393,7 @@ def main(argv=None):
     ini.add_argument("--domain", default="general", help="domain label recorded in genesis project entity")
     ini.add_argument("--calcs-dir", default="calcs", help="relative directory for external calculators (default: calcs)")
     ini.add_argument("--input-set", default="baseline-v1", help="initial default input set id (default: baseline-v1)")
-    ini.add_argument("--role", default="architect", help="acting role for genesis events (default: architect)")
+    ini.add_argument("--role", default="admin", help="acting role for genesis events (default: admin)")
     ini.add_argument("--actor", help="actor id for genesis events")
     ini.add_argument("--force", action="store_true", help="overwrite existing store files if present")
     ini.add_argument("--json", action="store_true", help="emit JSON metadata")

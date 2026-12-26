@@ -781,3 +781,43 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 1. **P1 — Incremental verified delta sync (`export-delta` / `import-delta`)**: Export and apply hash-chained event slices (`--since <evt>`) across cloned or remote agent stores with strict parent-hash continuity and conflict detection.
 2. **P1 — Opt-in lease enforcement (`--respect-leases`) & `sot://leases/{subject}` URI template**: Allow `propose` / `simulate` / `bind-calc` to fail closed when another actor holds an active lease on a target subject, plus direct single-subject MCP lease reads.
 3. **P2 — Provenance lineage graph (`sot.py lineage <subject>`)**: One-op upstream/downstream dependency and provenance graph (events, requirements, entities, calc bindings) in JSON and Markdown for inspector and architect audits.
+
+---
+
+## Cycle 20 (v0.20.0 -> v0.21.0) — 2026-12-26 (America/Chicago)
+
+### 1. Core Architecture Upgrades (`sot_pkg/`, `domain_plugins/`, `manifest.json`)
+- **Declarative cross-field invariants (engine-level, domain-agnostic)**:
+  - Added pure-stdlib declarative invariant engine in `sot_pkg/plugins.py` (`load_invariants()`, `evaluate_invariants()`) supporting both `manifest.json` `"invariants"` rules and plugin-exported `INVARIANTS`.
+  - Supports dotted + list-indexed paths (`a.b[2].c`, upgraded in `core._set_path`/`_get_path`), combinators (`all`/`any`/`not`), `when` preconditions, input-set scoping (`active`/`all`/`head`/explicit list), and operators (`eq`, `ne`, `lt`, `lte`, `gt`, `gte`, `exists`, `not_exists`, `contains`, `not_contains`, `regex`, `in`, `not_in`, `matches_number` with mixed-fraction & zero-word parsing).
+  - Enforced automatically at `validate` (`schema_check.py`) and `simulate` (`calcs_dag.py`, including ephemeral and newly-defined sets).
+  - Added `wall.ci_layer_matches_thermal_params` in `domain_plugins/house_renderers.py`, which immediately caught silent scenario drift in `high-r-envelope-v9` and `builder-value-opt-v9` (`thermal_params.ci_thickness_in`/`ci_r` vs `layers_outside_to_inside[2]`).
+  - Resolved drift append-only (`evt-0276`–`evt-0295`): defined `high-r-envelope-v10` and `builder-value-opt-v10` with synced CI/cavity layer overrides, inherited and recomputed all 6 scenario calc bindings, and retired the 6 superseded v9 scenario bindings.
+- **Cold-start onboarding trim & hard `<10,000 B` regression gate**:
+  - Compacted `discover` role/entity summary lines and `manifest.json` `supporting_commands`, reducing cold-start onboarding from `9,933 B` to **`9,149 B`** (`-784 B`, `851 B` headroom under 10 KB).
+  - Added explicit `test_cold_start_onboarding_under_10kb` regression test in `tests/test_sot.py`.
+- **MCP Push Flush Fix & Cross-Process Subscriptions (`sot_pkg/mcp_server.py`)**:
+  - Replaced `for raw_line in inp:` with unbuffered `inp.readline()` and thread-safe immediate write+flush (`_emit()`) so `notifications/resources/updated` flushes right after mutating `tools/call` responses without waiting for a subsequent client request.
+  - Added `check_external_updates()` and a lightweight background watcher thread in `serve_stdio()` monitoring `events.jsonl` and `leases.json` `(mtime_ns, size)` + head/count so external CLI or second-MCP-process writes push `notifications/resources/updated` to idle subscribed clients without duplicating in-process notifications.
+- **Cold-Eyes v3 Ergonomics & Hygiene**:
+  - Fixed MCP/CLI `propose` `status` mismatch (now defaults to `"Preliminary"` in both schema and runtime) and upgraded MCP `_invoke_tool` to return structured JSON errors (`{"ok": false, "tool", "exit_code", "error"}`) on failure.
+  - Separated CLI `propose --data` vs `--payload` (rejecting both together), honored `--title` on entity and input-set creation, and wrapped raw `--data` into `payload.data`.
+  - Expanded `members: "*"` against active entities during `input_set.defined` resolution even when `extends` is set (preserving inherited pins while adding newly created entities).
+  - Eliminated residual residential RBAC role leakage and `house-sot/` `$id` in `sot.py init` (introduced generic roles `admin`/`contributor`/`reviewer`/`observer`, defaulted `init --role` to `admin`, and rewrote `$id` across all copied schemas).
+  - Added `propose --strict` empty-evidence rejection and cross-referenced single-subject `expected_subject_version` vs multi-subject `expected_subject_versions` across CLI and MCP tool schemas.
+
+### Verification & Benchmark Metrics (v0.21.0)
+- `python3 sot.py validate --strict --since evt-0226 --json`: **exit 0** (`295` events, `0` errors, `0` new warnings, `12` legacy warnings, hash chain intact).
+- `python3 sot.py --root fixtures/microgrid validate --strict`: **exit 0** (`7` events, `3` entities, `1` input set, `1` binding, `1` view, `0` errors, `0` warnings).
+- `python3 sot.py check-stale --active-only`: **exit 0** (`15` active bindings, `67` retired, `0` flagged).
+- `python3 -m unittest discover -s tests`: **37/37 PASS** (`13.91 s`, +5 new Cycle 20 regression tests).
+- `python3 bench.py`:
+  - Cold-start onboarding: **`9,149 B` (~2,287 tok)** [`discover=3,547B`, `manifest=2,727B`, `views/index=2,875B`] (`315.5 ms`).
+  - 5 standard queries: **`8` ops** (avg `1.6`/query, `615.1 ms`).
+  - Full 9-calc recompute: **`477.8 ms` parallel** vs `611.7 ms` sequential (**1.28x** speedup).
+  - Agent contract ops: `query=194.2 ms (429 B)`, `delta(0)=201.4 ms (281 B)`, `schema=53.0 ms (55,375 B, 19 tools)`, `simulate=398.0 ms (4 calcs)`, `mcp(9ops)=543.7 ms (8 res / 5 tpl / 3 prm)`, `snap_discover=443.2 ms (32 KB)`.
+
+### Queued Architecture Items for Cycles 21+
+1. **P1 — Incremental verified delta sync (`export-delta` / `import-delta`)**: Export and apply hash-chained event slices (`--since <evt>`) across cloned or remote agent stores with strict parent-hash continuity and conflict detection.
+2. **P1 — Opt-in lease enforcement (`--respect-leases`) & `sot://leases/{subject}` URI template**: Allow `propose` / `simulate` / `bind-calc` to fail closed when another actor holds an active lease on a target subject, plus direct single-subject MCP lease reads.
+3. **P2 — Provenance lineage graph (`sot.py lineage <subject>`)**: One-op upstream/downstream dependency and provenance graph (events, requirements, entities, calc bindings) in JSON and Markdown for inspector and architect audits.

@@ -1,23 +1,23 @@
 {
   "generated_from": "events/events.jsonl",
-  "log_head": "86ade3ce1c638b8c013155e29891d3261b210ad09fb2e6944b0b902152b861d2",
-  "head_event": "evt-0275",
+  "log_head": "a26b0d404cf929226de2490950f5c17941dfeed198e217360eec9708df1d366e",
+  "head_event": "evt-0295",
   "default_input_set": "permit-basis-v9",
   "counts": {
-    "events": 275,
+    "events": 295,
     "entities": 13,
-    "input_sets": 18,
+    "input_sets": 20,
     "input_sets_active": 3,
     "bindings": 15,
-    "bindings_retired": 61,
+    "bindings_retired": 67,
     "views": 4,
     "issues": 0,
     "issues_open": 0,
     "issues_resolved": 3
   },
   "status_counts": {
-    "Preliminary": 32,
-    "Calculated": 76,
+    "Preliminary": 34,
+    "Calculated": 82,
     "Verified": 3
   },
   "entities": [
@@ -36,11 +36,11 @@
     "system.plumbing (system v3, Preliminary)"
   ],
   "input_sets": [
-    "builder-value-opt-v9 (scenario, Preliminary)",
-    "high-r-envelope-v9 (scenario, Preliminary)",
+    "builder-value-opt-v10 (scenario, Preliminary)",
+    "high-r-envelope-v10 (scenario, Preliminary)",
     "permit-basis-v9 (baseline, Preliminary)"
   ],
-  "historical_input_sets_count": 15,
+  "historical_input_sets_count": 17,
   "bindings": [
     "calc.manual_j_lite.permit_basis_v9 [manual-j-lite@0.2.0] complete/fresh, Calculated",
     "calc.cost_delta.permit_basis_v9 [cost-delta@0.2.0] complete/fresh, Calculated deps=calc.manual_j_lite.permit_basis_v9",
@@ -53,10 +53,10 @@
     "calc.wind_lateral.permit_basis_v9 [wind-lateral@0.1.0] complete/fresh, Calculated"
   ],
   "other_set_bindings_counts": {
-    "high-r-envelope-v9": 3,
-    "builder-value-opt-v9": 3
+    "high-r-envelope-v10": 3,
+    "builder-value-opt-v10": 3
   },
-  "retired_bindings_count": 61,
+  "retired_bindings_count": 67,
   "views": [
     "view.agent_brief renderer=agent_brief input_set=default",
     "view.mep_schedule renderer=mep_schedule input_set=default",
