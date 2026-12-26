@@ -81,6 +81,46 @@ class HeadConflictError(SotError):
         )
 
 
+class SubjectConflictError(SotError):
+    def __init__(self, subject, expected_version, actual_version, head_event=None):
+        self.subject = subject
+        self.expected_version = expected_version
+        self.actual_version = actual_version
+        self.head_event = head_event
+        super().__init__(
+            f"subject conflict on '{subject}': expected version {expected_version}, actual version {actual_version} (head_event={head_event})"
+        )
+
+
+def subject_version(st, subject):
+    """Return monotonic integer version for a subject in state st (0 if not yet created)."""
+    if subject in st.get("entities", {}):
+        return int(st["entities"][subject].get("version", 1))
+    if subject in st.get("bindings", {}):
+        return len(st["bindings"][subject].get("history") or [])
+    if subject in st.get("issues", {}):
+        return len(st["issues"][subject].get("history") or [])
+    if subject in st.get("views", {}):
+        return len(st["views"][subject].get("history") or [])
+    if subject in st.get("input_sets", {}):
+        return 1
+    return 0
+
+
+def check_expected_subject_versions(st, expected_subject_versions):
+    """Verify fine-grained subject-level optimistic concurrency versions before mutating."""
+    if not expected_subject_versions:
+        return
+    head_event = state_head(st)[0]
+    for sid, exp_ver in expected_subject_versions.items():
+        if exp_ver is None:
+            continue
+        exp = int(exp_ver)
+        actual = subject_version(st, sid)
+        if actual != exp:
+            raise SubjectConflictError(sid, exp, actual, head_event=head_event)
+
+
 def check_expected_head(events, expected_head):
     """Verify optimistic concurrency head hash (exact or >=8-char prefix) before mutating."""
     if not expected_head:

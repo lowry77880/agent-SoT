@@ -16,7 +16,9 @@ from .core import (
     STATUSES,
     HeadConflictError,
     SchemaValidationError,
+    SubjectConflictError,
     check_expected_head,
+    check_expected_subject_versions,
     SotError,
     default_input_set,
     ensure_events,
@@ -258,11 +260,13 @@ def _validate_candidate(events_after):
     return st
 
 
-def _append_sealed_locked(event_list, expected_head=None):
+def _append_sealed_locked(event_list, expected_head=None, expected_subject_versions=None):
     from .views import materialize
     with log_write_lock():
         events = load_events()
         check_expected_head(events, expected_head)
+        if expected_subject_versions:
+            check_expected_subject_versions(replay(events), expected_subject_versions)
         cand = list(events)
         sealed_list = []
         for ev in event_list:
@@ -282,22 +286,34 @@ def _append_sealed_locked(event_list, expected_head=None):
         return sealed_list
 
 
-def append_event(event, dry_run=False, expected_head=None):
+def append_event(event, dry_run=False, expected_head=None, expected_subject_versions=None):
     if not dry_run:
-        return _append_sealed_locked([event], expected_head=expected_head)[0]
+        return _append_sealed_locked(
+            [event],
+            expected_head=expected_head,
+            expected_subject_versions=expected_subject_versions,
+        )[0]
     events = load_events()
     check_expected_head(events, expected_head)
+    if expected_subject_versions:
+        check_expected_subject_versions(replay(events), expected_subject_versions)
     sealed = seal(event, events[-1] if events else None)
     validate_event_schema(sealed)
     _validate_candidate(events + [sealed])
     return sealed
 
 
-def append_events_batch(event_list, dry_run=False, expected_head=None):
+def append_events_batch(event_list, dry_run=False, expected_head=None, expected_subject_versions=None):
     if not dry_run:
-        return _append_sealed_locked(event_list, expected_head=expected_head)
+        return _append_sealed_locked(
+            event_list,
+            expected_head=expected_head,
+            expected_subject_versions=expected_subject_versions,
+        )
     events = load_events()
     check_expected_head(events, expected_head)
+    if expected_subject_versions:
+        check_expected_subject_versions(replay(events), expected_subject_versions)
     cand = list(events)
     sealed_list = []
     for ev in event_list:
@@ -617,6 +633,7 @@ def build_mcp_tools():
                     "parents": {"type": "array", "items": {"type": "string"}},
                     "inherit_bindings": {"type": "boolean", "default": False},
                     "expected_head": {"type": "string", "minLength": 8, "description": "Optimistic concurrency guard: expected log_head hash (or >=8-char prefix)."},
+                    "expected_subject_version": {"type": "integer", "minimum": 0, "description": "Subject-level optimistic concurrency guard: expected current version of subject (0 = must not exist)."},
                     "dry_run": {"type": "boolean", "default": False},
                 },
             },
@@ -643,6 +660,7 @@ def build_mcp_tools():
                     "status": status_prop,
                     "evidence": {"type": "array", "items": {"type": "string"}},
                     "expected_head": {"type": "string", "minLength": 8, "description": "Optimistic concurrency guard: expected log_head hash (or >=8-char prefix)."},
+                    "expected_subject_version": {"type": "integer", "minimum": 0, "description": "Subject-level optimistic concurrency guard: expected current history version of binding id (0 = new binding)."},
                     "dry_run": {"type": "boolean", "default": False},
                 },
             },
@@ -681,6 +699,7 @@ def build_mcp_tools():
                     "allow_warnings": {"type": "boolean", "default": False},
                     "jobs": {"type": "integer", "minimum": 0, "default": 0, "description": "Max parallel calc workers per DAG level (0 = auto, 1 = sequential)."},
                     "expected_head": {"type": "string", "minLength": 8, "description": "Optimistic concurrency guard: expected log_head hash (or >=8-char prefix)."},
+                    "expected_subject_versions": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}, "description": "Subject-level optimistic concurrency guards: map of subject_id -> expected version."},
                     "json": {"type": "boolean", "default": True},
                 },
             },
@@ -740,6 +759,35 @@ def build_mcp_tools():
                 "properties": {
                     "input_set": {"type": "string"},
                     "active_only": {"type": "boolean", "default": False},
+                },
+            },
+        },
+        {
+            "name": "snapshot",
+            "description": "Write or clear the derived v3 zlib-compressed state snapshot checkpoint (.state.snapshot.json) for fast cold-start.",
+            "cli_usage": "python3 sot.py snapshot [--clear] [--json]",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "clear": {"type": "boolean", "default": False, "description": "Remove existing .state.snapshot.json instead of writing."},
+                    "json": {"type": "boolean", "default": True},
+                },
+            },
+        },
+        {
+            "name": "checkpoint",
+            "description": "Seal a verifiable checkpoint.sealed anchor (optionally rotating older events into events/archive/) or verify all sealed checkpoints and archive segments.",
+            "cli_usage": "python3 sot.py checkpoint [--verify | --rotate] [--role <r>] [--actor <a>] [--rationale <why>] [--expected-head <hash>] [--json]",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "verify": {"type": "boolean", "default": False, "description": "Verify all sealed checkpoints, archive segments, and full seq=1..N hash chain."},
+                    "rotate": {"type": "boolean", "default": False, "description": "Archive prior active-log events into events/archive/ and start fresh active log at checkpoint anchor."},
+                    "role": role_prop,
+                    "actor": {"type": "string"},
+                    "rationale": {"type": "string"},
+                    "expected_head": {"type": "string", "minLength": 8, "description": "Optimistic concurrency guard: expected log_head hash (or >=8-char prefix)."},
+                    "json": {"type": "boolean", "default": True},
                 },
             },
         },

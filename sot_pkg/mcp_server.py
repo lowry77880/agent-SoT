@@ -12,7 +12,7 @@ import sys
 import urllib.parse
 
 from . import core
-from .core import _get_path, cached_state, default_input_set, ensure_events, hydrate_binding, manifest, open_issues, read_json, resolve, resolve_requirement, state_head
+from .core import _get_path, archive_dir, cached_state, default_input_set, ensure_events, hydrate_binding, manifest, open_issues, read_json, resolve, resolve_requirement, state_head, verify_checkpoints
 from .views import build_index, render
 from .schema_check import build_mcp_tools
 
@@ -86,6 +86,8 @@ def _tool_args_to_argv(name, args):
         _add_rep(argv, "--parent", a.get("parents"))
         _add_opt(argv, "--inherit-bindings", bool(a.get("inherit_bindings", False)))
         _add_opt(argv, "--expected-head", a.get("expected_head"))
+        if a.get("expected_subject_version") is not None:
+            _add_opt(argv, "--expected-subject-version", int(a["expected_subject_version"]))
         _add_opt(argv, "--dry-run", bool(a.get("dry_run", False)))
     elif name == "bind-calc":
         _add_opt(argv, "--id", a.get("id"))
@@ -102,6 +104,8 @@ def _tool_args_to_argv(name, args):
         _add_opt(argv, "--status", a.get("status"))
         _add_rep(argv, "--evidence", a.get("evidence"))
         _add_opt(argv, "--expected-head", a.get("expected_head"))
+        if a.get("expected_subject_version") is not None:
+            _add_opt(argv, "--expected-subject-version", int(a["expected_subject_version"]))
         _add_opt(argv, "--dry-run", bool(a.get("dry_run", False)))
     elif name == "recompute":
         _add_opt(argv, "--input-set", a.get("input_set"))
@@ -123,6 +127,10 @@ def _tool_args_to_argv(name, args):
         if a.get("jobs") is not None:
             _add_opt(argv, "--jobs", int(a["jobs"]))
         _add_opt(argv, "--expected-head", a.get("expected_head"))
+        if isinstance(a.get("expected_subject_versions"), dict):
+            for sk, sv in a["expected_subject_versions"].items():
+                if sv is not None:
+                    argv.extend(["--expected-subject-version", f"{sk}={int(sv)}"])
         _add_opt(argv, "--json", bool(a.get("json", True)))
     elif name == "compare":
         if a.get("set_a") is not None:
@@ -153,6 +161,17 @@ def _tool_args_to_argv(name, args):
     elif name == "check-stale":
         _add_opt(argv, "--input-set", a.get("input_set"))
         _add_opt(argv, "--active-only", bool(a.get("active_only", False)))
+    elif name == "snapshot":
+        _add_opt(argv, "--clear", bool(a.get("clear", False)))
+        _add_opt(argv, "--json", bool(a.get("json", True)))
+    elif name == "checkpoint":
+        _add_opt(argv, "--verify", bool(a.get("verify", False)))
+        _add_opt(argv, "--rotate", bool(a.get("rotate", False)))
+        _add_opt(argv, "--role", a.get("role"))
+        _add_opt(argv, "--actor", a.get("actor"))
+        _add_opt(argv, "--rationale", a.get("rationale"))
+        _add_opt(argv, "--expected-head", a.get("expected_head"))
+        _add_opt(argv, "--json", bool(a.get("json", True)))
     elif name == "schema":
         _add_opt(argv, "--op", a.get("op"))
         _add_opt(argv, "--event", a.get("event"))
@@ -216,6 +235,12 @@ def _list_mcp_resources():
             "description": "Materialized live index (head hash, counts, active entities, input sets, bindings, views, open issues).",
             "mimeType": "application/json",
         },
+        {
+            "uri": "sot://checkpoints",
+            "name": "Checkpoints & Archive Manifest",
+            "description": "Sealed checkpoint anchors, archive segments, and live hash-chain verification summary.",
+            "mimeType": "application/json",
+        },
     ]
     for vid, v in sorted(st["views"].items()):
         fmt = v.get("format", "markdown")
@@ -249,6 +274,22 @@ def _read_mcp_resource(uri):
             st = cached_state()
             idx = build_index(st, [binding_state(st, b) for b in st["bindings"].values()])
         text = json.dumps(idx, indent=2, ensure_ascii=False)
+        return {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}, None
+
+    if host == "checkpoints" and not path:
+        st = cached_state()
+        head_evt, head_hash, _, ev_count = state_head(st)
+        ver = verify_checkpoints()
+        arch_man_path = os.path.join(archive_dir(core.LOG), "manifest.json")
+        arch_man = read_json(arch_man_path) if os.path.isfile(arch_man_path) else None
+        payload = {
+            "head_event": head_evt,
+            "log_head": head_hash,
+            "event_count": ev_count,
+            "verification": ver,
+            "archive_manifest": arch_man,
+        }
+        text = json.dumps(payload, indent=2, ensure_ascii=False)
         return {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}, None
 
     if host == "views" and path:
@@ -423,6 +464,8 @@ def _resource_updated_notifications(subscriptions, prev_count, new_st):
             impacted = True
         elif host == "manifest":
             impacted = has_promoted
+        elif host == "checkpoints":
+            impacted = "checkpoint.sealed" in changed_types
         elif host == "entities" and path:
             set_q = (qs.get("input_set") or [None])[0]
             impacted = (path in changed_subjects) or (set_q in changed_subjects) or (set_q == "default" and has_promoted)

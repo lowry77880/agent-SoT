@@ -705,3 +705,41 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 1. **P1 — Expose `checkpoint` & `snapshot` in `sot.py schema --json` / MCP tools + `sot://checkpoints` resource**: Allow MCP agents and orchestrators to inspect sealed checkpoints, verify archive integrity, and trigger snapshots/checkpoints through the typed MCP contract.
 2. **P1 — Multi-agent lease / optimistic lock advisory claims (`claim` / `release` or `--expected-subject-version`)**: Support fine-grained subject-level optimistic concurrency alongside store-wide `--expected-head` so two agents editing disjoint entities concurrently never collide unnecessarily.
 3. **P2 — Synthetic scale benchmark (`bench.py --scale`)**: Generate a temporary 2,000-event store with archived segments and v3 snapshots to benchmark cold-start, incremental tail-replay, and archive verification at scale without bloating the main repository.
+
+---
+
+## Cycle 18 (v0.18.0 -> v0.19.0 — MCP `checkpoint`/`snapshot` Tools & `sot://checkpoints` Resource, Subject-Level Optimistic Concurrency, and 2,000-Event Synthetic Scale Benchmark) — 2026-12-26 (America/Chicago)
+
+### Upgrades Shipped
+1. **Exposed `checkpoint` & `snapshot` in `sot.py schema --json` / MCP tools + `sot://checkpoints` resource** (`sot_pkg/schema_check.py`, `sot_pkg/mcp_server.py`, `manifest.json`):
+   - Added typed MCP tool descriptors and stdio dispatch for `snapshot` (`--clear`, `--json`) and `checkpoint` (`--verify`, `--rotate`, `--role`, `--actor`, `--rationale`, `--expected-head`, `--json`), expanding the self-describing contract from `13` to **`15` tools**.
+   - Added `sot://checkpoints` to MCP `resources/list` and `resources/read` (returning live `verify_checkpoints()` status, `head_event`, `log_head`, archive segments, and `archive_manifest`), expanding listed resources from `6` to **`7`**.
+   - Wired `notifications/resources/updated` for `sot://checkpoints` subscriptions whenever a `checkpoint.sealed` event is appended.
+2. **Fine-grained subject-level optimistic concurrency (`--expected-subject-version` & `SubjectConflictError`)** (`sot_pkg/core.py`, `sot_pkg/schema_check.py`, `sot_pkg/calcs_dag.py`, `sot_pkg/cli.py`, `sot_pkg/mcp_server.py`, `schemas/simulate.schema.json`):
+   - Added `SubjectConflictError`, `subject_version(st, subject)` (monotonic entity version, binding/issue/view history length, `0` when uncreated), and `check_expected_subject_versions(st, expected_subject_versions)`.
+   - Wired `--expected-subject-version` into `propose` (including `0` as an atomic create-if-absent guard), `bind-calc`, and `simulate` (CLI `--expected-subject-version subject=ver`, patch-level `expected_subject_versions`, and per-revision `revisions[].expected_version`), plus MCP tool schemas and structured stderr JSON error output (`"error": "subject_conflict"`, exit code `3`).
+   - Two agents concurrently revising disjoint entities with `--expected-subject-version` both succeed without false global `log_head` collisions, while stale writes on the same subject fail closed under `log_write_lock()`.
+   - Hardened `run_simulate(..., commit=True)` to wrap log append + fsync + v3 snapshot refresh + materialize inside `log_write_lock()`.
+3. **Synthetic scale benchmark (`bench.py --scale`)** (`bench.py`):
+   - Added `measure_scale(n_events=2000)` and CLI `python3 bench.py --scale [--events N] [--json]`, generating an isolated temporary 2,000-event store with midpoint `checkpoint --rotate` archival segment rotation and measuring full archive+active replay, v3 zlib snapshot write/load speedup, 5-event O(delta) incremental tail-replay, and full `verify_checkpoints()` latency without touching the main repo.
+4. **Expanded regression test suite & manifest bump** (`tests/test_sot.py`, `manifest.json`):
+   - Expanded stdlib `unittest` suite from `26` to **`29` tests** covering MCP `snapshot`/`checkpoint` tools + `sot://checkpoints` reads/subscriptions, subject-level optimistic concurrency (disjoint concurrent writes, create-if-absent `0`, stale exit `3`, `simulate` `expected_version`), and `bench.py --scale`.
+   - Bumped `manifest.json` version to `0.19.0` and documented `checkpoint` in `supporting_commands`.
+
+### Verification & Benchmark Metrics (v0.19.0)
+- `python3 sot.py validate --strict --since evt-0226 --json`: **exit 0** (`275` events, `0` errors, `0` new warnings, `12` legacy warnings, hash chain intact).
+- `python3 sot.py --root fixtures/microgrid validate --strict`: **exit 0** (`7` events, `3` entities, `1` input set, `1` binding, `1` view, `0` errors, `0` warnings).
+- `python3 sot.py check-stale --active-only`: **exit 0** (`15` active bindings, `61` retired, `0` flagged).
+- `python3 -m unittest discover -s tests`: **29/29 PASS** (`10.46 s`).
+- `python3 bench.py`:
+  - Cold-start onboarding: **`9,642 B` (~2,410 tok)** [`discover=4,102B`, `manifest=2,669B`, `views/index=2,871B`] (`277.8 ms`).
+  - 5 standard queries: **`8` ops** (avg `1.6`/query, `649.7 ms`).
+  - Full 9-calc recompute: **`411.9 ms` parallel** vs `538.3 ms` sequential (**1.31x** speedup).
+  - Agent contract ops: `query=190.0 ms (429 B)`, `delta(0)=186.0 ms (281 B)`, `schema=48.3 ms (48,993 B, 15 tools)`, `simulate=342.7 ms (4 calcs)`, `mcp(9ops)=510.1 ms (7 res / 5 tpl / 3 prm)`, `snap_discover=398.6 ms (31 KB)`.
+- `python3 bench.py --scale` (2,000 events, 1 archive segment, 1 sealed checkpoint):
+  - `full_replay=17.56 ms` vs `snap_load=8.53 ms` (**2.06x faster**, `49,166 B` zlib / `682,996 B` raw, **-92.8%**), `tail_replay(5ev)=0.12 ms` (`inc_hits=1`), `checkpoint_verify=42.42 ms` (`ok=True`).
+
+### Queued Architecture Items for Cycles 19+
+1. **P1 — Multi-agent advisory subject leases (`lease` / `release` with TTL + `sot://leases`)**: Expose lightweight, non-blocking advisory claims (in gitignored `.leases.json`) over CLI and MCP so concurrent autonomous agents can see active work-in-progress on subjects before proposing changes.
+2. **P1 — `simulate --commit` disjoint-subject auto-rebase under `--expected-subject-version`**: When `simulate --commit` uses subject-level guards (without global `--expected-head`) and a disjoint entity changed while calcs ran, verify simulated inputs are unaffected and re-seal onto the new log head under `log_write_lock()`.
+3. **P2 — Portable verified store bundles (`export-bundle` / `import-bundle`)**: Package manifest, schemas, archive segments, active log, and v3 snapshot into a single hash-verified archive for offline handoff, CI artifacts, and multi-machine agent sync.

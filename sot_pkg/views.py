@@ -30,6 +30,7 @@ from .plugins import available_renderers, get_plugin_renderer
 
 def materialize(st):
     """Write derived state. Safe to delete; regenerated from the log."""
+    ensure_full_bindings(st)
     for sub in ("entities", "input-sets", "bindings", "views"):
         d = os.path.join(core.ROOT, sub)
         os.makedirs(d, exist_ok=True)

@@ -18,6 +18,10 @@ from .core import (
     _get_path,
     canonical,
     check_expected_head,
+    check_expected_subject_versions,
+    log_write_lock,
+    snapshot_path,
+    write_snapshot,
     check_role,
     default_input_set,
     filter_warnings_since,
@@ -379,7 +383,7 @@ def _execute_calc_script(st, snap, b, fallback_calcs=None):
     return result, {"name": eng_name, "version": eng_ver, "path": epath}, None
 
 
-def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expected_head=None, max_workers=None):
+def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expected_head=None, expected_subject_versions=None, max_workers=None):
     from .schema_check import _schema_dir, validate, validate_event_schema, validate_json_schema
     from .views import materialize
     """Evaluate a structured JSON change-set in memory; commit atomically only if clean."""
@@ -396,6 +400,21 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
     base_head_hash = base_events[-1]["hash"] if base_events else None
     base_head_id = base_events[-1]["event_id"] if base_events else None
     base_st = replay(base_events)
+    eff_expected_subjects = {}
+    if isinstance(patch, dict):
+        if isinstance(patch.get("expected_subject_versions"), dict):
+            for k, v in patch["expected_subject_versions"].items():
+                if v is not None:
+                    eff_expected_subjects[str(k)] = int(v)
+        for rev in (patch.get("revisions") or []):
+            if isinstance(rev, dict) and rev.get("subject") and rev.get("expected_version") is not None:
+                eff_expected_subjects[str(rev["subject"])] = int(rev["expected_version"])
+    if expected_subject_versions:
+        for k, v in expected_subject_versions.items():
+            if v is not None:
+                eff_expected_subjects[str(k)] = int(v)
+    if eff_expected_subjects:
+        check_expected_subject_versions(base_st, eff_expected_subjects)
 
     role = cli_role or patch.get("role")
     if not role:
@@ -878,12 +897,19 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
     committed = False
     committed_event_ids = []
     if commit and ok:
-        latest = load_events()
-        check_expected_head(latest, eff_expected_head or base_head_hash)
-        with open(core.LOG, "a", encoding="utf-8") as f:
-            for s in new_sealed:
-                f.write(json.dumps(s, ensure_ascii=False) + "\n")
-        materialize(sim_st)
+        with log_write_lock():
+            latest = load_events()
+            check_expected_head(latest, eff_expected_head or base_head_hash)
+            if eff_expected_subjects:
+                check_expected_subject_versions(replay(latest), eff_expected_subjects)
+            with open(core.LOG, "a", encoding="utf-8") as f:
+                for s in new_sealed:
+                    f.write(json.dumps(s, ensure_ascii=False) + "\n")
+                f.flush()
+                os.fsync(f.fileno())
+            if os.path.isfile(snapshot_path(core.LOG)):
+                write_snapshot(sim_st, core.LOG)
+            materialize(sim_st)
         committed = True
         committed_event_ids = [s["event_id"] for s in new_sealed]
 

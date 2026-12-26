@@ -18,9 +18,11 @@ from .core import (
     STATUSES,
     HeadConflictError,
     SchemaValidationError,
+    SubjectConflictError,
     SotError,
     _find_any,
     check_expected_head,
+    check_expected_subject_versions,
     check_role,
     compute_delta,
     default_input_set,
@@ -437,6 +439,8 @@ def cmd_propose(a):
             raise SotError(f"cannot revise unknown entity {a.subject}")
         payload = {"data": payload.get("data", payload)}
     elif a.type in ("entity.created", "requirement.defined", "decision.recorded", "project.defined"):
+        if getattr(a, "expected_subject_version", None) is not None:
+            check_expected_subject_versions(st, {a.subject: a.expected_subject_version})
         if a.subject in st["entities"]:
             raise SotError(f"{a.subject} already exists; use --type entity.revised")
         payload.setdefault("kind", a.kind or {"requirement.defined": "requirement", "project.defined": "project"}.get(a.type, "decision"))
@@ -493,7 +497,8 @@ def cmd_propose(a):
             st_after_is, parent_set, a.subject, sealed_is["event_id"],
             role=a.role, actor=actor, rationale=a.rationale, timestamp=ts, status="Preliminary"
         )
-        sealed_batch = append_events_batch([ev] + inh_evs, dry_run=a.dry_run, expected_head=getattr(a, "expected_head", None))
+        esv = {a.subject: a.expected_subject_version} if getattr(a, "expected_subject_version", None) is not None else None
+        sealed_batch = append_events_batch([ev] + inh_evs, dry_run=a.dry_run, expected_head=getattr(a, "expected_head", None), expected_subject_versions=esv)
         print(json.dumps({
             "dry_run": a.dry_run,
             "appended": not a.dry_run,
@@ -502,7 +507,8 @@ def cmd_propose(a):
             "inherited_map": id_map,
         }, indent=2, ensure_ascii=False))
         return 0
-    sealed = append_event(ev, dry_run=a.dry_run, expected_head=getattr(a, "expected_head", None))
+    esv = {a.subject: a.expected_subject_version} if getattr(a, "expected_subject_version", None) is not None else None
+    sealed = append_event(ev, dry_run=a.dry_run, expected_head=getattr(a, "expected_head", None), expected_subject_versions=esv)
     print(json.dumps({"dry_run": a.dry_run, "appended": not a.dry_run, "event": sealed}, indent=2, ensure_ascii=False))
     return 0
 
@@ -577,7 +583,8 @@ def cmd_bind_calc(a):
     ev = {"type": etype, "subject": a.id, "actor": a.actor or f"{a.role}.agent", "role": a.role,
           "timestamp": now_iso(), "rationale": a.rationale, "evidence": evidence,
           "parents": parents, "input_set": a.input_set, "status": status, "payload": payload}
-    sealed = append_event(ev, dry_run=a.dry_run, expected_head=getattr(a, "expected_head", None))
+    esv = {a.id: a.expected_subject_version} if getattr(a, "expected_subject_version", None) is not None else None
+    sealed = append_event(ev, dry_run=a.dry_run, expected_head=getattr(a, "expected_head", None), expected_subject_versions=esv)
     print(json.dumps({"dry_run": a.dry_run, "appended": not a.dry_run, "event": sealed}, indent=2, ensure_ascii=False))
     return 0
 
@@ -813,12 +820,22 @@ def cmd_simulate(a):
     if not isinstance(patch, dict):
         raise SotError("simulate patch must be a JSON object")
     jobs = getattr(a, "jobs", None)
+    cli_esv = {}
+    for item in (getattr(a, "expected_subject_versions", None) or []):
+        if "=" not in item:
+            raise SotError(f"--expected-subject-version must be '<subject>=<version>', got '{item}'")
+        sk, sv = item.split("=", 1)
+        try:
+            cli_esv[sk.strip()] = int(sv.strip())
+        except ValueError:
+            raise SotError(f"--expected-subject-version requires integer version, got '{item}'")
     res = run_simulate(
         patch,
         cli_role=a.role,
         commit=bool(a.commit),
         allow_warnings=bool(a.allow_warnings),
         expected_head=getattr(a, "expected_head", None),
+        expected_subject_versions=cli_esv or None,
         max_workers=jobs if (jobs is not None and jobs > 0) else None,
     )
     print(json.dumps(res, indent=2, ensure_ascii=False))
@@ -1128,6 +1145,7 @@ def main(argv=None):
     p.add_argument("--inherit-bindings", action="store_true",
                    help="for input_set.defined with extends: auto-inherit active calc bindings from parent set")
     p.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash (or >=8-char prefix)")
+    p.add_argument("--expected-subject-version", type=int, default=None, help="subject-level optimistic concurrency guard: expected current version of --subject (0 = must not exist)")
     p.add_argument("--dry-run", action="store_true")
 
     b = sp.add_parser("bind-calc")
@@ -1146,6 +1164,7 @@ def main(argv=None):
     b.add_argument("--evidence", action="append", default=[])
     b.add_argument("--parent", dest="parents", action="append", default=[])
     b.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash (or >=8-char prefix)")
+    b.add_argument("--expected-subject-version", type=int, default=None, help="subject-level optimistic concurrency guard: expected current history version of --id (0 = new binding)")
     b.add_argument("--dry-run", action="store_true")
 
     for vname in ("view", "project"):
@@ -1185,6 +1204,7 @@ def main(argv=None):
     sm.add_argument("--allow-warnings", action="store_true", help="allow commit even if warnings are present")
     sm.add_argument("--jobs", "-j", type=int, default=0, help="parallel calc workers per DAG level (0=auto, 1=sequential)")
     sm.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash (or >=8-char prefix)")
+    sm.add_argument("--expected-subject-version", dest="expected_subject_versions", action="append", default=[], help="subject-level optimistic concurrency guard '<subject>=<version>' (repeatable)")
     sm.add_argument("--json", action="store_true", help="emit JSON (default)")
 
     vl = sp.add_parser("validate")
@@ -1264,6 +1284,16 @@ def main(argv=None):
             "actual_head": e.actual_head,
             "head_event": e.head_event,
             "hint": "Re-read store head via discover --json or delta --since <evt> and retry.",
+        }, indent=2, ensure_ascii=False), file=sys.stderr)
+        return 3
+    except SubjectConflictError as e:
+        print(json.dumps({
+            "error": "subject_conflict",
+            "subject": e.subject,
+            "expected_version": e.expected_version,
+            "actual_version": e.actual_version,
+            "head_event": e.head_event,
+            "hint": "Re-read subject version via read <subject> or query and retry.",
         }, indent=2, ensure_ascii=False), file=sys.stderr)
         return 3
     except SchemaValidationError as e:

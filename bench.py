@@ -8,13 +8,14 @@ Measures per cycle:
   4. Full calc-chain recompute wall-clock time (--force --dry-run, non-mutating)
 
 Usage:
-  python3 bench.py [--json]
+  python3 bench.py [--json] [--scale] [--events N]
 """
 import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -253,10 +254,192 @@ def measure_contract_ops():
     }
 
 
+def measure_scale(n_events=2000):
+    """Benchmark cold-start, v3 snapshot, incremental tail-replay, and archive checkpoint verification at scale."""
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    import sot
+    from sot_pkg import core
+
+    orig_root = core.ROOT
+    with tempfile.TemporaryDirectory() as td:
+        store_dir = os.path.join(td, "scale-store")
+        try:
+            sot.init_store(store_dir, name="scale-bench", domain="scale", role="architect")
+            sot.set_root(store_dir)
+            events = sot.load_events()
+            prev = events[-1]
+            n_entities = 20
+            ts = sot.now_iso()
+            created = []
+            for i in range(n_entities):
+                ev = sot.seal({
+                    "type": "entity.created",
+                    "subject": f"component.item_{i:02d}",
+                    "actor": "bench.agent",
+                    "role": "architect",
+                    "timestamp": ts,
+                    "rationale": "synthetic scale entity",
+                    "evidence": [{"kind": "assumption", "ref": f"scale:item_{i:02d}"}],
+                    "parents": [],
+                    "input_set": None,
+                    "status": "Preliminary",
+                    "payload": {"kind": "system", "title": f"Component {i:02d}", "data": {"value": i, "rev": 0}},
+                }, prev)
+                created.append(ev)
+                prev = ev
+
+            # Split synthetic revisions around a midpoint checkpoint+archive rotation
+            # Reserve 1 event for checkpoint.sealed and 5 events for post-snapshot tail-replay
+            tail_count = 5
+            revisions_needed = max(10, n_events - len(events) - len(created) - 1 - tail_count)
+            first_half = revisions_needed // 2
+            second_half = revisions_needed - first_half
+
+            with open(core.LOG, "a", encoding="utf-8") as f:
+                for ev in created:
+                    f.write(json.dumps(ev, ensure_ascii=False) + "\n")
+                for step in range(first_half):
+                    idx = step % n_entities
+                    ev = sot.seal({
+                        "type": "entity.revised",
+                        "subject": f"component.item_{idx:02d}",
+                        "actor": "bench.agent",
+                        "role": "architect",
+                        "timestamp": ts,
+                        "rationale": f"scale revision {step + 1}",
+                        "evidence": [{"kind": "assumption", "ref": f"scale:rev:{step + 1}"}],
+                        "parents": [],
+                        "input_set": None,
+                        "status": "Preliminary",
+                        "payload": {"data": {"value": idx + step, "rev": step + 1}},
+                    }, prev)
+                    f.write(json.dumps(ev, ensure_ascii=False) + "\n")
+                    prev = ev
+
+            cp = sot.seal_checkpoint(
+                role="system",
+                actor="bench-checkpoint",
+                rationale="midpoint scale checkpoint rotation",
+                rotate=True,
+            )
+            prev = cp["event"]
+
+            with open(core.LOG, "a", encoding="utf-8") as f:
+                for step in range(first_half, first_half + second_half):
+                    idx = step % n_entities
+                    ev = sot.seal({
+                        "type": "entity.revised",
+                        "subject": f"component.item_{idx:02d}",
+                        "actor": "bench.agent",
+                        "role": "architect",
+                        "timestamp": ts,
+                        "rationale": f"scale revision {step + 1}",
+                        "evidence": [{"kind": "assumption", "ref": f"scale:rev:{step + 1}"}],
+                        "parents": [],
+                        "input_set": None,
+                        "status": "Preliminary",
+                        "payload": {"data": {"value": idx + step, "rev": step + 1}},
+                    }, prev)
+                    f.write(json.dumps(ev, ensure_ascii=False) + "\n")
+                    prev = ev
+
+            # 1. Measure full replay across archive + active log (without snapshot)
+            sot.clear_snapshot(core.LOG)
+            core._STATE_CACHE.update({"key": None, "state": None, "hits": 0, "misses": 0, "incremental_hits": 0, "snapshot_hits": 0})
+            t0 = time.perf_counter()
+            full_st = sot.replay(sot.load_events(include_archive=True))
+            full_replay_ms = (time.perf_counter() - t0) * 1000.0
+
+            # 2. Measure v3 snapshot write
+            t0 = time.perf_counter()
+            sn_info = sot.write_snapshot(full_st, core.LOG)
+            snap_write_ms = (time.perf_counter() - t0) * 1000.0
+
+            # 3. Measure cold-start snapshot load
+            core._STATE_CACHE.update({"key": None, "state": None, "hits": 0, "misses": 0, "incremental_hits": 0, "snapshot_hits": 0})
+            t0 = time.perf_counter()
+            snap_st = sot.cached_state()
+            snap_load_ms = (time.perf_counter() - t0) * 1000.0
+            assert sot.state_head(snap_st)[3] == sot.state_head(full_st)[3]
+
+            # 4. Append 5 trailing events and measure O(delta) incremental tail-replay
+            with open(core.LOG, "a", encoding="utf-8") as f:
+                for step in range(tail_count):
+                    idx = step % n_entities
+                    ev = sot.seal({
+                        "type": "entity.revised",
+                        "subject": f"component.item_{idx:02d}",
+                        "actor": "bench.agent",
+                        "role": "architect",
+                        "timestamp": ts,
+                        "rationale": f"tail revision {step + 1}",
+                        "evidence": [{"kind": "assumption", "ref": f"scale:tail:{step + 1}"}],
+                        "parents": [],
+                        "input_set": None,
+                        "status": "Preliminary",
+                        "payload": {"data": {"value": 9000 + step, "rev": first_half + second_half + step + 1}},
+                    }, prev)
+                    f.write(json.dumps(ev, ensure_ascii=False) + "\n")
+                    prev = ev
+
+            t0 = time.perf_counter()
+            tail_st = sot.cached_state()
+            tail_replay_ms = (time.perf_counter() - t0) * 1000.0
+            cache_stats = sot.state_cache_stats()
+
+            # 5. Measure checkpoint & full archive hash-chain verification
+            t0 = time.perf_counter()
+            ver_res = sot.verify_checkpoints()
+            verify_ms = (time.perf_counter() - t0) * 1000.0
+
+            total_events = sot.state_head(tail_st)[3]
+            return {
+                "target_events": n_events,
+                "total_events": total_events,
+                "entities": len(tail_st["entities"]),
+                "archive_segments": len(ver_res["archive_segments"]),
+                "checkpoints_verified": len(ver_res["checkpoints_verified"]),
+                "verify_ok": ver_res["ok"],
+                "full_replay_ms": round(full_replay_ms, 2),
+                "snapshot_write_ms": round(snap_write_ms, 2),
+                "snapshot_load_ms": round(snap_load_ms, 2),
+                "snapshot_speedup": round(full_replay_ms / snap_load_ms, 2) if snap_load_ms > 0 else 1.0,
+                "snapshot_bytes": sn_info["snapshot_bytes"],
+                "snapshot_uncompressed_bytes": sn_info["uncompressed_bytes"],
+                "tail_events": tail_count,
+                "tail_replay_ms": round(tail_replay_ms, 2),
+                "incremental_hits": cache_stats["incremental_hits"],
+                "verify_ms": round(verify_ms, 2),
+            }
+        finally:
+            sot.set_root(orig_root)
+
+
 def main():
-    as_json = "--json" in sys.argv[1:]
+    args = sys.argv[1:]
+    as_json = "--json" in args
+    run_scale = "--scale" in args
+    scale_events = 2000
+    if "--events" in args:
+        idx = args.index("--events")
+        if idx + 1 < len(args):
+            scale_events = max(50, int(args[idx + 1]))
     with open(os.path.join(ROOT, "manifest.json"), "r", encoding="utf-8") as f:
         ver = json.load(f).get("version", "?")
+    if run_scale:
+        sc = measure_scale(n_events=scale_events)
+        if as_json:
+            print(json.dumps({"version": ver, "scale": sc}, indent=2))
+            return 0
+        print(f"== house-sot synthetic scale benchmark (v{ver}, {sc['total_events']:,} events) ==")
+        print(
+            f"  full_replay={sc['full_replay_ms']}ms | snap_load={sc['snapshot_load_ms']}ms "
+            f"({sc['snapshot_speedup']}x faster, {sc['snapshot_bytes']:,}B zlib / {sc['snapshot_uncompressed_bytes']:,}B raw) | "
+            f"tail_replay({sc['tail_events']}ev)={sc['tail_replay_ms']}ms (inc_hits={sc['incremental_hits']}) | "
+            f"checkpoint_verify={sc['verify_ms']}ms (ok={sc['verify_ok']}, segs={sc['archive_segments']})"
+        )
+        return 0 if sc["verify_ok"] else 1
     report = {
         "version": ver,
         "onboarding": measure_onboarding(),

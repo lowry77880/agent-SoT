@@ -862,12 +862,179 @@ class TestHouseSoT(unittest.TestCase):
         self.assertIn("evt-0226", resps[4]["result"]["messages"][0]["content"]["text"])
         self.assertEqual(resps[5]["error"]["code"], -32602)
 
+    def test_mcp_checkpoint_snapshot_tools_and_resource(self):
+        # 1. Verify schema --json exposes snapshot & checkpoint tools (15 total)
+        p_sc = run_sot("schema", "--json")
+        self.assertEqual(p_sc.returncode, 0, p_sc.stderr)
+        tool_names = [t["name"] for t in json.loads(p_sc.stdout)["mcp_tools"]]
+        self.assertIn("snapshot", tool_names)
+        self.assertIn("checkpoint", tool_names)
+        self.assertEqual(len(tool_names), 15)
+
+        # 2. Exercise snapshot, checkpoint (verify + rotate), sot://checkpoints read & subscription over stdio MCP
+        with tempfile.TemporaryDirectory() as td:
+            mg = os.path.join(td, "mg")
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), mg)
+            reqs = [
+                json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
+                json.dumps({"jsonrpc": "2.0", "id": 2, "method": "resources/list"}),
+                json.dumps({"jsonrpc": "2.0", "id": 3, "method": "resources/subscribe", "params": {"uri": "sot://checkpoints"}}),
+                json.dumps({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "snapshot", "arguments": {"json": True}}}),
+                json.dumps({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "checkpoint", "arguments": {"rotate": True, "json": True}}}),
+                json.dumps({"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "checkpoint", "arguments": {"verify": True, "json": True}}}),
+                json.dumps({"jsonrpc": "2.0", "id": 7, "method": "resources/read", "params": {"uri": "sot://checkpoints"}}),
+            ]
+            p = subprocess.run(
+                [sys.executable, os.path.join(ROOT, "sot.py"), "--root", mg, "mcp"],
+                cwd=ROOT, input="\n".join(reqs) + "\n", capture_output=True, text=True,
+            )
+            self.assertEqual(p.returncode, 0, p.stderr)
+            lines = [json.loads(x) for x in p.stdout.strip().splitlines()]
+            by_id = {m["id"]: m for m in lines if "id" in m}
+            notifs = [m for m in lines if m.get("method") == "notifications/resources/updated"]
+
+            res_uris = [r["uri"] for r in by_id[2]["result"]["resources"]]
+            self.assertIn("sot://checkpoints", res_uris)
+
+            snap_res = json.loads(by_id[4]["result"]["content"][0]["text"])
+            self.assertEqual(snap_res["snapshot_version"], 3)
+
+            cp_res = json.loads(by_id[5]["result"]["content"][0]["text"])
+            self.assertTrue(cp_res["rotated"])
+            self.assertTrue(any(n["params"]["uri"] == "sot://checkpoints" for n in notifs))
+
+            ver_res = json.loads(by_id[6]["result"]["content"][0]["text"])
+            self.assertTrue(ver_res["ok"])
+            self.assertEqual(len(ver_res["checkpoints_verified"]), 1)
+
+            cp_resource = json.loads(by_id[7]["result"]["contents"][0]["text"])
+            self.assertTrue(cp_resource["verification"]["ok"])
+            self.assertEqual(len(cp_resource["verification"]["archive_segments"]), 1)
+            self.assertIsNotNone(cp_resource["archive_manifest"])
+
+    def test_subject_level_optimistic_concurrency(self):
+        with tempfile.TemporaryDirectory() as td:
+            mg = os.path.join(td, "mg")
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), mg)
+
+            # Create a second entity with --expected-subject-version 0 (must not exist)
+            p_c = run_sot(
+                "--root", mg, "propose",
+                "--type", "entity.created",
+                "--kind", "system",
+                "--subject", "battery.bank_a",
+                "--title", "Battery Bank A",
+                "--status", "Preliminary",
+                "--role", "architect",
+                "--data", '{"title": "Battery Bank A", "data": {"kwh": 40}}',
+                "--rationale", "create battery bank",
+                "--expected-subject-version", "0",
+            )
+            self.assertEqual(p_c.returncode, 0, p_c.stderr)
+
+            # Creating again with --expected-subject-version 0 must fail with exit 3 subject_conflict
+            p_dup = run_sot(
+                "--root", mg, "propose",
+                "--type", "entity.created",
+                "--kind", "system",
+                "--subject", "battery.bank_a",
+                "--title", "Battery Bank A",
+                "--status", "Preliminary",
+                "--role", "architect",
+                "--data", '{"title": "Battery Bank A", "data": {"kwh": 50}}',
+                "--rationale", "duplicate create attempt",
+                "--expected-subject-version", "0",
+            )
+            self.assertEqual(p_dup.returncode, 3)
+            err_dup = json.loads(p_dup.stderr)
+            self.assertEqual(err_dup["error"], "subject_conflict")
+            self.assertEqual(err_dup["subject"], "battery.bank_a")
+            self.assertEqual(err_dup["expected_version"], 0)
+            self.assertEqual(err_dup["actual_version"], 1)
+
+            # Agent A revises site.remote_outpost (v1 -> v2)
+            p_a = run_sot(
+                "--root", mg, "propose",
+                "--type", "entity.revised",
+                "--subject", "site.remote_outpost",
+                "--status", "Preliminary",
+                "--role", "architect",
+                "--data", '{"notes": "agent A update"}',
+                "--rationale", "agent A concurrent edit",
+                "--expected-subject-version", "1",
+            )
+            self.assertEqual(p_a.returncode, 0, p_a.stderr)
+
+            # Agent B concurrently revises disjoint entity battery.bank_a (still v1) — succeeds even though log_head moved!
+            p_b = run_sot(
+                "--root", mg, "propose",
+                "--type", "entity.revised",
+                "--subject", "battery.bank_a",
+                "--status", "Preliminary",
+                "--role", "architect",
+                "--data", '{"kwh": 60}',
+                "--rationale", "agent B disjoint edit",
+                "--expected-subject-version", "1",
+            )
+            self.assertEqual(p_b.returncode, 0, p_b.stderr)
+
+            # Stale revision on site.remote_outpost expecting v1 (now v2) fails with exit 3
+            p_stale = run_sot(
+                "--root", mg, "propose",
+                "--type", "entity.revised",
+                "--subject", "site.remote_outpost",
+                "--status", "Preliminary",
+                "--role", "architect",
+                "--data", '{"notes": "stale overwrite"}',
+                "--rationale", "stale write",
+                "--expected-subject-version", "1",
+            )
+            self.assertEqual(p_stale.returncode, 3)
+            self.assertEqual(json.loads(p_stale.stderr)["error"], "subject_conflict")
+
+            # simulate with per-revision expected_version detects stale version and passes matching version
+            bad_patch = json.dumps({
+                "role": "architect",
+                "rationale": "simulate with stale expected_version",
+                "revisions": [{"subject": "battery.bank_a", "expected_version": 1, "data": {"kwh": 80}}],
+            })
+            p_sim_bad = run_sot("--root", mg, "simulate", "--patch", bad_patch)
+            self.assertEqual(p_sim_bad.returncode, 3)
+            self.assertEqual(json.loads(p_sim_bad.stderr)["error"], "subject_conflict")
+
+            ok_patch = json.dumps({
+                "role": "architect",
+                "rationale": "simulate with matching expected_version",
+                "revisions": [{"subject": "battery.bank_a", "expected_version": 2, "data": {"kwh": 80}}],
+            })
+            p_sim_ok = run_sot("--root", mg, "simulate", "--patch", ok_patch)
+            self.assertEqual(p_sim_ok.returncode, 0, p_sim_ok.stderr + p_sim_ok.stdout)
+            self.assertTrue(json.loads(p_sim_ok.stdout)["ok"])
+
+    def test_bench_scale_mode(self):
+        p = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "bench.py"), "--scale", "--events", "150", "--json"],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+        self.assertEqual(p.returncode, 0, p.stderr + p.stdout)
+        doc = json.loads(p.stdout)
+        sc = doc["scale"]
+        self.assertGreaterEqual(sc["total_events"], 150)
+        self.assertTrue(sc["verify_ok"])
+        self.assertEqual(sc["archive_segments"], 1)
+        self.assertEqual(sc["checkpoints_verified"], 1)
+        self.assertGreaterEqual(sc["incremental_hits"], 1)
+        self.assertGreater(sc["snapshot_bytes"], 0)
+
     def test_backward_compat_import_sot(self):
         import sot
         self.assertTrue(callable(sot.run_simulate))
         self.assertTrue(callable(sot.handle_mcp_message))
         self.assertTrue(callable(sot.handle_mcp_message_with_notifications))
         self.assertTrue(callable(sot.check_expected_head))
+        self.assertTrue(callable(sot.subject_version))
+        self.assertTrue(callable(sot.check_expected_subject_versions))
+        self.assertTrue(issubclass(sot.SubjectConflictError, sot.SotError))
         self.assertTrue(callable(sot.topo_levels_bindings))
         self.assertTrue(callable(sot.available_renderers))
         self.assertTrue(callable(sot.available_entity_kinds))
