@@ -976,6 +976,20 @@ def get_schema_contract(op=None, event_type=None):
             "plugins": plugin_info(),
         },
         "mcp_tools": tools,
+        "mcp_surface": _mcp_surface(),
         "event_payload_schemas": ev_schemas,
     }
+
+
+def _mcp_surface():
+    """Compact listing of MCP resources, resource templates and prompts (names/URIs only)."""
+    try:
+        from . import mcp_server as ms
+        return {
+            "mcp_resources": [r["uri"] for r in ms._list_mcp_resources()],
+            "resourceTemplates": [t["uriTemplate"] for t in ms._list_mcp_resource_templates()],
+            "prompts": [p["name"] for p in ms._list_mcp_prompts()],
+        }
+    except Exception as e:  # never break the schema contract
+        return {"error": str(e)}
 

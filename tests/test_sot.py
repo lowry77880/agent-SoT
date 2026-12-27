@@ -1139,6 +1139,64 @@ class TestHouseSoT(unittest.TestCase):
             self.assertEqual(p_div.returncode, 3)
             self.assertEqual(json.loads(p_div.stderr)["reason"], "diverged")
 
+    def test_modular_split_and_archive_spanning_delta(self):
+        import sot
+        import sot_pkg.core as core_mod
+        import sot_pkg.leases as leases_mod
+        import sot_pkg.snapshots as snaps_mod
+        # Split modules are re-exported identically through core and sot (backward-compatible).
+        for n in ("acquire_lease", "release_lease", "list_leases", "enforce_leases", "lease_conflicts"):
+            self.assertIs(getattr(core_mod, n), getattr(leases_mod, n))
+            self.assertIs(getattr(sot, n), getattr(leases_mod, n))
+        for n in ("cached_state", "write_snapshot", "load_snapshot", "invalidate_state_cache", "_STATE_CACHE"):
+            self.assertIs(getattr(core_mod, n), getattr(snaps_mod, n))
+        with open(core_mod.__file__, encoding="utf-8") as f:
+            self.assertLess(sum(1 for _ in f), 1500)
+        with tempfile.TemporaryDirectory() as td:
+            a = os.path.join(td, "a")
+            b = os.path.join(td, "b")
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), a)
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), b)
+            base = json.loads(run_sot("--root", b, "discover", "--json").stdout)["head_event"]
+            p = run_sot("--root", a, "propose", "--type", "entity.revised", "--subject", "site.remote_outpost",
+                        "--role", "architect", "--data", '{"notes": "pre-rotate"}', "--rationale", "pre-rotate",
+                        "--evidence", "statement:archive delta test")
+            self.assertEqual(p.returncode, 0, p.stderr)
+            self.assertEqual(run_sot("--root", a, "checkpoint", "--rotate", "--json").returncode, 0)
+            p = run_sot("--root", a, "propose", "--type", "entity.revised", "--subject", "site.remote_outpost",
+                        "--role", "architect", "--data", '{"notes": "post-rotate"}', "--rationale", "post-rotate",
+                        "--evidence", "statement:archive delta test")
+            self.assertEqual(p.returncode, 0, p.stderr)
+            # Base lives inside a rotated archive segment; delta spans archive + active log.
+            p_ex = run_sot("--root", a, "export-delta", "--since", base)
+            self.assertEqual(p_ex.returncode, 0, p_ex.stderr)
+            d = json.loads(p_ex.stdout)
+            self.assertEqual(d["count"], 3)
+            self.assertTrue(d["spans"]["base_location"].startswith("archive/segment-"))
+            self.assertEqual(d["spans"]["sources"][-1], "active")
+            self.assertEqual(len(d["spans"]["sources"]), 2)
+            p_im = run_sot("--root", b, "import-delta", "--delta", p_ex.stdout)
+            self.assertEqual(p_im.returncode, 0, p_im.stderr)
+            self.assertEqual(json.loads(p_im.stdout)["applied"], 3)
+            self.assertEqual(run_sot("--root", b, "validate", "--strict").returncode, 0)
+            # last-checkpoint alias
+            d_cp = json.loads(run_sot("--root", a, "export-delta", "--since", "last-checkpoint").stdout)
+            self.assertEqual(d_cp["count"], 1)
+            # sot://delta?since= MCP resource (pull-based sync) + compact schema surface
+            orig = sot._core.ROOT
+            try:
+                sot.set_root(a)
+                r = sot.handle_mcp_message({"jsonrpc": "2.0", "id": 1, "method": "resources/read",
+                                            "params": {"uri": "sot://delta?since=" + base}})
+                r = r[0] if isinstance(r, tuple) else r
+                body = json.loads(r["result"]["contents"][0]["text"])
+                self.assertEqual((body["count"], body["digest"]), (3, d["digest"]))
+                surf = sot.get_schema_contract()["mcp_surface"]
+                self.assertIn("sot://delta{?since}", surf["resourceTemplates"])
+                self.assertIn("architect-review", surf["prompts"])
+            finally:
+                sot.set_root(orig)
+
     def test_respect_leases_enforcement_and_subject_lease_template(self):
         from sot_pkg.mcp_server import _lease_notifications, _list_mcp_resource_templates
         with tempfile.TemporaryDirectory() as td:

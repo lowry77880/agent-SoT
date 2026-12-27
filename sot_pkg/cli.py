@@ -1207,7 +1207,7 @@ def cmd_export_delta(a):
     if out and out != "-":
         with open(out, "w", encoding="utf-8") as f:
             f.write(text)
-        print(json.dumps({k: delta[k] for k in ("format", "base_event", "head_event", "count", "digest")} | {"path": out}, indent=2))
+        print(json.dumps({k: delta[k] for k in ("format", "base_event", "head_event", "count", "digest", "spans")} | {"path": out}, indent=2))
     else:
         sys.stdout.write(text)
     return 0
@@ -1431,7 +1431,7 @@ def main(argv=None):
     rl.add_argument("--json", action="store_true")
 
     ed = sp.add_parser("export-delta", help="export a self-verifying hash-chained event slice after --since")
-    ed.add_argument("--since", help="base event_id or >=8-char hash prefix (omit for genesis)")
+    ed.add_argument("--since", help="base event_id, >=8-char hash prefix, or 'last-checkpoint' (spans rotated archives; omit for genesis)")
     ed.add_argument("--out", help="output file path (default stdout)")
     ln = sp.add_parser("lineage", help="one-op upstream/downstream provenance lineage graph for a subject")
     ln.add_argument("subject")

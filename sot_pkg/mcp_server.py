@@ -368,6 +368,16 @@ def _read_mcp_resource(uri):
         text = json.dumps(payload, indent=2, ensure_ascii=False)
         return {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}, None
 
+    if host == "delta" and not path:
+        from .sync import export_delta
+        since = (qs.get("since") or [None])[0]
+        try:
+            delta = export_delta(since=since)
+        except core.SotError as e:
+            return None, str(e)
+        text = json.dumps(delta, ensure_ascii=False)
+        return {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}, None
+
     if host == "leases" and not path:
         leases, pruned = list_leases()
         payload = {"count": len(leases), "expired_pruned": pruned, "leases": leases}
@@ -520,6 +530,12 @@ def _list_mcp_resource_templates():
             "uriTemplate": "sot://leases/{subject}",
             "name": "Subject Lease",
             "description": "Read the active advisory lease (holder, role, expiry, remaining_seconds) for one subject; held=false if free.",
+            "mimeType": "application/json",
+        },
+        {
+            "uriTemplate": "sot://delta{?since}",
+            "name": "Verified Delta (pull sync)",
+            "description": "Self-verifying hash-chained event slice after ?since=<evt|hash|last-checkpoint> (spans rotated archives); feed to import-delta.",
             "mimeType": "application/json",
         },
         {
@@ -706,7 +722,7 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None):
         return _ok(req_id, {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {"tools": {}, "resources": {"subscribe": True}, "prompts": {}},
-            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.25.0")},
+            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.26.0")},
         }), []
     if method == "ping":
         return _ok(req_id, {}), []

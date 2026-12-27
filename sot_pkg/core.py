@@ -220,295 +220,6 @@ def load_events(log_path=None, include_archive=True):
 
 
 
-SNAPSHOT_VERSION = 3
-_STATE_CACHE = {
-    "key": None,
-    "state": None,
-    "hits": 0,
-    "misses": 0,
-    "incremental_hits": 0,
-    "snapshot_hits": 0,
-}
-
-
-def invalidate_state_cache():
-    _STATE_CACHE["key"] = None
-    _STATE_CACHE["state"] = None
-
-
-def state_cache_stats():
-    return {
-        "hits": _STATE_CACHE["hits"],
-        "misses": _STATE_CACHE["misses"],
-        "incremental_hits": _STATE_CACHE["incremental_hits"],
-        "snapshot_hits": _STATE_CACHE["snapshot_hits"],
-        "cached_log": _STATE_CACHE["key"][0] if _STATE_CACHE["key"] else None,
-    }
-
-
-def snapshot_path(log_path=None):
-    lp = log_path or LOG
-    return os.path.join(os.path.dirname(lp), ".state.snapshot.json")
-
-
-def _read_tail_events(log_path, byte_offset):
-    """Read newly appended JSONL events starting at byte_offset."""
-    with open(log_path, "rb") as f:
-        f.seek(byte_offset)
-        raw = f.read()
-    text = raw.decode("utf-8")
-    tail = []
-    for line in text.splitlines():
-        line = line.strip()
-        if line:
-            tail.append(json.loads(line))
-    return tail
-
-
-def state_head(st):
-    """Return (head_event_id, head_hash, head_seq, event_count) for full or slim-snapshot state."""
-    if st.get("event_count") is not None and (st.get("head_hash") is not None or st.get("event_count") == 0):
-        return (st.get("head_event_id"), st.get("head_hash"), st.get("head_seq", 0), st.get("event_count", 0))
-    evs = st.get("events") or []
-    if not evs:
-        return (None, None, 0, 0)
-    last = evs[-1]
-    return (last.get("event_id"), last.get("hash"), last.get("seq", len(evs)), len(evs))
-
-
-def ensure_events(st, log_path=None):
-    """Hydrate st['events'] lazily from events.jsonl if st was loaded from a slim snapshot."""
-    evs = st.get("events")
-    expected = st.get("event_count")
-    if isinstance(evs, list) and (expected is None or len(evs) == expected):
-        return evs
-    loaded = load_events(log_path or LOG)
-    st["events"] = loaded
-    return loaded
-
-
-def _try_incremental_apply(st, log_path, prev_size):
-    """Apply newly appended events from prev_size..EOF onto st if hash-chain links cleanly."""
-    try:
-        tail = _read_tail_events(log_path, prev_size)
-    except Exception:
-        return False
-    if not tail:
-        return True
-    _, prev_head, prev_seq, _ = state_head(st)
-    if tail[0].get("prev_hash") != prev_head or tail[0].get("seq") != prev_seq + 1:
-        return False
-    cur_prev_hash = prev_head
-    cur_seq = prev_seq
-    for ev in tail:
-        if ev.get("prev_hash") != cur_prev_hash or ev.get("seq") != cur_seq + 1:
-            return False
-        apply_event(st, ev)
-        if st.get("events") is not None:
-            st["events"].append(ev)
-        cur_prev_hash = ev.get("hash")
-        cur_seq = ev.get("seq")
-    return True
-
-
-def _prune_retired_binding(b):
-    return {
-        "id": b["id"],
-        "input_set": b["input_set"],
-        "engine": b["engine"],
-        "run_state": b.get("run_state"),
-        "status": b.get("status"),
-        "retired": True,
-        "retired_at_event": b.get("retired_at_event"),
-        "superseded_by": b.get("superseded_by"),
-        "input_hash": b.get("input_hash"),
-        "input_set_hash": b.get("input_set_hash"),
-        "history": b.get("history", []),
-        "_pruned": True,
-    }
-
-
-def ensure_full_bindings(st, log_path=None):
-    """Hydrate pruned retired binding payloads lazily from the event log when needed."""
-    if not st.get("_retired_bindings_pruned"):
-        return st["bindings"]
-    full = replay(ensure_events(st, log_path))
-    st["bindings"] = full["bindings"]
-    st["_retired_bindings_pruned"] = False
-    return st["bindings"]
-
-
-def hydrate_binding(st, bid, log_path=None):
-    """Return full binding record for bid, lazily hydrating if it was pruned in a slim snapshot."""
-    b = st["bindings"].get(bid)
-    if b is not None and b.get("_pruned"):
-        ensure_full_bindings(st, log_path)
-        b = st["bindings"].get(bid)
-    return b
-
-
-def write_snapshot(st=None, log_path=None):
-    """Write a slim v3 derived state snapshot checkpoint (omitting events[] and pruning retired binding payloads)."""
-    lp = log_path or LOG
-    if not os.path.isfile(lp):
-        raise SotError(f"cannot snapshot missing event log: {lp}")
-    s = os.stat(lp)
-    if st is None:
-        st = replay(load_events(lp))
-    head_event_id, head_hash, head_seq, event_count = state_head(st)
-    slim_bindings = {}
-    active_count = 0
-    retired_count = 0
-    for bid, b in st.get("bindings", {}).items():
-        if b.get("retired"):
-            slim_bindings[bid] = _prune_retired_binding(b)
-            retired_count += 1
-        else:
-            slim_bindings[bid] = b
-            active_count += 1
-    slim_state = {k: v for k, v in st.items() if k not in ("events", "bindings")}
-    slim_state["bindings"] = slim_bindings
-    slim_state["_retired_bindings_pruned"] = retired_count > 0
-    slim_state["event_count"] = event_count
-    slim_state["head_event_id"] = head_event_id
-    slim_state["head_hash"] = head_hash
-    slim_state["head_seq"] = head_seq
-    payload = {
-        "snapshot_version": SNAPSHOT_VERSION,
-        "slim": True,
-        "retired_pruned": retired_count > 0,
-        "active_bindings": active_count,
-        "retired_bindings": retired_count,
-        "log_ino": s.st_ino,
-        "log_mtime_ns": s.st_mtime_ns,
-        "log_size": s.st_size,
-        "event_count": event_count,
-        "head_event_id": head_event_id,
-        "head_hash": head_hash,
-        "head_seq": head_seq,
-        "state": slim_state,
-    }
-    raw_bytes = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    comp_bytes = zlib.compress(raw_bytes, level=6)
-    sp = snapshot_path(lp)
-    tmp = sp + f".tmp.{os.getpid()}"
-    with open(tmp, "wb") as f:
-        f.write(comp_bytes)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, sp)
-    return {
-        "path": sp,
-        "snapshot_version": SNAPSHOT_VERSION,
-        "slim": True,
-        "compressed": True,
-        "retired_pruned": retired_count > 0,
-        "active_bindings": active_count,
-        "retired_bindings": retired_count,
-        "event_count": event_count,
-        "head_event_id": head_event_id,
-        "head_hash": head_hash,
-        "log_size": s.st_size,
-        "uncompressed_bytes": len(raw_bytes),
-        "snapshot_bytes": os.path.getsize(sp),
-    }
-
-
-def clear_snapshot(log_path=None):
-    sp = snapshot_path(log_path)
-    if os.path.isfile(sp):
-        os.remove(sp)
-        return True
-    return False
-
-
-def load_snapshot(log_path=None):
-    """Load slim derived snapshot checkpoint if valid, tail-replaying any newly appended events."""
-    lp = log_path or LOG
-    sp = snapshot_path(lp)
-    if not os.path.isfile(sp) or not os.path.isfile(lp):
-        return None
-    try:
-        s = os.stat(lp)
-        with open(sp, "rb") as f:
-            raw_snap = f.read()
-        if raw_snap[:1] == b"{":
-            doc = json.loads(raw_snap.decode("utf-8"))
-        else:
-            doc = json.loads(zlib.decompress(raw_snap).decode("utf-8"))
-        if not isinstance(doc, dict) or doc.get("snapshot_version") != SNAPSHOT_VERSION:
-            return None
-        snap_size = doc.get("log_size")
-        st = doc.get("state")
-        if not isinstance(snap_size, int) or not isinstance(st, dict):
-            return None
-        st["events"] = None
-        st.setdefault("event_count", doc.get("event_count", 0))
-        st.setdefault("head_event_id", doc.get("head_event_id"))
-        st.setdefault("head_hash", doc.get("head_hash"))
-        st.setdefault("head_seq", doc.get("head_seq", st["event_count"]))
-        if s.st_size < snap_size:
-            return None
-        if s.st_size == snap_size:
-            if doc.get("log_ino") == s.st_ino and doc.get("log_mtime_ns") == s.st_mtime_ns:
-                return st, False
-            return None
-        # Log grew since snapshot: verify head_hash boundary via incremental tail-replay
-        if doc.get("log_ino") != s.st_ino:
-            return None
-        if _try_incremental_apply(st, lp, snap_size):
-            return st, True
-        return None
-    except Exception:
-        return None
-
-
-def cached_state():
-    """Read-through in-process state cache with O(delta) incremental tail-replay and snapshot support.
-
-    Safe for long-lived processes (e.g., stdio MCP server) and cold-start CLIs:
-      1. Exact (LOG, ino, mtime_ns, size) match -> O(1) cache hit.
-      2. Same inode and larger size -> O(delta) incremental tail-replay from previous byte offset.
-      3. Cache miss with valid derived .state.snapshot.json -> O(1) or O(delta) snapshot load.
-      4. Otherwise -> full replay from evt-0001.
-    """
-    if not os.path.isfile(LOG):
-        _STATE_CACHE["misses"] += 1
-        return replay([])
-    s = os.stat(LOG)
-    key = (LOG, s.st_ino, s.st_mtime_ns, s.st_size)
-    prev_key = _STATE_CACHE["key"]
-    prev_state = _STATE_CACHE["state"]
-    if prev_key == key and prev_state is not None:
-        _STATE_CACHE["hits"] += 1
-        return prev_state
-    if (
-        prev_key is not None
-        and prev_state is not None
-        and prev_key[0] == LOG
-        and prev_key[1] == s.st_ino
-        and s.st_size > prev_key[3]
-    ):
-        if _try_incremental_apply(prev_state, LOG, prev_key[3]):
-            _STATE_CACHE["key"] = key
-            _STATE_CACHE["incremental_hits"] += 1
-            return prev_state
-    snap_loaded = load_snapshot(LOG)
-    if snap_loaded is not None:
-        st, had_tail = snap_loaded
-        _STATE_CACHE["key"] = key
-        _STATE_CACHE["state"] = st
-        _STATE_CACHE["snapshot_hits"] += 1
-        if had_tail:
-            _STATE_CACHE["incremental_hits"] += 1
-        return st
-    st = replay(load_events())
-    _STATE_CACHE["key"] = key
-    _STATE_CACHE["state"] = st
-    _STATE_CACHE["misses"] += 1
-    return st
-
-
 @contextlib.contextmanager
 def log_write_lock(log_path=None):
     """Acquire an exclusive POSIX advisory flock around event-log mutations."""
@@ -1329,188 +1040,6 @@ def _evidence(items):
     return out
 
 
-# ---------------------------------------------------------------- advisory subject leases
-def leases_path(log_path=None):
-    lp = log_path or LOG
-    return os.path.join(os.path.dirname(lp), ".leases.json")
-
-
-def _parse_iso_dt(val):
-    if not isinstance(val, str) or not val:
-        return None
-    try:
-        parsed = dt.datetime.fromisoformat(val)
-        if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=ZoneInfo("America/Chicago"))
-        return parsed
-    except ValueError:
-        return None
-
-
-def _now_dt():
-    return dt.datetime.now(ZoneInfo("America/Chicago"))
-
-
-def _load_leases_unlocked(log_path=None):
-    path = leases_path(log_path)
-    if not os.path.isfile(path):
-        return {}
-    try:
-        raw = read_json(path)
-    except Exception:
-        return {}
-    leases = raw.get("leases") if isinstance(raw, dict) else {}
-    return leases if isinstance(leases, dict) else {}
-
-
-def _save_leases_unlocked(leases, log_path=None):
-    path = leases_path(log_path)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + f".tmp.{os.getpid()}"
-    payload = {"version": 1, "leases": leases}
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(payload, f, indent=2, ensure_ascii=False)
-        f.write("\n")
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, path)
-
-
-def _prune_expired_leases(leases, now=None):
-    cur = now or _now_dt()
-    active = {}
-    pruned = 0
-    for sid, rec in (leases or {}).items():
-        if not isinstance(rec, dict):
-            pruned += 1
-            continue
-        exp = _parse_iso_dt(rec.get("expires_at"))
-        if exp is None or exp <= cur:
-            pruned += 1
-        else:
-            active[sid] = rec
-    return active, pruned
-
-
-def list_leases(include_expired=False, subject=None, log_path=None):
-    """Return active (or all) advisory subject leases sorted by subject."""
-    raw = _load_leases_unlocked(log_path)
-    now = _now_dt()
-    active, pruned = _prune_expired_leases(raw, now=now)
-    items = raw if include_expired else active
-    out = []
-    for sid in sorted(items.keys()):
-        if subject and sid != subject:
-            continue
-        rec = dict(items[sid])
-        exp = _parse_iso_dt(rec.get("expires_at"))
-        rem = int(max(0, (exp - now).total_seconds())) if exp else 0
-        rec["remaining_seconds"] = rem
-        rec["expired"] = (exp is None or exp <= now)
-        out.append(rec)
-    return out, pruned
-
-
-def respect_leases_enabled(flag=False):
-    """Opt-in lease enforcement: explicit flag or SOT_RESPECT_LEASES=1 in the environment."""
-    return bool(flag) or os.environ.get("SOT_RESPECT_LEASES", "").strip().lower() in ("1", "true", "yes", "on")
-
-
-def lease_conflicts(subjects, actor, log_path=None):
-    """Read-only: active leases on the given subjects held by an actor other than 'actor' (sorted by subject)."""
-    wanted = [s for s in dict.fromkeys(subjects or []) if isinstance(s, str) and s]
-    if not wanted:
-        return []
-    active, _ = _prune_expired_leases(_load_leases_unlocked(log_path), now=_now_dt())
-    out = []
-    for sid in sorted(wanted):
-        rec = active.get(sid)
-        if rec and rec.get("holder") != actor:
-            out.append({"subject": sid, "holder": rec.get("holder"), "role": rec.get("role"),
-                        "purpose": rec.get("purpose", ""), "expires_at": rec.get("expires_at")})
-    return out
-
-
-def lease_diagnostics(subjects, actor, enforced, log_path=None):
-    """Structured lease diagnostics for write planners (simulate/recompute output)."""
-    return {"enforced": bool(enforced), "actor": actor, "conflicts": lease_conflicts(subjects, actor, log_path=log_path)}
-
-
-def enforce_leases(subjects, actor, log_path=None):
-    """Fail closed (LeaseConflictError) if any subject holds an active lease owned by a different actor."""
-    wanted = [s for s in dict.fromkeys(subjects or []) if isinstance(s, str) and s]
-    if not wanted:
-        return []
-    active, _ = _prune_expired_leases(_load_leases_unlocked(log_path), now=_now_dt())
-    checked = []
-    for sid in wanted:
-        rec = active.get(sid)
-        if rec and rec.get("holder") != actor:
-            raise LeaseConflictError(sid, rec)
-        checked.append(sid)
-    return checked
-
-
-def acquire_lease(subject, holder, role, ttl_seconds=300, purpose="", force=False, log_path=None):
-    """Acquire or renew an advisory subject lease with TTL in gitignored .leases.json."""
-    if not isinstance(subject, str) or not subject.strip():
-        raise SotError("lease subject is required")
-    if not isinstance(holder, str) or not holder.strip():
-        raise SotError("lease holder/actor is required")
-    if role not in PERMISSIONS:
-        raise SotError(f"unknown role '{role}'")
-    ttl = int(ttl_seconds)
-    if ttl < 1 or ttl > 86400:
-        raise SotError("lease ttl_seconds must be between 1 and 86400")
-
-    with log_write_lock(log_path):
-        now = _now_dt()
-        raw = _load_leases_unlocked(log_path)
-        active, _ = _prune_expired_leases(raw, now=now)
-        existing = active.get(subject)
-        if existing and existing.get("holder") != holder and not force:
-            raise LeaseConflictError(subject, existing)
-        exp = now + dt.timedelta(seconds=ttl)
-        token = sha({"subject": subject, "holder": holder, "at": now.isoformat()})[:12]
-        rec = {
-            "subject": subject,
-            "holder": holder,
-            "role": role,
-            "purpose": str(purpose or ""),
-            "acquired_at": now.replace(microsecond=0).isoformat(),
-            "expires_at": exp.replace(microsecond=0).isoformat(),
-            "ttl_seconds": ttl,
-            "token": token,
-        }
-        active[subject] = rec
-        _save_leases_unlocked(active, log_path)
-    out = dict(rec)
-    out["remaining_seconds"] = ttl
-    out["renewed"] = bool(existing and existing.get("holder") == holder)
-    out["overridden"] = bool(existing and existing.get("holder") != holder and force)
-    return out
-
-
-def release_lease(subject, holder=None, force=False, log_path=None):
-    """Release an advisory subject lease."""
-    if not isinstance(subject, str) or not subject.strip():
-        raise SotError("lease subject is required")
-    with log_write_lock(log_path):
-        now = _now_dt()
-        raw = _load_leases_unlocked(log_path)
-        active, _ = _prune_expired_leases(raw, now=now)
-        existing = active.get(subject)
-        if not existing:
-            if len(active) != len(raw):
-                _save_leases_unlocked(active, log_path)
-            return {"released": False, "subject": subject, "reason": "not_found"}
-        if holder and existing.get("holder") != holder and not force:
-            raise LeaseConflictError(subject, existing)
-        del active[subject]
-        _save_leases_unlocked(active, log_path)
-    return {"released": True, "subject": subject, "previous": existing}
-
-
 # ---------------------------------------------------------------- portable verified store bundles
 def _sha256_bytes(data):
     return hashlib.sha256(data).hexdigest()
@@ -1769,3 +1298,39 @@ def import_bundle(bundle_path, dest_dir=None, overwrite=False, materialize_views
         "bundle_hash": recorded_hash,
         "materialized": bool(materialize_views),
     }
+
+
+# ---------------------------------------------------------------- split modules (re-exported for backward compatibility)
+from .snapshots import (  # noqa: E402,F401
+    SNAPSHOT_VERSION,
+    _STATE_CACHE,
+    _prune_retired_binding,
+    _read_tail_events,
+    _try_incremental_apply,
+    cached_state,
+    clear_snapshot,
+    ensure_events,
+    ensure_full_bindings,
+    hydrate_binding,
+    invalidate_state_cache,
+    load_snapshot,
+    snapshot_path,
+    state_cache_stats,
+    state_head,
+    write_snapshot,
+)
+from .leases import (  # noqa: E402,F401
+    _load_leases_unlocked,
+    _now_dt,
+    _parse_iso_dt,
+    _prune_expired_leases,
+    _save_leases_unlocked,
+    acquire_lease,
+    enforce_leases,
+    lease_conflicts,
+    lease_diagnostics,
+    leases_path,
+    list_leases,
+    release_lease,
+    respect_leases_enabled,
+)

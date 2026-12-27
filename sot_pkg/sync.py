@@ -19,22 +19,49 @@ class DeltaConflictError(SotError):
 
 
 def _find_base(events, since):
-    """Locate the base event by event_id or >=8-char hash prefix; None means genesis."""
+    """Locate the base event by event_id, >=8-char hash prefix, or 'last-checkpoint'; None means genesis.
+
+    The search spans rotated archive segments (events/archive/segment-*.jsonl) plus the active log, so a
+    base that was rotated out of the active log by 'checkpoint --rotate' still resolves.
+    """
     if since in (None, "", "genesis"):
         return -1
+    if since in ("last-checkpoint", "checkpoint"):
+        for i in range(len(events) - 1, -1, -1):
+            if events[i].get("type") == "checkpoint.sealed":
+                return i
+        raise SotError("export-delta: --since last-checkpoint but no checkpoint.sealed event exists")
     for i, e in enumerate(events):
         if e.get("event_id") == since or (len(since) >= 8 and str(e.get("hash", "")).startswith(since)):
             return i
     raise SotError(f"export-delta: unknown --since event or hash '{since}'")
 
 
+def _event_locations(events):
+    """Map each event index to its storage location: 'archive/<segment>' or 'active'."""
+    locs = []
+    for seg in core.archive_segments():
+        n = len(core._read_jsonl_file(seg))
+        locs.extend(["archive/" + os.path.basename(seg)] * n)
+    locs.extend(["active"] * (len(events) - len(locs)))
+    return locs[:len(events)]
+
+
 def export_delta(since=None):
-    """Return a self-verifying delta of events strictly after 'since' (event_id or hash prefix)."""
+    """Return a self-verifying delta of events strictly after 'since' (event_id, hash prefix or 'last-checkpoint').
+
+    Spans rotated archive segments transparently; 'spans' reports where the base and sliced events live.
+    """
     events = load_events()
     idx = _find_base(events, since)
     base = events[idx] if idx >= 0 else None
     sl = events[idx + 1:]
     head = events[-1] if events else None
+    locs = _event_locations(events)
+    spanned = []
+    for loc in locs[idx + 1:]:
+        if not spanned or spanned[-1] != loc:
+            spanned.append(loc)
     return {
         "format": DELTA_FORMAT,
         "store": manifest().get("name"),
@@ -44,6 +71,8 @@ def export_delta(since=None):
         "head_hash": head["hash"] if head else None,
         "count": len(sl),
         "digest": sha([e["hash"] for e in sl]),
+        "spans": {"base_location": locs[idx] if idx >= 0 else "genesis", "sources": spanned,
+                  "archive_segments": len(core.archive_segments())},
         "events": sl,
     }
 

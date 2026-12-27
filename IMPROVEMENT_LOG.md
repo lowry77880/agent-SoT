@@ -917,3 +917,25 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 1. **P1 — Delta sync across rotated archives and checkpoints**: allow `--since` to target events inside archived segments, and add a `sot://delta?since=<evt>` MCP resource for pull-based sync.
 2. **P2 — Lineage as a live MCP resource template**: `sot://lineage/{subject}` with subscription notifications when any node in the graph changes, plus an impact-preview mode (`lineage --since <evt>`).
 3. **P3 — Lease-aware `import-delta`**: surface and optionally enforce foreign leases on subjects touched by an incoming delta.
+
+## Cycle 25 (v0.25.0 -> v0.26.0) — 2026-12-27 (America/Chicago)
+
+### 1. Core Architecture Upgrades (anti-bloat modularization + archive-spanning delta sync)
+- **`sot_pkg/core.py` split** (1,771 -> 1,336 lines): the advisory lease subsystem moved to **`sot_pkg/leases.py`** (201 lines, 13 defs), and the zlib v3 snapshot, state-cache, incremental-tail, and retired-binding hydration subsystem moved to **`sot_pkg/snapshots.py`** (308 lines, 16 defs). Moved code reaches the remaining core symbols through `_core.<name>` at call time, so `set_root` and `LOG`/`ROOT` stay live. `core` re-exports every moved name (underscored ones too), so `import sot`, `sot_pkg.core.X`, and `core._STATE_CACHE` identity are unchanged. A mechanical AST/token rewrite (`/workspace/house-sot-work/split.py`) did the move.
+- **Archive-spanning delta export**: `export-delta --since` resolves bases inside rotated `events/archive/segment-*.jsonl`. It also accepts `last-checkpoint`. The new `spans` metadata reports `base_location` (`genesis` | `archive/<segment>` | `active`), ordered `sources`, and the `archive_segments` count. `verify_delta` and `import_delta` are unchanged (spans is metadata only).
+- **`sot://delta{?since}` MCP resource template** for pull-based sync. It returns the same self-verifying `sot-delta/1` payload as `export-delta`, and it added no new tool (still 22 tools; 8 resources / 7 templates / 3 prompts).
+- **`schema --json` exposes `mcp_surface`** = `{mcp_resources, resourceTemplates, prompts}` (URIs/names only, to keep it compact).
+- Tests: added `test_modular_split_and_archive_spanning_delta` (re-export identity, core <1,500-line gate, rotate-then-export spanning archive+active, cross-clone import + strict validate, `last-checkpoint` alias, `sot://delta` resource digest match, schema surface).
+
+### Verification & Benchmark Metrics (v0.26.0)
+- `python3 sot.py validate --strict --since evt-0226 --json`: **exit 0** (295 events, 0 errors, 12 legacy warnings, hash chain intact).
+- `python3 sot.py --root fixtures/microgrid validate --strict`: **exit 0**.
+- `python3 sot.py check-stale --active-only`: **exit 0** (15 active, 67 retired, 0 flagged).
+- `python3 -m unittest discover -s tests`: **42/42 PASS** (16.6 s).
+- `python3 bench.py`: cold-start onboarding **9,149 B** (unchanged, <10 KB); 5 queries 8 ops; 9-calc recompute 484.8 ms parallel vs 610.2 ms sequential (1.26x); schema 59,796 B / 22 tools; lineage 63.0 ms (32 nodes / 72 edges); simulate 411.5 ms; MCP 8 res / 7 tpl / 3 prompts.
+
+### Queued Architecture Items for Cycles 26+
+1. **Cycle 26: token-budgeted `context-pack <subject> --budget <tokens> --format json`**. A deterministic lineage-walking packer (entities, active bindings, applicable requirements, open issues, active leases) with truncation metadata and `head_event`/`log_head`. Also bench 1-op vs multi-op tokens and latency.
+2. **Cycles 27–28: stdlib Streamable HTTP + SSE MCP transport** (`mcp --http 127.0.0.1:PORT`, `POST /mcp`, `GET /mcp/events`, bearer auth, `--read-only`).
+3. **Cycle 29+: `sot://lineage/{subject}` live resource + `lineage --since` impact preview, plus remote HTTP delta pull/push** (builds on `sot://delta`).
+4. Continue the anti-bloat work: `cli.py` (1,567 lines) and `calcs_dag.py` (1,047) are the next split candidates. Bundles could move out of core into `bundles.py`.
