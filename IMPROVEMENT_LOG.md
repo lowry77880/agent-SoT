@@ -1099,3 +1099,24 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 2. **Sync follow-ons**: `sync --watch` (SSE-driven continuous pull) and common-ancestor discovery to report the fork point on divergence.
 3. Incremental pack refinement: changed items at summary fidelity by default (`--changed-form`), so a wide recompute stays cheap.
 4. Anti-bloat: split `cli.py` and `calcs_dag.py`, and move bundles out of core.
+
+## Cycle 32 (v0.31.0 -> v0.32.0) — 2026-12-27 (America/Chicago)
+
+### 1. Core Architecture Upgrades: HTTP Transport Hardening
+- **SSE Last-Event-ID replay**: every pushed notification gets a per-session monotonic id (`id: <n>` frame) and goes into a 256-entry per-session ring buffer, including events that arrive while no stream is open. Reconnecting with `Last-Event-ID: <n>` (or `?last_event_id=`) replays everything after n. If the gap is older than the buffer, an `event: replay_gap` frame ({last_event_id, oldest_available}) tells the client to re-read its resources. A non-integer id gets 400. All fan-out paths (in-process writes, cross-session, file watcher) go through `_Session.emit`.
+- **Session idle expiry**: `--session-ttl` (default 1800 s). The watcher sweeps sessions that have no open SSE stream and have been idle longer than the TTL. A closed stream is reaped at its next keepalive (`hub.keepalive`, 15 s). Expired sessions get the normal "call initialize first" 400.
+- **Request-size cap**: `--max-body` (default 1 MiB). An oversized or negative Content-Length gets 413 (JSON-RPC -32600) before the body is read, and the connection closes. A bad Content-Length gets 400.
+- `/health` adds `expired_sessions` and `limits` {max_body, session_ttl, replay_buffer}. Still 22 tools; no new top-level surface.
+- Tests: `test_http_hardening_replay_expiry_body_cap` (3 buffered writes replayed as ids 2–3 after Last-Event-ID 1, replay_gap after eviction, 400 on a bad id, 413 on a 3000-item batch over a 4 KB cap, idle expiry and the post-expiry 400, health counters).
+- bench.py section 10.
+
+### Verification & Benchmark Metrics (v0.32.0)
+- `validate --strict --since evt-0226 --json`: **exit 0**. Microgrid strict: **exit 0**. `check-stale --active-only`: **exit 0** (15 active / 67 retired / 0 flagged).
+- `unittest discover -s tests`: **48/48 PASS** (26.4 s).
+- bench.py: onboarding **9,149 B** (unchanged); **SSE replay of 50 buffered events 1.1 ms; oversized body → 413 in 0.5 ms; idle sweep 0.02 ms**; HTTP MCP median 47.9 ms/op; remote sync push 96.5 ms / pull 97.8 ms (5 events); incremental context pack at head ~165 tok vs full ~1,794; schema 60,265 B / 22 tools.
+
+### Queued Architecture Items for Cycles 33+
+1. **`sync --watch`**: SSE-driven continuous pull (subscribe to `sot://delta`, resume with Last-Event-ID), plus common-ancestor discovery to report the fork point on divergence.
+2. Incremental pack refinement: changed items at summary fidelity by default (`--changed-form`).
+3. Anti-bloat: split `cli.py` (~1.6k lines) and `calcs_dag.py`, and move bundles out of core.
+4. HTTP: per-token rate limiting and an optional TLS-terminating-proxy guide (stdlib only, docs plus header trust flag).

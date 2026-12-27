@@ -257,6 +257,57 @@ def _measure_pack_since(full_cp):
     out["full_tokens"] = full_cp["estimated_tokens"]
     return out
 
+def measure_http_hardening(n=50):
+    """SSE Last-Event-ID replay of n buffered notifications, oversized-body 413 rejection, idle expiry sweep."""
+    import http.client
+    import socket
+    import threading
+    sys.path.insert(0, ROOT)
+    import sot
+    sot.set_root(ROOT)
+    srv = sot.make_http_server("127.0.0.1", 0, read_only=True, max_body=64 * 1024)
+    srv.hub.keepalive = 0.05
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    port = srv.server_address[1]
+    try:
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
+        c.request("POST", "/mcp", json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
+                  {"Content-Type": "application/json"})
+        r = c.getresponse()
+        r.read()
+        sid = r.getheader("Mcp-Session-Id")
+        with srv.hub.lock:
+            for i in range(n):
+                srv.hub.sessions[sid].emit({"jsonrpc": "2.0", "method": "notifications/resources/updated",
+                                            "params": {"uri": f"sot://entities/bench.{i}"}})
+        t0 = time.perf_counter()
+        sk = socket.create_connection(("127.0.0.1", port), timeout=10)
+        sk.sendall(f"GET /mcp/events HTTP/1.1\r\nHost: x\r\nMcp-Session-Id: {sid}\r\nLast-Event-ID: 0\r\n\r\n".encode())
+        buf = b""
+        while buf.count(b"\nid: ") < n:
+            chunk = sk.recv(65536)
+            if not chunk:
+                break
+            buf += chunk
+        replay_ms = (time.perf_counter() - t0) * 1000.0
+        sk.close()
+        t1 = time.perf_counter()
+        c.request("POST", "/mcp", "x" * (128 * 1024), {"Content-Type": "application/json", "Mcp-Session-Id": sid})
+        r = c.getresponse()
+        r.read()
+        reject_ms, status = (time.perf_counter() - t1) * 1000.0, r.status
+        c.close()
+        time.sleep(0.2)  # let the closed SSE stream be reaped at its next keepalive
+        t2 = time.perf_counter()
+        expired = srv.hub.expire_idle(now=time.monotonic() + 10 ** 6)
+        sweep_ms = (time.perf_counter() - t2) * 1000.0
+    finally:
+        srv.hub.stop.set()
+        srv.shutdown()
+        srv.server_close()
+    return {"replayed": buf.count(b"\nid: "), "replay_ms": round(replay_ms, 1), "oversize_status": status,
+            "reject_ms": round(reject_ms, 1), "expired": expired, "sweep_ms": round(sweep_ms, 2)}
+
 def measure_contract_ops():
     with open(os.path.join(ROOT, "views", "index.json"), "r", encoding="utf-8") as f:
         head_evt = json.load(f).get("head_event", "evt-0001")
@@ -560,6 +611,7 @@ def main():
         "contract_ops": measure_contract_ops(),
         "mcp_http": measure_mcp_http(),
         "remote_sync": measure_remote_sync(),
+        "http_hardening": measure_http_hardening(),
     }
     if as_json:
         print(json.dumps(report, indent=2))
@@ -590,6 +642,8 @@ def main():
     print(f"8. Lineage impact preview (--since {lim['since']}): {lim['ms']}ms, {lim['scanned']} events scanned, {lim['changed']} lineage nodes changed")
     rs = report["remote_sync"]
     print(f"9. Remote HTTP delta sync ({rs['events']} events): push {rs['push_ms']}ms ({rs['push_bytes']:,}B, applied={rs['push_applied']}) | pull {rs['pull_ms']}ms ({rs['pull_bytes']:,}B, applied={rs['pull_applied']})")
+    hh = report["http_hardening"]
+    print(f"10. HTTP hardening: SSE Last-Event-ID replay {hh['replayed']} events in {hh['replay_ms']}ms | oversized body -> {hh['oversize_status']} in {hh['reject_ms']}ms | idle sweep expired={hh['expired']} ({hh['sweep_ms']}ms)")
     return 0
 
 

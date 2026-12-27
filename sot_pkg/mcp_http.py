@@ -9,7 +9,12 @@ Endpoints
                        subscriptions (session via Mcp-Session-Id header or ?session=). Pushes both
                        in-process writes and writes by any other process (shared file watcher).
 - DELETE /mcp          end the session.
-- GET    /health       {ok, version, head_event, log_head, sessions, read_only, auth}.
+- GET    /health       {ok, version, head_event, log_head, sessions, read_only, auth, limits, expired_sessions}.
+Reliability: every SSE event carries 'id: <n>' (per-session counter). Reconnect with 'Last-Event-ID: <n>'
+(or ?last_event_id=<n>) to replay buffered events (last 256 per session); if the gap is older than the
+buffer an 'event: replay_gap' frame tells the client to re-read its resources. Sessions with no open SSE
+stream expire after --session-ttl seconds idle (default 1800). Request bodies above --max-body bytes
+(default 1 MiB) are rejected with 413 before being read.
 Security: binds loopback by default; non-loopback binds require a bearer token. With a token every
 endpoint requires 'Authorization: Bearer <token>' (SSE also accepts ?token=). --read-only rejects
 mutating tools (and simulate commit / recompute without dry_run / any output-path argument).
@@ -20,7 +25,9 @@ import json
 import queue
 import secrets
 import threading
+import time
 import urllib.parse
+from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from . import core
@@ -67,36 +74,72 @@ def read_only_violation(msg):
     return None
 
 
+REPLAY_BUFFER = 256
+DEFAULT_SESSION_TTL = 1800.0
+DEFAULT_MAX_BODY = 1 << 20
+
+
 class _Session:
     def __init__(self):
         self.subscriptions = set()
         self.tracker = None
         self.listeners = []  # queue.Queue per open SSE stream
+        self.next_id = 0
+        self.buffer = deque(maxlen=REPLAY_BUFFER)  # (event_id, notification) for Last-Event-ID replay
+        self.last_seen = time.monotonic()
+
+    def emit(self, n):
+        """Number, buffer and push one notification to every open stream (caller holds hub.lock)."""
+        self.next_id += 1
+        self.buffer.append((self.next_id, n))
+        for q in list(self.listeners):
+            q.put((self.next_id, n))
+
+    def replay_after(self, last_id):
+        """Return (frames, gap) for events with id > last_id; gap is set when some were already evicted."""
+        frames = [(i, n) for i, n in self.buffer if i > last_id]
+        oldest = self.buffer[0][0] if self.buffer else self.next_id + 1
+        gap = {"last_event_id": last_id, "oldest_available": oldest} if last_id + 1 < oldest and last_id < self.next_id else None
+        return frames, gap
 
 
 class _Hub:
-    def __init__(self, token, read_only, poll_interval):
+    def __init__(self, token, read_only, poll_interval, session_ttl=DEFAULT_SESSION_TTL, max_body=DEFAULT_MAX_BODY):
         self.token, self.read_only, self.poll_interval = token, read_only, poll_interval
+        self.session_ttl, self.max_body = float(session_ttl), int(max_body)
+        self.keepalive = 15.0  # SSE keepalive interval; also bounds how fast a dropped stream is noticed
+        self.expired = 0
         self.sessions = {}
         self.lock = threading.RLock()
         self.stop = threading.Event()
 
+    def expire_idle(self, now=None):
+        """Drop sessions with no open SSE stream idle longer than session_ttl; returns the count dropped."""
+        now = time.monotonic() if now is None else now
+        with self.lock:
+            dead = [sid for sid, s in self.sessions.items() if not s.listeners and now - s.last_seen > self.session_ttl]
+            for sid in dead:
+                del self.sessions[sid]
+            self.expired += len(dead)
+        return len(dead)
+
     def watch(self):
         while not self.stop.wait(self.poll_interval):
+            self.expire_idle()
             with self.lock:
                 for s in self.sessions.values():
                     if not s.subscriptions or not s.listeners:
                         continue
                     for n in check_external_updates(set(s.subscriptions), s.tracker):
-                        for q in list(s.listeners):
-                            q.put(n)
+                        s.emit(n)
 
 
-def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll_interval=0.2):
+def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll_interval=0.2,
+                     session_ttl=DEFAULT_SESSION_TTL, max_body=DEFAULT_MAX_BODY):
     """Build (but do not start) the HTTP MCP server; caller runs serve_forever(). server.hub holds sessions."""
     if not _is_loopback(host) and not token:
         raise SotError("mcp --http: binding a non-loopback address requires --token (or SOT_MCP_TOKEN)")
-    hub = _Hub(token, bool(read_only), poll_interval)
+    hub = _Hub(token, bool(read_only), poll_interval, session_ttl, max_body)
 
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -133,6 +176,7 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
             sid = self.headers.get("Mcp-Session-Id") or (self._qs().get("session") or [None])[0]
             with hub.lock:
                 if sid and sid in hub.sessions:
+                    hub.sessions[sid].last_seen = time.monotonic()
                     return sid, hub.sessions[sid]
                 if create:
                     sid = secrets.token_hex(16)
@@ -149,14 +193,22 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
             if route == "/health":
                 he, lh = state_head(cached_state())[:2]
                 return self._send(200, {"ok": True, "version": manifest().get("version"), "head_event": he, "log_head": lh,
-                                        "sessions": len(hub.sessions), "read_only": hub.read_only, "auth": bool(hub.token)})
+                                        "sessions": len(hub.sessions), "read_only": hub.read_only, "auth": bool(hub.token),
+                                        "expired_sessions": hub.expired,
+                                        "limits": {"max_body": hub.max_body, "session_ttl": hub.session_ttl, "replay_buffer": REPLAY_BUFFER}})
             if route != "/mcp/events":
                 return self._send(404, {"error": "not found"})
             sid, s = self._session()
             if s is None:
                 return self._send(404, {"error": "unknown or missing session; call initialize first"})
+            raw_last = self.headers.get("Last-Event-ID") or (self._qs().get("last_event_id") or [None])[0]
+            try:
+                last_id = int(raw_last) if raw_last not in (None, "") else None
+            except ValueError:
+                return self._send(400, {"error": "Last-Event-ID must be an integer"})
             q = queue.Queue()
             with hub.lock:
+                frames, gap = s.replay_after(last_id) if last_id is not None else ([], None)
                 s.listeners.append(q)
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -166,11 +218,15 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
             self.close_connection = True
             try:
                 self.wfile.write(b": connected\n\n")
+                if gap:
+                    self.wfile.write(("event: replay_gap\ndata: " + json.dumps(gap) + "\n\n").encode("utf-8"))
+                for i, n in frames:
+                    self.wfile.write(f"id: {i}\nevent: message\ndata: {json.dumps(n, ensure_ascii=False)}\n\n".encode("utf-8"))
                 self.wfile.flush()
                 while not hub.stop.is_set():
                     try:
-                        n = q.get(timeout=15)
-                        data = "event: message\ndata: " + json.dumps(n, ensure_ascii=False) + "\n\n"
+                        i, n = q.get(timeout=hub.keepalive)
+                        data = f"id: {i}\nevent: message\ndata: " + json.dumps(n, ensure_ascii=False) + "\n\n"
                     except queue.Empty:
                         data = ": keepalive\n\n"
                     self.wfile.write(data.encode("utf-8"))
@@ -181,6 +237,7 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
                 with hub.lock:
                     if q in s.listeners:
                         s.listeners.remove(q)
+                    s.last_seen = time.monotonic()
 
         def do_DELETE(self):
             if not self._authorized():
@@ -199,6 +256,13 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
                 return self._send(401, {"error": "unauthorized"}, {"WWW-Authenticate": "Bearer"})
             try:
                 n = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                return self._send(400, _err(None, -32700, "Parse error: bad Content-Length"))
+            if n < 0 or n > hub.max_body:
+                self.close_connection = True  # body left unread
+                return self._send(413, _err(None, -32600, f"request body {n} B exceeds --max-body {hub.max_body} B"),
+                                  {"Connection": "close"})
+            try:
                 payload = json.loads(self.rfile.read(n).decode("utf-8")) if n else None
             except (ValueError, UnicodeDecodeError) as e:
                 return self._send(400, _err(None, -32700, f"Parse error: {e}"))
@@ -221,8 +285,7 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
                     if notifs or (isinstance(m, dict) and m.get("method") == "tools/call"):
                         for other in hub.sessions.values():
                             for x in check_external_updates(set(other.subscriptions), other.tracker) if other is not s else notifs:
-                                for q in list(other.listeners):
-                                    q.put(x)
+                                other.emit(x)
                         s.tracker = _snapshot_tracker()
                 if resp is not None:
                     out.append(resp)
@@ -238,9 +301,10 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
     return srv
 
 
-def serve_http(addr, token=None, read_only=False, poll_interval=0.2):
+def serve_http(addr, token=None, read_only=False, poll_interval=0.2, session_ttl=DEFAULT_SESSION_TTL, max_body=DEFAULT_MAX_BODY):
     host, port = parse_http_addr(addr)
-    srv = make_http_server(host, port, token=token, read_only=read_only, poll_interval=poll_interval)
+    srv = make_http_server(host, port, token=token, read_only=read_only, poll_interval=poll_interval,
+                           session_ttl=session_ttl, max_body=max_body)
     import sys
     bound = srv.server_address
     print(json.dumps({"mcp_http": f"http://{bound[0]}:{bound[1]}/mcp", "events": "/mcp/events",

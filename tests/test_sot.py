@@ -1,6 +1,7 @@
 """Zero-dependency stdlib regression tests for house-sot (v0.13.0)."""
 import hashlib
 import json
+import re
 import os
 import shutil
 import tempfile
@@ -1293,6 +1294,91 @@ class TestHouseSoT(unittest.TestCase):
                     p.terminate()
                     p.wait(timeout=10)
                     p.stderr.close()
+
+    def test_http_hardening_replay_expiry_body_cap(self):
+        import http.client
+        import socket
+        import threading
+        import time
+        import sot
+        orig = sot._core.ROOT
+        with tempfile.TemporaryDirectory() as td:
+            mg = os.path.join(td, "mg")
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), mg)
+            sot.set_root(mg)
+            from sot_pkg.mcp_http import make_http_server
+            srv = make_http_server("127.0.0.1", 0, poll_interval=0.05, session_ttl=3600, max_body=4096)
+            srv.hub.keepalive = 0.1
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            port = srv.server_address[1]
+
+            def post(body, sid=None, raw=None):
+                c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+                h = {"Content-Type": "application/json"}
+                if sid:
+                    h["Mcp-Session-Id"] = sid
+                c.request("POST", "/mcp", raw if raw is not None else json.dumps(body), h)
+                r = c.getresponse()
+                data = r.read()
+                c.close()
+                return r.status, r.getheader("Mcp-Session-Id"), (json.loads(data) if data else None)
+
+            def sse(sid, last=None, want=1):
+                sk = socket.create_connection(("127.0.0.1", port), timeout=5)
+                extra = f"Last-Event-ID: {last}\r\n" if last is not None else ""
+                sk.sendall(f"GET /mcp/events HTTP/1.1\r\nHost: x\r\nMcp-Session-Id: {sid}\r\n{extra}\r\n".encode())
+                buf, t0 = b"", time.time()
+                while (b"\r\n\r\n" not in buf or buf.count(b"event: ") < want) and time.time() - t0 < 5:
+                    try:
+                        chunk = sk.recv(65536)
+                    except socket.timeout:
+                        break
+                    if not chunk:
+                        break
+                    buf += chunk
+                sk.close()
+                return buf.decode()
+
+            try:
+                st, sid, _ = post({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+                self.assertEqual(st, 200)
+                post({"jsonrpc": "2.0", "id": 2, "method": "resources/subscribe", "params": {"uri": "sot://entities/site.remote_outpost"}}, sid)
+                for i in range(3):
+                    st, _, resp = post({"jsonrpc": "2.0", "id": 10 + i, "method": "tools/call", "params": {
+                        "name": "propose", "arguments": {"type": "entity.revised", "subject": "site.remote_outpost", "role": "architect",
+                                                         "data": {"notes": f"hard {i}"}, "rationale": "hardening",
+                                                         "evidence": ["statement:hardening test"]}}}, sid)
+                    self.assertFalse(resp["result"]["isError"], resp)
+                # Events were buffered while no stream was open; reconnect replays those after id 1
+                out = sse(sid, last=1, want=2)
+                ids = [int(x) for x in re.findall(r"^id: (\d+)$", out, re.M)]
+                self.assertEqual(ids, [2, 3], out)
+                # Simulate eviction: a gap older than the buffer reports replay_gap
+                s = srv.hub.sessions[sid]
+                with srv.hub.lock:
+                    s.buffer.popleft()
+                    s.buffer.popleft()
+                self.assertIn("event: replay_gap", sse(sid, last=0, want=2))
+                self.assertIn(" 400 ", sse(sid, last="x", want=0).split("\r\n")[0])
+                # Body cap -> 413 before reading
+                st, _, resp = post(None, sid, raw="[" + ",".join(["{}"] * 3000) + "]")
+                self.assertEqual(st, 413)
+                self.assertIn("max-body", resp["error"]["message"])
+                # Idle expiry drops sessions without open streams
+                time.sleep(0.5)  # closed SSE streams are reaped at the next keepalive write
+                self.assertEqual(srv.hub.expire_idle(now=time.monotonic() + 7200), 1)
+                st, _, resp = post({"jsonrpc": "2.0", "id": 99, "method": "tools/list"}, sid)
+                self.assertEqual(st, 400)
+                c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+                c.request("GET", "/health")
+                h = json.loads(c.getresponse().read())
+                c.close()
+                self.assertEqual((h["expired_sessions"], h["limits"]["max_body"], h["limits"]["replay_buffer"]), (1, 4096, 256))
+            finally:
+                srv.hub.stop.set()
+                srv.shutdown()
+                srv.server_close()
+                sot.set_root(orig)
 
     def test_http_mcp_transport_sse_auth_read_only(self):
         import http.client

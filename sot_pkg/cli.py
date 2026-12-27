@@ -1278,7 +1278,8 @@ def cmd_mcp(a):
     """Run zero-dependency JSON-RPC 2.0 stdio MCP server exposing sot.py schema --json tools."""
     if getattr(a, "http", None):
         from .mcp_http import serve_http
-        return serve_http(a.http, token=a.token or os.environ.get("SOT_MCP_TOKEN") or None, read_only=bool(a.read_only))
+        return serve_http(a.http, token=a.token or os.environ.get("SOT_MCP_TOKEN") or None, read_only=bool(a.read_only),
+                          session_ttl=a.session_ttl, max_body=a.max_body)
     if getattr(a, "read_only", False) or getattr(a, "token", None):
         raise SotError("mcp: --read-only/--token apply to --http transport only")
     from .mcp_server import serve_stdio
@@ -1503,6 +1504,8 @@ def main(argv=None):
     mcpp.add_argument("--http", metavar="HOST:PORT", help="serve POST /mcp + GET /mcp/events (SSE) instead of stdio")
     mcpp.add_argument("--token", help="require Authorization: Bearer <token> (default: $SOT_MCP_TOKEN)")
     mcpp.add_argument("--read-only", action="store_true", help="reject mutating tools over HTTP")
+    mcpp.add_argument("--session-ttl", type=float, default=1800.0, help="expire HTTP sessions idle this many seconds with no SSE stream")
+    mcpp.add_argument("--max-body", type=int, default=1 << 20, help="reject HTTP request bodies above this many bytes (413)")
     ini = sp.add_parser("init", help="scaffold a clean zero-domain event-sourced store in <dir>")
     ini.add_argument("dir", help="target directory for the new store")
     ini.add_argument("--name", help="store name (default: directory basename)")
