@@ -1226,7 +1226,7 @@ class TestHouseSoT(unittest.TestCase):
         r = r[0] if isinstance(r, tuple) else r
         body = json.loads(r["result"]["contents"][0]["text"])
         self.assertLessEqual(body["estimated_tokens"], 800)
-        self.assertIn("sot://context-pack/{subject}{?budget,depth}", sot.get_schema_contract()["mcp_surface"]["resourceTemplates"])
+        self.assertIn("sot://context-pack/{subject}{?budget,depth,since}", sot.get_schema_contract()["mcp_surface"]["resourceTemplates"])
         self.assertEqual(len(sot.get_schema_contract()["mcp_tools"]), 22)
 
     def test_remote_http_delta_pull_push(self):
@@ -1391,6 +1391,46 @@ class TestHouseSoT(unittest.TestCase):
                     s.hub.stop.set()
                     s.shutdown()
                     s.server_close()
+                sot.set_root(orig)
+
+    def test_incremental_context_pack_since(self):
+        import sot
+        orig = sot._core.ROOT
+        with tempfile.TemporaryDirectory() as td:
+            mg = os.path.join(td, "mg")
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), mg)
+            base = json.loads(run_sot("--root", mg, "discover", "--json").stdout)["head_event"]
+            full = json.loads(run_sot("--root", mg, "context-pack", "system.microgrid", "--budget", "4000").stdout)
+            self.assertNotIn("since", full)
+            # At head: nothing changed -> tiny pack
+            p0 = json.loads(run_sot("--root", mg, "context-pack", "system.microgrid", "--since", base).stdout)
+            self.assertEqual((p0["since"]["changed"], p0["nodes"], p0["events"]), ([], [], []))
+            self.assertEqual(p0["truncation"]["subject_form"], "unchanged_stub")
+            self.assertLess(p0["estimated_tokens"], full["estimated_tokens"])
+            r = run_sot("--root", mg, "propose", "--type", "entity.revised", "--subject", "site.remote_outpost",
+                        "--role", "architect", "--data", '{"notes": "incremental pack"}', "--rationale", "inc",
+                        "--evidence", "statement:incremental pack test")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            p1 = json.loads(run_sot("--root", mg, "context-pack", "system.microgrid", "--since", base).stdout)
+            self.assertEqual(p1["since"]["changed"], ["site.remote_outpost"])
+            self.assertEqual([n["id"] for n in p1["nodes"]], ["site.remote_outpost"])
+            self.assertFalse(p1["since"]["subject_changed"])
+            self.assertEqual(p1["since"]["events_scanned"], 1)
+            self.assertLess(p1["estimated_tokens"], full["estimated_tokens"])
+            p2 = json.loads(run_sot("--root", mg, "context-pack", "site.remote_outpost", "--since", base).stdout)
+            self.assertTrue(p2["since"]["subject_changed"])
+            self.assertEqual(len(p2["events"]), 1)
+            self.assertNotEqual(p2["truncation"]["subject_form"], "unchanged_stub")
+            self.assertEqual(run_sot("--root", mg, "context-pack", "system.microgrid", "--since", "evt-9999").returncode, 2)
+            try:
+                sot.set_root(mg)
+                from sot_pkg.mcp_server import _list_mcp_resource_templates
+                self.assertIn("sot://context-pack/{subject}{?budget,depth,since}",
+                              [t["uriTemplate"] for t in _list_mcp_resource_templates()])
+                rr = sot.handle_mcp_message({"jsonrpc": "2.0", "id": 1, "method": "resources/read",
+                                             "params": {"uri": f"sot://context-pack/system.microgrid?since={base}"}})
+                self.assertEqual(json.loads(rr["result"]["contents"][0]["text"])["since"]["changed"], ["site.remote_outpost"])
+            finally:
                 sot.set_root(orig)
 
     def test_live_lineage_resource_and_impact_preview(self):

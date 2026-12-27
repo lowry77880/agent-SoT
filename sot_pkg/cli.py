@@ -1217,7 +1217,7 @@ def cmd_export_delta(a):
 def cmd_context_pack(a):
     if getattr(a, "role", None):
         check_role(a.role, "read")
-    print(json.dumps(context_pack(a.subject, budget=a.budget, depth=a.depth, max_events=a.max_events), indent=2, ensure_ascii=False))
+    print(json.dumps(context_pack(a.subject, budget=a.budget, depth=a.depth, max_events=a.max_events, since=getattr(a, "since", None)), indent=2, ensure_ascii=False))
     return 0
 
 
@@ -1461,6 +1461,7 @@ def main(argv=None):
     cpk.add_argument("--budget", type=int, default=2000, help="token budget (estimate = ceil(json bytes/4))")
     cpk.add_argument("--depth", type=int, default=2)
     cpk.add_argument("--max-events", type=int, default=8)
+    cpk.add_argument("--since", help="incremental pack: only items changed after <evt|hash|last-checkpoint>")
     cpk.add_argument("--format", choices=["json"], default="json")
     cpk.add_argument("--role")
     ln = sp.add_parser("lineage", help="one-op upstream/downstream provenance lineage graph for a subject")

@@ -245,6 +245,18 @@ def measure_remote_sync(n=5):
         return {"events": n, "push_ms": round(ms1, 1), "push_bytes": r1["transferred_bytes"], "push_applied": r1["applied"],
                 "pull_ms": round(ms2, 1), "pull_bytes": r2["transferred_bytes"], "pull_applied": r2["applied"]}
 
+def _measure_pack_since(full_cp):
+    """Incremental context-pack refresh (--since evt-0290 and --since head) vs the full pack."""
+    out = {}
+    for label, since in (("evt-0290", "evt-0290"), ("head", full_cp["head_event"])):
+        rc, o, err, ms = run_sot(["context-pack", "assembly.wall.ext.cz2a", "--budget", "2000", "--since", since])
+        if rc != 0:
+            raise RuntimeError(f"context-pack --since bench failed: {err}")
+        p = json.loads(o)
+        out[label] = {"ms": round(ms, 1), "est_tokens": p["estimated_tokens"], "changed": len(p["since"]["changed"])}
+    out["full_tokens"] = full_cp["estimated_tokens"]
+    return out
+
 def measure_contract_ops():
     with open(os.path.join(ROOT, "views", "index.json"), "r", encoding="utf-8") as f:
         head_evt = json.load(f).get("head_event", "evt-0001")
@@ -345,6 +357,7 @@ def measure_contract_ops():
         "context_pack": {"ms": round(ms_cp, 1), "bytes": len(out_cp.encode("utf-8")), "est_tokens": cp["estimated_tokens"],
                          "budget": cp["budget_tokens"], "included": cp["truncation"]["included"], "candidates": cp["truncation"]["candidates"],
                          "multi_ops": multi_ops, "multi_ms": round(multi_ms, 1), "multi_bytes": multi_bytes},
+        "context_pack_since": _measure_pack_since(cp),
         "lineage_impact": {"ms": round(ms_li, 1), "since": "evt-0280", "scanned": li["events_scanned"], "changed": len(li["changed_nodes"])},
         "simulate_dry_run": {"ms": round(ms_sim, 1), "bytes": len(out_sim.encode("utf-8")), "calcs_run": sim_calcs},
         "mcp_session_9ops": {"ms": round(ms_mcp, 1), "resources": mcp_res_count, "templates": mcp_tpl_count, "prompts": mcp_prm_count},
@@ -571,6 +584,8 @@ def main():
     print(f"6. Context pack (budget {cpk['budget']} tok): 1 op {cpk['ms']}ms, ~{cpk['est_tokens']} tok ({cpk['included']}/{cpk['candidates']} items) vs {cpk['multi_ops']} ops {cpk['multi_ms']}ms, ~{est_tokens(cpk['multi_bytes'])} tok (lineage + reads)")
     mh = report["mcp_http"]
     print(f"7. HTTP MCP (read-only): {mh['ops']} POST /mcp ops in {mh['total_ms']}ms (median {mh['median_ms']}ms/op), mutating calls rejected={mh['read_only_rejected']}")
+    cps = co["context_pack_since"]
+    print(f"6b. Incremental context pack: --since evt-0290 ~{cps['evt-0290']['est_tokens']} tok ({cps['evt-0290']['changed']} changed, {cps['evt-0290']['ms']}ms) | --since head ~{cps['head']['est_tokens']} tok ({cps['head']['ms']}ms) vs full ~{cps['full_tokens']} tok")
     lim = co["lineage_impact"]
     print(f"8. Lineage impact preview (--since {lim['since']}): {lim['ms']}ms, {lim['scanned']} events scanned, {lim['changed']} lineage nodes changed")
     rs = report["remote_sync"]

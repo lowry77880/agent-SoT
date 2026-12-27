@@ -11,7 +11,7 @@ import json
 import math
 
 from .core import SotError, cached_state, ensure_events, list_leases, open_issues, state_head
-from .lineage import lineage
+from .lineage import lineage, lineage_impact
 
 __all__ = ["context_pack", "estimate_tokens"]
 
@@ -66,8 +66,13 @@ def _forms(st, nid, meta):
     return stub, stub, stub
 
 
-def context_pack(subject, budget=2000, depth=2, max_events=8, st=None):
-    """Pack the provenance-linked subgraph around subject into <= budget estimated tokens."""
+def context_pack(subject, budget=2000, depth=2, max_events=8, st=None, since=None):
+    """Pack the provenance-linked subgraph around subject into <= budget estimated tokens.
+
+    since=<evt|hash|last-checkpoint> makes the pack incremental: only lineage nodes, issues and subject
+    events changed after the base are packed (the subject record degrades to a stub when unchanged),
+    plus live leases; a 'since' block lists changed ids so a cached full pack can be patched cheaply.
+    """
     budget = int(budget)
     if budget < 64:
         raise SotError("context-pack --budget must be >= 64 tokens")
@@ -75,8 +80,16 @@ def context_pack(subject, budget=2000, depth=2, max_events=8, st=None):
     g = lineage(subject, depth=depth, direction="both", include_events=False, st=st)
     head_event, log_head = state_head(st)[:2]
     node_ids = set(g["nodes"])
+    impact, changed, base_seq = None, None, None
+    if since is not None:
+        events_all = ensure_events(st)
+        impact = lineage_impact(g, events_all, since)
+        changed = {n["id"] for n in impact["changed_nodes"]}
+        base_seq = len(events_all) - impact["events_scanned"]
     cands = []  # (priority tuple, section, forms)
     sf = _forms(st, subject, g["subject_info"])
+    if changed is not None and subject not in changed:
+        sf = (sf[2], sf[2], sf[2])
     leases, _ = list_leases()
     for ls in sorted(leases, key=lambda x: x.get("subject", "")):
         if ls.get("subject") in node_ids:
@@ -84,15 +97,16 @@ def context_pack(subject, budget=2000, depth=2, max_events=8, st=None):
             cands.append(((1, 0, ls["subject"]), "leases", (item, item, {"subject": ls["subject"], "holder": ls.get("holder")})))
     for i in sorted(open_issues(st), key=lambda x: x["id"]):
         aff = set(i.get("affects") or [])
-        if i["id"] in node_ids or aff & node_ids:
+        if (i["id"] in node_ids or aff & node_ids) and (changed is None or i["id"] in changed or aff & changed):
             full = {k: i.get(k) for k in ("id", "severity", "status", "affects", "summary")}
             summ = dict(full, summary=(i.get("summary") or "")[:160])
             cands.append(((1, 1, i["id"]), "open_issues", (full, summ, {"id": i["id"], "severity": i.get("severity")})))
     for nid, meta in g["nodes"].items():
-        if nid == subject or meta.get("kind") == "issue":
+        if nid == subject or meta.get("kind") == "issue" or (changed is not None and nid not in changed):
             continue
         cands.append(((2, meta.get("distance", 9), _KIND_RANK.get(meta.get("kind"), 2), nid), "nodes", _forms(st, nid, meta)))
-    evs = [e for e in ensure_events(st) if e.get("subject") == subject][-max_events:][::-1]
+    evs = [e for e in (ensure_events(st) if base_seq is None else ensure_events(st)[base_seq:])
+           if e.get("subject") == subject][-max_events:][::-1]
     for n, e in enumerate(evs):
         full = {k: e.get(k) for k in ("event_id", "type", "role", "actor", "timestamp", "status", "rationale")}
         summ = {k: full[k] for k in ("event_id", "type", "role", "status")}
@@ -102,6 +116,10 @@ def context_pack(subject, budget=2000, depth=2, max_events=8, st=None):
     out = {"op": "context-pack", "subject": subject, "budget_tokens": budget, "head_event": head_event,
            "log_head": log_head, "token_estimator": "ceil(utf8_json_bytes/4)", "subject_record": None,
            "leases": [], "open_issues": [], "nodes": [], "events": [], "truncation": {}}
+    if impact is not None:
+        out["since"] = {"since": since, "base_event": impact["base_event"], "events_scanned": impact["events_scanned"],
+                        "subject_changed": impact["subject_changed"], "changed": sorted(changed),
+                        "unchanged_count": len(node_ids) - len(changed)}
     reserve = 200  # truncation metadata envelope (dropped ids capped at 10)
     used = estimate_tokens(out) + reserve
     # Subject: full if it fits in half the budget, else summary, else stub.
@@ -112,6 +130,8 @@ def context_pack(subject, budget=2000, depth=2, max_events=8, st=None):
             break
     if form_name is None:
         raise SotError(f"context-pack: budget {budget} too small for subject stub")
+    if changed is not None and subject not in changed:
+        form_name = "unchanged_stub"
     used += estimate_tokens(out["subject_record"])
     # Breadth first: stub every candidate in priority order, then upgrade to summary, then full.
     level = [None] * len(cands)  # index into forms: 2 stub, 1 summary, 0 full

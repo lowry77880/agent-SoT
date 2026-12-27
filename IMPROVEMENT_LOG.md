@@ -1080,3 +1080,22 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 2. **HTTP hardening**: SSE `Last-Event-ID` replay, session idle expiry, request-size cap.
 3. **Sync follow-ons**: `sync --watch` (SSE-driven continuous pull) and common-ancestor discovery to report the fork point on divergence.
 4. Anti-bloat: split `cli.py` and `calcs_dag.py`, and move bundles out of core.
+
+## Cycle 31 (v0.30.0 -> v0.31.0) — 2026-12-27 (America/Chicago)
+
+### 1. Core Architecture Upgrades: Incremental Context Packs
+- **`context-pack <subject> --since <evt|hash|last-checkpoint>`** (CLI, `context_pack(..., since=)`, and `sot://context-pack/{subject}{?budget,depth,since}`): reuses `lineage_impact` so only lineage nodes, open issues and subject events changed after the base are packed (live leases always included). An unchanged subject degrades to a stub (`subject_form: unchanged_stub`). A new `since` block reports base_event, events_scanned, subject_changed, sorted changed ids and unchanged_count, so an agent can patch a cached full pack. Unknown bases fail closed (exit 2); bases in rotated archives resolve.
+- No new MCP tool (still 22); template list updated in `schema --json`.
+- Tests: `test_incremental_context_pack_since` (empty pack at head, a single changed upstream node after a microgrid write, subject-changed path with 1 event, unknown base, MCP resource read).
+- bench.py section 6b: incremental pack vs full.
+
+### Verification & Benchmark Metrics (v0.31.0)
+- `validate --strict --since evt-0226 --json`: **exit 0**. Microgrid strict: **exit 0**. `check-stale --active-only`: **exit 0** (15 active / 67 retired / 0 flagged).
+- `unittest discover -s tests`: **47/47 PASS** (25.4 s).
+- bench.py: onboarding **9,149 B** (unchanged); **incremental pack --since head ~165 tok (83.5 ms) vs full ~1,794 tok (192 ms)**; --since evt-0290 ~1,785 tok (5 changed calc nodes, packed at full fidelity); remote sync push 110.5 ms / pull 95.8 ms (5 events, 3,059 B); HTTP MCP median 44.1 ms; schema 60,265 B / 22 tools.
+
+### Queued Architecture Items for Cycles 32+
+1. **HTTP hardening**: SSE `Last-Event-ID` replay, session idle expiry, request-size cap.
+2. **Sync follow-ons**: `sync --watch` (SSE-driven continuous pull) and common-ancestor discovery to report the fork point on divergence.
+3. Incremental pack refinement: changed items at summary fidelity by default (`--changed-form`), so a wide recompute stays cheap.
+4. Anti-bloat: split `cli.py` and `calcs_dag.py`, and move bundles out of core.
