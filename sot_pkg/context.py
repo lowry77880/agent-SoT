@@ -1,0 +1,151 @@
+"""Token-budgeted agent context packing (`sot.py context-pack <subject> --budget <tokens>`).
+
+Walks the provenance lineage graph around one subject and deterministically packs the
+highest-signal subgraph (subject record, active leases, open issues, nearby entities /
+requirements / active bindings / input sets, recent subject events) into an exact token
+budget. Each item degrades full -> summary -> stub before being dropped, and the output
+carries truncation metadata plus head_event/log_head so agents can cache against the log.
+Token estimate is deterministic: ceil(utf-8 bytes of compact JSON / 4). Read-only, stdlib only.
+"""
+import json
+import math
+
+from .core import SotError, cached_state, ensure_events, list_leases, open_issues, state_head
+from .lineage import lineage
+
+__all__ = ["context_pack", "estimate_tokens"]
+
+_KIND_RANK = {"requirement": 0, "binding": 1, "input_set": 3, "view": 4, "issue": 5}
+
+
+def estimate_tokens(obj):
+    """Deterministic token estimate: ceil(compact UTF-8 JSON bytes / 4)."""
+    s = obj if isinstance(obj, str) else json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return math.ceil(len(s.encode("utf-8")) / 4)
+
+
+def _scalars(d, limit=12):
+    if not isinstance(d, dict):
+        return d if isinstance(d, (int, float, str, bool)) or d is None else None
+    out = {}
+    for k in sorted(d):
+        v = d[k]
+        if isinstance(v, (int, float, bool)) or v is None or (isinstance(v, str) and len(v) <= 120):
+            out[k] = v
+            if len(out) >= limit:
+                break
+    return out
+
+
+def _forms(st, nid, meta):
+    """Return (full, summary, stub) renderings of one node."""
+    stub = {"id": nid, "kind": meta.get("kind"), "status": meta.get("status")}
+    if "distance" in meta:
+        stub["d"] = meta["distance"]
+    ents, binds, sets = st["entities"], st["bindings"], st["input_sets"]
+    if nid in ents:
+        e = ents[nid]
+        base = dict(stub, title=e.get("title"), version=e.get("version"))
+        return dict(base, data=e.get("data"), refs=e.get("refs") or []), dict(base, data=_scalars(e.get("data"))), stub
+    if nid in binds:
+        b = binds[nid]
+        try:
+            from .calcs_dag import binding_state
+            fr = binding_state(st, b).get("freshness")
+        except Exception:
+            fr = None
+        res = b.get("result") or {}
+        outs = res.get("outputs", res) if isinstance(res, dict) else res
+        base = dict(stub, input_set=b.get("input_set"), engine=(b.get("engine") or {}).get("name"),
+                    freshness=fr, input_hash=(b.get("input_hash") or "")[:12])
+        return dict(base, outputs=outs), dict(base, outputs=_scalars(outs)), stub
+    if nid in sets:
+        s = sets[nid]
+        base = dict(stub, title=s.get("title"), extends=s.get("extends"))
+        return dict(base, overrides=s.get("overrides") or {}), base, stub
+    return stub, stub, stub
+
+
+def context_pack(subject, budget=2000, depth=2, max_events=8, st=None):
+    """Pack the provenance-linked subgraph around subject into <= budget estimated tokens."""
+    budget = int(budget)
+    if budget < 64:
+        raise SotError("context-pack --budget must be >= 64 tokens")
+    st = st or cached_state()
+    g = lineage(subject, depth=depth, direction="both", include_events=False, st=st)
+    head_event, log_head = state_head(st)[:2]
+    node_ids = set(g["nodes"])
+    cands = []  # (priority tuple, section, forms)
+    sf = _forms(st, subject, g["subject_info"])
+    leases, _ = list_leases()
+    for ls in sorted(leases, key=lambda x: x.get("subject", "")):
+        if ls.get("subject") in node_ids:
+            item = {k: ls.get(k) for k in ("subject", "holder", "role", "purpose", "expires_at")}
+            cands.append(((1, 0, ls["subject"]), "leases", (item, item, {"subject": ls["subject"], "holder": ls.get("holder")})))
+    for i in sorted(open_issues(st), key=lambda x: x["id"]):
+        aff = set(i.get("affects") or [])
+        if i["id"] in node_ids or aff & node_ids:
+            full = {k: i.get(k) for k in ("id", "severity", "status", "affects", "summary")}
+            summ = dict(full, summary=(i.get("summary") or "")[:160])
+            cands.append(((1, 1, i["id"]), "open_issues", (full, summ, {"id": i["id"], "severity": i.get("severity")})))
+    for nid, meta in g["nodes"].items():
+        if nid == subject or meta.get("kind") == "issue":
+            continue
+        cands.append(((2, meta.get("distance", 9), _KIND_RANK.get(meta.get("kind"), 2), nid), "nodes", _forms(st, nid, meta)))
+    evs = [e for e in ensure_events(st) if e.get("subject") == subject][-max_events:][::-1]
+    for n, e in enumerate(evs):
+        full = {k: e.get(k) for k in ("event_id", "type", "role", "actor", "timestamp", "status", "rationale")}
+        summ = {k: full[k] for k in ("event_id", "type", "role", "status")}
+        cands.append(((3, n, e["event_id"]), "events", (full, summ, {"event_id": e["event_id"]})))
+    cands.sort(key=lambda c: c[0])
+
+    out = {"op": "context-pack", "subject": subject, "budget_tokens": budget, "head_event": head_event,
+           "log_head": log_head, "token_estimator": "ceil(utf8_json_bytes/4)", "subject_record": None,
+           "leases": [], "open_issues": [], "nodes": [], "events": [], "truncation": {}}
+    reserve = 200  # truncation metadata envelope (dropped ids capped at 10)
+    used = estimate_tokens(out) + reserve
+    # Subject: full if it fits in half the budget, else summary, else stub.
+    form_name = None
+    for name, f in zip(("full", "summary", "stub"), sf):
+        if used + estimate_tokens(f) <= (budget if name == "stub" else used + (budget - used) // 2):
+            out["subject_record"], form_name = f, name
+            break
+    if form_name is None:
+        raise SotError(f"context-pack: budget {budget} too small for subject stub")
+    used += estimate_tokens(out["subject_record"])
+    # Breadth first: stub every candidate in priority order, then upgrade to summary, then full.
+    level = [None] * len(cands)  # index into forms: 2 stub, 1 summary, 0 full
+    cost = [[estimate_tokens(f) + 1 for f in c[2]] for c in cands]
+    for target in (2, 1, 0):
+        for i in range(len(cands)):
+            if target == 2:
+                if used + cost[i][2] <= budget:
+                    level[i], used = 2, used + cost[i][2]
+            elif level[i] is not None and level[i] > target:
+                delta = cost[i][target] - cost[i][level[i]]
+                if used + delta <= budget:
+                    level[i], used = target, used + delta
+    names = ("full", "summary", "stub")
+    counts = {"full": 0, "summary": 0, "stub": 0}
+    dropped = []
+    for i, (_prio, section, forms) in enumerate(cands):
+        if level[i] is None:
+            dropped.append(forms[2].get("id") or forms[2].get("event_id") or forms[2].get("subject"))
+            continue
+        out[section].append(forms[level[i]])
+        counts[names[level[i]]] += 1
+    out["truncation"] = {
+        "candidates": len(cands), "included": len(cands) - len(dropped), "subject_form": form_name,
+        "forms": counts, "dropped_count": len(dropped), "dropped": dropped[:10],
+        "truncated": bool(dropped) or counts["summary"] + counts["stub"] > 0 or form_name != "full",
+    }
+    out["estimated_tokens"] = estimate_tokens(out)
+    for section in ("events", "nodes", "open_issues", "leases"):  # safety net if the reserve was exceeded
+        while out[section] and out["estimated_tokens"] > budget:
+            out[section].pop()
+            tr = out["truncation"]
+            tr["dropped_count"] += 1
+            tr["included"] -= 1
+            tr["truncated"] = True
+            out["estimated_tokens"] = estimate_tokens(out)
+    return out

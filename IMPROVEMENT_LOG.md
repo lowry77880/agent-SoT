@@ -939,3 +939,40 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 2. **Cycles 27–28: stdlib Streamable HTTP + SSE MCP transport** (`mcp --http 127.0.0.1:PORT`, `POST /mcp`, `GET /mcp/events`, bearer auth, `--read-only`).
 3. **Cycle 29+: `sot://lineage/{subject}` live resource + `lineage --since` impact preview, plus remote HTTP delta pull/push** (builds on `sot://delta`).
 4. Continue the anti-bloat work: `cli.py` (1,567 lines) and `calcs_dag.py` (1,047) are the next split candidates. Bundles could move out of core into `bundles.py`.
+
+## Cycle 26 (v0.26.0 -> v0.27.0) — 2026-12-27 (America/Chicago)
+
+### 1. Core Architecture Upgrades: Token-Budgeted Agent Context Packing
+- **New `sot_pkg/context.py`**, with `context_pack(subject, budget, depth, max_events)` and `estimate_tokens` re-exported through `sot`. It walks the lineage graph (depth 2, both directions) and gathers candidate items in a fixed order:
+  1. the subject record;
+  2. active leases on any graph node;
+  3. open issues touching the graph;
+  4. nearby nodes, ordered by (distance, kind: requirement < binding < entity < input_set < view, id);
+  5. recent subject events, newest first.
+- **Breadth-first, deterministic packing.**
+  - The subject gets full / summary / stub detail. Full is used only if it fits in half the remaining budget.
+  - Every candidate is first stubbed in priority order, then upgraded to summary (top-level scalars only), then to full.
+  - A reserved metadata envelope plus a trailing safety net guarantee `estimated_tokens <= budget`.
+  - Token estimate is `ceil(compact utf-8 JSON bytes / 4)`.
+  - Output includes `head_event` and `log_head` for caching. It also includes a `truncation` block: candidates, included, subject_form, per-form counts, dropped_count, the first 10 dropped ids, and a truncated flag.
+- **CLI**: `python3 sot.py context-pack <subject> --budget <tokens> [--depth N] [--max-events N] [--format json]`.
+- **MCP**: added the resource template `sot://context-pack/{subject}{?budget,depth}` and **no new tool** (still 22 tools; 8 resources / 8 templates / 3 prompts, also listed in `schema --json` `mcp_surface`).
+- **bench.py** section 6 compares the 1-op pack against a multi-op baseline (lineage + `read` of the subject and its distance-1 entities).
+- Tests: added `test_context_pack_token_budget` (budget never exceeded at 300/1k/3k/50k, items included grow as the budget grows, included+dropped=candidates, untruncated at a large budget, byte-identical determinism, too-small/unknown subject fail, MCP template read within budget, tool count unchanged).
+
+### Verification & Benchmark Metrics (v0.27.0)
+- `validate --strict --since evt-0226 --json`: **exit 0** (295 events, 0 errors, 12 legacy warnings, chain intact).
+- `--root fixtures/microgrid validate --strict`: **exit 0**. A microgrid `context-pack site.remote_outpost --budget 600` came to 427 tokens with 4/4 items.
+- `check-stale --active-only`: **exit 0** (15 active, 67 retired, 0 flagged).
+- `unittest discover -s tests`: **43/43 PASS** (18.8 s).
+- `bench.py`:
+  - Cold-start onboarding **9,149 B** (unchanged, under 10 KB).
+  - **context-pack (2,000-token budget): 1 op, 182.7 ms, about 1,794 tokens, all 33 items** vs the 5-op baseline at 340.8 ms and about 12,132 tokens (**about 6.8x fewer tokens, about 1.9x faster**).
+  - 9-calc recompute 489.9 ms parallel vs 603.3 ms sequential.
+  - Schema 59,849 B / 22 tools.
+  - Lineage 62.5 ms.
+
+### Queued Architecture Items for Cycles 27+
+1. **Cycles 27–28: stdlib Streamable HTTP + SSE MCP transport** (`mcp --http 127.0.0.1:PORT`, `POST /mcp` JSON-RPC, `GET /mcp/events` SSE `notifications/resources/updated`, optional bearer token, `--read-only`).
+2. **Cycle 29+: `sot://lineage/{subject}` live resource with subscriptions, `lineage --since` impact preview, and remote HTTP delta pull/push** (on top of `sot://delta`). Context packs could also take `--since <evt>` and return only changed items.
+3. Anti-bloat: split `cli.py` (about 1,580 lines) and `calcs_dag.py` (1,047). Move bundles out of core.

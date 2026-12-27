@@ -7,4 +7,5 @@ from .views import *
 from .mcp_server import *
 from .sync import *
 from .lineage import *
+from .context import *
 from .cli import *

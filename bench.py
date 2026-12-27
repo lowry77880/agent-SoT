@@ -201,6 +201,20 @@ def measure_contract_ops():
         raise RuntimeError(f"lineage bench failed: {err_ln}")
     ln_counts = json.loads(out_ln)["counts"]
 
+    rc_cp, out_cp, err_cp, ms_cp = run_sot(["context-pack", "assembly.wall.ext.cz2a", "--budget", "2000"])
+    if rc_cp != 0:
+        raise RuntimeError(f"context-pack bench failed: {err_cp}")
+    cp = json.loads(out_cp)
+    # Multi-op baseline: lineage + read of the subject and every distance-1 node.
+    ln_nodes = json.loads(out_ln)["nodes"]
+    targets = sorted(n for n, v in ln_nodes.items() if v.get("distance", 9) <= 1 and v.get("kind") not in ("issue", "view", "binding", "input_set"))
+    multi_ms, multi_bytes, multi_ops = ms_ln, len(out_ln.encode("utf-8")), 1
+    for tid in targets:
+        rc_r, out_r, _err_r, ms_r = run_sot(["read", tid, "--role", "observer", "--purpose", "bench"])
+        multi_ops += 1
+        multi_ms += ms_r
+        multi_bytes += len(out_r.encode("utf-8"))
+
     sim_patch = json.dumps({
         "role": "energy_modeler",
         "rationale": "benchmark dry-run simulate",
@@ -254,6 +268,9 @@ def measure_contract_ops():
         "delta_zero": {"ms": round(ms_d, 1), "bytes": len(out_d.encode("utf-8"))},
         "schema": {"ms": round(ms_sc, 1), "bytes": len(out_sc.encode("utf-8")), "tools": tool_count},
         "lineage": {"ms": round(ms_ln, 1), "bytes": len(out_ln.encode("utf-8")), "nodes": ln_counts["upstream"] + ln_counts["downstream"] + 1, "edges": ln_counts["edges"]},
+        "context_pack": {"ms": round(ms_cp, 1), "bytes": len(out_cp.encode("utf-8")), "est_tokens": cp["estimated_tokens"],
+                         "budget": cp["budget_tokens"], "included": cp["truncation"]["included"], "candidates": cp["truncation"]["candidates"],
+                         "multi_ops": multi_ops, "multi_ms": round(multi_ms, 1), "multi_bytes": multi_bytes},
         "simulate_dry_run": {"ms": round(ms_sim, 1), "bytes": len(out_sim.encode("utf-8")), "calcs_run": sim_calcs},
         "mcp_session_9ops": {"ms": round(ms_mcp, 1), "resources": mcp_res_count, "templates": mcp_tpl_count, "prompts": mcp_prm_count},
         "snapshot_discover": {"write_ms": round(ms_sn_write, 1), "read_ms": round(ms_sn_read, 1), "snapshot_bytes": sn_bytes},
@@ -473,6 +490,8 @@ def main():
     print(f"4. Full calc recompute:   {rc['calcs_run']} calcs on {_default_set()} in {rc['recompute_ms']} ms parallel vs {rc['sequential_ms']} ms seq ({rc['speedup']}x speedup, --force --dry-run)")
     co = report["contract_ops"]
     print(f"5. Agent contract ops:    query={co['query']['ms']}ms ({co['query']['bytes']}B), delta(0)={co['delta_zero']['ms']}ms ({co['delta_zero']['bytes']}B), schema={co['schema']['ms']}ms ({co['schema']['bytes']}B, {co['schema']['tools']} tools), lineage={co['lineage']['ms']}ms ({co['lineage']['nodes']} nodes/{co['lineage']['edges']} edges), simulate={co['simulate_dry_run']['ms']}ms ({co['simulate_dry_run']['calcs_run']} calcs), mcp(9ops)={co['mcp_session_9ops']['ms']}ms ({co['mcp_session_9ops']['resources']} res/{co['mcp_session_9ops']['templates']} tpl/{co['mcp_session_9ops']['prompts']} prm), snap_discover={co['snapshot_discover']['read_ms']}ms ({co['snapshot_discover']['snapshot_bytes'] // 1024}KB)")
+    cpk = co["context_pack"]
+    print(f"6. Context pack (budget {cpk['budget']} tok): 1 op {cpk['ms']}ms, ~{cpk['est_tokens']} tok ({cpk['included']}/{cpk['candidates']} items) vs {cpk['multi_ops']} ops {cpk['multi_ms']}ms, ~{est_tokens(cpk['multi_bytes'])} tok (lineage + reads)")
     return 0
 
 

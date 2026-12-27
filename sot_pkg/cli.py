@@ -81,6 +81,7 @@ from .calcs_dag import (
 from .plugins import available_renderers, get_calcs_dir
 from .sync import DeltaConflictError, export_delta, import_delta
 from .lineage import lineage, render_lineage_md
+from .context import context_pack
 from .views import (
     _fmt_val,
     _project_summary_parts,
@@ -1213,6 +1214,13 @@ def cmd_export_delta(a):
     return 0
 
 
+def cmd_context_pack(a):
+    if getattr(a, "role", None):
+        check_role(a.role, "read")
+    print(json.dumps(context_pack(a.subject, budget=a.budget, depth=a.depth, max_events=a.max_events), indent=2, ensure_ascii=False))
+    return 0
+
+
 def cmd_lineage(a):
     if getattr(a, "role", None):
         check_role(a.role, "read")
@@ -1433,6 +1441,13 @@ def main(argv=None):
     ed = sp.add_parser("export-delta", help="export a self-verifying hash-chained event slice after --since")
     ed.add_argument("--since", help="base event_id, >=8-char hash prefix, or 'last-checkpoint' (spans rotated archives; omit for genesis)")
     ed.add_argument("--out", help="output file path (default stdout)")
+    cpk = sp.add_parser("context-pack", help="token-budgeted, deterministic provenance-linked context pack for one subject")
+    cpk.add_argument("subject")
+    cpk.add_argument("--budget", type=int, default=2000, help="token budget (estimate = ceil(json bytes/4))")
+    cpk.add_argument("--depth", type=int, default=2)
+    cpk.add_argument("--max-events", type=int, default=8)
+    cpk.add_argument("--format", choices=["json"], default="json")
+    cpk.add_argument("--role")
     ln = sp.add_parser("lineage", help="one-op upstream/downstream provenance lineage graph for a subject")
     ln.add_argument("subject")
     ln.add_argument("--depth", type=int, default=2)
@@ -1504,6 +1519,7 @@ def main(argv=None):
         "export-delta": cmd_export_delta,
         "import-delta": cmd_import_delta,
         "lineage": cmd_lineage,
+        "context-pack": cmd_context_pack,
         "export-bundle": cmd_export_bundle,
         "import-bundle": cmd_import_bundle,
         "mcp": cmd_mcp,

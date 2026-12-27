@@ -1197,6 +1197,38 @@ class TestHouseSoT(unittest.TestCase):
             finally:
                 sot.set_root(orig)
 
+    def test_context_pack_token_budget(self):
+        import sot
+        subj = "assembly.wall.ext.cz2a"
+        head = json.loads(run_sot("discover", "--json").stdout)["head_event"]
+        prev_inc = -1
+        for budget in (300, 1000, 3000, 50000):
+            p = run_sot("context-pack", subj, "--budget", str(budget))
+            self.assertEqual(p.returncode, 0, p.stderr)
+            pk = json.loads(p.stdout)
+            self.assertLessEqual(pk["estimated_tokens"], budget)
+            self.assertEqual(pk["head_event"], head)
+            self.assertEqual(pk["subject_record"]["id"], subj)
+            tr = pk["truncation"]
+            self.assertGreaterEqual(tr["included"], prev_inc)
+            prev_inc = tr["included"]
+            self.assertEqual(tr["included"] + tr["dropped_count"], tr["candidates"])
+        self.assertFalse(tr["truncated"])
+        self.assertEqual(tr["forms"]["full"], tr["candidates"])
+        self.assertTrue(json.loads(run_sot("context-pack", subj, "--budget", "1000").stdout)["truncation"]["truncated"])
+        # Deterministic
+        self.assertEqual(run_sot("context-pack", subj, "--budget", "1200").stdout, run_sot("context-pack", subj, "--budget", "1200").stdout)
+        self.assertNotEqual(run_sot("context-pack", subj, "--budget", "10").returncode, 0)
+        self.assertNotEqual(run_sot("context-pack", "nope.missing").returncode, 0)
+        # MCP resource template (no new tool)
+        r = sot.handle_mcp_message({"jsonrpc": "2.0", "id": 1, "method": "resources/read",
+                                    "params": {"uri": f"sot://context-pack/{subj}?budget=800"}})
+        r = r[0] if isinstance(r, tuple) else r
+        body = json.loads(r["result"]["contents"][0]["text"])
+        self.assertLessEqual(body["estimated_tokens"], 800)
+        self.assertIn("sot://context-pack/{subject}{?budget,depth}", sot.get_schema_contract()["mcp_surface"]["resourceTemplates"])
+        self.assertEqual(len(sot.get_schema_contract()["mcp_tools"]), 22)
+
     def test_respect_leases_enforcement_and_subject_lease_template(self):
         from sot_pkg.mcp_server import _lease_notifications, _list_mcp_resource_templates
         with tempfile.TemporaryDirectory() as td:

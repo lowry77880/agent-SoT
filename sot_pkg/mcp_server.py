@@ -368,6 +368,15 @@ def _read_mcp_resource(uri):
         text = json.dumps(payload, indent=2, ensure_ascii=False)
         return {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}, None
 
+    if host == "context-pack" and path:
+        from .context import context_pack
+        try:
+            pack = context_pack(urllib.parse.unquote(path), budget=int((qs.get("budget") or [2000])[0]),
+                                depth=int((qs.get("depth") or [2])[0]))
+        except (core.SotError, ValueError) as e:
+            return None, str(e)
+        return {"contents": [{"uri": uri, "mimeType": "application/json", "text": json.dumps(pack, ensure_ascii=False)}]}, None
+
     if host == "delta" and not path:
         from .sync import export_delta
         since = (qs.get("since") or [None])[0]
@@ -530,6 +539,12 @@ def _list_mcp_resource_templates():
             "uriTemplate": "sot://leases/{subject}",
             "name": "Subject Lease",
             "description": "Read the active advisory lease (holder, role, expiry, remaining_seconds) for one subject; held=false if free.",
+            "mimeType": "application/json",
+        },
+        {
+            "uriTemplate": "sot://context-pack/{subject}{?budget,depth}",
+            "name": "Token-Budgeted Context Pack",
+            "description": "One-op deterministic pack of the provenance-linked subgraph (subject, leases, open issues, entities/bindings/input sets, events) within ?budget=<tokens>; carries truncation metadata + head_event/log_head.",
             "mimeType": "application/json",
         },
         {
@@ -722,7 +737,7 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None):
         return _ok(req_id, {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {"tools": {}, "resources": {"subscribe": True}, "prompts": {}},
-            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.26.0")},
+            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.27.0")},
         }), []
     if method == "ping":
         return _ok(req_id, {}), []
