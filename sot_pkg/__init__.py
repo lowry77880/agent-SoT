@@ -9,4 +9,5 @@ from .sync import *
 from .lineage import *
 from .context import *
 from .mcp_http import *
+from .remote import *
 from .cli import *

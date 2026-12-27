@@ -1229,6 +1229,71 @@ class TestHouseSoT(unittest.TestCase):
         self.assertIn("sot://context-pack/{subject}{?budget,depth}", sot.get_schema_contract()["mcp_surface"]["resourceTemplates"])
         self.assertEqual(len(sot.get_schema_contract()["mcp_tools"]), 22)
 
+    def test_remote_http_delta_pull_push(self):
+        import re
+        import time
+        with tempfile.TemporaryDirectory() as td:
+            a, b, c = (os.path.join(td, x) for x in "abc")
+            for d in (a, b, c):
+                shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), d)
+
+            def serve(root, *extra):
+                p = subprocess.Popen(SOT + ["--root", root, "mcp", "--http", "127.0.0.1:0", *extra], cwd=ROOT,
+                                     stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)
+                line = p.stderr.readline()
+                return p, json.loads(line)["mcp_http"]
+
+            def prop(root, note):
+                r = run_sot("--root", root, "propose", "--type", "entity.revised", "--subject", "site.remote_outpost",
+                            "--role", "architect", "--data", json.dumps({"notes": note}), "--rationale", note,
+                            "--evidence", "statement:remote sync test")
+                self.assertEqual(r.returncode, 0, r.stderr)
+
+            def head(root):
+                return json.loads(run_sot("--root", root, "discover", "--json").stdout)["log_head"]
+
+            pb, ub = serve(b, "--token", "tok")
+            pr, ur = serve(c, "--read-only")
+            try:
+                prop(a, "remote one")
+                prop(a, "remote two")
+                self.assertEqual(run_sot("--root", a, "sync", "--push", ub).returncode, 2)  # no token -> 401
+                dry = run_sot("--root", a, "sync", "--push", ub, "--token", "tok", "--dry-run")
+                self.assertEqual(dry.returncode, 0, dry.stderr)
+                self.assertEqual((json.loads(dry.stdout)["would_apply"], json.loads(dry.stdout)["applied"]), (2, 0))
+                self.assertNotEqual(head(a), head(b))
+                ps = run_sot("--root", a, "sync", "--push", ub, "--token", "tok")
+                self.assertEqual(ps.returncode, 0, ps.stderr)
+                self.assertEqual((json.loads(ps.stdout)["status"], json.loads(ps.stdout)["applied"]), ("fast_forwarded", 2))
+                self.assertEqual(head(a), head(b))
+                again = json.loads(run_sot("--root", a, "sync", "--push", ub, "--token", "tok").stdout)
+                self.assertEqual(again["status"], "up_to_date")
+                # read-only peer refuses push
+                self.assertEqual(run_sot("--root", a, "sync", "--push", ur).returncode, 2)
+                # pull: c (behind) pulls from b
+                pl = run_sot("--root", c, "sync", "--pull", ub, "--token", "tok")
+                self.assertEqual(pl.returncode, 0, pl.stderr)
+                rp = json.loads(pl.stdout)
+                self.assertEqual((rp["status"], rp["applied"], rp["direction"]), ("fast_forwarded", 2, "pull"))
+                self.assertEqual(head(c), head(b))
+                vc = run_sot("--root", c, "validate", "--strict")
+                self.assertEqual(vc.returncode, 0, vc.stdout[-1500:] + vc.stderr[-800:])
+                # divergence fails closed both ways
+                prop(a, "fork a")
+                prop(b, "fork b")
+                pd = run_sot("--root", a, "sync", "--pull", ub, "--token", "tok")
+                self.assertEqual(pd.returncode, 3)
+                self.assertEqual(json.loads(pd.stderr)["reason"], "remote_missing_base")
+                pu = run_sot("--root", a, "sync", "--push", ub, "--token", "tok")
+                self.assertEqual(pu.returncode, 3)
+                self.assertEqual(json.loads(pu.stderr)["reason"], "remote_ahead_or_diverged")
+                self.assertEqual(run_sot("--root", a, "validate", "--strict").returncode, 0)
+            finally:
+                for p in (pb, pr):
+                    p.terminate()
+                    p.wait(timeout=10)
+                    p.stderr.close()
+
     def test_http_mcp_transport_sse_auth_read_only(self):
         import http.client
         import queue as _queue

@@ -1057,3 +1057,26 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 2. **Context-pack `--since <evt>`**: return only the changed items, reusing `lineage_impact`, for cheap incremental agent refresh.
 3. HTTP hardening: SSE `Last-Event-ID` replay, session idle expiry, and a request-size cap.
 4. Anti-bloat: split `cli.py` and `calcs_dag.py`, and move bundles out of core.
+
+## Cycle 30 (v0.29.0 -> v0.30.0) — 2026-12-27 (America/Chicago)
+
+### 1. Core Architecture Upgrades: Remote HTTP Delta Pull/Push
+- **New `sot_pkg/remote.py`** (stdlib `urllib` only, re-exported through `sot`): `RemotePeer` JSON-RPC client (auto-initialize, Mcp-Session-Id, bearer token or `SOT_MCP_TOKEN`, DELETE on close), `remote_pull`, `remote_push`.
+- **`sot.py sync --pull|--push http://host:port/mcp [--token T] [--dry-run]`** (CLI only; MCP tool count stays at 22):
+  - pull reads `sot://delta?since=<local log_head>` from the peer, re-verifies locally (hash chain, digest, base == local head), then `import_delta`. A peer that lacks the local head fails closed with `delta_conflict` reason `remote_missing_base` (exit 3).
+  - push reads the peer head from `GET /health` (now includes `log_head`), exports the missing local slice and sends it through the peer's `import-delta` tool. A peer head unknown locally fails closed with `remote_ahead_or_diverged` (exit 3); `--read-only` peers and missing tokens are refused (exit 2); peer-side conflicts are re-raised with their reason.
+  - Output includes direction, peer head, transferred events/bytes, status (`fast_forwarded` / `verified` / `up_to_date`).
+- `schema --json` `mcp_surface.remote_sync` documents the CLI flow.
+- Tests: `test_remote_http_delta_pull_push` (peers run as real subprocess servers): 401 without token, dry-run push writes nothing, push fast-forwards 2 events, idempotent re-push, read-only peer refuses push, a behind clone pulls and validates strictly, divergence fails closed in both directions.
+- bench.py section 9: remote sync timing on microgrid clones.
+
+### Verification & Benchmark Metrics (v0.30.0)
+- `validate --strict --since evt-0226 --json`: **exit 0**. Microgrid `validate --strict`: **exit 0**. `check-stale --active-only`: **exit 0** (15 active / 67 retired / 0 flagged).
+- `unittest discover -s tests`: **46/46 PASS** (25.1 s).
+- `bench.py`: onboarding **9,149 B** (unchanged); **remote sync (5 events): push 100.2 ms / 3,059 B, pull 92.3 ms / 3,059 B**; HTTP MCP 6 ops 726.1 ms (median 43.9 ms); context-pack 183.4 ms ~1,794 tok vs 5 ops ~12,132 tok; lineage impact 83.8 ms; schema 60,259 B / 22 tools.
+
+### Queued Architecture Items for Cycles 31+
+1. **Context-pack `--since <evt>`**: return only the changed items (reuse `lineage_impact`) for cheap incremental agent refresh; expose as `sot://context-pack/{subject}{?since}`.
+2. **HTTP hardening**: SSE `Last-Event-ID` replay, session idle expiry, request-size cap.
+3. **Sync follow-ons**: `sync --watch` (SSE-driven continuous pull) and common-ancestor discovery to report the fork point on divergence.
+4. Anti-bloat: split `cli.py` and `calcs_dag.py`, and move bundles out of core.

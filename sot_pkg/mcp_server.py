@@ -769,7 +769,7 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None):
         return _ok(req_id, {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {"tools": {}, "resources": {"subscribe": True}, "prompts": {}},
-            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.29.0")},
+            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.30.0")},
         }), []
     if method == "ping":
         return _ok(req_id, {}), []

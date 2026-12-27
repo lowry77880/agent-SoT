@@ -9,7 +9,7 @@ Endpoints
                        subscriptions (session via Mcp-Session-Id header or ?session=). Pushes both
                        in-process writes and writes by any other process (shared file watcher).
 - DELETE /mcp          end the session.
-- GET    /health       {ok, version, head_event, sessions, read_only, auth}.
+- GET    /health       {ok, version, head_event, log_head, sessions, read_only, auth}.
 Security: binds loopback by default; non-loopback binds require a bearer token. With a token every
 endpoint requires 'Authorization: Bearer <token>' (SSE also accepts ?token=). --read-only rejects
 mutating tools (and simulate commit / recompute without dry_run / any output-path argument).
@@ -147,8 +147,8 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
             if not self._authorized():
                 return self._send(401, {"error": "unauthorized"}, {"WWW-Authenticate": "Bearer"})
             if route == "/health":
-                he = state_head(cached_state())[0]
-                return self._send(200, {"ok": True, "version": manifest().get("version"), "head_event": he,
+                he, lh = state_head(cached_state())[:2]
+                return self._send(200, {"ok": True, "version": manifest().get("version"), "head_event": he, "log_head": lh,
                                         "sessions": len(hub.sessions), "read_only": hub.read_only, "auth": bool(hub.token)})
             if route != "/mcp/events":
                 return self._send(404, {"error": "not found"})

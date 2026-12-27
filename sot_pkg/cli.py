@@ -1248,6 +1248,15 @@ def cmd_import_delta(a):
     return 0
 
 
+def cmd_sync(a):
+    from .remote import remote_pull, remote_push
+    if bool(a.pull) == bool(a.push):
+        raise SotError("sync: pass exactly one of --pull <url> or --push <url>")
+    fn, url = (remote_pull, a.pull) if a.pull else (remote_push, a.push)
+    print(json.dumps(fn(url, token=a.token, dry_run=bool(a.dry_run)), indent=2, ensure_ascii=False))
+    return 0
+
+
 def cmd_import_bundle(a):
     res = import_bundle(
         a.bundle,
@@ -1469,6 +1478,13 @@ def main(argv=None):
     idl.add_argument("--dry-run", action="store_true")
     idl.add_argument("--json", action="store_true", help="emit JSON (default)")
 
+    sy = sp.add_parser("sync", help="pull/push verified deltas from/to a remote 'mcp --http' peer (fails closed on divergence)")
+    sy.add_argument("--pull", metavar="URL", help="fast-forward local log from http://host:port/mcp")
+    sy.add_argument("--push", metavar="URL", help="send local events the peer lacks via its import-delta tool")
+    sy.add_argument("--token", help="bearer token (default: SOT_MCP_TOKEN)")
+    sy.add_argument("--dry-run", action="store_true")
+    sy.add_argument("--json", action="store_true", help="emit JSON (default)")
+
     eb = sp.add_parser("export-bundle", help="export a hash-verified portable .tar.gz store bundle")
     eb.add_argument("--out", required=True, help="output .tar.gz bundle path")
     eb.add_argument("--no-snapshot", action="store_true", help="exclude .state.snapshot.json")
@@ -1528,6 +1544,7 @@ def main(argv=None):
         "release": cmd_release,
         "export-delta": cmd_export_delta,
         "import-delta": cmd_import_delta,
+        "sync": cmd_sync,
         "lineage": cmd_lineage,
         "context-pack": cmd_context_pack,
         "export-bundle": cmd_export_bundle,

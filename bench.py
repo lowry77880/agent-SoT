@@ -216,6 +216,35 @@ def measure_mcp_http():
     return {"ops": len(reqs), "total_ms": round(total, 1), "median_ms": round(sorted(lat)[len(lat) // 2], 1),
             "read_only_rejected": rejected}
 
+def measure_remote_sync(n=5):
+    """Remote HTTP delta sync on microgrid clones: push n events a->b (peer subprocess), then c pulls from b."""
+    import shutil
+    with tempfile.TemporaryDirectory() as td:
+        a, b, c = (os.path.join(td, x) for x in "abc")
+        for d in (a, b, c):
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), d)
+        for i in range(n):
+            rc, _, err, _ = run_sot(["--root", a, "propose", "--type", "entity.revised", "--subject", "site.remote_outpost",
+                                     "--role", "architect", "--data", json.dumps({"notes": f"bench {i}"}),
+                                     "--rationale", "bench", "--evidence", "statement:bench"])
+            if rc != 0:
+                raise RuntimeError(f"remote sync bench propose failed: {err}")
+        p = subprocess.Popen(SOT + ["--root", b, "mcp", "--http", "127.0.0.1:0", "--token", "bench"], cwd=ROOT,
+                             stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)
+        try:
+            url = json.loads(p.stderr.readline())["mcp_http"]
+            rc1, out1, err1, ms1 = run_sot(["--root", a, "sync", "--push", url, "--token", "bench"])
+            rc2, out2, err2, ms2 = run_sot(["--root", c, "sync", "--pull", url, "--token", "bench"])
+            if rc1 or rc2:
+                raise RuntimeError(f"remote sync bench failed: {err1 or err2}")
+        finally:
+            p.terminate()
+            p.wait(timeout=10)
+            p.stderr.close()
+        r1, r2 = json.loads(out1), json.loads(out2)
+        return {"events": n, "push_ms": round(ms1, 1), "push_bytes": r1["transferred_bytes"], "push_applied": r1["applied"],
+                "pull_ms": round(ms2, 1), "pull_bytes": r2["transferred_bytes"], "pull_applied": r2["applied"]}
+
 def measure_contract_ops():
     with open(os.path.join(ROOT, "views", "index.json"), "r", encoding="utf-8") as f:
         head_evt = json.load(f).get("head_event", "evt-0001")
@@ -517,6 +546,7 @@ def main():
         "recompute": measure_recompute(),
         "contract_ops": measure_contract_ops(),
         "mcp_http": measure_mcp_http(),
+        "remote_sync": measure_remote_sync(),
     }
     if as_json:
         print(json.dumps(report, indent=2))
@@ -543,6 +573,8 @@ def main():
     print(f"7. HTTP MCP (read-only): {mh['ops']} POST /mcp ops in {mh['total_ms']}ms (median {mh['median_ms']}ms/op), mutating calls rejected={mh['read_only_rejected']}")
     lim = co["lineage_impact"]
     print(f"8. Lineage impact preview (--since {lim['since']}): {lim['ms']}ms, {lim['scanned']} events scanned, {lim['changed']} lineage nodes changed")
+    rs = report["remote_sync"]
+    print(f"9. Remote HTTP delta sync ({rs['events']} events): push {rs['push_ms']}ms ({rs['push_bytes']:,}B, applied={rs['push_applied']}) | pull {rs['pull_ms']}ms ({rs['pull_bytes']:,}B, applied={rs['pull_applied']})")
     return 0
 
 
