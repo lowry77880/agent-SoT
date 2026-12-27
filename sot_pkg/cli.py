@@ -1225,7 +1225,8 @@ def cmd_lineage(a):
     if getattr(a, "role", None):
         check_role(a.role, "read")
     g = lineage(a.subject, depth=a.depth, direction=a.direction,
-                include_retired=bool(a.include_retired), include_events=not a.no_events)
+                include_retired=bool(a.include_retired), include_events=not a.no_events,
+                since=getattr(a, "since", None))
     if getattr(a, "format", None) == "md":
         sys.stdout.write(render_lineage_md(g))
     else:
@@ -1459,6 +1460,7 @@ def main(argv=None):
     ln.add_argument("--direction", choices=["up", "down", "both"], default="both")
     ln.add_argument("--include-retired", action="store_true")
     ln.add_argument("--no-events", action="store_true")
+    ln.add_argument("--since", help="impact preview: lineage nodes changed after <evt|hash|last-checkpoint>")
     ln.add_argument("--format", choices=["json", "md"], default="json")
     ln.add_argument("--role")
     ln.add_argument("--json", action="store_true", help="emit JSON (default)")

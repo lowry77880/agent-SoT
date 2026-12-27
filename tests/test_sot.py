@@ -1328,6 +1328,48 @@ class TestHouseSoT(unittest.TestCase):
                     s.server_close()
                 sot.set_root(orig)
 
+    def test_live_lineage_resource_and_impact_preview(self):
+        import sot
+        orig = sot._core.ROOT
+        with tempfile.TemporaryDirectory() as td:
+            mg = os.path.join(td, "mg")
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), mg)
+            base = json.loads(run_sot("--root", mg, "discover", "--json").stdout)["head_event"]
+            try:
+                sot.set_root(mg)
+                g0 = sot.lineage("project.microgrid", direction="up", depth=1, include_events=False)
+                self.assertNotIn("site.remote_outpost", g0["nodes"])
+                subs = {"sot://lineage/project.microgrid?direction=up&depth=1",
+                        "sot://lineage/system.microgrid",
+                        "sot://context-pack/system.microgrid?budget=800"}
+                from sot_pkg.mcp_server import _list_mcp_resource_templates
+                self.assertIn("sot://lineage/{subject}{?depth,direction,since}",
+                              [t["uriTemplate"] for t in _list_mcp_resource_templates()])
+                resp, notifs = sot.handle_mcp_message_with_notifications({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
+                    "name": "propose", "arguments": {"type": "entity.revised", "subject": "site.remote_outpost", "role": "architect",
+                                                     "data": {"notes": "live lineage"}, "rationale": "live lineage test",
+                                                     "evidence": ["statement:live lineage test"]}}}, subscriptions=subs)
+                self.assertFalse(resp["result"]["isError"], resp)
+                uris = {n["params"]["uri"] for n in notifs}
+                self.assertIn("sot://lineage/system.microgrid", uris)
+                self.assertIn("sot://context-pack/system.microgrid?budget=800", uris)
+                self.assertNotIn("sot://lineage/project.microgrid?direction=up&depth=1", uris)
+                r = sot.handle_mcp_message({"jsonrpc": "2.0", "id": 2, "method": "resources/read",
+                                            "params": {"uri": f"sot://lineage/system.microgrid?since={base}"}})
+                imp = json.loads(r["result"]["contents"][0]["text"])["impact"]
+                self.assertTrue(imp["impacted"])
+                self.assertEqual(imp["events_scanned"], 1)
+                self.assertIn("site.remote_outpost", [n["id"] for n in imp["changed_nodes"]])
+            finally:
+                sot.set_root(orig)
+            p = run_sot("--root", mg, "lineage", "system.microgrid", "--since", base, "--format", "md")
+            self.assertEqual(p.returncode, 0, p.stderr)
+            self.assertIn("## Impact since", p.stdout)
+            head = json.loads(run_sot("--root", mg, "discover", "--json").stdout)["head_event"]
+            imp2 = json.loads(run_sot("--root", mg, "lineage", "system.microgrid", "--since", head).stdout)["impact"]
+            self.assertEqual((imp2["impacted"], imp2["events_scanned"]), (False, 0))
+            self.assertNotEqual(run_sot("--root", mg, "lineage", "system.microgrid", "--since", "evt-9999").returncode, 0)
+
     def test_respect_leases_enforcement_and_subject_lease_template(self):
         from sot_pkg.mcp_server import _lease_notifications, _list_mcp_resource_templates
         with tempfile.TemporaryDirectory() as td:

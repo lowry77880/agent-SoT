@@ -204,6 +204,7 @@ def _tool_args_to_argv(name, args):
         _add_opt(argv, "--direction", a.get("direction"))
         _add_opt(argv, "--include-retired", bool(a.get("include_retired", False)))
         _add_opt(argv, "--no-events", bool(a.get("no_events", False)))
+        _add_opt(argv, "--since", a.get("since"))
         _add_opt(argv, "--format", a.get("format"))
         _add_opt(argv, "--role", a.get("role"))
     elif name == "import-delta":
@@ -367,6 +368,16 @@ def _read_mcp_resource(uri):
         }
         text = json.dumps(payload, indent=2, ensure_ascii=False)
         return {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}, None
+
+    if host == "lineage" and path:
+        from .lineage import lineage
+        try:
+            g = lineage(urllib.parse.unquote(path), depth=int((qs.get("depth") or [2])[0]),
+                        direction=(qs.get("direction") or ["both"])[0], include_events=False,
+                        since=(qs.get("since") or [None])[0])
+        except (core.SotError, ValueError) as e:
+            return None, str(e)
+        return {"contents": [{"uri": uri, "mimeType": "application/json", "text": json.dumps(g, ensure_ascii=False)}]}, None
 
     if host == "context-pack" and path:
         from .context import context_pack
@@ -542,6 +553,12 @@ def _list_mcp_resource_templates():
             "mimeType": "application/json",
         },
         {
+            "uriTemplate": "sot://lineage/{subject}{?depth,direction,since}",
+            "name": "Live Provenance Lineage",
+            "description": "Upstream/downstream lineage graph for a subject; ?since=<evt> adds an impact preview. Subscribers are notified when any node in the graph changes.",
+            "mimeType": "application/json",
+        },
+        {
             "uriTemplate": "sot://context-pack/{subject}{?budget,depth}",
             "name": "Token-Budgeted Context Pack",
             "description": "One-op deterministic pack of the provenance-linked subgraph (subject, leases, open issues, entities/bindings/input sets, events) within ?budget=<tokens>; carries truncation metadata + head_event/log_head.",
@@ -560,6 +577,19 @@ def _list_mcp_resource_templates():
             "mimeType": "text/markdown",
         },
     ]
+
+
+def _lineage_touched(st, subject, qs, changed_subjects):
+    """True if any node of subject's lineage graph (at the subscribed depth/direction) changed."""
+    from .lineage import lineage
+    if subject in changed_subjects:
+        return True
+    try:
+        g = lineage(subject, depth=int((qs.get("depth") or [2])[0]), direction=(qs.get("direction") or ["both"])[0],
+                    include_events=False, st=st)
+    except (core.SotError, ValueError):
+        return True  # subject vanished or bad params: let the subscriber re-read and see the error
+    return bool(changed_subjects & set(g["nodes"]))
 
 
 def _resource_updated_notifications(subscriptions, prev_count, new_st):
@@ -602,6 +632,8 @@ def _resource_updated_notifications(subscriptions, prev_count, new_st):
             impacted = (path in changed_subjects) or has_entity_change
         elif host == "input-sets" and path:
             impacted = (path in changed_subjects) or (path == "default" and (has_promoted or has_entity_change))
+        elif host in ("lineage", "context-pack") and path:
+            impacted = _lineage_touched(new_st, urllib.parse.unquote(path), qs, changed_subjects)
         if impacted:
             notifs.append({
                 "jsonrpc": "2.0",
@@ -737,7 +769,7 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None):
         return _ok(req_id, {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {"tools": {}, "resources": {"subscribe": True}, "prompts": {}},
-            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.28.0")},
+            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.29.0")},
         }), []
     if method == "ping":
         return _ok(req_id, {}), []

@@ -9,7 +9,7 @@ from collections import deque
 from .core import SotError, cached_state, ensure_events, ensure_full_bindings, state_head
 from .calcs_dag import calc_dependencies
 
-__all__ = ["lineage", "render_lineage_md"]
+__all__ = ["lineage", "lineage_impact", "render_lineage_md"]
 
 
 def _ref_id(r):
@@ -101,7 +101,31 @@ def _build_edges(st, include_retired, events):
     return sorted(x for x in edges if x[0] in known and x[1] in known)
 
 
-def lineage(subject, depth=2, direction="both", include_retired=False, include_events=True, st=None):
+def lineage_impact(g, events, since):
+    """Impact preview: which lineage nodes changed in events strictly after 'since' (event_id, hash prefix or last-checkpoint)."""
+    from .sync import _find_base
+    idx = _find_base(events, since)
+    changed = {}
+    for e in events[idx + 1:]:
+        s = e.get("subject")
+        if s in g["nodes"]:
+            changed.setdefault(s, []).append({"event_id": e["event_id"], "type": e.get("type"), "role": e.get("role")})
+    nodes = [{"id": nid, "side": g["nodes"][nid]["side"], "distance": g["nodes"][nid]["distance"],
+              "kind": g["nodes"][nid].get("kind"), "events": evs}
+             for nid, evs in sorted(changed.items(), key=lambda kv: (g["nodes"][kv[0]]["distance"], kv[0]))]
+    return {
+        "since": since,
+        "base_event": events[idx]["event_id"] if idx >= 0 else None,
+        "events_scanned": len(events) - idx - 1,
+        "impacted": bool(nodes),
+        "subject_changed": g["subject"] in changed,
+        "upstream_changed": sorted(n["id"] for n in nodes if n["side"] == "upstream"),
+        "downstream_changed": sorted(n["id"] for n in nodes if n["side"] == "downstream"),
+        "changed_nodes": nodes,
+    }
+
+
+def lineage(subject, depth=2, direction="both", include_retired=False, include_events=True, st=None, since=None):
     """Return a JSON-ready provenance lineage graph rooted at `subject`."""
     if direction not in ("up", "down", "both"):
         raise SotError("lineage --direction must be one of up|down|both")
@@ -162,6 +186,8 @@ def lineage(subject, depth=2, direction="both", include_retired=False, include_e
             {k: e.get(k) for k in ("event_id", "type", "role", "actor", "timestamp", "status", "parents")}
             for e in events if e.get("subject") == subject
         ]
+    if since is not None:
+        out["impact"] = lineage_impact(out, events, since)
     sides = [n["side"] for n in nodes.values()]
     out["counts"] = {"upstream": sides.count("upstream"), "downstream": sides.count("downstream"),
                      "edges": len(out["edges"]), "events": len(out.get("events", []))}
@@ -181,6 +207,14 @@ def render_lineage_md(g):
             n = g["nodes"][nid]
             rels = sorted({e["rel"] for e in g["edges"] if e[key] == nid})
             lines.append(f"- {'  ' * (d - 1)}`{nid}` ({n.get('kind')}, {n.get('status')}) d={d} via {', '.join(rels)}")
+        lines.append("")
+    imp = g.get("impact")
+    if imp:
+        lines.append(f"## Impact since `{imp['base_event'] or 'genesis'}` ({imp['events_scanned']} events scanned)")
+        if not imp["changed_nodes"]:
+            lines.append("- no lineage node changed")
+        for n in imp["changed_nodes"]:
+            lines.append(f"- `{n['id']}` ({n['side']}, d={n['distance']}): " + ", ".join(f"{e['event_id']} {e['type']}" for e in n["events"]))
         lines.append("")
     if g.get("events"):
         lines.append("## Events")

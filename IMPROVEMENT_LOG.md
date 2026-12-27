@@ -1018,3 +1018,42 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 2. **Cycle 30: remote HTTP delta pull/push.** Add `sync --pull http://host/mcp` (reads `sot://delta?since=<local head>` and verifies before `import-delta`) and a token-gated push of local deltas through `import-delta`, with fail-closed divergence.
 3. HTTP hardening: per-session SSE replay (`Last-Event-ID`), session idle expiry, and a request-size cap.
 4. Anti-bloat: split `cli.py` and `calcs_dag.py`, and move bundles out of core.
+
+## Cycle 29 (v0.28.0 -> v0.29.0) — 2026-12-27 (America/Chicago)
+
+### 1. Core Architecture Upgrades: Live Lineage + Impact Preview
+- **`lineage --since <evt|hash|last-checkpoint>`** (CLI and MCP `lineage` tool `since` arg) adds an `impact` block to the graph:
+  - `base_event` and `events_scanned`
+  - `impacted` and `subject_changed`
+  - sorted `upstream_changed` and `downstream_changed`
+  - `changed_nodes` (by distance, with each node's events)
+
+  The Markdown output gains an "Impact since" section. The base can be in rotated archives, because it reuses `sync._find_base`. An unknown base fails closed. New helper: `lineage_impact(g, events, since)`, re-exported through `sot`.
+- **`sot://lineage/{subject}{?depth,direction,since}` MCP resource template**: a read-only lineage graph, with an optional impact preview.
+- **Live subscriptions**: `notifications/resources/updated` now fires for `sot://lineage/...` and `sot://context-pack/...` subscriptions only when a new event touches a node of that subject's graph at the subscribed depth and direction. The check is `_lineage_touched`, computed against the post-write state. It works over stdio, and over HTTP SSE through the existing fan-out and watcher. Still 22 tools; now 8 resources / 9 templates / 3 prompts.
+- Tests: added `test_live_lineage_resource_and_impact_preview`. It covers:
+  - a microgrid write to `site.remote_outpost` notifies the `system.microgrid` lineage and context-pack subscriptions;
+  - the same write does **not** notify the disjoint `project.microgrid?direction=up&depth=1` subscription;
+  - the resource impact preview (1 event scanned, site changed);
+  - the Markdown impact section, an empty impact at head, and an unknown base failing.
+- bench.py section 8: lineage impact preview timing.
+
+### Verification & Benchmark Metrics (v0.29.0)
+- `validate --strict --since evt-0226 --json`: **exit 0**. Microgrid `validate --strict`: **exit 0**. `check-stale --active-only`: **exit 0** (15 active / 67 retired / 0 flagged).
+- `unittest discover -s tests`: **45/45 PASS** (22.6 s).
+- `bench.py`:
+  - Onboarding **9,149 B** (unchanged).
+  - **Lineage impact (`--since evt-0280`): 89.7 ms, 15 events scanned, 6 changed downstream calc nodes.**
+  - Lineage 83.6 ms (32 nodes / 72 edges).
+  - context-pack 239.8 ms / about 1,794 tokens vs 5 ops / about 12,132 tokens.
+  - HTTP MCP 6 ops in 707.9 ms (median 44.2 ms).
+  - Schema 60,093 B / 22 tools.
+
+### Queued Architecture Items for Cycles 30+
+1. **Cycle 30: remote HTTP delta pull/push.**
+   - `sync --pull http://host:port/mcp [--token]` reads `sot://delta?since=<local head>`, verifies it, then runs `import-delta`.
+   - A token-gated push sends a local delta to a non-read-only peer through the `import-delta` tool.
+   - Fail-closed divergence, and `--dry-run`.
+2. **Context-pack `--since <evt>`**: return only the changed items, reusing `lineage_impact`, for cheap incremental agent refresh.
+3. HTTP hardening: SSE `Last-Event-ID` replay, session idle expiry, and a request-size cap.
+4. Anti-bloat: split `cli.py` and `calcs_dag.py`, and move bundles out of core.

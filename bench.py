@@ -241,6 +241,10 @@ def measure_contract_ops():
     if rc_ln != 0:
         raise RuntimeError(f"lineage bench failed: {err_ln}")
     ln_counts = json.loads(out_ln)["counts"]
+    rc_li, out_li, err_li, ms_li = run_sot(["lineage", "assembly.wall.ext.cz2a", "--since", "evt-0280", "--no-events"])
+    if rc_li != 0:
+        raise RuntimeError(f"lineage impact bench failed: {err_li}")
+    li = json.loads(out_li)["impact"]
 
     rc_cp, out_cp, err_cp, ms_cp = run_sot(["context-pack", "assembly.wall.ext.cz2a", "--budget", "2000"])
     if rc_cp != 0:
@@ -312,6 +316,7 @@ def measure_contract_ops():
         "context_pack": {"ms": round(ms_cp, 1), "bytes": len(out_cp.encode("utf-8")), "est_tokens": cp["estimated_tokens"],
                          "budget": cp["budget_tokens"], "included": cp["truncation"]["included"], "candidates": cp["truncation"]["candidates"],
                          "multi_ops": multi_ops, "multi_ms": round(multi_ms, 1), "multi_bytes": multi_bytes},
+        "lineage_impact": {"ms": round(ms_li, 1), "since": "evt-0280", "scanned": li["events_scanned"], "changed": len(li["changed_nodes"])},
         "simulate_dry_run": {"ms": round(ms_sim, 1), "bytes": len(out_sim.encode("utf-8")), "calcs_run": sim_calcs},
         "mcp_session_9ops": {"ms": round(ms_mcp, 1), "resources": mcp_res_count, "templates": mcp_tpl_count, "prompts": mcp_prm_count},
         "snapshot_discover": {"write_ms": round(ms_sn_write, 1), "read_ms": round(ms_sn_read, 1), "snapshot_bytes": sn_bytes},
@@ -536,6 +541,8 @@ def main():
     print(f"6. Context pack (budget {cpk['budget']} tok): 1 op {cpk['ms']}ms, ~{cpk['est_tokens']} tok ({cpk['included']}/{cpk['candidates']} items) vs {cpk['multi_ops']} ops {cpk['multi_ms']}ms, ~{est_tokens(cpk['multi_bytes'])} tok (lineage + reads)")
     mh = report["mcp_http"]
     print(f"7. HTTP MCP (read-only): {mh['ops']} POST /mcp ops in {mh['total_ms']}ms (median {mh['median_ms']}ms/op), mutating calls rejected={mh['read_only_rejected']}")
+    lim = co["lineage_impact"]
+    print(f"8. Lineage impact preview (--since {lim['since']}): {lim['ms']}ms, {lim['scanned']} events scanned, {lim['changed']} lineage nodes changed")
     return 0
 
 

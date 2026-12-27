@@ -856,7 +856,7 @@ def build_mcp_tools():
         {
             "name": "lineage",
             "description": "One-op provenance lineage graph: upstream/downstream entities, requirements, input sets, calc bindings, views and event-parent links for a subject (JSON or Markdown).",
-            "cli_usage": "python3 sot.py lineage <subject> [--depth N] [--direction up|down|both] [--include-retired] [--no-events] [--format json|md]",
+            "cli_usage": "python3 sot.py lineage <subject> [--depth N] [--direction up|down|both] [--include-retired] [--no-events] [--since <evt>] [--format json|md]",
             "inputSchema": {
                 "type": "object",
                 "required": ["subject"],
@@ -866,6 +866,7 @@ def build_mcp_tools():
                     "direction": {"type": "string", "enum": ["up", "down", "both"], "default": "both"},
                     "include_retired": {"type": "boolean", "default": False},
                     "no_events": {"type": "boolean", "default": False},
+                    "since": {"type": "string", "description": "impact preview: nodes changed after this event_id/hash prefix/last-checkpoint"},
                     "format": {"type": "string", "enum": ["json", "md"], "default": "json"},
                     "role": {"type": "string"},
                 },
