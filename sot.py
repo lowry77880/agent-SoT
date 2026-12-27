@@ -21,6 +21,7 @@ from sot_pkg.mcp_server import *  # noqa: F401,F403
 from sot_pkg.sync import *  # noqa: F401,F403
 from sot_pkg.lineage import *  # noqa: F401,F403
 from sot_pkg.context import *  # noqa: F401,F403
+from sot_pkg.mcp_http import *  # noqa: F401,F403
 from sot_pkg.cli import *  # noqa: F401,F403
 
 ROOT = _core.ROOT

@@ -1229,6 +1229,105 @@ class TestHouseSoT(unittest.TestCase):
         self.assertIn("sot://context-pack/{subject}{?budget,depth}", sot.get_schema_contract()["mcp_surface"]["resourceTemplates"])
         self.assertEqual(len(sot.get_schema_contract()["mcp_tools"]), 22)
 
+    def test_http_mcp_transport_sse_auth_read_only(self):
+        import http.client
+        import queue as _queue
+        import threading
+        import sot
+        from sot_pkg.mcp_http import make_http_server
+
+        def post(port, body, sid=None, token=None):
+            c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+            h = {"Content-Type": "application/json"}
+            if sid:
+                h["Mcp-Session-Id"] = sid
+            if token:
+                h["Authorization"] = "Bearer " + token
+            c.request("POST", "/mcp", json.dumps(body), h)
+            r = c.getresponse()
+            data = r.read()
+            out = (r.status, json.loads(data) if data else None, r.getheader("Mcp-Session-Id"))
+            c.close()
+            return out
+
+        with self.assertRaises(sot.SotError):
+            make_http_server("0.0.0.0", 0)  # non-loopback without token refused
+        orig = sot._core.ROOT
+        with tempfile.TemporaryDirectory() as td:
+            mg = os.path.join(td, "mg")
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), mg)
+            sot.set_root(mg)
+            srv = make_http_server("127.0.0.1", 0, token="s3cret", poll_interval=0.05)
+            ro = make_http_server("127.0.0.1", 0, read_only=True, poll_interval=0.05)
+            for s in (srv, ro):
+                threading.Thread(target=s.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+            port, ro_port = srv.server_address[1], ro.server_address[1]
+            try:
+                init = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}
+                self.assertEqual(post(port, init)[0], 401)
+                self.assertEqual(post(port, init, token="nope")[0], 401)
+                st, body, sid = post(port, init, token="s3cret")
+                self.assertEqual(st, 200)
+                self.assertTrue(sid)
+                self.assertEqual(body["result"]["serverInfo"]["version"], sot.manifest()["version"])
+                self.assertEqual(post(port, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, token="s3cret")[0], 400)  # no session
+                st, batch, _ = post(port, [{"jsonrpc": "2.0", "id": 3, "method": "tools/list"},
+                                           {"jsonrpc": "2.0", "method": "notifications/initialized"},
+                                           {"jsonrpc": "2.0", "id": 4, "method": "resources/subscribe", "params": {"uri": "sot://leases"}}],
+                                    sid=sid, token="s3cret")
+                self.assertEqual((st, len(batch), len(batch[0]["result"]["tools"])), (200, 2, 22))
+                # Second agent session subscribes and listens on SSE
+                _, _, sid2 = post(port, init, token="s3cret")
+                post(port, {"jsonrpc": "2.0", "id": 5, "method": "resources/subscribe", "params": {"uri": "sot://leases"}}, sid=sid2, token="s3cret")
+                got = _queue.Queue()
+
+                def listen():
+                    c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+                    c.request("GET", f"/mcp/events?session={sid2}&token=s3cret")
+                    r = c.getresponse()
+                    got.put(("status", r.status))
+                    while True:
+                        line = r.fp.readline().decode()
+                        if not line:
+                            break
+                        if line.startswith("data: "):
+                            got.put(("data", json.loads(line[6:])))
+                            break
+                    c.close()
+                threading.Thread(target=listen, daemon=True).start()
+                self.assertEqual(got.get(timeout=5), ("status", 200))
+                import time as _t
+                _t.sleep(0.2)
+                st, r_l, _ = post(port, {"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "lease", "arguments": {
+                    "subject": "site.remote_outpost", "role": "architect", "actor": "agent-a", "ttl": 60}}}, sid=sid, token="s3cret")
+                self.assertFalse(r_l["result"]["isError"], r_l)
+                kind, note = got.get(timeout=5)
+                self.assertEqual(kind, "data")
+                self.assertEqual((note["method"], note["params"]["uri"]), ("notifications/resources/updated", "sot://leases"))
+                # Read-only server: reads ok, writes rejected
+                _, _, rsid = post(ro_port, init)
+                st, rr, _ = post(ro_port, {"jsonrpc": "2.0", "id": 7, "method": "resources/read", "params": {"uri": "sot://context-pack/site.remote_outpost?budget=500"}}, sid=rsid)
+                self.assertLessEqual(json.loads(rr["result"]["contents"][0]["text"])["estimated_tokens"], 500)
+                st, rw, _ = post(ro_port, {"jsonrpc": "2.0", "id": 8, "method": "tools/call", "params": {"name": "propose", "arguments": {}}}, sid=rsid)
+                self.assertEqual(rw["error"]["code"], -32001)
+                st, rs, _ = post(ro_port, {"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": {"name": "simulate", "arguments": {"commit": True}}}, sid=rsid)
+                self.assertEqual(rs["error"]["code"], -32001)
+                c = http.client.HTTPConnection("127.0.0.1", ro_port, timeout=5)
+                c.request("GET", "/health", headers={"Origin": "http://evil.example"})
+                self.assertEqual(c.getresponse().status, 401)  # DNS-rebinding guard
+                c.close()
+                c = http.client.HTTPConnection("127.0.0.1", ro_port, timeout=5)
+                c.request("GET", "/health")
+                h = json.loads(c.getresponse().read())
+                c.close()
+                self.assertTrue(h["ok"] and h["read_only"])
+            finally:
+                for s in (srv, ro):
+                    s.hub.stop.set()
+                    s.shutdown()
+                    s.server_close()
+                sot.set_root(orig)
+
     def test_respect_leases_enforcement_and_subject_lease_template(self):
         from sot_pkg.mcp_server import _lease_notifications, _list_mcp_resource_templates
         with tempfile.TemporaryDirectory() as td:

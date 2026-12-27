@@ -1266,6 +1266,11 @@ def cmd_import_bundle(a):
 
 def cmd_mcp(a):
     """Run zero-dependency JSON-RPC 2.0 stdio MCP server exposing sot.py schema --json tools."""
+    if getattr(a, "http", None):
+        from .mcp_http import serve_http
+        return serve_http(a.http, token=a.token or os.environ.get("SOT_MCP_TOKEN") or None, read_only=bool(a.read_only))
+    if getattr(a, "read_only", False) or getattr(a, "token", None):
+        raise SotError("mcp: --read-only/--token apply to --http transport only")
     from .mcp_server import serve_stdio
     return serve_stdio()
 
@@ -1475,7 +1480,10 @@ def main(argv=None):
     ib.add_argument("--overwrite", action="store_true", help="allow extracting into non-empty destination")
     ib.add_argument("--json", action="store_true")
 
-    sp.add_parser("mcp", help="run native JSON-RPC 2.0 stdio MCP server over sot.py schema --json")
+    mcpp = sp.add_parser("mcp", help="run native JSON-RPC 2.0 MCP server (stdio, or --http HOST:PORT with SSE push)")
+    mcpp.add_argument("--http", metavar="HOST:PORT", help="serve POST /mcp + GET /mcp/events (SSE) instead of stdio")
+    mcpp.add_argument("--token", help="require Authorization: Bearer <token> (default: $SOT_MCP_TOKEN)")
+    mcpp.add_argument("--read-only", action="store_true", help="reject mutating tools over HTTP")
     ini = sp.add_parser("init", help="scaffold a clean zero-domain event-sourced store in <dir>")
     ini.add_argument("dir", help="target directory for the new store")
     ini.add_argument("--name", help="store name (default: directory basename)")

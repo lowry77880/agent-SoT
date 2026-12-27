@@ -175,6 +175,47 @@ def measure_recompute():
     }
 
 
+
+def measure_mcp_http():
+    """Read-only HTTP MCP session: initialize + 5 reads over keep-alive POST /mcp, plus SSE connect."""
+    import http.client
+    import threading
+    sys.path.insert(0, ROOT)
+    import sot
+    sot.set_root(ROOT)
+    srv = sot.make_http_server("127.0.0.1", 0, read_only=True)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    port = srv.server_address[1]
+    reqs = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+            {"jsonrpc": "2.0", "id": 3, "method": "resources/read", "params": {"uri": "sot://entities/assembly.wall.ext.cz2a"}},
+            {"jsonrpc": "2.0", "id": 4, "method": "resources/read", "params": {"uri": "sot://context-pack/assembly.wall.ext.cz2a?budget=2000"}},
+            {"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "discover", "arguments": {"json": True}}},
+            {"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "propose", "arguments": {}}}]
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
+    sid, lat, rejected = None, [], 0
+    t_all = time.perf_counter()
+    try:
+        for r in reqs:
+            h = {"Content-Type": "application/json"}
+            if sid:
+                h["Mcp-Session-Id"] = sid
+            t0 = time.perf_counter()
+            c.request("POST", "/mcp", json.dumps(r), h)
+            resp = c.getresponse()
+            body = json.loads(resp.read())
+            lat.append((time.perf_counter() - t0) * 1000.0)
+            sid = sid or resp.getheader("Mcp-Session-Id")
+            rejected += int(body.get("error", {}).get("code") == -32001)
+        total = (time.perf_counter() - t_all) * 1000.0
+    finally:
+        c.close()
+        srv.hub.stop.set()
+        srv.shutdown()
+        srv.server_close()
+    return {"ops": len(reqs), "total_ms": round(total, 1), "median_ms": round(sorted(lat)[len(lat) // 2], 1),
+            "read_only_rejected": rejected}
+
 def measure_contract_ops():
     with open(os.path.join(ROOT, "views", "index.json"), "r", encoding="utf-8") as f:
         head_evt = json.load(f).get("head_event", "evt-0001")
@@ -470,6 +511,7 @@ def main():
         "validate": measure_validate(),
         "recompute": measure_recompute(),
         "contract_ops": measure_contract_ops(),
+        "mcp_http": measure_mcp_http(),
     }
     if as_json:
         print(json.dumps(report, indent=2))
@@ -492,6 +534,8 @@ def main():
     print(f"5. Agent contract ops:    query={co['query']['ms']}ms ({co['query']['bytes']}B), delta(0)={co['delta_zero']['ms']}ms ({co['delta_zero']['bytes']}B), schema={co['schema']['ms']}ms ({co['schema']['bytes']}B, {co['schema']['tools']} tools), lineage={co['lineage']['ms']}ms ({co['lineage']['nodes']} nodes/{co['lineage']['edges']} edges), simulate={co['simulate_dry_run']['ms']}ms ({co['simulate_dry_run']['calcs_run']} calcs), mcp(9ops)={co['mcp_session_9ops']['ms']}ms ({co['mcp_session_9ops']['resources']} res/{co['mcp_session_9ops']['templates']} tpl/{co['mcp_session_9ops']['prompts']} prm), snap_discover={co['snapshot_discover']['read_ms']}ms ({co['snapshot_discover']['snapshot_bytes'] // 1024}KB)")
     cpk = co["context_pack"]
     print(f"6. Context pack (budget {cpk['budget']} tok): 1 op {cpk['ms']}ms, ~{cpk['est_tokens']} tok ({cpk['included']}/{cpk['candidates']} items) vs {cpk['multi_ops']} ops {cpk['multi_ms']}ms, ~{est_tokens(cpk['multi_bytes'])} tok (lineage + reads)")
+    mh = report["mcp_http"]
+    print(f"7. HTTP MCP (read-only): {mh['ops']} POST /mcp ops in {mh['total_ms']}ms (median {mh['median_ms']}ms/op), mutating calls rejected={mh['read_only_rejected']}")
     return 0
 
 

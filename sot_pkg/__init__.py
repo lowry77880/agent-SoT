@@ -8,4 +8,5 @@ from .mcp_server import *
 from .sync import *
 from .lineage import *
 from .context import *
+from .mcp_http import *
 from .cli import *

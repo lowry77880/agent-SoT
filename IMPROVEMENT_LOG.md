@@ -976,3 +976,45 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 1. **Cycles 27–28: stdlib Streamable HTTP + SSE MCP transport** (`mcp --http 127.0.0.1:PORT`, `POST /mcp` JSON-RPC, `GET /mcp/events` SSE `notifications/resources/updated`, optional bearer token, `--read-only`).
 2. **Cycle 29+: `sot://lineage/{subject}` live resource with subscriptions, `lineage --since` impact preview, and remote HTTP delta pull/push** (on top of `sot://delta`). Context packs could also take `--since <evt>` and return only changed items.
 3. Anti-bloat: split `cli.py` (about 1,580 lines) and `calcs_dag.py` (1,047). Move bundles out of core.
+
+## Cycles 27–28 (v0.27.0 -> v0.28.0) — 2026-12-27 (America/Chicago)
+
+### 1. Core Architecture Upgrades: Zero-Dependency Networked MCP Transport (Streamable HTTP + SSE)
+- **New `sot_pkg/mcp_http.py`** (stdlib `http.server.ThreadingHTTPServer`) is exposed as `python3 sot.py mcp --http HOST:PORT [--token T | SOT_MCP_TOKEN] [--read-only]`. stdio `mcp` is unchanged; `--token` and `--read-only` are rejected without `--http`.
+  - `POST /mcp`: a JSON-RPC 2.0 single message, notification (202), or batch. `initialize` mints an `Mcp-Session-Id` session that holds per-session subscriptions. Requests without a session get 400.
+  - `GET /mcp/events`: an SSE stream of `notifications/resources/updated` (session via header or `?session=`) with keepalives.
+    - A write by one session fans out at once to every other subscribed session, and the writer's own notifications go to its own streams.
+    - A shared poll watcher (`check_external_updates`) also pushes writes made by other processes.
+    - Trackers resync after each write, so nothing is announced twice.
+  - `DELETE /mcp` ends a session, and `GET /health` reports version, head_event, sessions, read_only, and auth.
+- **Security defaults**:
+  - Binds loopback by default. A non-loopback bind is refused without a bearer token.
+  - Bearer tokens are compared in constant time with `hmac.compare_digest`; SSE also accepts `?token=`.
+  - Unauthenticated loopback servers reject any non-loopback `Origin` (DNS-rebinding guard).
+  - `--read-only` allows only read tools. It also rejects `simulate` commit, `recompute` without `dry_run`, and any output-path argument, returning JSON-RPC `-32001`.
+- Same 22 tools, 8 resources, 8 templates, and 3 prompts (transport only, no new tool surface). `make_http_server`, `serve_http`, `READ_ONLY_TOOLS`, and `parse_http_addr` are re-exported through `sot`.
+- Tests: added `test_http_mcp_transport_sse_auth_read_only`. It covers:
+  - non-loopback without a token refused, and 401 without or with a wrong token;
+  - session mint and the 400 for a missing session;
+  - a batch with a notification;
+  - a cross-session SSE push after another agent's `lease` call;
+  - read-only context-pack reads within budget, `propose` and `simulate` commit both rejected with -32001;
+  - the Origin guard and `/health`.
+- bench.py section 7: a read-only HTTP session (initialize, tools/list, entity resource, context-pack resource, discover tool, and one rejected `propose`) over a keep-alive connection.
+
+### Verification & Benchmark Metrics (v0.28.0)
+- `validate --strict --since evt-0226 --json`: **exit 0**. `--root fixtures/microgrid validate --strict`: **exit 0**. `check-stale --active-only`: **exit 0** (15 active / 67 retired / 0 flagged).
+- `unittest discover -s tests`: **44/44 PASS** (22.3 s).
+- `bench.py`:
+  - Onboarding **9,149 B** (unchanged).
+  - **HTTP MCP: 6 POST ops in 736.9 ms (median 43.9 ms/op), 1 mutating call rejected.**
+  - context-pack: 1 op 181.0 ms / about 1,794 tokens vs 5 ops 442.9 ms / about 12,132 tokens.
+  - Recompute 485.8 ms parallel vs 619.8 ms sequential.
+  - Schema 59,849 B / 22 tools.
+- CLI smoke test: `mcp --http 127.0.0.1:0 --read-only` printed its bound endpoint JSON to stderr.
+
+### Queued Architecture Items for Cycles 29+
+1. **Cycle 29: live lineage.** Add `sot://lineage/{subject}` as a resource template with subscription notifications when any node in the graph changes, plus `lineage --since <evt>` impact preview. A context pack could also take `--since <evt>` and return only the changed items.
+2. **Cycle 30: remote HTTP delta pull/push.** Add `sync --pull http://host/mcp` (reads `sot://delta?since=<local head>` and verifies before `import-delta`) and a token-gated push of local deltas through `import-delta`, with fail-closed divergence.
+3. HTTP hardening: per-session SSE replay (`Last-Event-ID`), session idle expiry, and a request-size cap.
+4. Anti-bloat: split `cli.py` and `calcs_dag.py`, and move bundles out of core.
