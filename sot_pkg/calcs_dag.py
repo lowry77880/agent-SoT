@@ -21,6 +21,7 @@ from .core import (
     check_expected_head,
     check_expected_subject_versions,
     enforce_leases,
+    lease_diagnostics,
     respect_leases_enabled,
     log_write_lock,
     snapshot_path,
@@ -439,8 +440,10 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
         raise SotError("simulate requires 'role' in patch JSON or --role on CLI")
     check_role(role, "propose")
     actor = patch.get("actor") or f"{role}.agent"
-    if respect_leases_enabled(respect_leases or patch.get("respect_leases")):
+    leases_enforced = respect_leases_enabled(respect_leases or patch.get("respect_leases"))
+    if leases_enforced:
         enforce_leases(_simulate_subjects(patch), actor)
+    lease_diag = lease_diagnostics(_simulate_subjects(patch), actor, leases_enforced)
     rationale = str(patch.get("rationale") or "").strip()
     if not rationale:
         schema_errors.append({"path": "$.rationale", "keyword": "required", "message": "rationale is required"})
@@ -1034,6 +1037,7 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
         "staged_issues": staged_issues,
         "candidate_events_count": len(new_sealed),
         "committed_event_ids": committed_event_ids,
+        "lease_diagnostics": lease_diag,
     }
     if rebased:
         res_out["rebased_from_head"] = rebased_from_head

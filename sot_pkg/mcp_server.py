@@ -124,6 +124,7 @@ def _tool_args_to_argv(name, args):
             _add_opt(argv, "--jobs", int(a["jobs"]))
         _add_opt(argv, "--expected-head", a.get("expected_head"))
         _add_opt(argv, "--dry-run", bool(a.get("dry_run", False)))
+        _add_opt(argv, "--respect-leases", bool(a.get("respect_leases", False)))
     elif name == "simulate":
         _add_opt(argv, "--patch", a.get("patch"))
         _add_opt(argv, "--role", a.get("role"))
@@ -705,7 +706,7 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None):
         return _ok(req_id, {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {"tools": {}, "resources": {"subscribe": True}, "prompts": {}},
-            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.24.0")},
+            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.25.0")},
         }), []
     if method == "ping":
         return _ok(req_id, {}), []

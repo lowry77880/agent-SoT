@@ -24,6 +24,7 @@ from .core import (
     SotError,
     acquire_lease,
     enforce_leases,
+    lease_diagnostics,
     respect_leases_enabled,
     export_bundle,
     import_bundle,
@@ -774,6 +775,9 @@ def cmd_recompute(a):
         targets = [b for b in targets if b["id"] == a.binding]
         if not targets:
             raise SotError(f"no active binding '{a.binding}' on input set '{input_set}'")
+    rc_actor = a.actor or f"{a.role}.agent"
+    leases_enforced = respect_leases_enabled(getattr(a, "respect_leases", False))
+    lease_diag = lease_diagnostics([b["id"] for b in targets], rc_actor, leases_enforced)
     levels = _topo_levels_bindings(st, targets)
     calcs_dir, _ = get_calcs_dir()
     jobs = getattr(a, "jobs", None)
@@ -802,6 +806,8 @@ def cmd_recompute(a):
             runnable.append(b)
         if not runnable:
             continue
+        if leases_enforced:
+            enforce_leases([b["id"] for b in runnable], rc_actor)
         outcomes = _run_level_parallel(st, snap, runnable, max_workers=max_workers)
         for b, (result, eng_info, err) in zip(runnable, outcomes):
             if err:
@@ -847,7 +853,7 @@ def cmd_recompute(a):
             if act["action"] in ("dry_run", "recorded"):
                 act["event_id"] = next(rec_iter)["event_id"]
 
-    print(json.dumps({"input_set": input_set, "dry_run": a.dry_run, "actions": actions}, indent=2, ensure_ascii=False))
+    print(json.dumps({"input_set": input_set, "dry_run": a.dry_run, "actions": actions, "lease_diagnostics": lease_diag}, indent=2, ensure_ascii=False))
     return 0
 
 
@@ -1366,6 +1372,7 @@ def main(argv=None):
     rc.add_argument("--status", choices=STATUSES)
     rc.add_argument("--force", action="store_true", help="re-run even if binding is currently fresh")
     rc.add_argument("--jobs", "-j", type=int, default=0, help="parallel calc workers per DAG level (0=auto, 1=sequential)")
+    rc.add_argument("--respect-leases", action="store_true", help="fail closed before any calc runs if another actor holds an active lease on a binding to be recomputed (or set SOT_RESPECT_LEASES=1)")
     rc.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash (or >=8-char prefix)")
     rc.add_argument("--dry-run", action="store_true")
 

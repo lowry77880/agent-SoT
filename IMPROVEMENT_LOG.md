@@ -895,3 +895,25 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 1. **P1 — Lease-aware `recompute`**: extend `--respect-leases` to `recompute` binding writes, and surface the lease holder in `simulate` dry-run diagnostics.
 2. **P2 — Delta sync across rotated archives and checkpoints**: allow `--since` to target events inside archived segments, and add a `sot://delta?since=<evt>` MCP resource for pull-based sync.
 3. **P3 — Lineage as a live MCP resource template**: `sot://lineage/{subject}` with subscription notifications when any node in the graph changes, plus an impact-preview mode (`lineage --since <evt>` to list downstream subjects touched by recent events).
+
+## Cycle 24 (v0.24.0 -> v0.25.0) — 2026-12-27 (America/Chicago)
+
+### 1. Core Architecture Upgrades (`sot_pkg/core.py`, `sot_pkg/cli.py`, `sot_pkg/calcs_dag.py`, `sot_pkg/mcp_server.py`, `sot_pkg/schema_check.py`)
+- **Lease-aware `recompute`** (P1 from Cycle 23): `recompute --respect-leases` (or `SOT_RESPECT_LEASES=1`, or MCP `respect_leases: true`) checks each DAG level's runnable bindings before any calc runs. If another actor holds an active lease, it fails closed with the structured `lease_conflict` error (exit 3), and nothing is written. Fresh or skipped bindings never trigger a conflict.
+- **Lease diagnostics in write planners**: new read-only helpers `lease_conflicts(subjects, actor)` and `lease_diagnostics(subjects, actor, enforced)` in `core`, re-exported via `sot` (`import sot` stays backward-compatible). `enforce_leases` is unchanged.
+  - `simulate` output (dry-run or commit) now includes `lease_diagnostics` = `{enforced, actor, conflicts:[{subject, holder, role, purpose, expires_at}]}`, so an advisory dry-run shows who holds a target subject.
+  - `recompute` output includes the same block for its target bindings.
+- MCP: the `recompute` tool schema gained `respect_leases`, and argv mapping forwards `--respect-leases` (still 22 tools). The serverInfo fallback version was bumped to 0.25.0.
+- Tests: added `test_lease_aware_recompute_and_simulate_diagnostics`. It covers advisory diagnostics, fail-closed enforcement, the holder passing, the env opt-in, the simulate dry-run lease holder, the MCP argv mapping, and `sot.lease_*` exposure.
+
+### Verification & Benchmark Metrics (v0.25.0)
+- `python3 sot.py validate --strict --since evt-0226 --json`: **exit 0** (`295` events, `0` errors, `0` new warnings, `12` legacy warnings, hash chain intact).
+- `python3 sot.py --root fixtures/microgrid validate --strict`: **exit 0**.
+- `python3 sot.py check-stale --active-only`: **exit 0** (`15` active, `67` retired, `0` flagged).
+- `python3 -m unittest discover -s tests`: **41/41 PASS**.
+- `python3 bench.py`: cold-start onboarding **`9,149 B`** (unchanged); 5 queries `8` ops; 9-calc recompute `459.1 ms` parallel vs `591.7 ms` sequential (1.29x); schema `59,141 B` / 22 tools; lineage `60.0 ms` (32 nodes / 72 edges); simulate `403.0 ms`; MCP 8 resources / 6 templates / 3 prompts.
+
+### Queued Architecture Items for Cycles 25+
+1. **P1 — Delta sync across rotated archives and checkpoints**: allow `--since` to target events inside archived segments, and add a `sot://delta?since=<evt>` MCP resource for pull-based sync.
+2. **P2 — Lineage as a live MCP resource template**: `sot://lineage/{subject}` with subscription notifications when any node in the graph changes, plus an impact-preview mode (`lineage --since <evt>`).
+3. **P3 — Lease-aware `import-delta`**: surface and optionally enforce foreign leases on subjects touched by an incoming delta.

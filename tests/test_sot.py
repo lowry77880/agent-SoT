@@ -1191,6 +1191,58 @@ class TestHouseSoT(unittest.TestCase):
             self.assertEqual(uris, ["sot://leases", "sot://leases/site.remote_outpost"])
             self.assertEqual(len(_lease_notifications(subs)), 3)
 
+    def test_lease_aware_recompute_and_simulate_diagnostics(self):
+        with tempfile.TemporaryDirectory() as td:
+            mg = os.path.join(td, "mg")
+            shutil.copytree(os.path.join(ROOT, "fixtures", "microgrid"), mg)
+            bid = "calc.battery_autonomy.baseline_v1"
+            p_acq = run_sot("--root", mg, "lease", "--subject", bid, "--role", "energy_modeler",
+                            "--actor", "agent-a", "--ttl", "120", "--json")
+            self.assertEqual(p_acq.returncode, 0, p_acq.stderr)
+            base = ["--root", mg, "recompute", "-s", "default", "--role", "energy_modeler",
+                    "--rationale", "lease recompute", "--force", "--dry-run"]
+            # Advisory by default: runs, but surfaces the foreign holder
+            p_adv = run_sot(*(base + ["--actor", "agent-b"]))
+            self.assertEqual(p_adv.returncode, 0, p_adv.stderr)
+            out = json.loads(p_adv.stdout)
+            self.assertFalse(out["lease_diagnostics"]["enforced"])
+            self.assertEqual([c["holder"] for c in out["lease_diagnostics"]["conflicts"]], ["agent-a"])
+            self.assertEqual(out["lease_diagnostics"]["conflicts"][0]["subject"], bid)
+            # Opt-in enforcement fails closed before any calc runs
+            p_blk = run_sot(*(base + ["--actor", "agent-b", "--respect-leases"]))
+            self.assertEqual(p_blk.returncode, 3, p_blk.stdout + p_blk.stderr)
+            err = json.loads(p_blk.stderr)
+            self.assertEqual(err["error"], "lease_conflict")
+            self.assertEqual(err["holder"], "agent-a")
+            # Holder passes; no conflicts reported
+            p_own = run_sot(*(base + ["--actor", "agent-a", "--respect-leases"]))
+            self.assertEqual(p_own.returncode, 0, p_own.stderr)
+            own = json.loads(p_own.stdout)
+            self.assertTrue(own["lease_diagnostics"]["enforced"])
+            self.assertEqual(own["lease_diagnostics"]["conflicts"], [])
+            # Env var opt-in
+            env = dict(os.environ, SOT_RESPECT_LEASES="1")
+            p_env = subprocess.run(SOT + base + ["--actor", "agent-b"], cwd=ROOT, capture_output=True, text=True, env=env)
+            self.assertEqual(p_env.returncode, 3)
+            # simulate dry-run surfaces the lease holder without enforcing
+            run_sot("--root", mg, "lease", "--subject", "site.remote_outpost", "--role", "architect",
+                    "--actor", "agent-a", "--ttl", "120", "--json")
+            patch = json.dumps({"role": "architect", "actor": "agent-b", "rationale": "sim diag",
+                                "revisions": [{"subject": "site.remote_outpost", "data": {"notes": "y"}}]})
+            p_sim = run_sot("--root", mg, "simulate", "--patch", patch)
+            sim = json.loads(p_sim.stdout)
+            self.assertFalse(sim["lease_diagnostics"]["enforced"])
+            self.assertEqual(sim["lease_diagnostics"]["conflicts"][0]["holder"], "agent-a")
+            self.assertFalse(sim["committed"])
+            # MCP recompute schema + argv mapping
+            from sot_pkg.mcp_server import _tool_args_to_argv
+            argv = _tool_args_to_argv("recompute", {"input_set": "default", "role": "energy_modeler",
+                                                    "rationale": "x", "respect_leases": True})
+            self.assertIn("--respect-leases", argv)
+            import sot
+            self.assertTrue(callable(sot.lease_conflicts))
+            self.assertTrue(callable(sot.lease_diagnostics))
+
     def test_advisory_subject_leases_cli_and_mcp(self):
         with tempfile.TemporaryDirectory() as td:
             mg = os.path.join(td, "mg")

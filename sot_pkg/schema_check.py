@@ -696,6 +696,7 @@ def build_mcp_tools():
                     "force": {"type": "boolean", "default": False},
                     "jobs": {"type": "integer", "minimum": 0, "default": 0, "description": "Max parallel calc workers per DAG level (0 = auto, 1 = sequential)."},
                     "expected_head": {"type": "string", "minLength": 8, "description": "Optimistic concurrency guard: expected log_head hash (or >=8-char prefix)."},
+                    "respect_leases": {"type": "boolean", "default": False, "description": "Fail closed before any calc runs if another actor holds an active lease on a binding to be recomputed."},
                     "dry_run": {"type": "boolean", "default": False},
                 },
             },
