@@ -9,8 +9,9 @@ DELTA_FORMAT = "sot-delta/1"
 
 
 class DeltaConflictError(SotError):
-    def __init__(self, reason, local_head_event=None, local_head=None, base_event=None, base_hash=None):
+    def __init__(self, reason, local_head_event=None, local_head=None, base_event=None, base_hash=None, fork=None):
         self.reason = reason
+        self.fork = fork  # optional common-ancestor report: {fork_event, fork_hash, local_ahead, remote_ahead, probes}
         self.local_head_event = local_head_event
         self.local_head = local_head
         self.base_event = base_event

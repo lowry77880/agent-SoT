@@ -294,7 +294,14 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
                 return self._send(202, None, headers)
             return self._send(200, out if batch else out[0], headers)
 
-    srv = ThreadingHTTPServer((host, port), Handler)
+    class _Server(ThreadingHTTPServer):
+        def handle_error(self, request, client_address):
+            import sys
+            if isinstance(sys.exc_info()[1], (ConnectionResetError, BrokenPipeError, TimeoutError)):
+                return  # client went away (e.g. after a 413 or a dropped SSE stream): not a server fault
+            super().handle_error(request, client_address)
+
+    srv = _Server((host, port), Handler)
     srv.daemon_threads = True
     srv.hub = hub
     threading.Thread(target=hub.watch, name="sot-mcp-http-watcher", daemon=True).start()

@@ -237,13 +237,31 @@ def measure_remote_sync(n=5):
             rc2, out2, err2, ms2 = run_sot(["--root", c, "sync", "--pull", url, "--token", "bench"])
             if rc1 or rc2:
                 raise RuntimeError(f"remote sync bench failed: {err1 or err2}")
+            # sync --watch latency: c follows b; time from the write landing on b to c's watcher exiting
+            w = subprocess.Popen(SOT + ["--root", c, "sync", "--pull", url, "--token", "bench", "--watch",
+                                        "--max-pulls", "1", "--idle-timeout", "30"], cwd=ROOT,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            time.sleep(1.0)
+            run_sot(["--root", b, "propose", "--type", "entity.revised", "--subject", "site.remote_outpost", "--role",
+                     "architect", "--data", '{"notes": "watch"}', "--rationale", "bench", "--evidence", "statement:bench"])
+            t_w = time.perf_counter()
+            w.communicate(timeout=30)
+            watch_ms = (time.perf_counter() - t_w) * 1000.0
+            # Divergence: fork discovery cost
+            for root in (a, b):
+                run_sot(["--root", root, "propose", "--type", "entity.revised", "--subject", "site.remote_outpost", "--role",
+                         "architect", "--data", '{"notes": "fork"}', "--rationale", "bench", "--evidence", "statement:bench"])
+            rc3, _, err3, ms3 = run_sot(["--root", a, "sync", "--pull", url, "--token", "bench"])
+            fork = json.loads(err3).get("fork", {}) if rc3 == 3 else {}
         finally:
             p.terminate()
             p.wait(timeout=10)
             p.stderr.close()
         r1, r2 = json.loads(out1), json.loads(out2)
         return {"events": n, "push_ms": round(ms1, 1), "push_bytes": r1["transferred_bytes"], "push_applied": r1["applied"],
-                "pull_ms": round(ms2, 1), "pull_bytes": r2["transferred_bytes"], "pull_applied": r2["applied"]}
+                "pull_ms": round(ms2, 1), "pull_bytes": r2["transferred_bytes"], "pull_applied": r2["applied"],
+                "watch_ms": round(watch_ms, 1), "watch_rc": w.returncode, "fork_ms": round(ms3, 1), "fork_rc": rc3,
+                "fork_probes": fork.get("probes"), "fork_local_ahead": fork.get("local_ahead"), "fork_remote_ahead": fork.get("remote_ahead")}
 
 def _measure_pack_since(full_cp):
     """Incremental context-pack refresh (--since evt-0290 and --since head) vs the full pack."""
@@ -642,6 +660,7 @@ def main():
     print(f"8. Lineage impact preview (--since {lim['since']}): {lim['ms']}ms, {lim['scanned']} events scanned, {lim['changed']} lineage nodes changed")
     rs = report["remote_sync"]
     print(f"9. Remote HTTP delta sync ({rs['events']} events): push {rs['push_ms']}ms ({rs['push_bytes']:,}B, applied={rs['push_applied']}) | pull {rs['pull_ms']}ms ({rs['pull_bytes']:,}B, applied={rs['pull_applied']})")
+    print(f"9b. sync --watch: write-to-follower {rs['watch_ms']}ms (rc={rs['watch_rc']}) | divergence fork report in {rs['fork_ms']}ms (rc={rs['fork_rc']}, {rs['fork_probes']} probes, local+{rs['fork_local_ahead']}/remote+{rs['fork_remote_ahead']})")
     hh = report["http_hardening"]
     print(f"10. HTTP hardening: SSE Last-Event-ID replay {hh['replayed']} events in {hh['replay_ms']}ms | oversized body -> {hh['oversize_status']} in {hh['reject_ms']}ms | idle sweep expired={hh['expired']} ({hh['sweep_ms']}ms)")
     return 0

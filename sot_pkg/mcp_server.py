@@ -395,6 +395,8 @@ def _read_mcp_resource(uri):
             delta = export_delta(since=since)
         except core.SotError as e:
             return None, str(e)
+        if (qs.get("meta") or ["0"])[0] in ("1", "true"):
+            delta = {k: v for k, v in delta.items() if k != "events"}  # cheap probe (fork discovery / head check)
         text = json.dumps(delta, ensure_ascii=False)
         return {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}, None
 
@@ -565,7 +567,7 @@ def _list_mcp_resource_templates():
             "mimeType": "application/json",
         },
         {
-            "uriTemplate": "sot://delta{?since}",
+            "uriTemplate": "sot://delta{?since,meta}",
             "name": "Verified Delta (pull sync)",
             "description": "Self-verifying hash-chained event slice after ?since=<evt|hash|last-checkpoint> (spans rotated archives); feed to import-delta.",
             "mimeType": "application/json",
@@ -632,6 +634,8 @@ def _resource_updated_notifications(subscriptions, prev_count, new_st):
             impacted = (path in changed_subjects) or has_entity_change
         elif host == "input-sets" and path:
             impacted = (path in changed_subjects) or (path == "default" and (has_promoted or has_entity_change))
+        elif host == "delta" and not path:
+            impacted = True  # any appended event extends the delta (drives sync --watch)
         elif host in ("lineage", "context-pack") and path:
             impacted = _lineage_touched(new_st, urllib.parse.unquote(path), qs, changed_subjects)
         if impacted:
@@ -769,7 +773,7 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None):
         return _ok(req_id, {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {"tools": {}, "resources": {"subscribe": True}, "prompts": {}},
-            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.32.0")},
+            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.33.0")},
         }), []
     if method == "ping":
         return _ok(req_id, {}), []

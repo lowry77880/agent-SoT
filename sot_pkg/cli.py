@@ -1252,6 +1252,13 @@ def cmd_sync(a):
     from .remote import remote_pull, remote_push
     if bool(a.pull) == bool(a.push):
         raise SotError("sync: pass exactly one of --pull <url> or --push <url>")
+    if getattr(a, "watch", False):
+        if not a.pull:
+            raise SotError("sync --watch requires --pull <url>")
+        from .remote import remote_watch
+        for res in remote_watch(a.pull, token=a.token, max_pulls=a.max_pulls, idle_timeout=a.idle_timeout):
+            print(json.dumps(res, ensure_ascii=False), flush=True)
+        return 0
     fn, url = (remote_pull, a.pull) if a.pull else (remote_push, a.push)
     print(json.dumps(fn(url, token=a.token, dry_run=bool(a.dry_run)), indent=2, ensure_ascii=False))
     return 0
@@ -1485,6 +1492,9 @@ def main(argv=None):
     sy.add_argument("--push", metavar="URL", help="send local events the peer lacks via its import-delta tool")
     sy.add_argument("--token", help="bearer token (default: SOT_MCP_TOKEN)")
     sy.add_argument("--dry-run", action="store_true")
+    sy.add_argument("--watch", action="store_true", help="with --pull: stay subscribed to sot://delta over SSE and fast-forward on every push (JSON line per pull)")
+    sy.add_argument("--max-pulls", type=int, help="--watch: exit after N applied pulls")
+    sy.add_argument("--idle-timeout", type=float, help="--watch: exit after this many seconds without a change")
     sy.add_argument("--json", action="store_true", help="emit JSON (default)")
 
     eb = sp.add_parser("export-bundle", help="export a hash-verified portable .tar.gz store bundle")
@@ -1565,6 +1575,7 @@ def main(argv=None):
             "local_head": e.local_head,
             "base_event": e.base_event,
             "base_hash": e.base_hash,
+            **({"fork": e.fork} if getattr(e, "fork", None) else {}),
             "hint": "Export a delta from a shared ancestor (export-delta --since <common evt>) or reconcile via simulate before re-importing.",
         }, indent=2, ensure_ascii=False), file=sys.stderr)
         return 3

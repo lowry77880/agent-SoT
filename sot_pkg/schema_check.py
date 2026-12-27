@@ -990,7 +990,7 @@ def _mcp_surface():
             "mcp_resources": [r["uri"] for r in ms._list_mcp_resources()],
             "resourceTemplates": [t["uriTemplate"] for t in ms._list_mcp_resource_templates()],
             "prompts": [p["name"] for p in ms._list_mcp_prompts()],
-            "remote_sync": "sot.py sync --pull|--push http://host:port/mcp [--token T] [--dry-run] (reads sot://delta, writes via import-delta; fails closed on divergence)",
+            "remote_sync": "sot.py sync --pull|--push http://host:port/mcp [--token T] [--dry-run] [--watch] (reads sot://delta, writes via import-delta; fails closed on divergence with a fork report)",
         }
     except Exception as e:  # never break the schema contract
         return {"error": str(e)}

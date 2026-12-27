@@ -1193,7 +1193,7 @@ class TestHouseSoT(unittest.TestCase):
                 body = json.loads(r["result"]["contents"][0]["text"])
                 self.assertEqual((body["count"], body["digest"]), (3, d["digest"]))
                 surf = sot.get_schema_contract()["mcp_surface"]
-                self.assertIn("sot://delta{?since}", surf["resourceTemplates"])
+                self.assertIn("sot://delta{?since,meta}", surf["resourceTemplates"])
                 self.assertIn("architect-review", surf["prompts"])
             finally:
                 sot.set_root(orig)
@@ -1285,9 +1285,27 @@ class TestHouseSoT(unittest.TestCase):
                 pd = run_sot("--root", a, "sync", "--pull", ub, "--token", "tok")
                 self.assertEqual(pd.returncode, 3)
                 self.assertEqual(json.loads(pd.stderr)["reason"], "remote_missing_base")
+                fk = json.loads(pd.stderr)["fork"]
+                self.assertEqual((fk["fork_hash"], fk["local_ahead"], fk["remote_ahead"]), (head(c), 1, 1))
                 pu = run_sot("--root", a, "sync", "--push", ub, "--token", "tok")
                 self.assertEqual(pu.returncode, 3)
                 self.assertEqual(json.loads(pu.stderr)["reason"], "remote_ahead_or_diverged")
+                self.assertEqual(json.loads(pu.stderr)["fork"]["fork_hash"], head(c))
+                # sync --watch: d (fresh clone) follows b over SSE; two pushes to b arrive as two pulls
+                dd = os.path.join(td, "d")
+                shutil.copytree(c, dd)
+                w = subprocess.Popen(SOT + ["--root", dd, "sync", "--pull", ub, "--token", "tok", "--watch",
+                                            "--max-pulls", "3", "--idle-timeout", "20"], cwd=ROOT,
+                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                time.sleep(1.0)
+                prop(b, "watch one")
+                time.sleep(0.5)
+                prop(b, "watch two")
+                wout, werr = w.communicate(timeout=30)
+                self.assertEqual(w.returncode, 0, werr)
+                lines = [json.loads(x) for x in wout.splitlines() if x.strip()]
+                self.assertEqual(sum(x["applied"] for x in lines), 3, wout)  # catch-up (fork b) + 2 watched
+                self.assertEqual(head(dd), head(b))
                 self.assertEqual(run_sot("--root", a, "validate", "--strict").returncode, 0)
             finally:
                 for p in (pb, pr):

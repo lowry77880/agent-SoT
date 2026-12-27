@@ -1120,3 +1120,35 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 2. Incremental pack refinement: changed items at summary fidelity by default (`--changed-form`).
 3. Anti-bloat: split `cli.py` (~1.6k lines) and `calcs_dag.py`, and move bundles out of core.
 4. HTTP: per-token rate limiting and an optional TLS-terminating-proxy guide (stdlib only, docs plus header trust flag).
+
+## Cycle 33 (v0.32.0 -> v0.33.0) — 2026-12-27 (America/Chicago)
+
+### 1. Core Architecture Upgrades: Live Follower Sync + Fork-Point Discovery
+- **`sync --pull <url> --watch [--max-pulls N] [--idle-timeout S]`**: a long-running follower.
+  - It subscribes to `sot://delta` first, then catches up, then follows the peer's SSE stream. Every `notifications/resources/updated` for `sot://delta` triggers a verified fast-forward pull, and the follower emits one JSON line per applied pull (`watch: catch_up|push`, `sse_event_id`).
+  - On a dropped stream it reconnects with `Last-Event-ID` (Cycle 32 replay). It starts from id 0, so writes made between catch-up and stream connect are replayed and none are missed. A `replay_gap` just triggers a pull.
+  - Divergence fails closed with exit 3, as in plain pull.
+  - The server now treats `sot://delta` subscriptions as impacted by any appended event.
+- **Fork-point discovery (`find_fork`)**: on `remote_missing_base` (pull) or `remote_ahead_or_diverged` (push), the `delta_conflict` JSON now includes a `fork` report: {fork_event, fork_hash, local_ahead, remote_ahead, remote_head_event, probes}. It is found in O(log n) cheap probes (exponential back-off plus bisect over the hash-chain prefix property) through the new `sot://delta{?since,meta}` sub-flag, which returns delta metadata without events.
+- HTTP server: client disconnects (reset or broken pipe after a 413 or a dropped SSE stream) no longer print server tracebacks.
+- Still 22 tools; `schema --json` `mcp_surface` updated.
+- Tests: the remote sync test now asserts the fork report for both directions (fork = the last shared hash, local+1/remote+1), and a `--watch` subprocess follows two pushes plus a catch-up to an identical head.
+- bench.py section 9b.
+
+### Verification & Benchmark Metrics (v0.33.0)
+- `validate --strict --since evt-0226 --json`: **exit 0**. Microgrid strict: **exit 0**. `check-stale --active-only`: **exit 0** (15 active / 67 retired / 0 flagged).
+- `unittest discover -s tests`: **48/48 PASS** (28.8 s, 0 stray tracebacks).
+- bench.py:
+  - Onboarding **9,149 B** (unchanged).
+  - **sync --watch, write to follower caught up: 137.5 ms**.
+  - **Divergence fork report: 101.6 ms (3 probes)**.
+  - Push 97.9 ms / pull 93.0 ms (5 events).
+  - SSE replay of 50 events 1.2 ms.
+  - HTTP MCP median 43.9 ms.
+  - Schema 60,299 B / 22 tools.
+
+### Queued Architecture Items for Cycles 34+
+1. Anti-bloat: split `cli.py` (~1.6k lines) into command modules and `calcs_dag.py`, and move bundles out of core, keeping `import sot` intact.
+2. Incremental pack refinement: changed items at summary fidelity by default (`--changed-form`).
+3. Reconcile assist: `sync --pull --rebase-preview` runs `simulate` over the fork's local-only events on top of the remote head, read-only.
+4. HTTP: per-token rate limiting.

@@ -10,8 +10,10 @@ push: reads the peer head from GET /health, exports a local delta from that hash
       peer's import-delta tool (rejected by --read-only peers). A peer head unknown locally fails closed with
       DeltaConflictError('remote_ahead_or_diverged'); a peer-side conflict is re-raised with its reason.
 """
+import http.client
 import json
 import os
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -19,7 +21,7 @@ import urllib.request
 from .core import SotError, load_events
 from .sync import DeltaConflictError, export_delta, import_delta, verify_delta
 
-__all__ = ["RemotePeer", "remote_pull", "remote_push"]
+__all__ = ["RemotePeer", "remote_pull", "remote_push", "remote_watch", "find_fork"]
 
 
 class RemotePeer:
@@ -82,6 +84,46 @@ def _local_head():
     return (ev[-1]["event_id"], ev[-1]["hash"]) if ev else (None, None)
 
 
+def _probe(peer, h):
+    """Peer-side meta probe of sot://delta?since=<hash>: returns the meta dict, or None if the peer lacks h."""
+    uri = "sot://delta?meta=1&since=" + urllib.parse.quote(h or "genesis", safe="")
+    try:
+        return json.loads(peer.rpc("resources/read", {"uri": uri})["contents"][0]["text"])
+    except SotError as e:
+        if "unknown --since" in str(e):
+            return None
+        raise
+
+
+def find_fork(peer, events=None):
+    """Locate the last local event the peer also has (O(log n) meta probes: exponential back-off + bisect).
+
+    Relies on the prefix property of hash chains: if the peer has event i it has every event before i.
+    Returns {fork_event, fork_hash, local_ahead, remote_ahead, probes}; fork_event None means genesis.
+    """
+    ev = load_events() if events is None else events
+    cache = {}
+
+    def known(i):
+        if i < 0:
+            return True
+        if i not in cache:
+            cache[i] = _probe(peer, ev[i]["hash"]) is not None
+        return cache[i]
+
+    hi, i, step = len(ev), len(ev) - 1, 1
+    while i >= 0 and not known(i):
+        hi, i, step = i, i - step, step * 2
+    lo = max(i, -1)
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        lo, hi = (mid, hi) if known(mid) else (lo, mid)
+    meta = _probe(peer, ev[lo]["hash"] if lo >= 0 else None) or {}
+    return {"fork_event": ev[lo]["event_id"] if lo >= 0 else None, "fork_hash": ev[lo]["hash"] if lo >= 0 else None,
+            "local_ahead": len(ev) - lo - 1, "remote_ahead": meta.get("count"), "remote_head_event": meta.get("head_event"),
+            "probes": len(cache) + 1}
+
+
 def remote_pull(url, token=None, dry_run=False):
     """Fast-forward the local log from a peer; returns import_delta's result plus transfer metadata."""
     peer = RemotePeer(url, token)
@@ -92,7 +134,7 @@ def remote_pull(url, token=None, dry_run=False):
             res = peer.rpc("resources/read", {"uri": uri})
         except SotError as e:
             if "unknown --since" in str(e):
-                raise DeltaConflictError("remote_missing_base", he, hh, he, hh)
+                raise DeltaConflictError("remote_missing_base", he, hh, he, hh, fork=find_fork(peer))
             raise
         text = res["contents"][0]["text"]
         delta = json.loads(text)
@@ -119,7 +161,7 @@ def remote_push(url, token=None, dry_run=False):
         rh, rhe = h.get("log_head"), h.get("head_event")
         lhe, lhh = _local_head()
         if rh is not None and rh not in {e["hash"] for e in load_events()}:
-            raise DeltaConflictError("remote_ahead_or_diverged", lhe, lhh, rhe, rh)
+            raise DeltaConflictError("remote_ahead_or_diverged", lhe, lhh, rhe, rh, fork=find_fork(peer))
         delta = export_delta(since=rh)
         base = {"direction": "push", "peer": peer.url, "peer_head_event": rhe, "dry_run": bool(dry_run),
                 "transferred_events": delta["count"], "head_event": lhe, "log_head": lhh}
@@ -139,5 +181,73 @@ def remote_push(url, token=None, dry_run=False):
             raise SotError(f"sync --push: peer rejected delta: {body.get('error') if isinstance(body, dict) else text}")
         return base | {k: body.get(k) for k in ("status", "applied", "would_apply", "skipped_existing")} | {
             "transferred_bytes": len(payload.encode("utf-8")), "peer_log_head": body.get("log_head")}
+    finally:
+        peer.close()
+
+
+def remote_watch(url, token=None, max_pulls=None, idle_timeout=None):
+    """Generator: catch up, then stay subscribed to sot://delta over SSE and fast-forward on every change.
+
+    Yields one import result per applied pull. Reconnects with Last-Event-ID; a replay_gap just triggers a
+    pull (the delta is self-describing). Stops after max_pulls applied pulls, after idle_timeout seconds
+    with no change, or by raising DeltaConflictError (fail closed) on divergence.
+    """
+    pulls, last_change = 0, time.monotonic()
+
+    def pull_once():
+        nonlocal pulls, last_change
+        r = remote_pull(url, token=token)
+        if r.get("applied"):
+            pulls += 1
+            last_change = time.monotonic()
+            return r
+        return None
+
+    peer = RemotePeer(url, token)
+    try:
+        # Subscribe before catching up: notifications buffer server-side even with no stream open, and
+        # last_id=0 replays them, so nothing written between catch-up and stream connect is missed.
+        peer.rpc("resources/subscribe", {"uri": "sot://delta"})
+        r = pull_once()
+        if r:
+            yield r | {"watch": "catch_up"}
+        u = urllib.parse.urlparse(peer.base)
+        last_id = 0
+        while max_pulls is None or pulls < max_pulls:
+            if idle_timeout is not None and time.monotonic() - last_change > idle_timeout:
+                return
+            conn = (http.client.HTTPSConnection if u.scheme == "https" else http.client.HTTPConnection)(
+                u.hostname, u.port, timeout=min(idle_timeout or 5.0, 5.0))
+            h = {"Mcp-Session-Id": peer.session, "Accept": "text/event-stream"}
+            if peer.token:
+                h["Authorization"] = "Bearer " + peer.token
+            if last_id is not None:
+                h["Last-Event-ID"] = str(last_id)
+            try:
+                conn.request("GET", "/mcp/events", headers=h)
+                resp = conn.getresponse()
+                if resp.status != 200:
+                    raise SotError(f"sync --watch: SSE stream returned HTTP {resp.status}")
+                event = None
+                while max_pulls is None or pulls < max_pulls:
+                    if idle_timeout is not None and time.monotonic() - last_change > idle_timeout:
+                        return
+                    line = resp.fp.readline().decode("utf-8")
+                    if not line:
+                        break  # stream closed: reconnect with Last-Event-ID
+                    line = line.rstrip("\r\n")
+                    if line.startswith("id: "):
+                        last_id = int(line[4:])
+                    elif line.startswith("event: "):
+                        event = line[7:]
+                    elif line == "" and event in ("message", "replay_gap"):
+                        event = None
+                        r = pull_once()
+                        if r:
+                            yield r | {"watch": "push", "sse_event_id": last_id}
+            except (TimeoutError, OSError):
+                pass  # read timeout (idle check) or dropped stream: reconnect with Last-Event-ID
+            finally:
+                conn.close()
     finally:
         peer.close()
