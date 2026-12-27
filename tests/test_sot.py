@@ -867,6 +867,31 @@ class TestHouseSoT(unittest.TestCase):
         self.assertIn("evt-0226", resps[4]["result"]["messages"][0]["content"]["text"])
         self.assertEqual(resps[5]["error"]["code"], -32602)
 
+    def test_lineage_graph(self):
+        p = run_sot("lineage", "permit-basis-v9", "--depth", "1")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        g = json.loads(p.stdout)
+        self.assertEqual(g["subject_info"]["kind"], "input_set")
+        self.assertEqual(g["nodes"]["permit-basis-v8"]["side"], "upstream")
+        self.assertEqual(g["nodes"]["calc.envelope_ua.permit_basis_v9"]["side"], "downstream")
+        self.assertTrue(all(n["distance"] <= 1 for n in g["nodes"].values()))
+        self.assertTrue(any(e["rel"] == "extends" and e["from"] == "permit-basis-v8" for e in g["edges"]))
+        self.assertFalse(any(n.get("retired") for n in g["nodes"].values()))
+        up = json.loads(run_sot("lineage", "assembly.wall.ext.cz2a", "--direction", "up", "--no-events").stdout)
+        self.assertEqual(up["counts"]["downstream"], 0)
+        self.assertNotIn("events", up)
+        self.assertIn("project.house", up["nodes"])
+        full = json.loads(run_sot("lineage", "assembly.wall.ext.cz2a", "--include-retired").stdout)
+        self.assertGreater(full["counts"]["downstream"], json.loads(run_sot("lineage", "assembly.wall.ext.cz2a").stdout)["counts"]["downstream"])
+        md = run_sot("lineage", "calc.envelope_ua.permit_basis_v9", "--format", "md")
+        self.assertEqual(md.returncode, 0, md.stderr)
+        self.assertIn("## Upstream", md.stdout)
+        self.assertIn("permit-basis-v9", md.stdout)
+        bad = run_sot("lineage", "no.such.subject")
+        self.assertNotEqual(bad.returncode, 0)
+        import sot
+        self.assertTrue(callable(sot.lineage))
+
     def test_mcp_checkpoint_snapshot_tools_and_resource(self):
         # 1. Verify schema --json exposes snapshot & checkpoint tools (15 total)
         p_sc = run_sot("schema", "--json")
@@ -874,9 +899,9 @@ class TestHouseSoT(unittest.TestCase):
         tool_names = [t["name"] for t in json.loads(p_sc.stdout)["mcp_tools"]]
         self.assertIn("snapshot", tool_names)
         self.assertIn("checkpoint", tool_names)
-        for tname in ("lease", "release", "export-bundle", "import-bundle", "export-delta", "import-delta"):
+        for tname in ("lease", "release", "export-bundle", "import-bundle", "export-delta", "import-delta", "lineage"):
             self.assertIn(tname, tool_names)
-        self.assertEqual(len(tool_names), 21)
+        self.assertEqual(len(tool_names), 22)
 
         # 2. Exercise snapshot, checkpoint (verify + rotate), sot://checkpoints read & subscription over stdio MCP
         with tempfile.TemporaryDirectory() as td:

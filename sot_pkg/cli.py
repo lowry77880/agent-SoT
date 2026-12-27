@@ -79,6 +79,7 @@ from .calcs_dag import (
 )
 from .plugins import available_renderers, get_calcs_dir
 from .sync import DeltaConflictError, export_delta, import_delta
+from .lineage import lineage, render_lineage_md
 from .views import (
     _fmt_val,
     _project_summary_parts,
@@ -1206,6 +1207,18 @@ def cmd_export_delta(a):
     return 0
 
 
+def cmd_lineage(a):
+    if getattr(a, "role", None):
+        check_role(a.role, "read")
+    g = lineage(a.subject, depth=a.depth, direction=a.direction,
+                include_retired=bool(a.include_retired), include_events=not a.no_events)
+    if getattr(a, "format", None) == "md":
+        sys.stdout.write(render_lineage_md(g))
+    else:
+        print(json.dumps(g, indent=2, ensure_ascii=False))
+    return 0
+
+
 def cmd_import_delta(a):
     src = getattr(a, "delta", None)
     if src in (None, "-"):
@@ -1413,6 +1426,15 @@ def main(argv=None):
     ed = sp.add_parser("export-delta", help="export a self-verifying hash-chained event slice after --since")
     ed.add_argument("--since", help="base event_id or >=8-char hash prefix (omit for genesis)")
     ed.add_argument("--out", help="output file path (default stdout)")
+    ln = sp.add_parser("lineage", help="one-op upstream/downstream provenance lineage graph for a subject")
+    ln.add_argument("subject")
+    ln.add_argument("--depth", type=int, default=2)
+    ln.add_argument("--direction", choices=["up", "down", "both"], default="both")
+    ln.add_argument("--include-retired", action="store_true")
+    ln.add_argument("--no-events", action="store_true")
+    ln.add_argument("--format", choices=["json", "md"], default="json")
+    ln.add_argument("--role")
+    ln.add_argument("--json", action="store_true", help="emit JSON (default)")
     idl = sp.add_parser("import-delta", help="verify and fast-forward the log with an exported delta (fails closed on divergence)")
     idl.add_argument("--delta", help="delta file path, inline JSON, or '-' for stdin")
     idl.add_argument("--dry-run", action="store_true")
@@ -1474,6 +1496,7 @@ def main(argv=None):
         "release": cmd_release,
         "export-delta": cmd_export_delta,
         "import-delta": cmd_import_delta,
+        "lineage": cmd_lineage,
         "export-bundle": cmd_export_bundle,
         "import-bundle": cmd_import_bundle,
         "mcp": cmd_mcp,

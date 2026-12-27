@@ -196,6 +196,15 @@ def _tool_args_to_argv(name, args):
     elif name == "export-delta":
         _add_opt(argv, "--since", a.get("since"))
         _add_opt(argv, "--out", a.get("out"))
+    elif name == "lineage":
+        argv.append(str(a.get("subject", "")))
+        if a.get("depth") is not None:
+            _add_opt(argv, "--depth", str(a["depth"]))
+        _add_opt(argv, "--direction", a.get("direction"))
+        _add_opt(argv, "--include-retired", bool(a.get("include_retired", False)))
+        _add_opt(argv, "--no-events", bool(a.get("no_events", False)))
+        _add_opt(argv, "--format", a.get("format"))
+        _add_opt(argv, "--role", a.get("role"))
     elif name == "import-delta":
         d = a.get("delta")
         _add_opt(argv, "--delta", json.dumps(d) if isinstance(d, dict) else d)
@@ -696,7 +705,7 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None):
         return _ok(req_id, {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {"tools": {}, "resources": {"subscribe": True}, "prompts": {}},
-            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.23.0")},
+            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.24.0")},
         }), []
     if method == "ping":
         return _ok(req_id, {}), []

@@ -853,6 +853,24 @@ def build_mcp_tools():
             },
         },
         {
+            "name": "lineage",
+            "description": "One-op provenance lineage graph: upstream/downstream entities, requirements, input sets, calc bindings, views and event-parent links for a subject (JSON or Markdown).",
+            "cli_usage": "python3 sot.py lineage <subject> [--depth N] [--direction up|down|both] [--include-retired] [--no-events] [--format json|md]",
+            "inputSchema": {
+                "type": "object",
+                "required": ["subject"],
+                "properties": {
+                    "subject": {"type": "string"},
+                    "depth": {"type": "integer", "minimum": 1, "default": 2},
+                    "direction": {"type": "string", "enum": ["up", "down", "both"], "default": "both"},
+                    "include_retired": {"type": "boolean", "default": False},
+                    "no_events": {"type": "boolean", "default": False},
+                    "format": {"type": "string", "enum": ["json", "md"], "default": "json"},
+                    "role": {"type": "string"},
+                },
+            },
+        },
+        {
             "name": "import-delta",
             "description": "Verify (digest, per-event hash, seq, prev_hash continuity, strict validation) and fast-forward the log with a delta; idempotent on overlap, exit 3 delta_conflict on divergence.",
             "cli_usage": "python3 sot.py import-delta --delta <file|JSON|-> [--dry-run]",

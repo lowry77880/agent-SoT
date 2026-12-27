@@ -869,3 +869,29 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 1. **P1 — Provenance lineage graph (`sot.py lineage <subject>`)**: one-op upstream/downstream provenance graph (events, requirements, entities, calc bindings) in JSON and Markdown.
 2. **P2 — Lease-aware `recompute`**: extend `--respect-leases` to `recompute` binding writes, and surface the lease holder in `simulate` dry-run diagnostics.
 3. **P3 — Delta sync across rotated archives and checkpoints**: allow `--since` to target events inside archived segments, and add a `sot://delta?since=<evt>` MCP resource for pull-based sync.
+
+
+## Cycle 23 (v0.23.0 -> v0.24.0) — 2026-12-27 (America/Chicago)
+
+### 1. Core Architecture Upgrades (`sot_pkg/lineage.py` new module, `sot_pkg/cli.py`, `sot_pkg/schema_check.py`, `sot_pkg/mcp_server.py`)
+- **One-op provenance lineage graph (`sot.py lineage <subject>`)**: new stdlib module `sot_pkg/lineage.py` exporting `lineage()` and `render_lineage_md()`, re-exported from `sot_pkg` and `sot` (`import sot` stays backward-compatible).
+  - It builds a deterministic, domain-agnostic edge set over derived state: entity `refs`, input-set `extends`/`members`/`overrides`, binding `input_set`, `id:`/`kind:`/`requirements` selectors, `calc:` dependencies (through `calc_dependencies`), view `input_set`/`select`, and cross-subject event `parents` links (`event_parent`, which carries the `via` event id).
+  - It walks the graph breadth-first from the subject: `--direction up|down|both`, `--depth N` (default 2). Each node records its kind, status, distance and side. Output also includes the subject's own event history (`--no-events` to skip), counts, and `head_event`/`log_head` for cache keys.
+  - Retired bindings are left out by default (active-only lineage). `--include-retired` hydrates pruned snapshot bindings lazily and adds them back.
+  - `--format md` renders an upstream/downstream Markdown projection. An unknown subject fails with a structured `SotError`.
+  - New MCP tool `lineage` with a schema and argv mapping (21 -> **22** tools). The MCP serverInfo fallback version was bumped to 0.24.0.
+  - Read-only: no events are written, and the onboarding payload is unchanged.
+- Tests: added `test_lineage_graph`. It covers depth bounding, up/down sides, `extends` edges, active-only filtering, `--include-retired` expanding the graph, `--no-events`, Markdown rendering, rejection of an unknown subject, and `sot.lineage` exposure. The MCP tool-count assertion was updated to 22.
+- Bench: added a `lineage` timing line to contract ops.
+
+### Verification & Benchmark Metrics (v0.24.0)
+- `python3 sot.py validate --strict --since evt-0226 --json`: **exit 0** (`295` events, `0` errors, `0` new warnings, `12` legacy warnings, hash chain intact).
+- `python3 sot.py --root fixtures/microgrid validate --strict`: **exit 0** (`0` errors, `0` warnings). `lineage system.microgrid` resolves its refs and binding on the fixture.
+- `python3 sot.py check-stale --active-only`: **exit 0** (`15` active, `67` retired, `0` flagged).
+- `python3 -m unittest discover -s tests`: **40/40 PASS**.
+- `python3 bench.py`: cold-start onboarding **`9,149 B`** (unchanged); 5 queries `8` ops; 9-calc recompute `514.3 ms` parallel vs `597.7 ms` sequential (1.16x); schema `58,905 B` / **22 tools**; lineage(`assembly.wall.ext.cz2a`, depth 2) `72.5 ms` CLI with `32` nodes / `72` edges (in-process ~10 ms); MCP `8` resources, `6` templates, `3` prompts.
+
+### Queued Architecture Items for Cycles 24+
+1. **P1 — Lease-aware `recompute`**: extend `--respect-leases` to `recompute` binding writes, and surface the lease holder in `simulate` dry-run diagnostics.
+2. **P2 — Delta sync across rotated archives and checkpoints**: allow `--since` to target events inside archived segments, and add a `sot://delta?since=<evt>` MCP resource for pull-based sync.
+3. **P3 — Lineage as a live MCP resource template**: `sot://lineage/{subject}` with subscription notifications when any node in the graph changes, plus an impact-preview mode (`lineage --since <evt>` to list downstream subjects touched by recent events).

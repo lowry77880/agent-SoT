@@ -6,6 +6,7 @@ Implementation lives in stdlib modules under sot_pkg/:
   - sot_pkg/schema_check.py : Draft 2020-12 schema validation, store validation, MCP/event contract
   - sot_pkg/calcs_dag.py    : calc dependency DAG, binding state, inheritance, simulate
   - sot_pkg/views.py        : materialization, typed discover, renderers, compare, query
+  - sot_pkg/lineage.py      : one-op provenance lineage graph
   - sot_pkg/cli.py          : argparse & command handlers
 """
 import sys
@@ -18,6 +19,7 @@ from sot_pkg.calcs_dag import *  # noqa: F401,F403
 from sot_pkg.views import *  # noqa: F401,F403
 from sot_pkg.mcp_server import *  # noqa: F401,F403
 from sot_pkg.sync import *  # noqa: F401,F403
+from sot_pkg.lineage import *  # noqa: F401,F403
 from sot_pkg.cli import *  # noqa: F401,F403
 
 ROOT = _core.ROOT
