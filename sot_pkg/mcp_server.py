@@ -649,107 +649,65 @@ def _resource_updated_notifications(subscriptions, prev_count, new_st):
 
 
 
+_CORE_PROMPTS = [
+    {
+        "name": "role-review",
+        "description": "Domain-neutral, role-scoped review workflow grounded in live store state, active input set, and open issues.",
+        "arguments": [
+            {"name": "role", "description": "Acting role (default: first manifest role)", "required": False},
+            {"name": "input_set", "description": "Target input set id (default: store default_input_set)", "required": False},
+            {"name": "since_event", "description": "Optional event_id for an incremental delta review", "required": False},
+        ],
+    },
+]
+
+
 def _list_mcp_prompts():
-    return [
-        {
-            "name": "architect-review",
-            "description": "Role-scoped architect design review workflow grounded in live store state, active input set, and open issues.",
-            "arguments": [
-                {"name": "input_set", "description": "Target input set id (default: store default_input_set)", "required": False},
-                {"name": "focus", "description": "Optional subsystem or entity prefix to prioritize", "required": False},
-            ],
-        },
-        {
-            "name": "energy-tradeoff",
-            "description": "Role-scoped energy/performance tradeoff workflow using compare, dry-run simulate, and calc binding freshness checks.",
-            "arguments": [
-                {"name": "baseline_set", "description": "Baseline input set id (default: store default_input_set)", "required": False},
-                {"name": "candidate_set", "description": "Optional candidate scenario input set id to compare", "required": False},
-                {"name": "parameter_goal", "description": "Optional target metric or design change to evaluate", "required": False},
-            ],
-        },
-        {
-            "name": "inspector-audit",
-            "description": "Role-scoped inspector / code-official audit workflow for code-layer requirements, provenance, staleness, and verification.",
-            "arguments": [
-                {"name": "input_set", "description": "Target input set id (default: store default_input_set)", "required": False},
-                {"name": "since_event", "description": "Optional event_id for incremental delta audit", "required": False},
-            ],
-        },
-    ]
+    """Core (domain-neutral) prompts plus prompts contributed by manifest-declared domain plugins."""
+    from .plugins import plugin_prompts
+    out = [dict(p) for p in _CORE_PROMPTS]
+    for p in plugin_prompts():
+        out.append({"name": p["name"], "description": p.get("description", ""), "arguments": list(p.get("arguments") or [])})
+    return out
+
+
+def _prompt_ctx():
+    st = cached_state()
+    m = manifest()
+    head_evt, head_hash, _, ev_count = state_head(st)
+    return {
+        "st": st, "manifest": m, "title": m.get("title") or m.get("name") or "sot-store",
+        "default_input_set": default_input_set(st), "head_event": head_evt, "log_head": head_hash,
+        "event_count": ev_count, "open_issues": open_issues(st),
+        "preliminary": sorted(eid for eid, e in st["entities"].items() if e.get("status") == "Preliminary"),
+    }
 
 
 def _get_mcp_prompt(name, arguments=None):
+    from .plugins import plugin_prompts
     args = arguments if isinstance(arguments, dict) else {}
-    st = cached_state()
-    m = manifest()
-    def_set = default_input_set(st)
-    head_evt, head_hash, _, ev_count = state_head(st)
-    title = m.get("title") or m.get("name") or "sot-store"
-    oi = open_issues(st)
-    prelim = sorted(eid for eid, e in st["entities"].items() if e.get("status") == "Preliminary")
-
-    if name == "architect-review":
-        target_set = args.get("input_set") or def_set or "default"
-        focus = args.get("focus")
-        focus_line = f"- Prioritize focus area: `{focus}`.\n" if focus else ""
-        text = (
-            f"You are acting as `architect` reviewing **{title}** (head: `{head_evt}`, {ev_count} events, input_set: `{target_set}`).\n\n"
-            f"Live store snapshot:\n"
-            f"- Open issues: {len(oi)}\n"
-            f"- Preliminary entities ({len(prelim)}): {', '.join(prelim[:10]) or 'none'}\n\n"
-            f"Workflow:\n"
-            f"1. Read `sot://views/view.agent_brief?input_set={target_set}` and `sot://input-sets/{target_set}`.\n"
-            f"{focus_line}"
-            f"2. Run `query` with `kind=binding`, `input_set={target_set}`, `active_only=true` to verify all calculations are fresh.\n"
-            f"3. Inspect any Preliminary entities via `sot://entities/<id>?input_set={target_set}` and propose revisions with `--expected-head {head_hash[:12] if head_hash else ''}` or run `simulate` first for design tradeoffs."
-        )
-        return {
-            "description": "Architect design review workflow grounded in current store state.",
-            "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
-        }, None
-
-    if name == "energy-tradeoff":
-        base_set = args.get("baseline_set") or def_set or "default"
-        cand_set = args.get("candidate_set")
-        goal = args.get("parameter_goal") or "evaluate envelope/system performance vs cost tradeoffs"
-        other_sets = sorted(k for k in st["input_sets"] if k != base_set)
-        cand_hint = cand_set or (other_sets[-1] if other_sets else "<candidate-input-set>")
-        text = (
-            f"You are acting as `energy_modeler` evaluating tradeoffs on **{title}** (baseline: `{base_set}`, head: `{head_evt}`).\n"
-            f"Goal: {goal}\n\n"
-            f"Workflow:\n"
-            f"1. Call `compare` between `{base_set}` and `{cand_hint}` (optionally scoping with `calcs` / `fields`).\n"
-            f"2. To test a new parameter hypothesis without mutating the store, call `simulate` with RFC 7396 `revisions` and inspect `calc_diffs`.\n"
-            f"3. Verify downstream binding freshness before proposing a new scenario input set or committing with `simulate` (`commit=true`, `expected_head={head_hash[:12] if head_hash else ''}`)."
-        )
-        return {
-            "description": "Energy/performance tradeoff analysis workflow.",
-            "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
-        }, None
-
-    if name == "inspector-audit":
-        target_set = args.get("input_set") or def_set or "default"
+    ctx = _prompt_ctx()
+    if name == "role-review":
+        roles = ctx["manifest"].get("roles") or ["reviewer"]
+        role = args.get("role") or roles[0]
+        target_set = args.get("input_set") or ctx["default_input_set"] or "default"
         since_evt = args.get("since_event")
-        reqs = sorted(eid for eid, e in st["entities"].items() if e.get("kind") == "requirement")
-        delta_step = (
-            f"1. Call `delta` with `since={since_evt}` to inspect every entity, binding, and issue changed since the last audit.\n"
-            if since_evt else
-            f"1. Read `sot://index` and call `validate` (`strict=true`) to confirm hash-chain and schema integrity.\n"
-        )
+        hh = (ctx["log_head"] or "")[:12]
+        step1 = (f"1. Call `delta` with `since={since_evt}` to see what changed since your last review.\n" if since_evt else
+                 f"1. Read `sot://views/view.agent_brief?input_set={target_set}` and `sot://input-sets/{target_set}`.\n")
         text = (
-            f"You are acting as `inspector` auditing **{title}** (input_set: `{target_set}`, head: `{head_evt}`).\n"
-            f"Requirements on record ({len(reqs)}): {', '.join(reqs[:10]) or 'none'}\n\n"
-            f"Workflow:\n"
-            f"{delta_step}"
-            f"2. Inspect effective layered requirements via `sot://requirements/<id>?input_set={target_set}` to verify code-layer minimums are not relaxed by owner/builder layers.\n"
-            f"3. Run `check_stale` (`active_only=true`) and review provenance evidence on all Calculated/Verified records before issuing status changes or raising compliance issues."
+            f"You are acting as `{role}` reviewing **{ctx['title']}** (head: `{ctx['head_event']}`, {ctx['event_count']} events, input_set: `{target_set}`).\n\n"
+            f"Live store snapshot:\n- Open issues: {len(ctx['open_issues'])}\n"
+            f"- Preliminary entities ({len(ctx['preliminary'])}): {', '.join(ctx['preliminary'][:10]) or 'none'}\n\n"
+            f"Workflow:\n{step1}"
+            f"2. Run `check_stale` (`active_only=true`) and `query` `kind=binding` on `{target_set}` to confirm calculations are fresh.\n"
+            f"3. Test changes with `simulate` (dry run) before proposing; commit with `expected_head={hh}`."
         )
-        return {
-            "description": "Inspector / code-official compliance audit workflow.",
-            "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
-        }, None
-
+        return {"description": "Role-scoped review workflow grounded in current store state.",
+                "messages": [{"role": "user", "content": {"type": "text", "text": text}}]}, None
+    for p in plugin_prompts():
+        if p["name"] == name:
+            return p["render"](ctx, args), None
     return None, f"Unknown prompt: {name}"
 
 
@@ -773,7 +731,7 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None):
         return _ok(req_id, {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {"tools": {}, "resources": {"subscribe": True}, "prompts": {}},
-            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.34.0")},
+            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.35.0")},
         }), []
     if method == "ping":
         return _ok(req_id, {}), []

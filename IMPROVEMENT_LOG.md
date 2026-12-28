@@ -1184,3 +1184,55 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 3. Reconcile assist: `sync --pull --rebase-preview`, a read-only `simulate` of the fork's local-only events replayed on the remote head.
 4. HTTP: per-token rate limiting.
 
+
+## Cycle 35 (v0.34.0 -> v0.35.0) — 2026-12-27 (America/Chicago) — Cold-Eyes v4 stress-test fixes
+
+### P0
+- **`simulate` structural pre-validation**: `run_simulate` now checks container shapes (`_simulate_shape_errors`) right after JSON Schema validation and before any item access. A dict passed as `entities`/`revisions`/`bindings`/`issues`, a non-object item, or a non-string role returns `{ok:false, pre_validation:true, schema_errors:[...]}` (CLI exit 2). Previously this raised an `AttributeError` traceback.
+- **Dynamic simulate roles**: `simulate.schema.json` `role` is now `{type:string}`. Roles are checked at runtime against manifest roles plus the generic `admin`/`contributor`/`reviewer`/`observer` and `system` (`_allowed_roles`). `sot.py init` stores can now run `simulate` as `admin`, and a residential role such as `homeowner` is rejected with a clear message.
+
+### P1
+- **HTTP Origin guard**: `/mcp`, `/mcp/events`, `/health` and DELETE now return **403 `forbidden origin`** for any non-loopback `Origin`, whether or not `--token` is set (it was 401, and only without a token). The new `mcp --http ... --allow-origin <origin>` flag (repeatable) and the `make_http_server(allow_origins=...)` argument allowlist origins. The Origin check runs before auth.
+- **Domain-neutral core and init**:
+  - Core `ENTITY_KINDS` no longer includes `wall`/`opening`/`space`.
+  - Core `EVIDENCE_KINDS` no longer includes `code_citation`/`statute`/`ordinance`.
+  - The house plugin (`domain_plugins/house_renderers.py`) declares both lists. The plugin loader gained `EVIDENCE_KINDS` and `PROMPTS`, plus `available_evidence_kinds()` and `plugin_prompts()`. The schema evidence-enum drift guard now compares against core plus plugin kinds.
+  - Requirement layer order and floor layers are now read from the manifest (`requirement_layers`, `floor_layers`; the latter falls back to `CODE_LAYERS`) by `resolve_requirement`, validate and the views.
+  - `sot.py init` writes generic `requirement_layers` (`regulatory`, `policy`, `owner`, `delivery`) and `floor_layers`.
+  - `_neutralize_schema` rewrites layer, evidence, entity-kind and role enums in the copied schemas. Init schemas now contain no `national_code`/`code_citation`/`wall`/`architect`.
+  - MCP prompts `architect-review`/`energy-tradeoff`/`inspector-audit` moved into the house plugin `PROMPTS`. Core now ships one generic `role-review` prompt.
+  - The Brenham house store is fully backward-compatible: strict validation passes and it still has all 3 residential prompts.
+
+### P2
+- CLI `context-pack` emits compact JSON, so raw stdout bytes stay within the budget (ceil(bytes/4)).
+- `--read-only` HTTP allows `propose` with `dry_run=true` and rejects it otherwise.
+- `context-pack`/`lineage` `--since` errors no longer carry the `export-delta:` prefix (`_find_base(op=...)`).
+- `manifest.json` `supporting_commands` now lists `context-pack`, `lineage`, `export-delta`, `import-delta`, `sync` and `mcp --http`. The usages are kept compact to stay within the onboarding budget.
+- **Lineage `edges=0` root causes (fixed)**:
+  1. Init stores pin input-set `members` as a dict, but `_build_edges` only handled lists.
+  2. Issue `affects` never became edges; there is now an `affects` relation.
+  3. String binding inputs are now handled.
+  4. `simulate` silently dropped `issues` when a change-set had entity edits and no `new_input_set`. Issues are now staged in that case.
+  5. Bindings in that situation now fail closed on commit with a `$.bindings` error instead of being dropped silently.
+- `tests/test_sot.py` now uses `with open(dpath)` (closed file handle).
+- Tests: `test_cycle35_cold_eyes_v4_fixes` is new. Expectations were updated for the 403 Origin response and the `role-review` prompt.
+
+### Verification & Benchmark Metrics (v0.35.0)
+- `validate --strict --since evt-0226 --json`: **exit 0**. Microgrid strict: **exit 0**. `check-stale --active-only`: **exit 0** (15 active / 67 retired / 0 flagged).
+- `unittest discover -s tests`: **50/50 PASS** (~31 s).
+- bench.py:
+  - Exit 0.
+  - Onboarding **9,629 B** (it was 9,149 B; the growth is the six new supporting_commands, still under 10 KB).
+  - Schema 60,538 B / 22 tools (no new tools).
+  - MCP: 8 resources, 9 templates, 4 prompts.
+  - Lineage 34 nodes / 84 edges.
+  - HTTP MCP median 44.0 ms.
+  - Sync push 99.6 ms / pull 91.9 ms.
+  - Context pack ~1,800 tok vs ~12,681 tok for 5 ops.
+
+### Queued Architecture Items for Cycles 36+
+1. Anti-bloat: split `calcs_dag.py` (~1.1k lines), `schema_check.py` and `mcp_server.py`, and move bundle code out of `core.py`.
+2. Incremental pack: `--changed-form` with summary fidelity by default.
+3. Reconcile assist: read-only `sync --pull --rebase-preview`.
+4. HTTP: per-token rate limiting.
+5. Onboarding headroom (~370 B left): consider moving `supporting_commands` behind `schema --op` or trimming `views/index`.

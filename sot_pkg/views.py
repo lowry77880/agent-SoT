@@ -448,7 +448,7 @@ def _assembly_lines(e):
 
 def _req_lines(r):
     L = [f"### {r['requirement']} — {r.get('title') or ''}", f"applies to: {', '.join(r['applies_to']) or '—'}",
-         f"layer order (low → high precedence): {' → '.join(LAYERS)}", ""]
+         f"layer order (low → high precedence): {' → '.join(r.get('layer_order') or LAYERS)}", ""]
     for pname, p in r["parameters"].items():
         eff = p["effective"]
         L.append(f"**{pname}** — {p.get('description') or ''} (direction={p['direction']})")

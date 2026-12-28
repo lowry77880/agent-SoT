@@ -88,6 +88,17 @@ def _load_plugin_file(abs_path):
     else:
         raise SotError(f"plugin '{abs_path}': ENTITY_KINDS must be a list/tuple/set of snake_case strings")
 
+    raw_ev = getattr(mod, "EVIDENCE_KINDS", None) or []
+    if not isinstance(raw_ev, (list, tuple, set)) or not all(isinstance(k, str) and _SNAKE_RE.match(k) for k in raw_ev):
+        raise SotError(f"plugin '{abs_path}': EVIDENCE_KINDS must be a list of snake_case strings")
+    evidence_kinds = list(dict.fromkeys(raw_ev))
+
+    raw_pr = getattr(mod, "PROMPTS", None) or []
+    if not isinstance(raw_pr, (list, tuple)) or not all(
+            isinstance(p, dict) and isinstance(p.get("name"), str) and callable(p.get("render")) for p in raw_pr):
+        raise SotError(f"plugin '{abs_path}': PROMPTS must be a list of {{name, description, arguments, render}} dicts")
+    prompts = list(raw_pr)
+
     raw_vals = getattr(mod, "VALIDATORS", None)
     if raw_vals is None:
         validators = []
@@ -112,7 +123,8 @@ def _load_plugin_file(abs_path):
     else:
         raise SotError(f"plugin '{abs_path}': INVARIANTS must be a list/tuple of rule dicts")
 
-    bundle = {"renderers": renderers, "entity_kinds": entity_kinds, "validators": validators, "invariants": invariants}
+    bundle = {"renderers": renderers, "entity_kinds": entity_kinds, "validators": validators, "invariants": invariants,
+              "evidence_kinds": evidence_kinds, "prompts": prompts}
     for old_k in [k for k in _MODULE_CACHE if k[0] == abs_path]:
         del _MODULE_CACHE[old_k]
     _MODULE_CACHE[key] = bundle
@@ -173,6 +185,27 @@ def get_plugin_renderer(name, root=None):
     return load_plugin_renderers(root).get(name)
 
 
+def available_evidence_kinds(root=None):
+    """Return core EVIDENCE_KINDS + manifest-declared plugin EVIDENCE_KINDS (e.g. house: code_citation)."""
+    from .core import EVIDENCE_KINDS
+    base, rels = _declared_plugin_paths(root)
+    out = list(EVIDENCE_KINDS)
+    for rel in rels:
+        for k in _load_plugin_file(os.path.normpath(os.path.join(base, rel)))["evidence_kinds"]:
+            if k not in out:
+                out.append(k)
+    return out
+
+
+def plugin_prompts(root=None):
+    """Return MCP prompt specs contributed by manifest-declared plugins."""
+    base, rels = _declared_plugin_paths(root)
+    out = []
+    for rel in rels:
+        out.extend(_load_plugin_file(os.path.normpath(os.path.join(base, rel)))["prompts"])
+    return out
+
+
 def available_entity_kinds(root=None):
     """Return builtin entity kinds + manifest-declared plugin ENTITY_KINDS."""
     base, rels = _declared_plugin_paths(root)
@@ -206,6 +239,10 @@ def plugin_info(root=None):
         entry = {"path": rel, "renderers": sorted(bundle["renderers"].keys())}
         if bundle["entity_kinds"]:
             entry["entity_kinds"] = sorted(bundle["entity_kinds"])
+        if bundle.get("evidence_kinds"):
+            entry["evidence_kinds"] = list(bundle["evidence_kinds"])
+        if bundle.get("prompts"):
+            entry["prompts"] = [p["name"] for p in bundle["prompts"]]
         if bundle["validators"]:
             entry["validators"] = [getattr(fn, "__name__", "validator") for fn in bundle["validators"]]
         if bundle.get("invariants"):

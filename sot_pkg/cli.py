@@ -317,6 +317,8 @@ def main(argv=None):
     mcpp.add_argument("--http", metavar="HOST:PORT", help="serve POST /mcp + GET /mcp/events (SSE) instead of stdio")
     mcpp.add_argument("--token", help="require Authorization: Bearer <token> (default: $SOT_MCP_TOKEN)")
     mcpp.add_argument("--read-only", action="store_true", help="reject mutating tools over HTTP")
+    mcpp.add_argument("--allow-origin", action="append", metavar="ORIGIN",
+                      help="allowlist a non-loopback browser Origin (repeatable); others get HTTP 403")
     mcpp.add_argument("--session-ttl", type=float, default=1800.0, help="expire HTTP sessions idle this many seconds with no SSE stream")
     mcpp.add_argument("--max-body", type=int, default=1 << 20, help="reject HTTP request bodies above this many bytes (413)")
     ini = sp.add_parser("init", help="scaffold a clean zero-domain event-sourced store in <dir>")

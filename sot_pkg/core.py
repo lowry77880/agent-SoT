@@ -31,7 +31,8 @@ GENERIC_ROLES = ["admin", "contributor", "reviewer", "observer"]
 ROLES = ["architect", "structural_engineer", "energy_modeler", "homeowner",
          "general_contractor", "inspector", "code_official",
          "admin", "contributor", "reviewer", "observer", "system"]
-ENTITY_KINDS = ["project", "site", "assembly", "wall", "opening", "space", "material",
+# Domain-neutral core kinds; domain plugins add their own via ENTITY_KINDS (house: wall/opening/space).
+ENTITY_KINDS = ["project", "site", "assembly", "material",
                 "system", "requirement", "decision", "issue"]
 EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requirement.defined",
                "input_set.defined", "input_set.promoted", "calc.bound", "calc.run_recorded", "calc.retired",
@@ -40,8 +41,9 @@ EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requireme
 BUILTIN_RENDERERS = ["agent_brief", "requirements", "status_board",
                      "assumptions", "schedule", "staleness"]
 RENDERERS = list(BUILTIN_RENDERERS)
+# Domain-neutral evidence kinds; regulatory kinds (code_citation/statute/ordinance) come from domain plugins.
 EVIDENCE_KINDS = [
-    "code_citation", "statute", "ordinance", "web_source", "document", "drawing",
+    "web_source", "document", "drawing",
     "calculation", "event", "statement", "assumption", "standard", "script",
     "entity", "calc_binding", "calc_run", "calc_spec", "binding", "decision", "note",
 ]
@@ -802,12 +804,32 @@ def _cmp(direction, a, b):
     return "incomparable"
 
 
+def requirement_layers():
+    """Manifest-declared requirement layer order (low -> high precedence); falls back to LAYERS."""
+    try:
+        ml = manifest().get("requirement_layers")
+    except Exception:
+        ml = None
+    return list(ml) if isinstance(ml, list) and ml else list(LAYERS)
+
+
+def floor_layers():
+    """Layers whose values act as non-relaxable floors (manifest 'floor_layers'; default CODE_LAYERS)."""
+    try:
+        fl = manifest().get("floor_layers")
+    except Exception:
+        fl = None
+    return set(fl) if isinstance(fl, list) else set(CODE_LAYERS)
+
+
 def resolve_requirement(req):
     d = req["data"]
     params = d.get("parameters", {})
-    layers = sorted(d.get("layers", []), key=lambda L: LAYERS.index(L["layer"]) if L["layer"] in LAYERS else 99)
+    order = requirement_layers()
+    floors = floor_layers()
+    layers = sorted(d.get("layers", []), key=lambda L: order.index(L["layer"]) if L["layer"] in order else 99)
     out = {"requirement": req["id"], "title": req.get("title"), "applies_to": d.get("applies_to", []),
-           "layer_order": LAYERS, "layers_present": [L["layer"] for L in layers], "parameters": {}, "conflicts": [], "resolved_overrides": []}
+           "layer_order": order, "layers_present": [L["layer"] for L in layers], "parameters": {}, "conflicts": [], "resolved_overrides": []}
     for pname, pdef in params.items():
         direction = pdef.get("direction", "nominal")
         gov, floor, trace = None, None, []
@@ -832,7 +854,7 @@ def resolve_requirement(req):
                 elif rel == "stricter":
                     entry["outcome"] = f"tightens: supersedes {gov['layer']}"
                     gov = dict(entry)
-                elif lname in CODE_LAYERS:
+                elif lname in floors:
                     entry["outcome"] = f"adopted-code layer sets value; supersedes {gov['layer']}"
                     gov = dict(entry)
                 elif declared and below_floor:
@@ -855,7 +877,7 @@ def resolve_requirement(req):
                 else:
                     entry["outcome"] = (f"incomparable with {gov['layer']}; {gov['layer']} governs unless an explicit, "
                                         "accepted override is declared")
-            if lname in CODE_LAYERS and (floor is None or _cmp(direction, c.get("value"), floor["value"]) == "stricter"):
+            if lname in floors and (floor is None or _cmp(direction, c.get("value"), floor["value"]) == "stricter"):
                 floor = dict(entry)
             trace.append(entry)
         out["parameters"][pname] = {

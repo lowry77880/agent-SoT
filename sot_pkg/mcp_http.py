@@ -37,7 +37,7 @@ from .mcp_server import _err, _snapshot_tracker, check_external_updates, handle_
 __all__ = ["READ_ONLY_TOOLS", "make_http_server", "serve_http", "parse_http_addr"]
 
 READ_ONLY_TOOLS = frozenset({"discover", "delta", "read", "query", "compare", "view", "validate", "check-stale",
-                             "export-delta", "lineage", "schema", "simulate", "recompute"})
+                             "export-delta", "lineage", "schema", "simulate", "recompute", "propose"})
 _PATH_ARGS = ("out", "output", "path", "dest", "dest_dir")
 
 
@@ -67,8 +67,8 @@ def read_only_violation(msg):
         return f"read-only server: tool '{name}' mutates the store"
     if name == "simulate" and (a.get("commit") or (isinstance(a.get("patch"), dict) and a["patch"].get("commit"))):
         return "read-only server: simulate commit is not allowed"
-    if name == "recompute" and not a.get("dry_run"):
-        return "read-only server: recompute requires dry_run=true"
+    if name in ("recompute", "propose") and not a.get("dry_run"):
+        return f"read-only server: {name} requires dry_run=true"
     if any(a.get(k) for k in _PATH_ARGS):
         return "read-only server: output-path arguments are not allowed"
     return None
@@ -134,12 +134,13 @@ class _Hub:
                         s.emit(n)
 
 
-def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll_interval=0.2,
+def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll_interval=0.2, allow_origins=None,
                      session_ttl=DEFAULT_SESSION_TTL, max_body=DEFAULT_MAX_BODY):
     """Build (but do not start) the HTTP MCP server; caller runs serve_forever(). server.hub holds sessions."""
     if not _is_loopback(host) and not token:
         raise SotError("mcp --http: binding a non-loopback address requires --token (or SOT_MCP_TOKEN)")
     hub = _Hub(token, bool(read_only), poll_interval, session_ttl, max_body)
+    hub.allow_origins = {str(o).rstrip("/") for o in (allow_origins or []) if o}
 
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -162,11 +163,18 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
         def _qs(self):
             return urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
 
+        def _origin_ok(self):
+            """DNS-rebinding / CSRF guard: any non-loopback Origin is refused (403) unless allowlisted,
+            regardless of --token."""
+            origin = self.headers.get("Origin")
+            if not origin:
+                return True
+            if origin.rstrip("/") in hub.allow_origins:
+                return True
+            return _is_loopback(urllib.parse.urlparse(origin).hostname or "")
+
         def _authorized(self):
             if not hub.token:
-                origin = self.headers.get("Origin")
-                if origin and not _is_loopback(urllib.parse.urlparse(origin).hostname or ""):
-                    return False  # DNS-rebinding guard for unauthenticated loopback servers
                 return True
             auth = self.headers.get("Authorization", "")
             given = auth[7:] if auth.startswith("Bearer ") else (self._qs().get("token") or [""])[0]
@@ -188,6 +196,8 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
 
         def do_GET(self):
             route = urllib.parse.urlparse(self.path).path
+            if not self._origin_ok():
+                return self._send(403, {"error": "forbidden origin"})
             if not self._authorized():
                 return self._send(401, {"error": "unauthorized"}, {"WWW-Authenticate": "Bearer"})
             if route == "/health":
@@ -240,6 +250,8 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
                     s.last_seen = time.monotonic()
 
         def do_DELETE(self):
+            if not self._origin_ok():
+                return self._send(403, {"error": "forbidden origin"})
             if not self._authorized():
                 return self._send(401, {"error": "unauthorized"}, {"WWW-Authenticate": "Bearer"})
             sid, s = self._session()
@@ -252,6 +264,8 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
         def do_POST(self):
             if urllib.parse.urlparse(self.path).path != "/mcp":
                 return self._send(404, {"error": "not found"})
+            if not self._origin_ok():
+                return self._send(403, {"error": "forbidden origin"})
             if not self._authorized():
                 return self._send(401, {"error": "unauthorized"}, {"WWW-Authenticate": "Bearer"})
             try:
@@ -308,10 +322,11 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
     return srv
 
 
-def serve_http(addr, token=None, read_only=False, poll_interval=0.2, session_ttl=DEFAULT_SESSION_TTL, max_body=DEFAULT_MAX_BODY):
+def serve_http(addr, token=None, read_only=False, poll_interval=0.2, session_ttl=DEFAULT_SESSION_TTL, max_body=DEFAULT_MAX_BODY,
+               allow_origins=None):
     host, port = parse_http_addr(addr)
     srv = make_http_server(host, port, token=token, read_only=read_only, poll_interval=poll_interval,
-                           session_ttl=session_ttl, max_body=max_body)
+                           session_ttl=session_ttl, max_body=max_body, allow_origins=allow_origins)
     import sys
     bound = srv.server_address
     print(json.dumps({"mcp_http": f"http://{bound[0]}:{bound[1]}/mcp", "events": "/mcp/events",

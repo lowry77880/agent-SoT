@@ -342,3 +342,96 @@ INVARIANTS = [
         },
     }
 ]
+
+
+# ---- Residential MCP prompts (moved out of core mcp_server in Cycle 35; core stays domain-neutral)
+# Each render(ctx, args) returns {description, messages}. ctx carries live store state.
+
+def _prompt_architect_review(ctx, args):
+    st, title, def_set = ctx["st"], ctx["title"], ctx["default_input_set"]
+    head_evt, head_hash, ev_count = ctx["head_event"], ctx["log_head"], ctx["event_count"]
+    oi, prelim = ctx["open_issues"], ctx["preliminary"]
+    target_set = args.get("input_set") or def_set or "default"
+    focus = args.get("focus")
+    focus_line = f"- Prioritize focus area: `{focus}`.\n" if focus else ""
+    text = (
+        f"You are acting as `architect` reviewing **{title}** (head: `{head_evt}`, {ev_count} events, input_set: `{target_set}`).\n\n"
+        f"Live store snapshot:\n"
+        f"- Open issues: {len(oi)}\n"
+        f"- Preliminary entities ({len(prelim)}): {', '.join(prelim[:10]) or 'none'}\n\n"
+        f"Workflow:\n"
+        f"1. Read `sot://views/view.agent_brief?input_set={target_set}` and `sot://input-sets/{target_set}`.\n"
+        f"{focus_line}"
+        f"2. Run `query` with `kind=binding`, `input_set={target_set}`, `active_only=true` to verify all calculations are fresh.\n"
+        f"3. Inspect any Preliminary entities via `sot://entities/<id>?input_set={target_set}` and propose revisions with `--expected-head {head_hash[:12] if head_hash else ''}` or run `simulate` first for design tradeoffs."
+    )
+    return {
+        "description": "Architect design review workflow grounded in current store state.",
+        "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
+    }
+
+
+def _prompt_energy_tradeoff(ctx, args):
+    st, title, def_set = ctx["st"], ctx["title"], ctx["default_input_set"]
+    head_evt, head_hash, ev_count = ctx["head_event"], ctx["log_head"], ctx["event_count"]
+    oi, prelim = ctx["open_issues"], ctx["preliminary"]
+    base_set = args.get("baseline_set") or def_set or "default"
+    cand_set = args.get("candidate_set")
+    goal = args.get("parameter_goal") or "evaluate envelope/system performance vs cost tradeoffs"
+    other_sets = sorted(k for k in st["input_sets"] if k != base_set)
+    cand_hint = cand_set or (other_sets[-1] if other_sets else "<candidate-input-set>")
+    text = (
+        f"You are acting as `energy_modeler` evaluating tradeoffs on **{title}** (baseline: `{base_set}`, head: `{head_evt}`).\n"
+        f"Goal: {goal}\n\n"
+        f"Workflow:\n"
+        f"1. Call `compare` between `{base_set}` and `{cand_hint}` (optionally scoping with `calcs` / `fields`).\n"
+        f"2. To test a new parameter hypothesis without mutating the store, call `simulate` with RFC 7396 `revisions` and inspect `calc_diffs`.\n"
+        f"3. Verify downstream binding freshness before proposing a new scenario input set or committing with `simulate` (`commit=true`, `expected_head={head_hash[:12] if head_hash else ''}`)."
+    )
+    return {
+        "description": "Energy/performance tradeoff analysis workflow.",
+        "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
+    }
+
+
+def _prompt_inspector_audit(ctx, args):
+    st, title, def_set = ctx["st"], ctx["title"], ctx["default_input_set"]
+    head_evt, head_hash, ev_count = ctx["head_event"], ctx["log_head"], ctx["event_count"]
+    oi, prelim = ctx["open_issues"], ctx["preliminary"]
+    target_set = args.get("input_set") or def_set or "default"
+    since_evt = args.get("since_event")
+    reqs = sorted(eid for eid, e in st["entities"].items() if e.get("kind") == "requirement")
+    delta_step = (
+        f"1. Call `delta` with `since={since_evt}` to inspect every entity, binding, and issue changed since the last audit.\n"
+        if since_evt else
+        f"1. Read `sot://index` and call `validate` (`strict=true`) to confirm hash-chain and schema integrity.\n"
+    )
+    text = (
+        f"You are acting as `inspector` auditing **{title}** (input_set: `{target_set}`, head: `{head_evt}`).\n"
+        f"Requirements on record ({len(reqs)}): {', '.join(reqs[:10]) or 'none'}\n\n"
+        f"Workflow:\n"
+        f"{delta_step}"
+        f"2. Inspect effective layered requirements via `sot://requirements/<id>?input_set={target_set}` to verify code-layer minimums are not relaxed by owner/builder layers.\n"
+        f"3. Run `check_stale` (`active_only=true`) and review provenance evidence on all Calculated/Verified records before issuing status changes or raising compliance issues."
+    )
+    return {
+        "description": "Inspector / code-official compliance audit workflow.",
+        "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
+    }
+
+
+PROMPTS = [
+    {"name": 'architect-review', "description": 'Role-scoped architect design review workflow grounded in live store state, active input set, and open issues.',
+     "arguments": [{'name': 'input_set', 'description': 'Target input set id (default: store default_input_set)', 'required': False}, {'name': 'focus', 'description': 'Optional subsystem or entity prefix to prioritize', 'required': False}],
+     "render": _prompt_architect_review},
+    {"name": 'energy-tradeoff', "description": 'Role-scoped energy/performance tradeoff workflow using compare, dry-run simulate, and calc binding freshness checks.',
+     "arguments": [{'name': 'baseline_set', 'description': 'Baseline input set id (default: store default_input_set)', 'required': False}, {'name': 'candidate_set', 'description': 'Optional candidate scenario input set id to compare', 'required': False}, {'name': 'parameter_goal', 'description': 'Optional target metric or design change to evaluate', 'required': False}],
+     "render": _prompt_energy_tradeoff},
+    {"name": 'inspector-audit', "description": 'Role-scoped inspector / code-official audit workflow for code-layer requirements, provenance, staleness, and verification.',
+     "arguments": [{'name': 'input_set', 'description': 'Target input set id (default: store default_input_set)', 'required': False}, {'name': 'since_event', 'description': 'Optional event_id for incremental delta audit', 'required': False}],
+     "render": _prompt_inspector_audit},
+]
+
+# Residential entity kinds and regulatory evidence kinds (core keeps only domain-neutral ones).
+ENTITY_KINDS = ["wall", "opening", "space"]
+EVIDENCE_KINDS = ["code_citation", "statute", "ordinance"]

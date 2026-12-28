@@ -98,6 +98,33 @@ from .cli_read import _print_delta_text, cmd_delta, cmd_discover, cmd_read, cmd_
 from .cli_write import _evidence, _parents_ok, cmd_propose, cmd_bind_calc, cmd_view, cmd_validate, cmd_resolve, cmd_check_stale, cmd_materialize, cmd_recompute, cmd_simulate, cmd_append, cmd_snapshot, cmd_checkpoint
 
 
+INIT_REQUIREMENT_LAYERS = ["regulatory", "policy", "owner", "delivery"]
+INIT_FLOOR_LAYERS = ["regulatory", "policy"]
+
+
+def _neutralize_schema(node, roles=None):
+    """Rewrite domain-skewed enums in copied engine schemas to domain-neutral core vocabularies."""
+    from .core import ENTITY_KINDS, EVIDENCE_KINDS, LAYERS
+    if isinstance(node, dict):
+        ev = node.get("enum")
+        if isinstance(ev, list) and ev and all(isinstance(x, str) for x in ev):
+            vals = set(ev)
+            if vals == set(LAYERS):
+                node["enum"] = list(INIT_REQUIREMENT_LAYERS)
+            elif "code_citation" in vals and "note" in vals:
+                node["enum"] = list(EVIDENCE_KINDS)
+            elif {"wall", "opening", "space"} <= vals:
+                node["enum"] = list(ENTITY_KINDS)
+            elif roles and {"architect", "homeowner"} <= vals:
+                node["enum"] = list(roles)
+        for v in node.values():
+            _neutralize_schema(v, roles)
+    elif isinstance(node, list):
+        for v in node:
+            _neutralize_schema(v, roles)
+    return node
+
+
 def init_store(
     target_dir,
     name=None,
@@ -134,12 +161,13 @@ def init_store(
     dst_schemas = os.path.join(abs_dir, "schemas")
     os.makedirs(dst_schemas, exist_ok=True)
     schema_files = []
+    neutral_roles = list(GENERIC_ROLES) + ([role] if role not in GENERIC_ROLES and role != "system" else []) + ["system"]
     if os.path.isdir(src_schemas):
         for fname in sorted(os.listdir(src_schemas)):
             if fname.endswith(".schema.json"):
                 src_p = os.path.join(src_schemas, fname)
                 dst_p = os.path.join(dst_schemas, fname)
-                sdoc = read_json(src_p)
+                sdoc = _neutralize_schema(read_json(src_p), neutral_roles)
                 if isinstance(sdoc.get("$id"), str) and sdoc["$id"].startswith("house-sot/"):
                     sdoc["$id"] = raw_name + "/" + sdoc["$id"].split("/", 1)[1]
                 if fname == "view-spec.schema.json":
@@ -164,7 +192,8 @@ def init_store(
         "default_input_set": input_set,
         "live_index": "views/index.json",
         "status_vocabulary": list(STATUSES),
-        "requirement_layers": ["national_code", "state_local", "owner", "builder"],
+        "requirement_layers": list(INIT_REQUIREMENT_LAYERS),
+        "floor_layers": list(INIT_FLOOR_LAYERS),
         "roles": list(GENERIC_ROLES) if role in GENERIC_ROLES or role == "system" else list(GENERIC_ROLES) + [role],
         "agent_contract": [
             {"op": "discover", "usage": "sot.py discover [--role <r>] [--since <evt>] [--all] [--json]"},

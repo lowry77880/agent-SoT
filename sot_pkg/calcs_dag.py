@@ -402,6 +402,45 @@ def _simulate_subjects(patch):
     return out
 
 
+_SIM_LIST_KEYS = ("entities", "revisions", "bindings", "issues", "evidence")
+
+
+def _simulate_shape_errors(patch):
+    """Container-shape checks that must pass before run_simulate dereferences items."""
+    if not isinstance(patch, dict):
+        return [{"path": "$", "keyword": "type", "message": "patch must be a JSON object", "got": type(patch).__name__}]
+    out = []
+    for key in _SIM_LIST_KEYS:
+        v = patch.get(key)
+        if v is None:
+            continue
+        if not isinstance(v, list):
+            out.append({"path": f"$.{key}", "keyword": "type", "message": f"'{key}' must be an array",
+                        "got": type(v).__name__, "hint": f"Wrap items in a list: \"{key}\": [{{...}}]"})
+            continue
+        if key == "evidence":
+            continue
+        for i, item in enumerate(v):
+            if not isinstance(item, dict):
+                out.append({"path": f"$.{key}[{i}]", "keyword": "type", "message": f"'{key}' items must be objects",
+                            "got": type(item).__name__})
+    for key in ("new_input_set", "expected_subject_versions"):
+        v = patch.get(key)
+        if v is not None and not isinstance(v, (dict, str) if key == "new_input_set" else dict):
+            out.append({"path": f"$.{key}", "keyword": "type", "message": f"'{key}' has the wrong type", "got": type(v).__name__})
+    r = patch.get("role")
+    if r is not None and not isinstance(r, str):
+        out.append({"path": "$.role", "keyword": "type", "message": "'role' must be a string", "got": type(r).__name__})
+    return out
+
+
+def _allowed_roles():
+    """Roles accepted by simulate: manifest roles + generic roles + system (dynamic, domain-neutral)."""
+    from .core import GENERIC_ROLES, manifest
+    roles = list(manifest().get("roles") or [])
+    return roles + [r for r in list(GENERIC_ROLES) + ["system"] if r not in roles]
+
+
 def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expected_head=None, expected_subject_versions=None, max_workers=None, respect_leases=False):
     from .schema_check import _schema_dir, validate, validate_event_schema, validate_json_schema
     from .views import materialize
@@ -412,6 +451,14 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
         vs = validate_json_schema(patch, read_json(sim_schema_path), "$")
         if vs:
             schema_errors.extend(vs)
+    pre = _simulate_shape_errors(patch)
+    if pre:
+        # Structural violations (wrong container types) fail closed before any field access.
+        seen = {e.get("path") for e in schema_errors}
+        schema_errors.extend(e for e in pre if e["path"] not in seen)
+        return {"ok": False, "committed": False, "rebased": False, "pre_validation": True,
+                "error": "patch failed simulate.schema.json structural pre-validation",
+                "schema_errors": schema_errors}
 
     base_events = load_events()
     eff_expected_head = expected_head or (patch.get("expected_head") if isinstance(patch, dict) else None)
@@ -438,6 +485,8 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
     role = cli_role or patch.get("role")
     if not role:
         raise SotError("simulate requires 'role' in patch JSON or --role on CLI")
+    if role not in _allowed_roles():
+        raise SotError(f"unknown role '{role}' for this store. Known roles: {', '.join(_allowed_roles())}")
     check_role(role, "propose")
     actor = patch.get("actor") or f"{role}.agent"
     leases_enforced = respect_leases_enabled(respect_leases or patch.get("respect_leases"))
@@ -857,7 +906,13 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
         sim_st = replay(cand_events)
 
     staged_issues = []
-    if not ephemeral_set:
+    if ephemeral_set and commit and patch.get("bindings"):
+        # Cycle 35: never silently drop bindings evaluated only on the ephemeral __sim_ set.
+        schema_errors.append({"path": "$.bindings", "keyword": "dependentRequired",
+                              "message": "bindings alongside entity edits need 'new_input_set' to commit "
+                                         "(they were evaluated on an ephemeral set only)",
+                              "hint": "Add new_input_set: {id: ...} or submit the bindings in a separate change-set"})
+    if patch.get("issues"):  # issues are input-set independent: stage them for entity-only change-sets too
         for ispec in patch.get("issues") or []:
             iid = ispec["id"]
             act = ispec["action"]

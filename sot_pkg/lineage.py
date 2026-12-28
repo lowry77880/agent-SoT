@@ -57,7 +57,7 @@ def _build_edges(st, include_retired, events):
         if s.get("extends"):
             edges.add((s["extends"], sid, "extends", s.get("event_id")))
         mem = s.get("members")
-        if isinstance(mem, list):
+        if isinstance(mem, (list, dict)):  # init stores pin members as {id: version}
             for m in mem:
                 if m != "*":
                     edges.add((m, sid, "member", s.get("event_id")))
@@ -69,7 +69,7 @@ def _build_edges(st, include_retired, events):
         if b.get("input_set"):
             edges.add((b["input_set"], bid, "input_set", None))
         for sel in b.get("inputs") or []:
-            s = (sel or {}).get("selector", "")
+            s = sel if isinstance(sel, str) else (sel or {}).get("selector", "")
             if s.startswith("id:"):
                 edges.add((s[3:], bid, "input", None))
             elif s.startswith("kind:"):
@@ -88,6 +88,10 @@ def _build_edges(st, include_retired, events):
         for sel in v.get("select") or []:
             if isinstance(sel, str):
                 edges.add((sel, vid, "selects", None))
+    for i in st.get("issues", []):
+        for a in i.get("affects") or []:
+            if isinstance(a, str) and a != i["id"]:
+                edges.add((a, i["id"], "affects", None))
     subj_of = {e["event_id"]: e.get("subject") for e in events}
     for e in events:
         s = e.get("subject")
@@ -104,7 +108,7 @@ def _build_edges(st, include_retired, events):
 def lineage_impact(g, events, since):
     """Impact preview: which lineage nodes changed in events strictly after 'since' (event_id, hash prefix or last-checkpoint)."""
     from .sync import _find_base
-    idx = _find_base(events, since)
+    idx = _find_base(events, since, op=None)
     changed = {}
     for e in events[idx + 1:]:
         s = e.get("subject")

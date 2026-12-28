@@ -1,6 +1,6 @@
 {
   "name": "house-sot",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "title": "Agent-first event-sourced source of truth",
   "primary_record": "events/events.jsonl",
   "default_input_set": "permit-basis-v9",
@@ -15,6 +15,10 @@
     "state_local",
     "owner",
     "builder"
+  ],
+  "floor_layers": [
+    "national_code",
+    "state_local"
   ],
   "roles": [
     "architect",
@@ -64,7 +68,13 @@
     "lease": "sot.py lease [--subject <id> --role <r> --actor <a>] [--list]",
     "release": "sot.py release --subject <id> [--actor <a>] [--force]",
     "export-bundle": "sot.py export-bundle --out <path> [--json]",
-    "import-bundle": "sot.py import-bundle --bundle <path> [--dest <dir>|--verify-only]"
+    "import-bundle": "sot.py import-bundle --bundle <path> [--dest <dir>|--verify-only]",
+    "context-pack": "sot.py context-pack <id> [--budget N] [--since <evt>]",
+    "lineage": "sot.py lineage <id> [--depth N] [--since <evt>]",
+    "export-delta": "sot.py export-delta [--since <evt>] [--out <f>]",
+    "import-delta": "sot.py import-delta --delta <f|->",
+    "sync": "sot.py sync --pull|--push <url> [--watch]",
+    "mcp --http": "sot.py mcp --http H:P [--token t] [--read-only] [--allow-origin o]"
   },
   "schemas": [
     "schemas/event.schema.json",

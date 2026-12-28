@@ -36,7 +36,7 @@ from .core import (
     short,
 )
 from .calcs_dag import binding_state
-from .plugins import available_entity_kinds, available_renderers, evaluate_invariants, get_calcs_dir, load_invariants, load_plugin_validators, plugin_info
+from .plugins import available_entity_kinds, available_evidence_kinds, available_renderers, evaluate_invariants, get_calcs_dir, load_invariants, load_plugin_validators, plugin_info
 
 def _schema_dir():
     local = os.path.join(core.ROOT, "schemas")
@@ -370,9 +370,9 @@ def validate(st):
                                         enum_vals = kind_spec.get("enum")
                                         if not isinstance(enum_vals, list):
                                             errors.append(f"schemas/{fname}: {spath}.evidence.items.properties.kind missing enum")
-                                        elif set(enum_vals) != set(EVIDENCE_KINDS):
-                                            miss = sorted(set(EVIDENCE_KINDS) - set(enum_vals))
-                                            ext = sorted(set(enum_vals) - set(EVIDENCE_KINDS))
+                                        elif set(enum_vals) != set(available_evidence_kinds()):
+                                            miss = sorted(set(available_evidence_kinds()) - set(enum_vals))
+                                            ext = sorted(set(enum_vals) - set(available_evidence_kinds()))
                                             errors.append(
                                                 f"schemas/{fname}: evidence[].kind enum drift vs sot.EVIDENCE_KINDS "
                                                 f"(missing={miss}, extra={ext})"
@@ -434,7 +434,7 @@ def validate(st):
                 errors.append(f"{eid}: ref {r} does not exist")
         if e["kind"] == "requirement":
             present = []
-            allowed_layers = set(LAYERS) | set(manifest().get("requirement_layers") or [])
+            allowed_layers = set(manifest().get("requirement_layers") or LAYERS)
             for ly in e["data"].get("layers", []):
                 if ly.get("layer") not in allowed_layers:
                     errors.append(f"{eid}: unknown requirement layer {ly.get('layer')}")

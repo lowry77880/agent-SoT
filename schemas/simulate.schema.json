@@ -9,16 +9,9 @@
   ],
   "properties": {
     "role": {
-      "enum": [
-        "architect",
-        "structural_engineer",
-        "energy_modeler",
-        "homeowner",
-        "general_contractor",
-        "inspector",
-        "code_official",
-        "system"
-      ]
+      "type": "string",
+      "minLength": 1,
+      "description": "Validated dynamically against manifest.json roles (plus generic admin/contributor/reviewer/observer and system)."
     },
     "actor": {
       "type": "string",

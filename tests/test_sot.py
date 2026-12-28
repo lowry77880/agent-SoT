@@ -862,7 +862,7 @@ class TestHouseSoT(unittest.TestCase):
         resps = [json.loads(x) for x in p.stdout.strip().splitlines()]
         self.assertIn("prompts", resps[0]["result"]["capabilities"])
         names = [pr["name"] for pr in resps[1]["result"]["prompts"]]
-        self.assertEqual(names, ["architect-review", "energy-tradeoff", "inspector-audit"])
+        self.assertEqual(names, ["role-review", "architect-review", "energy-tradeoff", "inspector-audit"])
         self.assertIn("envelope", resps[2]["result"]["messages"][0]["content"]["text"])
         self.assertIn("compare", resps[3]["result"]["messages"][0]["content"]["text"])
         self.assertIn("evt-0226", resps[4]["result"]["messages"][0]["content"]["text"])
@@ -1143,7 +1143,8 @@ class TestHouseSoT(unittest.TestCase):
             r_again = json.loads(run_sot("--root", b, "import-delta", "--delta", dpath).stdout)
             self.assertEqual((r_again["status"], r_again["skipped_existing"]), ("up_to_date", 2))
             # Tampered payload rejected
-            d = json.load(open(dpath))
+            with open(dpath) as fh:
+                d = json.load(fh)
             d["events"][0]["payload"]["data"]["notes"] = "evil"
             p_t = run_sot("--root", b, "import-delta", "--delta", json.dumps(d))
             self.assertNotEqual(p_t.returncode, 0)
@@ -1212,7 +1213,7 @@ class TestHouseSoT(unittest.TestCase):
                 self.assertEqual((body["count"], body["digest"]), (3, d["digest"]))
                 surf = sot.get_schema_contract()["mcp_surface"]
                 self.assertIn("sot://delta{?since,meta}", surf["resourceTemplates"])
-                self.assertIn("architect-review", surf["prompts"])
+                self.assertIn("role-review", surf["prompts"])
             finally:
                 sot.set_root(orig)
 
@@ -1501,7 +1502,7 @@ class TestHouseSoT(unittest.TestCase):
                 self.assertEqual(rs["error"]["code"], -32001)
                 c = http.client.HTTPConnection("127.0.0.1", ro_port, timeout=5)
                 c.request("GET", "/health", headers={"Origin": "http://evil.example"})
-                self.assertEqual(c.getresponse().status, 401)  # DNS-rebinding guard
+                self.assertEqual(c.getresponse().status, 403)  # DNS-rebinding guard (Cycle 35: 403)
                 c.close()
                 c = http.client.HTTPConnection("127.0.0.1", ro_port, timeout=5)
                 c.request("GET", "/health")
@@ -2301,6 +2302,88 @@ class TestHouseSoT(unittest.TestCase):
             p_res = run_sot("--root", dst, "resolve", "orbit-v1")
             self.assertEqual(p_res.returncode, 0, p_res.stderr)
             self.assertEqual(json.loads(p_res.stdout)["entities"]["system.bus"]["data"]["voltage_v"], 32)
+
+    def test_cycle35_cold_eyes_v4_fixes(self):
+        """Cycle 35: simulate pre-validation, dynamic roles, Origin 403, domain-neutral init, contract polish."""
+        import http.client
+        import threading
+        import sot
+        from sot_pkg.mcp_http import make_http_server, read_only_violation
+        from sot_pkg.plugins import available_evidence_kinds
+        with tempfile.TemporaryDirectory() as td:
+            d = os.path.join(td, "brew")
+            self.assertEqual(run_sot("init", d, "--domain", "microbrew").returncode, 0)
+            # P0: dict entities -> structured validation error, no traceback
+            p = run_sot("--root", d, "simulate", "--patch", json.dumps({"role": "admin", "rationale": "x", "entities": {"a": 1}}))
+            self.assertNotIn("Traceback", p.stderr)
+            res = json.loads(p.stdout)
+            self.assertTrue(res["pre_validation"] and not res["ok"])
+            self.assertEqual(res["schema_errors"][0]["path"], "$.entities")
+            # P0: generic init roles accepted by simulate; residential roles rejected on a neutral store
+            patch = {"role": "admin", "rationale": "add fermenter",
+                     "entities": [{"subject": "system.fermenter", "kind": "system", "title": "Fermenter",
+                                   "data": {"v": 1}, "refs": ["project.brew"]}],
+                     "issues": [{"id": "issue.seal", "action": "open", "summary": "check seal",
+                                 "affects": ["system.fermenter"], "severity": "warning"}]}
+            p = run_sot("--root", d, "simulate", "--commit", "--patch", json.dumps(patch))
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            self.assertTrue(json.loads(p.stdout)["committed"])
+            p = run_sot("--root", d, "simulate", "--patch", json.dumps({"role": "homeowner", "rationale": "x"}))
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn("unknown role", p.stderr)
+            self.assertEqual(run_sot("--root", d, "validate", "--strict").returncode, 0)
+            # P2: lineage sees ref + issue-affects edges on a fresh init store; --since errors carry no export-delta prefix
+            g = json.loads(run_sot("--root", d, "lineage", "system.fermenter").stdout)
+            rels = {e["rel"] for e in g["edges"]}
+            self.assertTrue({"ref", "affects"} <= rels, rels)
+            p = run_sot("--root", d, "lineage", "system.fermenter", "--since", "bogus")
+            self.assertNotEqual(p.returncode, 0)
+            self.assertNotIn("export-delta", p.stderr)
+            # P2: CLI context-pack is compact JSON within its byte budget
+            out = run_sot("--root", d, "context-pack", "system.fermenter", "--budget", "300").stdout.strip()
+            self.assertNotIn("\n", out)
+            self.assertLessEqual(len(out.encode()), 300 * 4)
+            # P1: init is domain-neutral (schemas, manifest, prompts); house keeps residential vocab via plugin
+            blob = "".join(open(os.path.join(d, "schemas", f)).read() for f in os.listdir(os.path.join(d, "schemas")))
+            for word in ('"national_code"', '"code_citation"', '"wall"', '"architect"'):
+                self.assertNotIn(word, blob)
+            man = json.load(open(os.path.join(d, "manifest.json")))
+            self.assertNotIn("national_code", man["requirement_layers"])
+            p = subprocess.run(SOT + ["--root", d, "mcp"], cwd=ROOT, capture_output=True, text=True,
+                               input=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "prompts/list"}) + "\n")
+            self.assertEqual([x["name"] for x in json.loads(p.stdout)["result"]["prompts"]], ["role-review"])
+        self.assertNotIn("code_citation", sot.EVIDENCE_KINDS)
+        self.assertNotIn("wall", sot.ENTITY_KINDS)
+        self.assertIn("code_citation", available_evidence_kinds())
+        man = json.load(open(os.path.join(ROOT, "manifest.json")))
+        for k in ("context-pack", "lineage", "export-delta", "import-delta", "sync", "mcp --http"):
+            self.assertIn(k, man["supporting_commands"])
+        # P2: read-only allows propose dry-run only
+        call = lambda a: {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "propose", "arguments": a}}
+        self.assertIsNone(read_only_violation(call({"dry_run": True})))
+        self.assertIsNotNone(read_only_violation(call({})))
+        # P1: non-loopback Origin -> 403 even with a valid token, unless allowlisted
+        srv = make_http_server("127.0.0.1", 0, token="t0k", poll_interval=0.05)
+        ok_srv = make_http_server("127.0.0.1", 0, token="t0k", poll_interval=0.05, allow_origins=["https://app.example/"])
+        for s in (srv, ok_srv):
+            threading.Thread(target=s.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+        try:
+            def get(port, origin, path="/health"):
+                c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                c.request("GET", path, headers={"Origin": origin, "Authorization": "Bearer t0k"})
+                code = c.getresponse().status
+                c.close()
+                return code
+            self.assertEqual(get(srv.server_address[1], "http://evil.example"), 403)
+            self.assertEqual(get(srv.server_address[1], "http://evil.example", "/mcp/events"), 403)
+            self.assertEqual(get(srv.server_address[1], "http://127.0.0.1:9"), 200)
+            self.assertEqual(get(ok_srv.server_address[1], "https://app.example"), 200)
+            self.assertEqual(get(ok_srv.server_address[1], "http://evil.example"), 403)
+        finally:
+            for s in (srv, ok_srv):
+                s.shutdown()
+                s.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()

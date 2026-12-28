@@ -19,7 +19,7 @@ class DeltaConflictError(SotError):
         super().__init__(f"delta conflict ({reason}): local head {local_head_event}, delta base {base_event or 'genesis'}")
 
 
-def _find_base(events, since):
+def _find_base(events, since, op="export-delta"):
     """Locate the base event by event_id, >=8-char hash prefix, or 'last-checkpoint'; None means genesis.
 
     The search spans rotated archive segments (events/archive/segment-*.jsonl) plus the active log, so a
@@ -31,11 +31,11 @@ def _find_base(events, since):
         for i in range(len(events) - 1, -1, -1):
             if events[i].get("type") == "checkpoint.sealed":
                 return i
-        raise SotError("export-delta: --since last-checkpoint but no checkpoint.sealed event exists")
+        raise SotError(f"{op + chr(58) + chr(32) if op else str()}--since last-checkpoint but no checkpoint.sealed event exists")
     for i, e in enumerate(events):
         if e.get("event_id") == since or (len(since) >= 8 and str(e.get("hash", "")).startswith(since)):
             return i
-    raise SotError(f"export-delta: unknown --since event or hash '{since}'")
+    raise SotError(f"{op + chr(58) + chr(32) if op else str()}unknown --since event or hash '{since}'")
 
 
 def _event_locations(events):

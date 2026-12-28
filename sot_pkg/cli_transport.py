@@ -175,7 +175,9 @@ def cmd_export_delta(a):
 def cmd_context_pack(a):
     if getattr(a, "role", None):
         check_role(a.role, "read")
-    print(json.dumps(context_pack(a.subject, budget=a.budget, depth=a.depth, max_events=a.max_events, since=getattr(a, "since", None)), indent=2, ensure_ascii=False))
+    pack = context_pack(a.subject, budget=a.budget, depth=a.depth, max_events=a.max_events, since=getattr(a, "since", None))
+    # Compact JSON so raw stdout bytes match the budget accounting (ceil(bytes/4)) used by MCP.
+    print(json.dumps(pack, separators=(",", ":"), ensure_ascii=False))
     return 0
 
 
@@ -244,7 +246,8 @@ def cmd_mcp(a):
     if getattr(a, "http", None):
         from .mcp_http import serve_http
         return serve_http(a.http, token=a.token or os.environ.get("SOT_MCP_TOKEN") or None, read_only=bool(a.read_only),
-                          session_ttl=a.session_ttl, max_body=a.max_body)
+                          session_ttl=a.session_ttl, max_body=a.max_body,
+                          allow_origins=getattr(a, "allow_origin", None))
     if getattr(a, "read_only", False) or getattr(a, "token", None):
         raise SotError("mcp: --read-only/--token apply to --http transport only")
     from .mcp_server import serve_stdio
