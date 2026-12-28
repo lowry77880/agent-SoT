@@ -19,6 +19,7 @@ from .core import (
     GENERIC_ROLES,
     ROLES,
     STATUSES,
+    store_roles,
     HeadConflictError,
     LeaseConflictError,
     SchemaValidationError,
@@ -112,7 +113,7 @@ def cmd_lease(a):
                     purp = f" — {l['purpose']}" if l.get("purpose") else ""
                     print(f"  - {l['subject']} held by {l['holder']} ({l['role']}) ttl={l['remaining_seconds']}s{purp}")
         return 0
-    role = getattr(a, "role", None) or "architect"
+    role = getattr(a, "role", None) or store_roles(include_system=False)[0]
     actor = getattr(a, "actor", None) or f"{role}.agent"
     rec = acquire_lease(
         a.subject,

@@ -10,6 +10,9 @@ from .core import (
     RENDERERS,
     ROLES,
     STATUSES,
+    store_layers,
+    store_permissions,
+    store_roles,
     SotError,
     _get_path,
     _status_counts,
@@ -244,9 +247,10 @@ def build_typed_discover_payload(st, m, index, show_all=False, role=None):
         for i in shown_issues
     ]
 
-    manifest_roles = [r for r in (m.get("roles") or ROLES[:-1]) if r in PERMISSIONS]
+    perms = store_permissions()
+    manifest_roles = [r for r in store_roles(include_system=False) if r in perms]
     permissions = {
-        r: [o for o in OPS5 + ["verify"] if o in PERMISSIONS[r]]
+        r: [o for o in OPS5 + ["verify"] if o in perms[r]]
         for r in manifest_roles
     }
 
@@ -282,10 +286,10 @@ def build_typed_discover_payload(st, m, index, show_all=False, role=None):
     if active_leases:
         payload["active_leases"] = active_leases
     if role:
-        if role not in PERMISSIONS:
+        if role not in perms:
             raise SotError(f"unknown role '{role}'")
         payload["acting_role"] = role
-        payload["permitted_ops"] = [o for o in OPS5 + ["verify"] if o in PERMISSIONS[role]]
+        payload["permitted_ops"] = [o for o in OPS5 + ["verify"] if o in perms[role]]
     else:
         payload["permissions_by_role"] = permissions
     return payload
@@ -448,7 +452,7 @@ def _assembly_lines(e):
 
 def _req_lines(r):
     L = [f"### {r['requirement']} — {r.get('title') or ''}", f"applies to: {', '.join(r['applies_to']) or '—'}",
-         f"layer order (low → high precedence): {' → '.join(r.get('layer_order') or LAYERS)}", ""]
+         f"layer order (low → high precedence): {' → '.join(r.get('layer_order') or store_layers())}", ""]
     for pname, p in r["parameters"].items():
         eff = p["effective"]
         L.append(f"**{pname}** — {p.get('description') or ''} (direction={p['direction']})")

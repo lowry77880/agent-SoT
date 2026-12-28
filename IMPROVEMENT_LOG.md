@@ -1236,3 +1236,47 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 3. Reconcile assist: read-only `sync --pull --rebase-preview`.
 4. HTTP: per-token rate limiting.
 5. Onboarding headroom (~370 B left): consider moving `supporting_commands` behind `schema --op` or trimming `views/index`.
+
+---
+
+## Cycle 36 — `v0.36.0` (2026-12-28) — GAP-83 Shared Store Vocabulary, Anti-Bloat Module Splits (GAP-82) & Onboarding Headroom
+
+Pure SoT Architecture Mandate (Python 3 stdlib only, zero external dependencies, domain calculators untouched, `import sot` 100% backward-compatible). First of the bounded 2-cycle `v1.0.0` wrap-up.
+
+### 1. Closed GAP-83 — Single Shared Store-Vocabulary Lookup
+- Added shared store-vocabulary lookup helpers in `sot_pkg/core.py`: `store_roles()`, `store_permissions()`, `store_layers()`, and `store_code_layers()` (reading `manifest.json` + declared plugin `ROLE_PERMISSIONS` + domain-neutral generic defaults `admin/contributor/reviewer/observer` and `regulatory/policy/owner/delivery`).
+- Updated core `LAYERS` / `CODE_LAYERS` defaults to domain-neutral `regulatory/policy/owner/delivery` and `{"regulatory", "policy"}` (while preserving legacy `national_code`/`state_local` floor detection for stores like `fixtures/microgrid` that omit `floor_layers`).
+- Added optional `ROLE_PERMISSIONS` plugin hook in `sot_pkg/plugins.py` (`plugin_role_permissions()`) and exported residential `ROLE_PERMISSIONS` from `domain_plugins/house_renderers.py`.
+- Wired `store_roles()` / `store_permissions()` / `store_layers()` consistently across `validate()`, `check_role()`, `apply_event()` (`input_set.promoted`), `simulate` (`_allowed_roles`), `build_mcp_tools()` (`schema --json`), `leases.py`, `views.py`, `cli_read.py`, `cli_write.py`, `cli_transport.py`, and `cli.py` (removed hardcoded `"architect"` default on `lease --role`).
+- Updated `store_init._neutralize_schema()` to neutralize both copied layer enums and prose descriptions (eliminating the `national_code, state_local, owner, builder` leak in `schemas/event.schema.json`).
+- Added `test_cycle36_gap83_shared_store_vocabulary_zero_leak_and_roundtrip` asserting zero leaked residential roles/layers in `schema --json` and copied schemas on a fresh `sot.py init --domain aerospace` store, fail-closed rejection of undeclared `architect`, and a passing round-trip `propose` + `simulate --commit` + default-role `lease` + `validate --strict`.
+
+### 2. Completed Anti-Bloat Module Splits & Extended 700-Line Cap Guardrail (GAP-82)
+- Split remaining oversized modules with identity-preserving re-exports on parent modules and `sot.py` (net `+239` lines across `sot_pkg/`, `9,554` -> `9,793`):
+  - `sot_pkg/core.py`: `1,359` -> `1,027` L (extracted `sot_pkg/bundles.py` `279` L; moved checkpoint sealing/verification to `sot_pkg/snapshots.py` `309` -> `458` L).
+  - `sot_pkg/calcs_dag.py`: `1,103` -> `442` L (extracted `sot_pkg/simulate.py` `690` L, preserving `calcs_dag._run_level_parallel` monkeypatch semantics).
+  - `sot_pkg/schema_check.py`: `998` -> `527` L (extracted `sot_pkg/contract.py` `500` L).
+  - `sot_pkg/mcp_server.py`: `924` -> `518` L (extracted `sot_pkg/mcp_resources.py` `459` L alongside `mcp_http.py` `342` L).
+- Extended `test_cli_module_split_reexports_and_line_cap` in `tests/test_sot.py` to assert identity re-exports and the `< 700`-line cap across all 20 split/capped CLI and non-CLI modules.
+
+### 3. Reclaimed Cold-Start Onboarding Headroom
+- Compacted short arrays in `manifest.json` (`3,207` -> `3,013 B`, version bumped to `0.36.0`) and trimmed redundant repetition in `discover` text (`3,547` -> `3,025 B`) without dropping any advertised command or machine-readable contract.
+- Total cold-start onboarding dropped from **`9,629 B`** to **`8,913 B`** (`~2,228` tokens, **`1,087 B`** headroom below the 10 KB ceiling).
+
+### Verification & Benchmark Metrics (v0.36.0)
+- `validate --strict --since evt-0226 --json`: **exit 0** (295 events, 0 errors, 0 new warnings).
+- `fixtures/microgrid validate --strict`: **exit 0** (7 events, 0 errors, 0 warnings).
+- `check-stale --active-only`: **exit 0** (15 active / 67 retired / 0 flagged).
+- `python3 -m unittest discover -s tests`: **51/51 PASS** (34.5 s, zero warnings).
+- `bench.py`:
+  - Cold-start onboarding: **8,913 B** (~2,228 tok) [discover=3,025 B, manifest=3,013 B, views/index=2,875 B].
+  - 5 standard queries: 8 contract ops (avg 1.6/query, 1,121.8 ms).
+  - Full 9-calc recompute (`permit-basis-v9`): 598.3 ms parallel vs 720.6 ms sequential (1.2x speedup).
+  - Schema: 59,498 B / 22 tools (no new tools). MCP: 8 resources / 9 templates / 4 prompts.
+  - Context pack (2,000 tok budget): 1 op 268.6 ms (~1,800 tok) vs 5 ops 457.2 ms (~5,214 tok); `--since head` ~165 tok (94.3 ms).
+  - HTTP MCP (read-only): 6 ops in 786.8 ms (43.9 ms/op median), 1 write blocked.
+  - Remote HTTP sync (5 events): push 107.5 ms / pull 96.8 ms (3,059 B); `sync --watch` 132.3 ms; fork report 100.1 ms (3 probes).
+
+### Queued for Cycle 37 (`v1.0.0`)
+1. Address any findings from the final cold-eyes third-domain HTTP MCP test.
+2. Polish README/onboarding for standalone GitHub release, re-verify all stores (house, microgrid, fresh neutral `init`), and tag/release `v1.0.0`.

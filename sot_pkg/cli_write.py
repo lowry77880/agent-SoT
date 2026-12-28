@@ -19,6 +19,7 @@ from .core import (
     GENERIC_ROLES,
     ROLES,
     STATUSES,
+    store_permissions,
     HeadConflictError,
     LeaseConflictError,
     SchemaValidationError,
@@ -118,7 +119,7 @@ def cmd_propose(a):
     status = a.status or "Preliminary"
     if status not in STATUSES:
         raise SotError(f"status must be one of {STATUSES}")
-    if status == "Verified" and "verify" not in PERMISSIONS[a.role]:
+    if status == "Verified" and "verify" not in store_permissions().get(a.role, set()):
         raise SotError(f"role '{a.role}' may not set status Verified")
     st = replay(load_events())
     raw_data = getattr(a, "data", None)
@@ -288,7 +289,7 @@ def cmd_bind_calc(a):
             raise SotError(f"binding {a.id} exists; use --record-run to add a run or --rebind to rebind to an input set")
         etype = "calc.bound"
     status = a.status or ("Calculated" if result is not None else "Preliminary")
-    if status == "Verified" and "verify" not in PERMISSIONS[a.role]:
+    if status == "Verified" and "verify" not in store_permissions().get(a.role, set()):
         raise SotError(f"role '{a.role}' may not set status Verified")
     if a.parents:
         parents = a.parents
@@ -447,7 +448,7 @@ def cmd_recompute(a):
     status = a.status or "Calculated"
     if status not in STATUSES:
         raise SotError(f"status must be one of {STATUSES}")
-    if status == "Verified" and "verify" not in PERMISSIONS[a.role]:
+    if status == "Verified" and "verify" not in store_permissions().get(a.role, set()):
         raise SotError(f"role '{a.role}' may not set status Verified")
     base_events = load_events()
     expected_head = getattr(a, "expected_head", None)

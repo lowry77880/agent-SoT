@@ -123,8 +123,17 @@ def _load_plugin_file(abs_path):
     else:
         raise SotError(f"plugin '{abs_path}': INVARIANTS must be a list/tuple of rule dicts")
 
+    raw_rp = getattr(mod, "ROLE_PERMISSIONS", None) or {}
+    if not isinstance(raw_rp, dict):
+        raise SotError(f"plugin '{abs_path}': ROLE_PERMISSIONS must be a dict")
+    role_permissions = {}
+    for rname, ops in raw_rp.items():
+        if not isinstance(rname, str) or not _SNAKE_RE.match(rname) or not isinstance(ops, (list, tuple, set, frozenset)):
+            raise SotError(f"plugin '{abs_path}': invalid ROLE_PERMISSIONS entry {rname!r}")
+        role_permissions[rname] = set(ops)
+
     bundle = {"renderers": renderers, "entity_kinds": entity_kinds, "validators": validators, "invariants": invariants,
-              "evidence_kinds": evidence_kinds, "prompts": prompts}
+              "evidence_kinds": evidence_kinds, "prompts": prompts, "role_permissions": role_permissions}
     for old_k in [k for k in _MODULE_CACHE if k[0] == abs_path]:
         del _MODULE_CACHE[old_k]
     _MODULE_CACHE[key] = bundle
@@ -195,6 +204,15 @@ def available_evidence_kinds(root=None):
             if k not in out:
                 out.append(k)
     return out
+
+
+def plugin_role_permissions(root=None):
+    """Merge ROLE_PERMISSIONS exported by declared domain plugins."""
+    merged = {}
+    for p in _declared_plugin_paths(root):
+        for rname, ops in _load_plugin_file(p).get("role_permissions", {}).items():
+            merged[rname] = set(ops)
+    return merged
 
 
 def plugin_prompts(root=None):

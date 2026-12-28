@@ -19,6 +19,8 @@ from .core import (
     GENERIC_ROLES,
     ROLES,
     STATUSES,
+    store_permissions,
+    store_roles,
     HeadConflictError,
     LeaseConflictError,
     SchemaValidationError,
@@ -134,7 +136,7 @@ def cmd_discover(a):
     st = cached_state()
     m = manifest()
     if getattr(a, "since", None):
-        if a.role and a.role not in PERMISSIONS:
+        if a.role and a.role not in store_permissions():
             raise SotError(f"unknown role '{a.role}'")
         delta = compute_delta(st, a.since)
         if a.json:
@@ -160,11 +162,11 @@ def cmd_discover(a):
     c = index["counts"]
     print(f"counts: entities={c['entities']} input_sets={c['input_sets']} bindings={c['bindings']} "
           f"views={c['views']} issues={c['issues']}")
-    print("status vocabulary: " + " | ".join(STATUSES) + "   counts: "
-          + ", ".join(f"{k}={v}" for k, v in index["status_counts"].items()))
+    print("status: " + ", ".join(f"{k}={v}" for k, v in index["status_counts"].items()))
     schemas_dir = os.path.join(core.ROOT, "schemas")
     if os.path.isdir(schemas_dir):
-        print("schemas: " + ", ".join(sorted(os.listdir(schemas_dir))))
+        n_sch = len([f for f in os.listdir(schemas_dir) if f.endswith(".json")])
+        print(f"schemas: {n_sch} files (see manifest.json)")
     def_set = default_input_set(st)
     show_all = bool(getattr(a, "all", False))
     print(f"default_input_set: {def_set}")
@@ -233,16 +235,16 @@ def cmd_discover(a):
             print("  - (none)")
     prelim = sorted(k for k, e in st["entities"].items() if e["status"] == "Preliminary")
     print(f"open Preliminary entities: {len(prelim)} (see entities above)")
-    print(f"agent contract ({len(m['agent_contract'])} ops):")
-    for op in m["agent_contract"]:
-        print(f"  - {op['op']}: {op['usage']}")
-    manifest_roles = [r for r in (m.get("roles") or ROLES[:-1]) if r in PERMISSIONS]
-    role_tags = [f"{r}*" if "verify" in PERMISSIONS[r] else r for r in manifest_roles]
+    ops_names = ", ".join(op["op"] for op in m["agent_contract"])
+    print(f"agent contract ({len(m['agent_contract'])} ops): {ops_names} (usage in manifest.json)")
+    perms = store_permissions()
+    manifest_roles = [r for r in store_roles(include_system=False) if r in perms]
+    role_tags = [f"{r}*" if "verify" in perms[r] else r for r in manifest_roles]
     print("roles (*=verify): " + ", ".join(role_tags))
     if a.role:
-        if a.role not in PERMISSIONS:
+        if a.role not in perms:
             raise SotError(f"unknown role '{a.role}'")
-        print(f"you are acting as '{a.role}'; permitted: " + ", ".join(o for o in OPS5 + ["verify"] if o in PERMISSIONS[a.role]))
+        print(f"you are acting as '{a.role}'; permitted: " + ", ".join(o for o in OPS5 + ["verify"] if o in perms[a.role]))
     reads = []
     if os.path.exists(os.path.join(core.ROOT, "views", "index.json")):
         reads.append("views/index.json")
@@ -271,7 +273,7 @@ def cmd_read(a):
         "input_set": set_id,
         "input_set_hash": snap["input_set_hash"],
         "log_head": state_head(st)[1],
-        "permitted_ops": [o for o in OPS5 + ["verify"] if o in PERMISSIONS[a.role]],
+        "permitted_ops": [o for o in OPS5 + ["verify"] if o in store_permissions().get(a.role, set())],
     }
     issue_matches = [i for i in st["issues"] if i["id"] == target] if target else []
     if target is None or target == "state":

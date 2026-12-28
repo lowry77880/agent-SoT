@@ -1,55 +1,20 @@
 {
   "name": "house-sot",
-  "version": "0.35.0",
+  "version": "0.36.0",
   "title": "Agent-first event-sourced source of truth",
   "primary_record": "events/events.jsonl",
   "default_input_set": "permit-basis-v9",
   "live_index": "views/index.json",
-  "status_vocabulary": [
-    "Preliminary",
-    "Calculated",
-    "Verified"
-  ],
-  "requirement_layers": [
-    "national_code",
-    "state_local",
-    "owner",
-    "builder"
-  ],
-  "floor_layers": [
-    "national_code",
-    "state_local"
-  ],
-  "roles": [
-    "architect",
-    "structural_engineer",
-    "energy_modeler",
-    "homeowner",
-    "general_contractor",
-    "inspector",
-    "code_official"
-  ],
+  "status_vocabulary": ["Preliminary", "Calculated", "Verified"],
+  "requirement_layers": ["national_code", "state_local", "owner", "builder"],
+  "floor_layers": ["national_code", "state_local"],
+  "roles": ["architect", "structural_engineer", "energy_modeler", "homeowner", "general_contractor", "inspector", "code_official"],
   "agent_contract": [
-    {
-      "op": "discover",
-      "usage": "sot.py discover [--role <r>] [--since <evt>] [--all] [--json]"
-    },
-    {
-      "op": "read",
-      "usage": "sot.py read [<id>] [-s <set|@head>] --role <r> --purpose <why>"
-    },
-    {
-      "op": "propose",
-      "usage": "sot.py propose --type <t> --subject <id> --role <r> --rationale <why>"
-    },
-    {
-      "op": "bind-calc",
-      "usage": "sot.py bind-calc --id <id> -s <set> --tool <n> --tool-version <v> --role <r>"
-    },
-    {
-      "op": "view",
-      "usage": "sot.py view <view|renderer> [-s <set>] [--format markdown|json] [--full]"
-    }
+    {"op": "discover", "usage": "sot.py discover [--role <r>] [--since <evt>] [--all] [--json]"},
+    {"op": "read", "usage": "sot.py read [<id>] [-s <set|@head>] --role <r> --purpose <why>"},
+    {"op": "propose", "usage": "sot.py propose --type <t> --subject <id> --role <r> --rationale <why>"},
+    {"op": "bind-calc", "usage": "sot.py bind-calc --id <id> -s <set> --tool <n> --tool-version <v> --role <r>"},
+    {"op": "view", "usage": "sot.py view <view|renderer> [-s <set>] [--format markdown|json] [--full]"}
   ],
   "supporting_commands": {
     "query": "sot.py query --kind <k> [-s <set>] [--where k=v] [--json]",
@@ -62,6 +27,7 @@
     "check-stale": "sot.py check-stale [-s <set>] [--active-only]",
     "resolve": "sot.py resolve <set>",
     "mcp": "sot.py mcp",
+    "mcp --http": "sot.py mcp --http H:P [--token t] [--read-only] [--allow-origin o]",
     "snapshot": "sot.py snapshot [--clear] [--json]",
     "init": "sot.py init <dir> [--name <n>] [--domain <d>] [--json]",
     "checkpoint": "sot.py checkpoint [--verify|--rotate] [--json]",
@@ -73,20 +39,13 @@
     "lineage": "sot.py lineage <id> [--depth N] [--since <evt>]",
     "export-delta": "sot.py export-delta [--since <evt>] [--out <f>]",
     "import-delta": "sot.py import-delta --delta <f|->",
-    "sync": "sot.py sync --pull|--push <url> [--watch]",
-    "mcp --http": "sot.py mcp --http H:P [--token t] [--read-only] [--allow-origin o]"
+    "sync": "sot.py sync --pull|--push <url> [--watch]"
   },
   "schemas": [
-    "schemas/event.schema.json",
-    "schemas/entity.schema.json",
-    "schemas/input-set.schema.json",
-    "schemas/binding.schema.json",
-    "schemas/view-spec.schema.json",
-    "schemas/requirement.schema.json",
+    "schemas/event.schema.json", "schemas/entity.schema.json", "schemas/input-set.schema.json",
+    "schemas/binding.schema.json", "schemas/view-spec.schema.json", "schemas/requirement.schema.json",
     "schemas/simulate.schema.json"
   ],
-  "plugins": [
-    "domain_plugins/house_renderers.py"
-  ],
+  "plugins": ["domain_plugins/house_renderers.py"],
   "calcs_dir": "calcs"
 }

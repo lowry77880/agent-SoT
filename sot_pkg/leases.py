@@ -147,7 +147,7 @@ def acquire_lease(subject, holder, role, ttl_seconds=300, purpose="", force=Fals
         raise _core.SotError("lease subject is required")
     if not isinstance(holder, str) or not holder.strip():
         raise _core.SotError("lease holder/actor is required")
-    if role not in _core.PERMISSIONS:
+    if role not in _core.store_permissions():
         raise _core.SotError(f"unknown role '{role}'")
     ttl = int(ttl_seconds)
     if ttl < 1 or ttl > 86400:

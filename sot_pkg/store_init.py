@@ -109,7 +109,7 @@ def _neutralize_schema(node, roles=None):
         ev = node.get("enum")
         if isinstance(ev, list) and ev and all(isinstance(x, str) for x in ev):
             vals = set(ev)
-            if vals == set(LAYERS):
+            if vals == set(LAYERS) or {"national_code", "state_local"} <= vals:
                 node["enum"] = list(INIT_REQUIREMENT_LAYERS)
             elif "code_citation" in vals and "note" in vals:
                 node["enum"] = list(EVIDENCE_KINDS)
@@ -117,6 +117,12 @@ def _neutralize_schema(node, roles=None):
                 node["enum"] = list(ENTITY_KINDS)
             elif roles and {"architect", "homeowner"} <= vals:
                 node["enum"] = list(roles)
+        desc = node.get("description")
+        if isinstance(desc, str) and "national_code" in desc:
+            node["description"] = desc.replace(
+                "national_code, state_local, owner, builder",
+                ", ".join(INIT_REQUIREMENT_LAYERS),
+            )
         for v in node.values():
             _neutralize_schema(v, roles)
     elif isinstance(node, list):

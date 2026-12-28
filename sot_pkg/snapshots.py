@@ -306,3 +306,152 @@ def cached_state():
     _STATE_CACHE["state"] = st
     _STATE_CACHE["misses"] += 1
     return st
+
+
+def seal_checkpoint(role="system", actor="checkpoint", rationale="Seal verifiable checkpoint",
+                    rotate=False, expected_head=None, log_path=None):
+    """Append a verifiable checkpoint.sealed event and optionally rotate older active events into events/archive/."""
+    lp = log_path or _core.LOG
+    with _core.log_write_lock(lp):
+        all_events = _core.load_events(lp, include_archive=True)
+        if not all_events:
+            raise _core.SotError("cannot seal checkpoint on empty event log")
+        _core.check_expected_head(all_events, expected_head)
+        st = _core.replay(all_events)
+        if st["errors"]:
+            raise _core.SotError(f"cannot seal checkpoint with replay errors: {st['errors'][0]}")
+        last_ev = all_events[-1]
+        state_hash = _core.compute_state_hash(st)
+        archive_rel = None
+        active_events = _core._read_jsonl_file(lp) if os.path.isfile(lp) else []
+        if rotate and active_events:
+            first_seq = active_events[0].get("seq", 1)
+            last_seq = active_events[-1].get("seq", len(all_events))
+            ad = _core.archive_dir(lp)
+            os.makedirs(ad, exist_ok=True)
+            seg_name = f"segment-{first_seq:04d}-{last_seq:04d}.jsonl"
+            seg_path = os.path.join(ad, seg_name)
+            if os.path.exists(seg_path):
+                raise _core.SotError(f"archive segment already exists: {seg_name}")
+            tmp_seg = seg_path + f".tmp.{os.getpid()}"
+            with open(tmp_seg, "w", encoding="utf-8") as sf:
+                for ev in active_events:
+                    sf.write(json.dumps(ev, ensure_ascii=False) + "\n")
+                sf.flush()
+                os.fsync(sf.fileno())
+            os.replace(tmp_seg, seg_path)
+            archive_rel = f"events/archive/{seg_name}"
+            # Update archive manifest
+            am_path = os.path.join(ad, "manifest.json")
+            am = _core.read_json(am_path) if os.path.isfile(am_path) else {"segments": []}
+            am["segments"].append({
+                "file": seg_name,
+                "first_seq": first_seq,
+                "last_seq": last_seq,
+                "first_event_id": active_events[0].get("event_id"),
+                "last_event_id": active_events[-1].get("event_id"),
+                "first_hash": active_events[0].get("hash"),
+                "last_hash": active_events[-1].get("hash"),
+                "event_count": len(active_events),
+            })
+            _core.write_json(am_path, am)
+        payload = {
+            "sealed_through_event": last_ev["event_id"],
+            "sealed_through_seq": last_ev["seq"],
+            "sealed_through_hash": last_ev["hash"],
+            "state_hash": state_hash,
+            "event_count": len(all_events),
+        }
+        if archive_rel:
+            payload["archive_segment"] = archive_rel
+        cp_ev = _core.seal({
+            "type": "checkpoint.sealed",
+            "subject": f"checkpoint.{last_ev['seq']:04d}",
+            "role": role,
+            "actor": actor,
+            "status": "Verified",
+            "rationale": rationale,
+            "evidence": [{"kind": "event", "ref": last_ev["event_id"]}],
+            "parents": [last_ev["event_id"]],
+            "payload": payload,
+        }, last_ev)
+        if rotate:
+            tmp_log = lp + f".tmp.{os.getpid()}"
+            with open(tmp_log, "w", encoding="utf-8") as lf:
+                lf.write(json.dumps(cp_ev, ensure_ascii=False) + "\n")
+                lf.flush()
+                os.fsync(lf.fileno())
+            os.replace(tmp_log, lp)
+        else:
+            with open(lp, "a", encoding="utf-8") as lf:
+                lf.write(json.dumps(cp_ev, ensure_ascii=False) + "\n")
+                lf.flush()
+                os.fsync(lf.fileno())
+        _core.apply_event(st, cp_ev)
+        if st.get("events") is not None:
+            st["events"].append(cp_ev)
+        invalidate_state_cache()
+        snap_info = None
+        if rotate or os.path.isfile(snapshot_path(lp)):
+            snap_info = write_snapshot(st, lp)
+        return {
+            "event": cp_ev,
+            "rotated": bool(rotate and archive_rel),
+            "archive_segment": archive_rel,
+            "active_log_events": 1 if rotate else len(active_events) + 1,
+            "total_events": len(all_events) + 1,
+            "state_hash": state_hash,
+            "snapshot": snap_info,
+        }
+
+
+def verify_checkpoints(log_path=None):
+    """Verify full hash chain across archive segments + active log and every checkpoint.sealed state_hash."""
+    lp = log_path or _core.LOG
+    segs = _core.archive_segments(lp)
+    events = _core.load_events(lp, include_archive=True)
+    errors = []
+    verified = []
+    st = _core.replay([])
+    prev = None
+    for idx, ev in enumerate(events, 1):
+        eid = ev.get("event_id", f"line{idx}")
+        if ev.get("seq") != idx:
+            errors.append(f"{eid}: seq={ev.get('seq')} expected {idx}")
+        if ev.get("prev_hash") != (prev["hash"] if prev else None):
+            errors.append(f"{eid}: prev_hash mismatch")
+        if _core.sha({k: v for k, v in ev.items() if k != "hash"}) != ev.get("hash"):
+            errors.append(f"{eid}: hash mismatch")
+        if ev.get("type") == "checkpoint.sealed":
+            p = ev.get("payload") or {}
+            actual_sh = _core.compute_state_hash(st)
+            ok = True
+            if p.get("state_hash") != actual_sh:
+                errors.append(f"{eid}: checkpoint state_hash mismatch (expected {p.get('state_hash')}, got {actual_sh})")
+                ok = False
+            if prev is None or p.get("sealed_through_hash") != prev.get("hash") or p.get("sealed_through_seq") != prev.get("seq"):
+                errors.append(f"{eid}: checkpoint sealed_through anchor mismatch")
+                ok = False
+            seg_rel = p.get("archive_segment")
+            if seg_rel:
+                seg_abs = os.path.join(os.path.dirname(os.path.dirname(lp)), seg_rel)
+                if not os.path.isfile(seg_abs):
+                    errors.append(f"{eid}: missing archive_segment {seg_rel}")
+                    ok = False
+            verified.append({
+                "event_id": eid,
+                "seq": ev.get("seq"),
+                "sealed_through_event": p.get("sealed_through_event"),
+                "state_hash": actual_sh,
+                "archive_segment": seg_rel,
+                "ok": ok,
+            })
+        _core.apply_event(st, ev)
+        prev = ev
+    return {
+        "ok": len(errors) == 0,
+        "archive_segments": [os.path.basename(s) for s in segs],
+        "total_events": len(events),
+        "checkpoints_verified": verified,
+        "errors": errors,
+    }

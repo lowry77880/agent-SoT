@@ -435,3 +435,13 @@ PROMPTS = [
 # Residential entity kinds and regulatory evidence kinds (core keeps only domain-neutral ones).
 ENTITY_KINDS = ["wall", "opening", "space"]
 EVIDENCE_KINDS = ["code_citation", "statute", "ordinance"]
+
+ROLE_PERMISSIONS = {
+    "architect":           {"discover", "read", "propose", "bind-calc", "view", "verify", "promote"},
+    "structural_engineer": {"discover", "read", "propose", "bind-calc", "view", "verify", "promote"},
+    "energy_modeler":      {"discover", "read", "propose", "bind-calc", "view"},
+    "homeowner":           {"discover", "read", "propose", "view", "promote"},
+    "general_contractor":  {"discover", "read", "propose", "bind-calc", "view"},
+    "inspector":           {"discover", "read", "propose", "view", "verify"},
+    "code_official":       {"discover", "read", "propose", "view", "verify", "promote"},
+}

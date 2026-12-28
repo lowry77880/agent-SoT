@@ -7,11 +7,9 @@ try:
 except ImportError:  # non-POSIX fallback
     fcntl = None
 import hashlib
-import io
 import json
 import os
 import re
-import tarfile
 import zlib
 from zoneinfo import ZoneInfo
 
@@ -25,9 +23,18 @@ def set_root(path):
     LOG = os.path.join(ROOT, "events", "events.jsonl")
     invalidate_state_cache()
 STATUSES = ["Preliminary", "Calculated", "Verified"]
-LAYERS = ["national_code", "state_local", "owner", "builder"]
-CODE_LAYERS = {"national_code", "state_local"}
+DEFAULT_LAYERS = ["regulatory", "policy", "owner", "delivery"]
+DEFAULT_FLOOR_LAYERS = {"regulatory", "policy"}
+LAYERS = list(DEFAULT_LAYERS)
+CODE_LAYERS = set(DEFAULT_FLOOR_LAYERS)
 GENERIC_ROLES = ["admin", "contributor", "reviewer", "observer"]
+GENERIC_PERMISSIONS = {
+    "admin":       {"discover", "read", "propose", "bind-calc", "view", "verify", "promote"},
+    "contributor": {"discover", "read", "propose", "bind-calc", "view"},
+    "reviewer":    {"discover", "read", "propose", "view", "verify"},
+    "observer":    {"discover", "read", "view"},
+    "system":      {"discover", "read", "propose", "bind-calc", "view", "verify", "promote"},
+}
 ROLES = ["architect", "structural_engineer", "energy_modeler", "homeowner",
          "general_contractor", "inspector", "code_official",
          "admin", "contributor", "reviewer", "observer", "system"]
@@ -346,7 +353,7 @@ def apply_event(st, ev):
         if sid not in st["input_sets"]:
             st["errors"].append(f"{ev['event_id']}: cannot promote unknown input set '{sid}'")
             return st
-        if "promote" not in PERMISSIONS.get(ev.get("role"), set()):
+        if "promote" not in store_permissions().get(ev.get("role"), set()):
             st["errors"].append(f"{ev['event_id']}: role '{ev.get('role')}' is not permitted to promote default_input_set")
             return st
         st["default_input_set"] = sid
@@ -517,155 +524,6 @@ def compute_state_hash(st):
     return sha(materialized)
 
 
-def seal_checkpoint(role="system", actor="checkpoint", rationale="Seal verifiable checkpoint",
-                    rotate=False, expected_head=None, log_path=None):
-    """Append a verifiable checkpoint.sealed event and optionally rotate older active events into events/archive/."""
-    lp = log_path or LOG
-    with log_write_lock(lp):
-        all_events = load_events(lp, include_archive=True)
-        if not all_events:
-            raise SotError("cannot seal checkpoint on empty event log")
-        check_expected_head(all_events, expected_head)
-        st = replay(all_events)
-        if st["errors"]:
-            raise SotError(f"cannot seal checkpoint with replay errors: {st['errors'][0]}")
-        last_ev = all_events[-1]
-        state_hash = compute_state_hash(st)
-        archive_rel = None
-        active_events = _read_jsonl_file(lp) if os.path.isfile(lp) else []
-        if rotate and active_events:
-            first_seq = active_events[0].get("seq", 1)
-            last_seq = active_events[-1].get("seq", len(all_events))
-            ad = archive_dir(lp)
-            os.makedirs(ad, exist_ok=True)
-            seg_name = f"segment-{first_seq:04d}-{last_seq:04d}.jsonl"
-            seg_path = os.path.join(ad, seg_name)
-            if os.path.exists(seg_path):
-                raise SotError(f"archive segment already exists: {seg_name}")
-            tmp_seg = seg_path + f".tmp.{os.getpid()}"
-            with open(tmp_seg, "w", encoding="utf-8") as sf:
-                for ev in active_events:
-                    sf.write(json.dumps(ev, ensure_ascii=False) + "\n")
-                sf.flush()
-                os.fsync(sf.fileno())
-            os.replace(tmp_seg, seg_path)
-            archive_rel = f"events/archive/{seg_name}"
-            # Update archive manifest
-            am_path = os.path.join(ad, "manifest.json")
-            am = read_json(am_path) if os.path.isfile(am_path) else {"segments": []}
-            am["segments"].append({
-                "file": seg_name,
-                "first_seq": first_seq,
-                "last_seq": last_seq,
-                "first_event_id": active_events[0].get("event_id"),
-                "last_event_id": active_events[-1].get("event_id"),
-                "first_hash": active_events[0].get("hash"),
-                "last_hash": active_events[-1].get("hash"),
-                "event_count": len(active_events),
-            })
-            write_json(am_path, am)
-        payload = {
-            "sealed_through_event": last_ev["event_id"],
-            "sealed_through_seq": last_ev["seq"],
-            "sealed_through_hash": last_ev["hash"],
-            "state_hash": state_hash,
-            "event_count": len(all_events),
-        }
-        if archive_rel:
-            payload["archive_segment"] = archive_rel
-        cp_ev = seal({
-            "type": "checkpoint.sealed",
-            "subject": f"checkpoint.{last_ev['seq']:04d}",
-            "role": role,
-            "actor": actor,
-            "status": "Verified",
-            "rationale": rationale,
-            "evidence": [{"kind": "event", "ref": last_ev["event_id"]}],
-            "parents": [last_ev["event_id"]],
-            "payload": payload,
-        }, last_ev)
-        if rotate:
-            tmp_log = lp + f".tmp.{os.getpid()}"
-            with open(tmp_log, "w", encoding="utf-8") as lf:
-                lf.write(json.dumps(cp_ev, ensure_ascii=False) + "\n")
-                lf.flush()
-                os.fsync(lf.fileno())
-            os.replace(tmp_log, lp)
-        else:
-            with open(lp, "a", encoding="utf-8") as lf:
-                lf.write(json.dumps(cp_ev, ensure_ascii=False) + "\n")
-                lf.flush()
-                os.fsync(lf.fileno())
-        apply_event(st, cp_ev)
-        if st.get("events") is not None:
-            st["events"].append(cp_ev)
-        invalidate_state_cache()
-        snap_info = None
-        if rotate or os.path.isfile(snapshot_path(lp)):
-            snap_info = write_snapshot(st, lp)
-        return {
-            "event": cp_ev,
-            "rotated": bool(rotate and archive_rel),
-            "archive_segment": archive_rel,
-            "active_log_events": 1 if rotate else len(active_events) + 1,
-            "total_events": len(all_events) + 1,
-            "state_hash": state_hash,
-            "snapshot": snap_info,
-        }
-
-
-def verify_checkpoints(log_path=None):
-    """Verify full hash chain across archive segments + active log and every checkpoint.sealed state_hash."""
-    lp = log_path or LOG
-    segs = archive_segments(lp)
-    events = load_events(lp, include_archive=True)
-    errors = []
-    verified = []
-    st = replay([])
-    prev = None
-    for idx, ev in enumerate(events, 1):
-        eid = ev.get("event_id", f"line{idx}")
-        if ev.get("seq") != idx:
-            errors.append(f"{eid}: seq={ev.get('seq')} expected {idx}")
-        if ev.get("prev_hash") != (prev["hash"] if prev else None):
-            errors.append(f"{eid}: prev_hash mismatch")
-        if sha({k: v for k, v in ev.items() if k != "hash"}) != ev.get("hash"):
-            errors.append(f"{eid}: hash mismatch")
-        if ev.get("type") == "checkpoint.sealed":
-            p = ev.get("payload") or {}
-            actual_sh = compute_state_hash(st)
-            ok = True
-            if p.get("state_hash") != actual_sh:
-                errors.append(f"{eid}: checkpoint state_hash mismatch (expected {p.get('state_hash')}, got {actual_sh})")
-                ok = False
-            if prev is None or p.get("sealed_through_hash") != prev.get("hash") or p.get("sealed_through_seq") != prev.get("seq"):
-                errors.append(f"{eid}: checkpoint sealed_through anchor mismatch")
-                ok = False
-            seg_rel = p.get("archive_segment")
-            if seg_rel:
-                seg_abs = os.path.join(os.path.dirname(os.path.dirname(lp)), seg_rel)
-                if not os.path.isfile(seg_abs):
-                    errors.append(f"{eid}: missing archive_segment {seg_rel}")
-                    ok = False
-            verified.append({
-                "event_id": eid,
-                "seq": ev.get("seq"),
-                "sealed_through_event": p.get("sealed_through_event"),
-                "state_hash": actual_sh,
-                "archive_segment": seg_rel,
-                "ok": ok,
-            })
-        apply_event(st, ev)
-        prev = ev
-    return {
-        "ok": len(errors) == 0,
-        "archive_segments": [os.path.basename(s) for s in segs],
-        "total_events": len(events),
-        "checkpoints_verified": verified,
-        "errors": errors,
-    }
-
-
 def _find_any(st, sid):
     for coll in ("entities", "input_sets", "bindings", "views"):
         if sid in st[coll]:
@@ -804,22 +662,82 @@ def _cmp(direction, a, b):
     return "incomparable"
 
 
-def requirement_layers():
-    """Manifest-declared requirement layer order (low -> high precedence); falls back to LAYERS."""
+def _manifest_for(root=None):
     try:
-        ml = manifest().get("requirement_layers")
+        if root is None:
+            return manifest()
+        mp = os.path.join(os.path.abspath(root), "manifest.json")
+        return read_json(mp) if os.path.isfile(mp) else {}
     except Exception:
-        ml = None
-    return list(ml) if isinstance(ml, list) and ml else list(LAYERS)
+        return {}
+
+
+def store_roles(include_system=True, root=None):
+    """Single shared lookup for valid roles in this store (manifest -> generic defaults)."""
+    m = _manifest_for(root)
+    raw = m.get("roles")
+    base = [r for r in raw if isinstance(r, str) and r] if isinstance(raw, list) and raw else list(GENERIC_ROLES)
+    out = []
+    for r in base:
+        if r == "system" and not include_system:
+            continue
+        if r not in out:
+            out.append(r)
+    if include_system and "system" not in out:
+        out.append("system")
+    return out
+
+
+def store_permissions(root=None):
+    """Single shared lookup for role permissions in this store (manifest + plugins + core defaults)."""
+    from .plugins import plugin_role_permissions
+    m = _manifest_for(root)
+    man_rp = m.get("role_permissions") if isinstance(m.get("role_permissions"), dict) else {}
+    plug_rp = {}
+    try:
+        plug_rp = plugin_role_permissions(root=root)
+    except Exception:
+        plug_rp = {}
+    default_ops = {"discover", "read", "propose", "bind-calc", "view"}
+    perms = {}
+    for r in store_roles(include_system=True, root=root):
+        if r in man_rp and isinstance(man_rp[r], (list, tuple, set, frozenset)):
+            perms[r] = set(man_rp[r])
+        elif r in plug_rp:
+            perms[r] = set(plug_rp[r])
+        elif r in PERMISSIONS:
+            perms[r] = set(PERMISSIONS[r])
+        else:
+            perms[r] = set(default_ops)
+    return perms
+
+
+def store_layers(root=None):
+    """Manifest-declared requirement layer order (low -> high precedence); falls back to domain-neutral defaults."""
+    ml = _manifest_for(root).get("requirement_layers")
+    return list(ml) if isinstance(ml, list) and ml else list(DEFAULT_LAYERS)
+
+
+def store_code_layers(root=None):
+    """Layers whose values act as non-relaxable floors (manifest 'floor_layers'; domain-neutral default)."""
+    fl = _manifest_for(root).get("floor_layers")
+    if isinstance(fl, list):
+        return set(fl)
+    layers = set(store_layers(root=root))
+    legacy = {"national_code", "state_local"} & layers
+    if legacy:
+        return legacy
+    return set(DEFAULT_FLOOR_LAYERS)
+
+
+def requirement_layers():
+    """Alias for store_layers()."""
+    return store_layers()
 
 
 def floor_layers():
-    """Layers whose values act as non-relaxable floors (manifest 'floor_layers'; default CODE_LAYERS)."""
-    try:
-        fl = manifest().get("floor_layers")
-    except Exception:
-        fl = None
-    return set(fl) if isinstance(fl, list) else set(CODE_LAYERS)
+    """Alias for store_code_layers()."""
+    return store_code_layers()
 
 
 def resolve_requirement(req):
@@ -938,9 +856,10 @@ def resolved_issues(st):
 
 
 def check_role(role, op):
-    if role not in PERMISSIONS:
-        raise SotError(f"unknown role '{role}'. Known roles: {', '.join(ROLES[:-1])}")
-    if op not in PERMISSIONS[role]:
+    perms = store_permissions()
+    if role not in perms:
+        raise SotError(f"unknown role '{role}'. Known roles: {', '.join(store_roles(include_system=False))}")
+    if op not in perms[role]:
         raise SotError(f"role '{role}' is not permitted to '{op}'")
 
 
@@ -1062,266 +981,6 @@ def _evidence(items):
     return out
 
 
-# ---------------------------------------------------------------- portable verified store bundles
-def _sha256_bytes(data):
-    return hashlib.sha256(data).hexdigest()
-
-
-def _collect_bundle_files(root_dir, include_snapshot=True, include_calcs=True):
-    """Collect deterministic sorted relative paths for a portable verified store bundle."""
-    rel_paths = []
-
-    def _add_file(rel):
-        rel_norm = rel.replace("\\", "/").lstrip("/")
-        full = os.path.join(root_dir, rel_norm)
-        if os.path.isfile(full) and rel_norm not in rel_paths:
-            rel_paths.append(rel_norm)
-
-    _add_file("manifest.json")
-    _add_file("events/events.jsonl")
-
-    arch = os.path.join(root_dir, "events", "archive")
-    if os.path.isdir(arch):
-        for name in sorted(os.listdir(arch)):
-            if name.endswith(".json") or name.endswith(".jsonl"):
-                _add_file(f"events/archive/{name}")
-
-    if include_snapshot:
-        _add_file("events/.state.snapshot.json")
-
-    schemas_d = os.path.join(root_dir, "schemas")
-    if os.path.isdir(schemas_d):
-        for name in sorted(os.listdir(schemas_d)):
-            if name.endswith(".json"):
-                _add_file(f"schemas/{name}")
-
-    man_path = os.path.join(root_dir, "manifest.json")
-    man = read_json(man_path) if os.path.isfile(man_path) else {}
-    for plug in man.get("plugins") or []:
-        if isinstance(plug, str):
-            _add_file(plug)
-
-    if include_calcs:
-        cdir_rel = man.get("calcs_dir") or "calcs"
-        cdir = os.path.join(root_dir, cdir_rel)
-        if os.path.isdir(cdir):
-            for dirpath, dirnames, filenames in os.walk(cdir):
-                dirnames[:] = sorted(d for d in dirnames if d != "__pycache__" and not d.startswith("."))
-                for fn in sorted(filenames):
-                    if fn.endswith(".pyc") or fn.startswith("."):
-                        continue
-                    rel = os.path.relpath(os.path.join(dirpath, fn), root_dir)
-                    _add_file(rel)
-
-    return sorted(rel_paths)
-
-
-def export_bundle(output_path, include_snapshot=True, include_calcs=True, root=None):
-    """Export a hash-verified portable .tar.gz store bundle (manifest, events, archives, schemas, plugins, optional snapshot/calcs)."""
-    prev_root = ROOT
-    target_root = os.path.abspath(root) if root else ROOT
-    if target_root != prev_root:
-        set_root(target_root)
-    try:
-        ver = verify_checkpoints()
-        if not ver.get("ok"):
-            raise SotError(f"cannot export bundle: checkpoint/chain verification failed: {ver.get('errors')}")
-        st = cached_state()
-        head_evt, head_hash, _, ev_count = state_head(st)
-        man = manifest()
-        if include_snapshot and not os.path.isfile(snapshot_path(LOG)):
-            write_snapshot(st, LOG)
-        rel_files = _collect_bundle_files(target_root, include_snapshot=include_snapshot, include_calcs=include_calcs)
-        file_entries = []
-        file_blobs = {}
-        for rel in rel_files:
-            full = os.path.join(target_root, rel)
-            with open(full, "rb") as f:
-                raw = f.read()
-            file_blobs[rel] = raw
-            file_entries.append({
-                "path": rel,
-                "sha256": _sha256_bytes(raw),
-                "bytes": len(raw),
-            })
-
-        bman = {
-            "bundle_version": 1,
-            "sot_version": man.get("version", "0.20.0"),
-            "created_at": now_iso(),
-            "store_name": man.get("name", os.path.basename(target_root)),
-            "head_event": head_evt,
-            "log_head": head_hash,
-            "event_count": ev_count,
-            "include_snapshot": bool(include_snapshot),
-            "include_calcs": bool(include_calcs),
-            "files": file_entries,
-        }
-        bman["bundle_hash"] = sha(bman)
-        bman_bytes = (json.dumps(bman, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
-
-        out_abs = os.path.abspath(output_path)
-        os.makedirs(os.path.dirname(out_abs) or ".", exist_ok=True)
-        tmp = out_abs + f".tmp.{os.getpid()}"
-        with tarfile.open(tmp, "w:gz") as tf:
-            mi = tarfile.TarInfo(name="bundle_manifest.json")
-            mi.size = len(bman_bytes)
-            mi.mode = 0o644
-            tf.addfile(mi, io.BytesIO(bman_bytes))
-            for rel in rel_files:
-                blob = file_blobs[rel]
-                ti = tarfile.TarInfo(name=rel)
-                ti.size = len(blob)
-                ti.mode = 0o644
-                tf.addfile(ti, io.BytesIO(blob))
-        os.replace(tmp, out_abs)
-        return {
-            "ok": True,
-            "path": out_abs,
-            "bytes": os.path.getsize(out_abs),
-            "file_count": len(file_entries),
-            "store_name": bman["store_name"],
-            "head_event": head_evt,
-            "log_head": head_hash,
-            "event_count": ev_count,
-            "bundle_hash": bman["bundle_hash"],
-        }
-    finally:
-        if target_root != prev_root:
-            set_root(prev_root)
-
-
-def _safe_bundle_member_name(name):
-    if not isinstance(name, str) or not name or name.startswith("/") or name.startswith("\\"):
-        raise SotError(f"unsafe bundle member path: {name!r}")
-    norm = os.path.normpath(name).replace("\\", "/")
-    if norm in (".", "..") or norm.startswith("../") or "/../" in norm:
-        raise SotError(f"path traversal in bundle member: {name!r}")
-    return norm
-
-
-def import_bundle(bundle_path, dest_dir=None, overwrite=False, materialize_views=True, verify_only=False):
-    """Verify and optionally extract a portable .tar.gz store bundle, validating its hashes and event chain."""
-    bpath = os.path.abspath(bundle_path)
-    if not os.path.isfile(bpath):
-        raise SotError(f"bundle not found: {bpath}")
-
-    blobs = {}
-    try:
-        with tarfile.open(bpath, "r:gz") as tf:
-            for member in tf.getmembers():
-                if not member.isfile():
-                    raise SotError(f"unsupported non-file member in bundle: {member.name!r}")
-                safe_name = _safe_bundle_member_name(member.name)
-                if safe_name in blobs:
-                    raise SotError(f"duplicate member in bundle: {safe_name}")
-                fobj = tf.extractfile(member)
-                if fobj is None:
-                    raise SotError(f"unable to read bundle member: {safe_name}")
-                blobs[safe_name] = fobj.read()
-    except tarfile.TarError as e:
-        raise SotError(f"invalid bundle archive: {e}")
-
-    if "bundle_manifest.json" not in blobs:
-        raise SotError("bundle missing bundle_manifest.json")
-    try:
-        bman = json.loads(blobs["bundle_manifest.json"].decode("utf-8"))
-    except Exception as e:
-        raise SotError(f"invalid bundle_manifest.json: {e}")
-
-    if bman.get("bundle_version") != 1:
-        raise SotError(f"unsupported bundle_version: {bman.get('bundle_version')}")
-    recorded_hash = bman.get("bundle_hash")
-    check_copy = dict(bman)
-    check_copy.pop("bundle_hash", None)
-    if not recorded_hash or sha(check_copy) != recorded_hash:
-        raise SotError("bundle_manifest.json bundle_hash mismatch (tampered or corrupted)")
-
-    expected_files = {}
-    for ent in bman.get("files") or []:
-        rel = _safe_bundle_member_name(ent.get("path", ""))
-        expected_files[rel] = ent
-
-    actual_files = set(blobs.keys()) - {"bundle_manifest.json"}
-    if actual_files != set(expected_files.keys()):
-        missing = sorted(set(expected_files.keys()) - actual_files)
-        extra = sorted(actual_files - set(expected_files.keys()))
-        raise SotError(f"bundle file set mismatch: missing={missing}, extra={extra}")
-
-    for rel, ent in expected_files.items():
-        raw = blobs[rel]
-        if len(raw) != ent.get("bytes") or _sha256_bytes(raw) != ent.get("sha256"):
-            raise SotError(f"bundle integrity failure on '{rel}': hash or byte-length mismatch")
-
-    if verify_only:
-        return {
-            "ok": True,
-            "verified_only": True,
-            "bundle_path": bpath,
-            "store_name": bman.get("store_name"),
-            "head_event": bman.get("head_event"),
-            "log_head": bman.get("log_head"),
-            "event_count": bman.get("event_count"),
-            "file_count": len(expected_files),
-            "bundle_hash": recorded_hash,
-        }
-
-    if not dest_dir:
-        raise SotError("--dest is required unless --verify-only is set")
-    dest_abs = os.path.abspath(dest_dir)
-    if os.path.exists(dest_abs):
-        if not os.path.isdir(dest_abs):
-            raise SotError(f"destination exists and is not a directory: {dest_abs}")
-        if os.listdir(dest_abs) and not overwrite:
-            raise SotError(f"destination directory is not empty (pass --overwrite to replace): {dest_abs}")
-    os.makedirs(dest_abs, exist_ok=True)
-
-    for rel, raw in sorted(blobs.items()):
-        if rel == "bundle_manifest.json":
-            continue
-        out_p = os.path.join(dest_abs, rel)
-        os.makedirs(os.path.dirname(out_p), exist_ok=True)
-        with open(out_p, "wb") as f:
-            f.write(raw)
-
-    prev_root = ROOT
-    set_root(dest_abs)
-    try:
-        from .schema_check import validate
-        from .views import materialize
-        ver = verify_checkpoints()
-        if not ver.get("ok"):
-            raise SotError(f"imported store failed checkpoint verification: {ver.get('errors')}")
-        st = replay(load_events())
-        head_evt, head_hash, _, ev_count = state_head(st)
-        if head_evt != bman.get("head_event") or head_hash != bman.get("log_head"):
-            raise SotError(
-                f"imported store head mismatch: expected {bman.get('head_event')}/{bman.get('log_head')}, "
-                f"got {head_evt}/{head_hash}"
-            )
-        errs, _ = validate(st)
-        if errs:
-            raise SotError(f"imported store failed validation ({len(errs)} error(s)): {errs[:3]}")
-        if materialize_views:
-            materialize(st)
-    finally:
-        set_root(prev_root)
-
-    return {
-        "ok": True,
-        "verified_only": False,
-        "bundle_path": bpath,
-        "dest": dest_abs,
-        "store_name": bman.get("store_name"),
-        "head_event": head_evt,
-        "log_head": head_hash,
-        "event_count": ev_count,
-        "file_count": len(expected_files),
-        "bundle_hash": recorded_hash,
-        "materialized": bool(materialize_views),
-    }
-
-
 # ---------------------------------------------------------------- split modules (re-exported for backward compatibility)
 from .snapshots import (  # noqa: E402,F401
     SNAPSHOT_VERSION,
@@ -1339,6 +998,8 @@ from .snapshots import (  # noqa: E402,F401
     snapshot_path,
     state_cache_stats,
     state_head,
+    seal_checkpoint,
+    verify_checkpoints,
     write_snapshot,
 )
 from .leases import (  # noqa: E402,F401
@@ -1355,4 +1016,11 @@ from .leases import (  # noqa: E402,F401
     list_leases,
     release_lease,
     respect_leases_enabled,
+)
+from .bundles import (  # noqa: E402,F401
+    _collect_bundle_files,
+    _safe_bundle_member_name,
+    _sha256_bytes,
+    export_bundle,
+    import_bundle,
 )

@@ -3,6 +3,7 @@ import hashlib
 import json
 import re
 import os
+from pathlib import Path
 import shutil
 import tempfile
 import subprocess
@@ -1072,8 +1073,30 @@ class TestHouseSoT(unittest.TestCase):
                 self.assertIs(getattr(cli, name), getattr(mod, name), name)
                 self.assertIs(getattr(sot, name), getattr(mod, name), name)
         self.assertIs(sot.init_store, si.init_store)
+        import sot_pkg.core as core_mod, sot_pkg.bundles as bundles_mod
+        import sot_pkg.schema_check as sc_mod, sot_pkg.contract as contract_mod
+        import sot_pkg.calcs_dag as cd_mod, sot_pkg.simulate as sim_mod
+        import sot_pkg.mcp_server as ms_mod, sot_pkg.mcp_resources as mr_mod
+        for parent, child in (
+            (core_mod, bundles_mod),
+            (sc_mod, contract_mod),
+            (cd_mod, sim_mod),
+            (ms_mod, mr_mod),
+        ):
+            for name in child.__all__:
+                self.assertIs(getattr(parent, name), getattr(child, name), f"{parent.__name__}.{name}")
+                if not name.startswith("_"):
+                    self.assertIs(getattr(sot, name), getattr(child, name), f"sot.{name}")
         root = Path(__file__).resolve().parent.parent / "sot_pkg"
-        for f in ("cli.py", "cli_read.py", "cli_write.py", "cli_transport.py", "store_init.py"):
+        capped = (
+            "cli.py", "cli_read.py", "cli_write.py", "cli_transport.py", "store_init.py",
+            "bundles.py", "snapshots.py", "leases.py",
+            "schema_check.py", "contract.py",
+            "calcs_dag.py", "simulate.py",
+            "mcp_server.py", "mcp_resources.py", "mcp_http.py",
+            "lineage.py", "context.py", "sync.py", "remote.py", "plugins.py",
+        )
+        for f in capped:
             n = len((root / f).read_text().splitlines())
             self.assertLess(n, 700, f"{f} has {n} lines (anti-bloat cap 700)")
 
@@ -1862,7 +1885,7 @@ class TestHouseSoT(unittest.TestCase):
                             "type": "entity.revised",
                             "subject": "decision.maintenance_plan",
                             "actor": "gc.agent",
-                            "role": "general_contractor",
+                            "role": "energy_modeler",
                             "rationale": "concurrent disjoint edit",
                             "evidence": [{"kind": "statement", "ref": "concurrent"}],
                             "parents": [],
@@ -2344,10 +2367,10 @@ class TestHouseSoT(unittest.TestCase):
             self.assertNotIn("\n", out)
             self.assertLessEqual(len(out.encode()), 300 * 4)
             # P1: init is domain-neutral (schemas, manifest, prompts); house keeps residential vocab via plugin
-            blob = "".join(open(os.path.join(d, "schemas", f)).read() for f in os.listdir(os.path.join(d, "schemas")))
+            blob = "".join(Path(d, "schemas", f).read_text(encoding="utf-8") for f in os.listdir(os.path.join(d, "schemas")))
             for word in ('"national_code"', '"code_citation"', '"wall"', '"architect"'):
                 self.assertNotIn(word, blob)
-            man = json.load(open(os.path.join(d, "manifest.json")))
+            man = json.loads(Path(d, "manifest.json").read_text(encoding="utf-8"))
             self.assertNotIn("national_code", man["requirement_layers"])
             p = subprocess.run(SOT + ["--root", d, "mcp"], cwd=ROOT, capture_output=True, text=True,
                                input=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "prompts/list"}) + "\n")
@@ -2355,7 +2378,7 @@ class TestHouseSoT(unittest.TestCase):
         self.assertNotIn("code_citation", sot.EVIDENCE_KINDS)
         self.assertNotIn("wall", sot.ENTITY_KINDS)
         self.assertIn("code_citation", available_evidence_kinds())
-        man = json.load(open(os.path.join(ROOT, "manifest.json")))
+        man = json.loads(Path(ROOT, "manifest.json").read_text(encoding="utf-8"))
         for k in ("context-pack", "lineage", "export-delta", "import-delta", "sync", "mcp --http"):
             self.assertIn(k, man["supporting_commands"])
         # P2: read-only allows propose dry-run only
@@ -2383,6 +2406,110 @@ class TestHouseSoT(unittest.TestCase):
             for s in (srv, ok_srv):
                 s.shutdown()
                 s.server_close()
+
+
+
+    def test_cycle36_gap83_shared_store_vocabulary_zero_leak_and_roundtrip(self):
+        """GAP-83: single shared store-vocabulary lookup emits zero house leaks on init stores & passes full round-trip."""
+        with tempfile.TemporaryDirectory() as td:
+            d = os.path.join(td, "aero")
+            p_init = run_sot("init", d, "--domain", "aerospace", "--name", "aero-sot", "--json")
+            self.assertEqual(p_init.returncode, 0, p_init.stderr)
+
+            # 1. schema --json must leak zero house roles or residential requirement layers
+            p_sch = run_sot("--root", d, "schema", "--json")
+            self.assertEqual(p_sch.returncode, 0, p_sch.stderr)
+            raw_sch = p_sch.stdout
+            leaked_roles = (
+                "architect", "homeowner", "inspector", "general_contractor",
+                "structural_engineer", "energy_modeler", "code_official",
+            )
+            leaked_layers = ("national_code", "state_local")
+            for term in leaked_roles + leaked_layers:
+                self.assertNotIn(term, raw_sch, f"schema --json leaked house term {term!r}")
+
+            sch_doc = json.loads(raw_sch)
+            expected_roles = ["admin", "contributor", "reviewer", "observer", "system"]
+            role_enums = [
+                t["inputSchema"]["properties"]["role"]["enum"]
+                for t in sch_doc["mcp_tools"]
+                if "enum" in t.get("inputSchema", {}).get("properties", {}).get("role", {})
+            ]
+            self.assertTrue(role_enums, "expected MCP tools with role enum")
+            for enum in role_enums:
+                self.assertEqual(enum, expected_roles)
+
+            # Copied schemas (including prose descriptions) must also be free of residential terms
+            for fname in os.listdir(os.path.join(d, "schemas")):
+                txt = Path(d, "schemas", fname).read_text(encoding="utf-8")
+                for term in leaked_roles + leaked_layers:
+                    self.assertNotIn(term, txt, f"schemas/{fname} leaked {term!r}")
+
+            # 2. Undeclared residential role fails closed via shared check_role()
+            p_bad = run_sot(
+                "--root", d, "propose", "--type", "entity.created",
+                "--subject", "system.avionics", "--role", "architect",
+                "--kind", "system", "--title", "Avionics",
+                "--rationale", "should reject", "--data", "{}",
+            )
+            self.assertNotEqual(p_bad.returncode, 0)
+            self.assertIn("unknown role 'architect'", p_bad.stderr)
+            self.assertIn("admin", p_bad.stderr)
+
+            # 3. Round-trip propose (entity + neutral layered requirement) + simulate --commit + default-role lease + validate --strict
+            p_ent = run_sot(
+                "--root", d, "propose", "--type", "entity.created",
+                "--subject", "system.avionics", "--role", "admin",
+                "--kind", "system", "--title", "Flight Avionics Bus",
+                "--rationale", "Add avionics bus", "--evidence", "note:icd-1",
+                "--data", json.dumps({"voltage_v": 28, "mass_kg": 4.2}),
+            )
+            self.assertEqual(p_ent.returncode, 0, p_ent.stderr)
+
+            req_data = {
+                "applies_to": ["system.avionics"],
+                "parameters": {"voltage_v": {"direction": "min", "unit": "V", "description": "Min bus voltage"}},
+                "layers": [
+                    {"layer": "regulatory", "status": "Verified", "source": "MIL-STD-704F",
+                     "claims": {"voltage_v": {"value": 24, "display": ">=24V"}},
+                     "provenance": {"role": "admin", "actor": "admin.test", "timestamp": "2026-12-28T00:00:00Z",
+                                    "rationale": "Regulatory floor", "evidence": [{"kind": "standard", "ref": "MIL-STD-704F"}]}},
+                    {"layer": "owner", "status": "Preliminary", "source": "Mission spec",
+                     "claims": {"voltage_v": {"value": 28, "display": ">=28V"}},
+                     "provenance": {"role": "admin", "actor": "admin.test", "timestamp": "2026-12-28T00:00:00Z",
+                                    "rationale": "Mission nominal", "evidence": [{"kind": "document", "ref": "mission-spec"}]}},
+                ],
+            }
+            p_req = run_sot(
+                "--root", d, "propose", "--type", "requirement.defined",
+                "--subject", "requirement.avionics.power", "--role", "admin",
+                "--title", "Avionics Power Requirements",
+                "--rationale", "Define regulatory + owner layers", "--evidence", "standard:MIL-STD-704F",
+                "--data", json.dumps(req_data),
+            )
+            self.assertEqual(p_req.returncode, 0, p_req.stderr)
+
+            sim_patch = {
+                "role": "contributor",
+                "rationale": "Revise avionics mass via simulate",
+                "evidence": [{"kind": "document", "ref": "mass-budget"}],
+                "revisions": [{"subject": "system.avionics", "data": {"mass_kg": 4.5}}],
+            }
+            p_sim = run_sot("--root", d, "simulate", "--patch", json.dumps(sim_patch), "--commit")
+            self.assertEqual(p_sim.returncode, 0, p_sim.stderr + p_sim.stdout)
+            self.assertTrue(json.loads(p_sim.stdout)["committed"])
+
+            # Lease without --role should default to store's first role ('admin'), never 'architect'
+            p_ls = run_sot("--root", d, "lease", "--subject", "system.avionics", "--actor", "agent.aero", "--purpose", "review", "--json")
+            self.assertEqual(p_ls.returncode, 0, p_ls.stderr)
+            self.assertEqual(json.loads(p_ls.stdout)["role"], "admin")
+
+            p_val = run_sot("--root", d, "validate", "--strict", "--json")
+            self.assertEqual(p_val.returncode, 0, p_val.stderr + p_val.stdout)
+            vdoc = json.loads(p_val.stdout)
+            self.assertTrue(vdoc["ok"])
+            self.assertEqual(vdoc["errors"], [])
+            self.assertEqual(vdoc["warnings"], [])
 
 
 if __name__ == "__main__":

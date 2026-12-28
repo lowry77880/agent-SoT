@@ -250,7 +250,7 @@ def main(argv=None):
     cp.add_argument("--json", action="store_true", help="emit JSON output")
     ls = sp.add_parser("lease", help="acquire, renew, or list advisory subject leases (.leases.json)")
     ls.add_argument("--subject", help="subject id to claim or renew")
-    ls.add_argument("--role", default="architect")
+    ls.add_argument("--role", default=None)
     ls.add_argument("--actor", help="holder/agent identifier")
     ls.add_argument("--ttl", type=int, default=300, help="lease TTL in seconds (default 300)")
     ls.add_argument("--purpose", default="", help="short work-in-progress note")
