@@ -56,7 +56,7 @@ RENDERERS = list(BUILTIN_RENDERERS)
 EVIDENCE_KINDS = [
     "web_source", "document", "drawing",
     "calculation", "event", "statement", "assumption", "standard", "script",
-    "entity", "calc_binding", "calc_run", "calc_spec", "binding", "decision", "note",
+    "entity", "calc_binding", "calc_run", "calc_spec", "binding", "decision", "issue", "note",
 ]
 OPS5 = ["discover", "read", "propose", "bind-calc", "view"]
 
@@ -328,11 +328,14 @@ def apply_event(st, ev):
             for dk in deleted_keys:
                 if dk not in patch_fp:
                     fp.pop(dk, None)
-            for fk, fv in patch_fp.items():
-                if fv is None:
-                    fp.pop(fk, None)
-                else:
-                    fp[fk] = copy.deepcopy(fv)
+            from .provenance import normalize_field_provenance
+            if patch_fp:
+                norm_pfp, _, _ = normalize_field_provenance(patch_fp)
+                for fk, fv in norm_pfp.items():
+                    if fv is None:
+                        fp.pop(fk, None)
+                    else:
+                        fp[fk] = copy.deepcopy(fv)
         else:
             if sid in ents:
                 st["errors"].append(f"{ev['event_id']}: create of existing entity {sid}")
@@ -340,7 +343,12 @@ def apply_event(st, ev):
             ver = 1
             data = copy.deepcopy(p.get("data", {}))
             raw_fp = p.get("field_provenance") if isinstance(p.get("field_provenance"), dict) else {}
-            fp = {fk: copy.deepcopy(fv) for fk, fv in raw_fp.items() if fv is not None}
+            if raw_fp:
+                from .provenance import normalize_field_provenance
+                norm_rfp, _, _ = normalize_field_provenance(raw_fp)
+                fp = {fk: copy.deepcopy(fv) for fk, fv in norm_rfp.items() if fv is not None}
+            else:
+                fp = {}
             default_kind = {"project.defined": "project", "requirement.defined": "requirement"}.get(t, "decision")
             e = {"id": sid, "kind": p.get("kind", default_kind), "history": [], "versions": {}}
             ents[sid] = e
@@ -895,7 +903,19 @@ def check_role(role, op):
 
 # ---------------------------------------------------------------- projections
 
-def compute_delta(st, since_id):
+def _delta_scalar(v):
+    if v is None or isinstance(v, (bool, int, float)):
+        return v
+    if isinstance(v, str):
+        return v if len(v) <= 120 else v[:117] + "..."
+    if isinstance(v, list):
+        return f"<list:{len(v)}>"
+    if isinstance(v, dict):
+        return f"<object:{len(v)} keys>"
+    return str(v)[:120]
+
+
+def compute_delta(st, since_id, full_provenance=False):
     from .calcs_dag import binding_state
     events = ensure_events(st)
     if not any(e["event_id"] == since_id for e in events):
@@ -904,7 +924,9 @@ def compute_delta(st, since_id):
     new_events = [e for e in events if _eseq(e["event_id"]) > since_seq]
 
     changed_entities = []
-    seen_ent = set()
+    ent_order = []
+    ent_last_ev = {}
+    ent_first_ver = {}
     new_input_sets = []
     updated_bindings = []
     seen_bind = set()
@@ -916,18 +938,24 @@ def compute_delta(st, since_id):
     for ev in new_events:
         t, sid = ev.get("type"), ev.get("subject")
         if t in ("project.defined", "entity.created", "entity.revised", "requirement.defined", "decision.recorded"):
-            if sid not in seen_ent and sid in st["entities"]:
-                seen_ent.add(sid)
-                e = st["entities"][sid]
-                ce = {"id": sid, "version": e["version"], "status": e["status"]}
-                if e.get("field_provenance"):
-                    ce["field_provenance"] = e["field_provenance"]
-                changed_entities.append(ce)
+            if sid in st["entities"]:
+                if sid not in ent_last_ev:
+                    ent_order.append(sid)
+                    # Determine pre-delta version from entity version history
+                    e = st["entities"][sid]
+                    pre_v = 0
+                    for vn, snap in (e.get("versions") or {}).items():
+                        if _eseq(snap.get("event_id", "evt-0")) <= since_seq:
+                            pre_v = max(pre_v, int(vn))
+                    ent_first_ver[sid] = pre_v
+                ent_last_ev[sid] = ev
         elif t == "status.changed":
-            if sid in st["entities"] and sid not in seen_ent:
-                seen_ent.add(sid)
-                e = st["entities"][sid]
-                changed_entities.append({"id": sid, "version": e["version"], "status": e["status"]})
+            if sid in st["entities"]:
+                if sid not in ent_last_ev:
+                    ent_order.append(sid)
+                    e = st["entities"][sid]
+                    ent_first_ver[sid] = e["version"]
+                ent_last_ev[sid] = ev
             elif sid in st["bindings"] and sid not in seen_bind:
                 seen_bind.add(sid)
                 updated_bindings.append(sid)
@@ -954,6 +982,45 @@ def compute_delta(st, since_id):
             res = iss["resolution"] if iss and iss.get("resolution") else {}
             resolved_issues_list.append({"id": sid, "resolved_by": res.get("resolved_by"),
                                          "summary": res.get("summary", ev.get("rationale", ""))})
+
+    for sid in ent_order:
+        e = st["entities"][sid]
+        lev = ent_last_ev[sid]
+        pre_v = ent_first_ver.get(sid, 0)
+        old_data = (e["versions"].get(str(pre_v)) or {}).get("data") or {} if pre_v > 0 else {}
+        new_data = e.get("data") or {}
+        changed_fields = {}
+        for k in sorted(set(old_data.keys()) | set(new_data.keys())):
+            if k not in old_data:
+                changed_fields[k] = {"old": None, "new": _delta_scalar(new_data[k])}
+            elif k not in new_data:
+                changed_fields[k] = {"old": _delta_scalar(old_data[k]), "new": None}
+            elif old_data[k] != new_data[k]:
+                changed_fields[k] = {"old": _delta_scalar(old_data[k]), "new": _delta_scalar(new_data[k])}
+        ce = {
+            "id": sid,
+            "version": e["version"],
+            "status": e["status"],
+            "last_event_id": lev.get("event_id"),
+            "role": lev.get("role"),
+            "actor": lev.get("actor"),
+            "rationale": lev.get("rationale"),
+            "changed_fields": changed_fields,
+        }
+        fp = e.get("field_provenance")
+        if fp:
+            pk = {
+                k: v.get("kind")
+                for k, v in sorted(fp.items())
+                if isinstance(v, dict) and v.get("kind") and (
+                    k in changed_fields or v.get("kind") in ("assumed", "conflicted")
+                )
+            }
+            if pk:
+                ce["provenance_kinds"] = pk
+            if full_provenance:
+                ce["field_provenance"] = fp
+        changed_entities.append(ce)
 
     active_updated = [b for b in updated_bindings if b not in retired_bindings]
     stale_bindings = []

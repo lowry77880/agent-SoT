@@ -25,7 +25,7 @@ def estimate_tokens(obj):
     return math.ceil(len(s.encode("utf-8")) / 4)
 
 
-def _scalars_with_truncated(d, limit=12):
+def _scalars_with_truncated(d, limit=None):
     if not isinstance(d, dict):
         return (d if isinstance(d, (int, float, str, bool)) or d is None else None), []
     out = {}
@@ -33,7 +33,7 @@ def _scalars_with_truncated(d, limit=12):
     for k in sorted(d):
         v = d[k]
         is_scalar = isinstance(v, (int, float, bool)) or v is None or (isinstance(v, str) and len(v) <= 120)
-        if is_scalar and len(out) < limit:
+        if is_scalar and (limit is None or len(out) < limit):
             out[k] = v
         else:
             truncated.append(k)
@@ -192,11 +192,11 @@ def context_pack(subject, budget=2000, depth=2, max_events=8, st=None, since=Non
         if isinstance(out.get("subject_record"), dict):
             out["subject_record"] = {k: v for k, v in out["subject_record"].items() if k != "truncated_fields"}
     subj_trunc = []
-    if subject in st["entities"] and isinstance(st["entities"][subject].get("data"), dict):
-        if form_name == "summary":
-            _, subj_trunc = _scalars_with_truncated(st["entities"][subject]["data"])
-        elif form_name == "stub":
-            subj_trunc = sorted(st["entities"][subject]["data"].keys())
+    if form_name != "unchanged_stub" and subject in st["entities"] and isinstance(st["entities"][subject].get("data"), dict):
+        orig_keys = set(st["entities"][subject]["data"].keys())
+        shown_data = out["subject_record"].get("data") if isinstance(out.get("subject_record"), dict) else None
+        shown_keys = set(shown_data.keys()) if isinstance(shown_data, dict) else set()
+        subj_trunc = sorted(orig_keys - shown_keys)
     out["truncation"] = {
         "candidates": len(cands), "included": len(cands) - len(dropped), "subject_form": form_name,
         "forms": counts, "dropped_count": len(dropped), "dropped": dropped[:10],

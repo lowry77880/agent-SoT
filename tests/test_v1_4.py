@@ -194,7 +194,7 @@ class TestV14Release(unittest.TestCase):
 
             # 3. Valid sourced + assumed fields -> SUCCEEDS
             fp_init = {
-                "design_pressure_barg": {"kind": "sourced", "sources": [{"doc": "K24", "page": "12", "ref": "Table 3"}]},
+                "design_pressure_barg": {"kind": "sourced", "sources": [{"document": "K24", "page": "12", "ref": "Table 3"}]},
                 "roughness_mm": {"kind": "assumed", "rationale": "Standard commercial steel pipe roughness"},
             }
             p_ok = run_sot(
@@ -213,7 +213,10 @@ class TestV14Release(unittest.TestCase):
             self.assertEqual(qr["items"][0]["field_provenance"]["roughness_mm"]["kind"], "assumed")
             dl = json.loads(run_sot("--root", dst, "delta", "--since", base_head, "--json").stdout)
             ce = [x for x in dl["changed_entities"] if x["id"] == "pipeline_section.camb_barm"][0]
-            self.assertEqual(ce["field_provenance"]["design_pressure_barg"]["kind"], "sourced")
+            self.assertEqual(ce["provenance_kinds"]["design_pressure_barg"], "sourced")
+            dl_full = json.loads(run_sot("--root", dst, "delta", "--since", base_head, "--full-provenance", "--json").stdout)
+            ce_full = [x for x in dl_full["changed_entities"] if x["id"] == "pipeline_section.camb_barm"][0]
+            self.assertEqual(ce_full["field_provenance"]["design_pressure_barg"]["kind"], "sourced")
 
             # 5. Overwriting sourced field WITHOUT decision_ref -> REJECTED in propose & simulate
             p_over_bad = run_sot(
@@ -246,7 +249,7 @@ class TestV14Release(unittest.TestCase):
                 "--field-provenance", json.dumps({
                     "design_pressure_barg": {
                         "kind": "sourced",
-                        "sources": [{"doc": "K24-rev2", "page": "14"}],
+                        "sources": [{"document": "K24-rev2", "page": "14"}],
                         "decision_ref": "decision.wr17_maop_resolution",
                     }
                 }),
@@ -269,7 +272,7 @@ class TestV14Release(unittest.TestCase):
                     "nested_specs": big_notes,
                 }),
                 "--field-provenance", json.dumps({
-                    "design_pressure_barg": {"kind": "conflicted", "competing": [{"doc": "K29", "value": 182}, {"doc": "D-19", "value": 235}]},
+                    "design_pressure_barg": {"kind": "conflicted", "competing": [{"value": 182, "source": "K29"}, {"value": 235, "source": "D-19"}]},
                     "roughness_mm": {"kind": "assumed", "rationale": "Standard carbon steel"},
                 }),
                 "--rationale", "Seed entity with nested payload", "--evidence", "document:K29",
@@ -461,7 +464,7 @@ class TestV14Release(unittest.TestCase):
                         "role": "process_capture",
                         "rationale": "MCP provenance test",
                         "data": {"pressure_barg": 152},
-                        "field_provenance": {"pressure_barg": {"kind": "sourced", "sources": [{"doc": "K24"}]}},
+                        "field_provenance": {"pressure_barg": {"kind": "sourced", "sources": [{"document": "K24"}]}},
                         "evidence": ["document:K24"],
                     },
                 }})

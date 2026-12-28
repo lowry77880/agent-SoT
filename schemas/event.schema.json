@@ -105,7 +105,8 @@
               "calc_spec",
               "binding",
               "decision",
-              "note"
+              "note",
+              "issue"
             ]
           },
           "ref": {
@@ -194,11 +195,14 @@
         },
         "field_provenance": {
           "type": "object",
-          "description": "Optional per-field provenance map keyed by field name (v1.4).",
+          "description": "Optional per-field provenance map keyed by field name. sources[] items use {document, page?, table?, ref?}; competing[] items use {value, source}.",
           "additionalProperties": {
             "type": [
               "object",
               "null"
+            ],
+            "required": [
+              "kind"
             ],
             "properties": {
               "kind": {
@@ -210,10 +214,68 @@
                 ]
               },
               "sources": {
-                "type": "array"
+                "type": "array",
+                "description": "Canonical source citations: {document, page?, table?, ref?}. Legacy strings are normalized with a warning.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "document"
+                      ],
+                      "properties": {
+                        "document": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "page": {
+                          "type": [
+                            "string",
+                            "integer"
+                          ]
+                        },
+                        "table": {
+                          "type": "string"
+                        },
+                        "ref": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                }
               },
               "competing": {
-                "type": "array"
+                "type": "array",
+                "description": "Competing values for conflicted fields: {value, source}. Legacy strings are normalized with a warning.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "source"
+                      ],
+                      "properties": {
+                        "value": {},
+                        "source": {
+                          "type": [
+                            "string",
+                            "object"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                }
               },
               "rationale": {
                 "type": "string"
@@ -268,11 +330,14 @@
         },
         "field_provenance": {
           "type": "object",
-          "description": "Optional per-field provenance map keyed by field name (v1.4).",
+          "description": "Optional per-field provenance map keyed by field name. sources[] items use {document, page?, table?, ref?}; competing[] items use {value, source}.",
           "additionalProperties": {
             "type": [
               "object",
               "null"
+            ],
+            "required": [
+              "kind"
             ],
             "properties": {
               "kind": {
@@ -284,10 +349,68 @@
                 ]
               },
               "sources": {
-                "type": "array"
+                "type": "array",
+                "description": "Canonical source citations: {document, page?, table?, ref?}. Legacy strings are normalized with a warning.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "document"
+                      ],
+                      "properties": {
+                        "document": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "page": {
+                          "type": [
+                            "string",
+                            "integer"
+                          ]
+                        },
+                        "table": {
+                          "type": "string"
+                        },
+                        "ref": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                }
               },
               "competing": {
-                "type": "array"
+                "type": "array",
+                "description": "Competing values for conflicted fields: {value, source}. Legacy strings are normalized with a warning.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "source"
+                      ],
+                      "properties": {
+                        "value": {},
+                        "source": {
+                          "type": [
+                            "string",
+                            "object"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                }
               },
               "rationale": {
                 "type": "string"
@@ -302,13 +425,14 @@
     },
     "payload_entity_revised": {
       "type": "object",
-      "description": "Create a new version (vN+1) of an existing entity with merged/updated data.",
+      "description": "Create a new version (vN+1) of an existing entity. Data uses RFC 7396 merge: set a key to null (or pass --unset k1,k2) to delete it and its orphaned field_provenance entry. Empty data {} is allowed for provenance-only revisions.",
       "required": [
         "data"
       ],
       "properties": {
         "data": {
-          "type": "object"
+          "type": "object",
+          "description": "Partial data object merged into entity data; null values delete keys (null-tombstone) and remove orphaned field_provenance entries. May be {} for provenance-only revisions."
         },
         "title": {
           "type": "string",
@@ -328,11 +452,14 @@
         },
         "field_provenance": {
           "type": "object",
-          "description": "Optional per-field provenance map keyed by field name (v1.4).",
+          "description": "Optional per-field provenance map keyed by field name. sources[] items use {document, page?, table?, ref?}; competing[] items use {value, source}.",
           "additionalProperties": {
             "type": [
               "object",
               "null"
+            ],
+            "required": [
+              "kind"
             ],
             "properties": {
               "kind": {
@@ -344,10 +471,68 @@
                 ]
               },
               "sources": {
-                "type": "array"
+                "type": "array",
+                "description": "Canonical source citations: {document, page?, table?, ref?}. Legacy strings are normalized with a warning.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "document"
+                      ],
+                      "properties": {
+                        "document": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "page": {
+                          "type": [
+                            "string",
+                            "integer"
+                          ]
+                        },
+                        "table": {
+                          "type": "string"
+                        },
+                        "ref": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                }
               },
               "competing": {
-                "type": "array"
+                "type": "array",
+                "description": "Competing values for conflicted fields: {value, source}. Legacy strings are normalized with a warning.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "source"
+                      ],
+                      "properties": {
+                        "value": {},
+                        "source": {
+                          "type": [
+                            "string",
+                            "object"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                }
               },
               "rationale": {
                 "type": "string"
@@ -487,11 +672,14 @@
         },
         "field_provenance": {
           "type": "object",
-          "description": "Optional per-field provenance map keyed by field name (v1.4).",
+          "description": "Optional per-field provenance map keyed by field name. sources[] items use {document, page?, table?, ref?}; competing[] items use {value, source}.",
           "additionalProperties": {
             "type": [
               "object",
               "null"
+            ],
+            "required": [
+              "kind"
             ],
             "properties": {
               "kind": {
@@ -503,10 +691,68 @@
                 ]
               },
               "sources": {
-                "type": "array"
+                "type": "array",
+                "description": "Canonical source citations: {document, page?, table?, ref?}. Legacy strings are normalized with a warning.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "document"
+                      ],
+                      "properties": {
+                        "document": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "page": {
+                          "type": [
+                            "string",
+                            "integer"
+                          ]
+                        },
+                        "table": {
+                          "type": "string"
+                        },
+                        "ref": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                }
               },
               "competing": {
-                "type": "array"
+                "type": "array",
+                "description": "Competing values for conflicted fields: {value, source}. Legacy strings are normalized with a warning.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "source"
+                      ],
+                      "properties": {
+                        "value": {},
+                        "source": {
+                          "type": [
+                            "string",
+                            "object"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                }
               },
               "rationale": {
                 "type": "string"
@@ -770,11 +1016,14 @@
         },
         "field_provenance": {
           "type": "object",
-          "description": "Optional per-field provenance map keyed by field name (v1.4).",
+          "description": "Optional per-field provenance map keyed by field name. sources[] items use {document, page?, table?, ref?}; competing[] items use {value, source}.",
           "additionalProperties": {
             "type": [
               "object",
               "null"
+            ],
+            "required": [
+              "kind"
             ],
             "properties": {
               "kind": {
@@ -786,10 +1035,68 @@
                 ]
               },
               "sources": {
-                "type": "array"
+                "type": "array",
+                "description": "Canonical source citations: {document, page?, table?, ref?}. Legacy strings are normalized with a warning.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "document"
+                      ],
+                      "properties": {
+                        "document": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "page": {
+                          "type": [
+                            "string",
+                            "integer"
+                          ]
+                        },
+                        "table": {
+                          "type": "string"
+                        },
+                        "ref": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                }
               },
               "competing": {
-                "type": "array"
+                "type": "array",
+                "description": "Competing values for conflicted fields: {value, source}. Legacy strings are normalized with a warning.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "source"
+                      ],
+                      "properties": {
+                        "value": {},
+                        "source": {
+                          "type": [
+                            "string",
+                            "object"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                }
               },
               "rationale": {
                 "type": "string"

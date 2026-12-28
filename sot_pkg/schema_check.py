@@ -49,6 +49,7 @@ KNOWN_MANIFEST_KEYS = frozenset({
     "floor_layers", "roles", "role_permissions", "entity_kinds", "agent_contract",
     "supporting_commands", "schemas", "plugins", "calcs_dir", "invariants",
     "require_field_provenance", "protect_sourced_fields",
+    "provenance_exempt_keys", "provenance_exempt_kinds",
 })
 
 def _schema_dir():

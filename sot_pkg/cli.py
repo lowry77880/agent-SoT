@@ -95,9 +95,9 @@ from .views import (
     render,
     write_projection,
 )
-from .cli_read import _print_delta_text, cmd_delta, cmd_discover, cmd_read, cmd_query, cmd_schema, cmd_compare  # noqa: F401
+from .cli_read import _print_delta_text, cmd_delta, cmd_discover, cmd_read, cmd_query, cmd_schema, cmd_compare, cmd_issues  # noqa: F401
 from .cli_write import _evidence, _parents_ok, cmd_propose, cmd_bind_calc, cmd_view, cmd_validate, cmd_resolve, cmd_check_stale, cmd_materialize, cmd_recompute, cmd_simulate, cmd_append, cmd_snapshot, cmd_checkpoint  # noqa: F401
-from .store_init import init_store, cmd_init  # noqa: F401
+from .store_init import init_store, cmd_init, upgrade_schemas, cmd_upgrade_schemas  # noqa: F401
 from .cli_transport import cmd_lease, cmd_release, cmd_export_bundle, cmd_export_delta, cmd_context_pack, cmd_lineage, cmd_import_delta, cmd_sync, cmd_import_bundle, cmd_mcp  # noqa: F401
 
 
@@ -115,6 +115,7 @@ def main(argv=None):
     dl = sp.add_parser("delta")
     dl.add_argument("--since", required=True, help="base event_id (e.g. evt-0171); returns changes strictly after it")
     dl.add_argument("--role")
+    dl.add_argument("--full-provenance", dest="full_provenance", action="store_true", help="include full field_provenance maps on changed entities")
     dl.add_argument("--json", action="store_true")
 
     r = sp.add_parser("read")
@@ -140,6 +141,7 @@ def main(argv=None):
     sc.add_argument("--op", help="return MCP tool descriptor for one operation")
     sc.add_argument("--event", help="return discriminated payload schema for one event type")
     sc.add_argument("--full", action="store_true", help="return full schema dump instead of compact summary index")
+    sc.add_argument("--role", help="optional acting role")
     sc.add_argument("--json", action="store_true", default=True)
 
     p = sp.add_parser("propose")
@@ -154,7 +156,8 @@ def main(argv=None):
     p.add_argument("--title")
     p.add_argument("--data", dest="data", help="entity/event data JSON string or @file (wrapped into payload.data for entity creation/revision)")
     p.add_argument("--payload", dest="payload", help="full raw event payload JSON string or @file (alternative to --data)")
-    p.add_argument("--field-provenance", dest="field_provenance", help="per-field provenance JSON object or @file ({field: {kind, sources, competing, rationale, decision_ref}})")
+    p.add_argument("--field-provenance", dest="field_provenance", help="per-field provenance JSON object or @file ({field: {kind, sources:[{document,page?,table?,ref?}], competing:[{value,source}], rationale?, decision_ref?}})")
+    p.add_argument("--unset", help="comma-separated data keys to delete on entity.revised (null-tombstone; also removes orphaned field_provenance)")
     p.add_argument("--evidence", action="append", default=[], help="repeatable evidence as kind:ref (e.g. document:K24-p12), or JSON object/array")
     p.add_argument("--parent", dest="parents", action="append", default=[])
     p.add_argument("--inherit-bindings", action="store_true",
@@ -234,6 +237,7 @@ def main(argv=None):
     vl = sp.add_parser("validate")
     vl.add_argument("--strict", action="store_true", help="exit non-zero if any warnings are present")
     vl.add_argument("--since", help="filter event warnings to events strictly after <evt-id> (full chain still verified)")
+    vl.add_argument("--role", help="optional acting role")
     vl.add_argument("--json", action="store_true", help="emit structured JSON validation report")
 
     rs = sp.add_parser("resolve")
@@ -351,6 +355,22 @@ def main(argv=None):
     ini.add_argument("--force", action="store_true", help="overwrite existing store files if present")
     ini.add_argument("--json", action="store_true", help="emit JSON metadata")
 
+    iss = sp.add_parser("issues", help="list and filter store issues")
+    iss.add_argument("--state", choices=["open", "resolved", "all"], default="open", help="filter by state (default: open)")
+    iss.add_argument("--affects", help="filter to issues affecting this entity/binding id")
+    iss.add_argument("--severity", help="filter by severity (info, warning, error, blocker)")
+    iss.add_argument("--role", help="optional acting role")
+    iss.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
+
+    lss = sp.add_parser("leases", help="list active advisory leases (alias for lease --list)")
+    lss.add_argument("--role", help="optional acting role")
+    lss.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
+
+    ugs = sp.add_parser("upgrade-schemas", help="refresh store schemas/*.schema.json from bundled engine schemas")
+    ugs.add_argument("--dry-run", action="store_true", help="preview which schema files would be updated")
+    ugs.add_argument("--role", help="optional acting role")
+    ugs.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
+
     a = ap.parse_args(argv)
     if a.root:
         set_root(a.root)
@@ -377,6 +397,9 @@ def main(argv=None):
         "snapshot": cmd_snapshot,
         "checkpoint": cmd_checkpoint,
         "init": cmd_init,
+        "issues": cmd_issues,
+        "leases": lambda args: cmd_lease(argparse.Namespace(list=True, subject=None, role=getattr(args, "role", None), actor=None, purpose="", ttl=300, force=False, json=True)),
+        "upgrade-schemas": cmd_upgrade_schemas,
         "lease": cmd_lease,
         "release": cmd_release,
         "export-delta": cmd_export_delta,

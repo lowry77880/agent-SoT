@@ -128,7 +128,8 @@
                   "calc_spec",
                   "binding",
                   "decision",
-                  "note"
+                  "note",
+                  "issue"
                 ]
               },
               "ref": {

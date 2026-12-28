@@ -123,10 +123,14 @@ def _print_delta_text(delta, role=None):
 
 def cmd_delta(a):
     st = cached_state()
-    delta = compute_delta(st, a.since)
     if getattr(a, "role", None):
         check_role(a.role, "discover")
-    print(json.dumps(delta, indent=2, ensure_ascii=False))
+    fp_flag = bool(getattr(a, "full_provenance", False))
+    delta = compute_delta(st, a.since, full_provenance=fp_flag)
+    if fp_flag:
+        print(json.dumps(delta, indent=2, ensure_ascii=False))
+    else:
+        print(json.dumps(delta, separators=(",", ":"), ensure_ascii=False))
     return 0
 
 
@@ -348,6 +352,8 @@ def cmd_query(a):
 
 
 def cmd_schema(a):
+    if getattr(a, "role", None):
+        check_role(a.role, "discover")
     full = bool(getattr(a, "full", False))
     contract = get_schema_contract(op=a.op, event_type=a.event, full=full)
     if full or a.op or a.event:
@@ -418,4 +424,32 @@ def cmd_compare(a):
     print("\n".join(L))
     return 0
 
-__all__ = ['_print_delta_text', 'cmd_delta', 'cmd_discover', 'cmd_read', 'cmd_query', 'cmd_schema', 'cmd_compare']
+def cmd_issues(a):
+    if getattr(a, "role", None):
+        check_role(a.role, "read")
+    st = cached_state()
+    state_filter = getattr(a, "state", "open") or "open"
+    affects_filter = getattr(a, "affects", None)
+    sev_filter = getattr(a, "severity", None)
+    items = []
+    for iss in st["issues"]:
+        ist = iss.get("state", "open")
+        if state_filter != "all" and ist != state_filter:
+            continue
+        if affects_filter and affects_filter not in (iss.get("affects") or []):
+            continue
+        if sev_filter and iss.get("severity") != sev_filter:
+            continue
+        items.append(iss)
+    items.sort(key=lambda x: x["id"])
+    print(json.dumps({
+        "op": "issues",
+        "state": state_filter,
+        "count": len(items),
+        "head_event": state_head(st)[0],
+        "issues": items,
+    }, indent=2, ensure_ascii=False))
+    return 0
+
+
+__all__ = ['_print_delta_text', 'cmd_delta', 'cmd_discover', 'cmd_read', 'cmd_query', 'cmd_schema', 'cmd_compare', 'cmd_issues']

@@ -1,8 +1,8 @@
-# agent-SoT — 20-Episode Autonomous Build Series
+# agent-SoT — 21-Episode Autonomous Build Series
 
-This series documents the full 37-cycle autonomous build of **agent-SoT** from Cycle 1 through `v1.0.0`, plus the Phase 1–3 live multi-agent stress tests (`v1.1.0`–`v1.3.0`). Each episode is a ~45–55 second narrated 1080p HD explainer (`1920×1080`, H.264 / AAC, burned-in captions).
+This series documents the full 37-cycle autonomous build of **agent-SoT** from Cycle 1 through `v1.0.0`, the Phase 1–3 live multi-agent stress tests (`v1.1.0`–`v1.3.0`), and the live UK White Rose CCS FEED testbed (`v1.4.0`–`v1.5.0`). Each episode is a ~45–55 second narrated 1080p HD explainer (`1920×1080`, H.264 / AAC, burned-in captions).
 
-To keep `git clone` lightweight, the 20 video files (~244.7 MiB total) are hosted as **[`v1.0.0` GitHub Release assets](https://github.com/lowry77880/agent-SoT/releases/tag/v1.0.0)** (Episodes 1–18) and **[`v1.3.0` GitHub Release assets](https://github.com/lowry77880/agent-SoT/releases/tag/v1.3.0)** (Episodes 19–20) rather than committed to git.
+To keep `git clone` lightweight, the 21 video files (~258.4 MiB total) are hosted as **[`v1.0.0` GitHub Release assets](https://github.com/lowry77880/agent-SoT/releases/tag/v1.0.0)** (Episodes 1–18), **[`v1.3.0` GitHub Release assets](https://github.com/lowry77880/agent-SoT/releases/tag/v1.3.0)** (Episodes 19–20), and **[`v1.5.0` GitHub Release assets](https://github.com/lowry77880/agent-SoT/releases/tag/v1.5.0)** (Episode 21) rather than committed to git.
 
 | Episode | Title | Key Topic | Duration | Size | Video |
 | --- | --- | --- | ---: | ---: | --- |
@@ -26,6 +26,7 @@ To keep `git clone` lightweight, the 20 video files (~244.7 MiB total) are hoste
 | **Ep 18** | 37 Autonomous Cycles to v1.0.0 (Series Finale) | 3 verified domains, skeptical-challenger QA, 53/53 tests, open-source v1.0.0 | 53.1s | 14.6 MiB | [Download MP4](https://github.com/lowry77880/agent-SoT/releases/download/v1.0.0/episode-18-house-sot.mp4) |
 | **Ep 19** | Live Multi-Agent Stress Testing & RWLock Concurrency | Phases 1–2 (`v1.0.0` → `v1.2.0`) · 3 blind agents catch 7 bugs; 10 concurrent agents drive RWLock (up to 16.6× faster p99) | 50.5s | 14.0 MiB | [Download MP4](https://github.com/lowry77880/agent-SoT/releases/download/v1.3.0/episode-19-house-sot.mp4) |
 | **Ep 20** | Long-Horizon Scale, Tamper-Proof Bundles & Offline Federation | Phase 3 (`v1.3.0`) · 1,500 events across 3 archives, O(delta) 5×–9× faster simulate, 14.4× bundles & disjoint `sync --rebase` | 50.6s | 14.9 MiB | [Download MP4](https://github.com/lowry77880/agent-SoT/releases/download/v1.3.0/episode-20-house-sot.mp4) |
+| **Ep 21** | Real-World Data Forced a Pivot | White Rose CCS FEED (`v1.4.0`) · Contradictory docs (60 km vs 68 km) drive per-value provenance tags, monotonic-repair writes & 97% smaller schema | 48.0s | 13.7 MiB | [Download MP4](https://github.com/lowry77880/agent-SoT/releases/download/v1.5.0/episode-21-house-sot.mp4) |
 
 ---
 
@@ -33,4 +34,4 @@ To keep `git clone` lightweight, the 20 video files (~244.7 MiB total) are hoste
 
 - **Live Interactive Viewer:** [lowry77880.github.io/agent-SoT/viewer.html](https://lowry77880.github.io/agent-SoT/viewer.html)
 - **Illustrated Technical Paper:** [`docs/paper.md`](../paper.md) · [PDF](../agent-sot-v1-paper.pdf)
-- **Release Archives:** [`v1.0.0` Release (Ep 01–18)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.0.0) · [`v1.3.0` Release (Ep 19–20)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.3.0)
+- **Release Archives:** [`v1.0.0` Release (Ep 01–18)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.0.0) · [`v1.3.0` Release (Ep 19–20)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.3.0) · [`v1.5.0` Release (Ep 21)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.5.0)

@@ -376,6 +376,9 @@ def render_json(st, view_id, renderer, snap, vs, full=False):
         return base
 
     if renderer == "assumptions":
+        assumed, conflicted = _collect_field_assumptions_and_conflicts(snap)
+        base["field_assumptions"] = assumed
+        base["field_conflicts"] = conflicted
         base["preliminary_entities"] = [
             {"id": k, "kind": e["kind"], "version": e["version"],
              "assumptions": e["data"].get("assumptions", []),
@@ -411,11 +414,9 @@ def render(st, view_id, set_id=None, fmt=None, full=False):
     else:
         raise SotError(f"unknown view '{view_id}'. Defined: {', '.join(sorted(st['views'])) or '(none)'}; "
                        f"available renderers: {', '.join(avail)}")
-    if set_id == "default":
-        set_id = default_input_set(st)
-    if not set_id:
-        raise SotError("a named input set is required (--input-set)")
-    snap = resolve(st, set_id)
+    if not set_id or set_id == "default":
+        set_id = default_input_set(st) or "@head"
+    snap = resolve_head(st) if set_id == "@head" else resolve(st, set_id)
     if fmt == "json":
         return json.dumps(render_json(st, view_id, renderer, snap, vs, full=full), indent=2, ensure_ascii=False)
     head = [f"<!-- live projection: {view_id} | renderer={renderer} | input_set={set_id} | "
@@ -588,20 +589,63 @@ def render_status_board(st, snap, vs):
     return L
 
 
+def _collect_field_assumptions_and_conflicts(snap):
+    assumed, conflicted = [], []
+    for eid, e in sorted(snap["entities"].items()):
+        edata = e.get("data") if isinstance(e.get("data"), dict) else {}
+        fp = e.get("field_provenance")
+        if not isinstance(fp, dict) or not fp:
+            fp = edata.get("_provenance") if isinstance(edata.get("_provenance"), dict) else {}
+        for fk, entry in sorted(fp.items()):
+            if not isinstance(entry, dict):
+                continue
+            kind = entry.get("kind") or entry.get("status")
+            if kind == "assumed":
+                assumed.append({
+                    "entity": eid, "field": fk, "value": edata.get(fk),
+                    "rationale": entry.get("rationale") or "",
+                    "role": (e.get("provenance") or {}).get("role"),
+                })
+            elif kind == "conflicted":
+                conflicted.append({
+                    "entity": eid, "field": fk, "value": edata.get(fk),
+                    "competing": entry.get("competing") or [],
+                    "rationale": entry.get("rationale") or "",
+                    "role": (e.get("provenance") or {}).get("role"),
+                })
+    return assumed, conflicted
+
+
 def render_assumptions(st, snap, vs):
     L = [f"# Preliminary items & assumptions — {snap['input_set']}", ""]
-    for k, e in sorted(snap["entities"].items()):
-        if e["status"] != "Preliminary":
-            continue
-        L.append(f"- `{k}` ({e['kind']}): {e.get('title') or ''} — {_p(e['provenance'])}")
-        for x in e["data"].get("assumptions", []) or []:
-            L.append(f"  - assumption: {_fmt_val(x)}")
-        for x in e["data"].get("open_questions", []) or []:
-            L.append(f"  - open question: {_fmt_val(x)}")
-        if e["kind"] == "requirement":
-            for ly in e["data"].get("layers", []):
-                if ly.get("status") == "Preliminary":
-                    L.append(f"  - layer `{ly['layer']}` Preliminary: {ly.get('source', '')}")
+    assumed, conflicted = _collect_field_assumptions_and_conflicts(snap)
+    if assumed:
+        L += [f"## Field-level assumptions ({len(assumed)})", ""]
+        for it in assumed:
+            rat = f" — {it['rationale']}" if it["rationale"] else ""
+            L.append(f"- `{it['entity']}.{it['field']}` = `{_fmt_val(it['value'])}` [assumed]{rat}")
+        L.append("")
+    if conflicted:
+        L += [f"## Field-level conflicts ({len(conflicted)})", ""]
+        for it in conflicted:
+            comp = f" (competing: {_fmt_val(it['competing'])})" if it["competing"] else ""
+            rat = f" — {it['rationale']}" if it["rationale"] else ""
+            L.append(f"- `{it['entity']}.{it['field']}` = `{_fmt_val(it['value'])}` [conflicted]{comp}{rat}")
+        L.append("")
+    prelim = [k for k, e in sorted(snap["entities"].items()) if e["status"] == "Preliminary"]
+    if prelim:
+        L += [f"## Preliminary entities ({len(prelim)})", ""]
+        for k in prelim:
+            e = snap["entities"][k]
+            L.append(f"- `{k}` ({e['kind']}): {e.get('title') or ''} — {_p(e['provenance'])}")
+            for x in e["data"].get("assumptions", []) or []:
+                L.append(f"  - assumption: {_fmt_val(x)}")
+            for x in e["data"].get("open_questions", []) or []:
+                L.append(f"  - open question: {_fmt_val(x)}")
+            if e["kind"] == "requirement":
+                for ly in e["data"].get("layers", []):
+                    if ly.get("status") == "Preliminary":
+                        L.append(f"  - layer `{ly['layer']}` Preliminary: {ly.get('source', '')}")
     return L
 
 
