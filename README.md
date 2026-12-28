@@ -1,11 +1,12 @@
-# Agent-First Source of Truth (`agent-SoT` v1.0.0)
+# Agent-First Source of Truth (`agent-SoT` v1.2.0)
 
 An event-sourced, agent-optimized **Source of Truth data architecture** and native MCP server for multi-agent engineering and operations projects (not a CAD tool). It ships with a worked residential build example (Brenham, TX house) and an off-grid solar microgrid fixture, and `sot.py init` creates a clean, domain-neutral store for any other field.
 
-### Explore v1.0.0
+### Explore v1.2.0
 
+- **Latest Releases:** [`v1.2.0` (RWLock concurrency & SSE auto-flush)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.2.0) · [`v1.1.0` (entity predicates & RBAC)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.1.0) · [`v1.0.0` (baseline + 18 video assets)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.0.0)
 - **Live Interactive Viewer:** [lowry77880.github.io/agent-SoT/viewer.html](https://lowry77880.github.io/agent-SoT/viewer.html) *(Brenham House ↔ Solar Microgrid domain switcher, event log, DAG, and contract-driven SVG drawings)*
-- **Illustrated Technical Paper:** [Markdown (`docs/paper.md`)](docs/paper.md) · [PDF (`docs/agent-sot-v1-paper.pdf`)](docs/agent-sot-v1-paper.pdf)
+- **Illustrated Technical Paper (with `v1.2.0` Addendum):** [Markdown (`docs/paper.md`)](docs/paper.md) · [PDF (`docs/agent-sot-v1-paper.pdf`)](docs/agent-sot-v1-paper.pdf)
 - **18-Episode Build Series:** [Episode Index (`docs/episodes/README.md`)](docs/episodes/README.md) *(all 18 narrated HD videos hosted as [`v1.0.0` GitHub Release assets](https://github.com/lowry77880/agent-SoT/releases/tag/v1.0.0))*
 - **Contributing & License:** [CONTRIBUTING.md](CONTRIBUTING.md) · [MIT License](LICENSE)
 
@@ -13,7 +14,7 @@ An event-sourced, agent-optimized **Source of Truth data architecture** and nati
 
 - **Zero dependencies.** Python 3 standard library only. Nothing to install with pip.
 - **One primary record.** `events/events.jsonl` is an append-only, hash-chained log. Everything in `entities/`, `input-sets/`, `bindings/`, `views/` and `projections/` is derived from it and can be regenerated.
-- **Built for agents.** Agents get cold-start discovery, a self-describing contract (`schema --json`), role-based access, leases, pre-commit counterfactual simulation, and token-budgeted context packs. All of it is available through a CLI or a native MCP server (stdio or HTTP + SSE).
+- **Built for agents.** Agents get cold-start discovery, a self-describing contract (`schema --json`), role-based access, advisory leases, machine-enforced entity requirement predicates, pre-commit counterfactual simulation, and token-budgeted context packs. All of it is available through a CLI or a native MCP server (stdio or HTTP + SSE).
 - **Calculations stay outside.** Deterministic calculators live in `calcs/`. The store records each binding: the named input set it ran on, the engine version, the input hash, its status, and whether it is stale.
 
 ## Quickstart (CLI)
@@ -26,7 +27,7 @@ python3 sot.py read --input-set permit-basis-v9 --role energy_modeler --purpose 
 python3 sot.py view view.agent_brief --role energy_modeler
 python3 sot.py validate --strict --since evt-0226       # hash chain + referential + schema checks
 python3 sot.py check-stale --active-only                # calc bindings whose inputs changed
-python3 -m unittest discover -s tests -q                # test suite (53/53)
+python3 -m unittest discover -s tests -q                # test suite (66/66)
 ```
 
 > **Note on `--since evt-0226`:** On the bundled Brenham house store, 12 early bootstrap events (`evt-0051`–`evt-0061`, `evt-0073`) predate mandatory evidence recording. `--since evt-0226` validates the full hash chain while scoping strict evidence warnings to events after that cutoff. Both `fixtures/microgrid` and fresh `sot.py init` stores pass `validate --strict` from `evt-0001`.
@@ -43,7 +44,7 @@ $S simulate --patch '{"role":"contributor","rationale":"mass update","evidence":
 $S validate --strict
 ```
 
-A fresh store starts with generic roles (`admin`, `contributor`, `reviewer`, `observer`) and generic requirement layers (`regulatory`, `policy`, `owner`, `delivery`). To add your own, edit `roles`, `requirement_layers` and `role_permissions` in `manifest.json` at any time. Validation, `schema --json` and `simulate` read these values live. A custom role with no permissions granted to it gets read-only `observer` access.
+A fresh store starts with generic roles (`admin`, `contributor`, `reviewer`, `observer`) and generic requirement layers (`regulatory`, `policy`, `owner`, `delivery`). To add your own, edit `roles`, `requirement_layers`, `entity_kinds`, and `role_permissions` in `manifest.json` at any time. Validation, `schema --json` and `simulate` read these values live. A custom role with no permissions granted to it gets read-only `observer` access.
 
 ## MCP server
 
@@ -53,26 +54,43 @@ python3 sot.py mcp --http 127.0.0.1:8765 --token "$SOT_MCP_TOKEN" --read-only   
 python3 sot.py sync --pull http://127.0.0.1:8765/mcp --token "$SOT_MCP_TOKEN"   # verified delta replication
 ```
 
-The server exposes 22 tools, 8 resources, 9 resource templates and 4 prompts. The HTTP mode supports bearer tokens, an Origin allowlist, session TTLs, request-size caps, and SSE `Last-Event-ID` replay.
+The server exposes 22 tools, 8 resources, 9 resource templates and 4 prompts. The HTTP mode uses an RWLock for parallel readers with thread-local stdio capture, supports bearer tokens, an Origin allowlist, session TTLs, request-size caps, and race-free SSE `Last-Event-ID` replay with initial-connect auto-flush.
 
 ## Architecture at a glance
 
 | Concept | What it is |
 | --- | --- |
 | Event log | Append-only, hash-chained JSONL. It is the only source of truth, and every event carries actor, role, rationale and evidence. |
-| Entities and requirements | Versioned records. Requirements are layered (regulatory → owner), and floor layers can't be relaxed. |
-| Named input sets | Immutable bundles of entity versions with `extends`, which make calculations reproducible. |
+| Entities and requirements | Versioned records. Requirements are layered (regulatory → owner), and floor layers are machine-enforced against target entity fields in `simulate`, `propose`, and `validate`. |
+| Named input sets | Immutable bundles of entity versions with `extends`, which make calculations reproducible (reads, queries, and `simulate` default to `@head`). |
 | Calc bindings | Calculator, input set, input hash, run state and status (`Preliminary` / `Calculated` / `Verified`). |
 | Views and projections | Live markdown or JSON renderings such as plans, schedules and specs, generated on demand. |
 | Domain plugins | `domain_plugins/` adds kinds, renderers and role permissions without changing the core. |
 
-See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the full design, [`docs/paper.md`](docs/paper.md) for the illustrated `v1.0.0` technical paper, and [`IMPROVEMENT_LOG.md`](IMPROVEMENT_LOG.md) for the history of all 37 cycles.
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the full design, [`docs/paper.md`](docs/paper.md) for the illustrated technical paper (including the `v1.1.0`–`v1.2.0` empirical addendum), and [`IMPROVEMENT_LOG.md`](IMPROVEMENT_LOG.md) for the history of all 37 cycles.
 
-## v1.0.0 benchmark highlights (`python3 bench.py`)
+## Live Multi-Agent Verification (Phases 1 & 2)
+
+After `v1.0.0`, we ran two live multi-agent concurrency test phases over HTTP/SSE MCP and shipped targeted fixes in [`v1.1.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.1.0) and [`v1.2.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.2.0):
+
+- **Phase 1 (Live 3-Agent Concurrency, `cloud-migration` domain, zero source-code peeking):** Exposed 7 real `v1.0.0` bugs/gaps (P0 lease-squatting RBAC bypass, requirement resolver checking only requirement-vs-requirement conflicts rather than entity fields, `manifest.json` `role_permissions` vs `discover` `permissions_by_role` silent downgrade, `simulate(commit=false)` requiring write permission, `baseline-v1` hiding `@head` entities, hardcoded `entity.schema.json` kinds, and `context-pack` store-wide lease leak). All 7 were fixed in [`v1.1.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.1.0) (`sot_pkg/predicates.py`, `@head` defaults, lease RBAC, strict manifest validation, read-only `simulate`, extensible `entity_kinds`, scoped leases) and re-verified live (`rpo_seconds: 120` hard-rejected against `security_policy` floor `rpo_seconds <= 60`, `0` errors, `0` warnings, intact hash chain).
+- **Phase 2 (Synchronized 10-Process HTTP/SSE Concurrency Stress Test, `188` ops across 10 agents, `enterprise-release-phase2` store):** `100%` of correctness and security invariants passed on both `v1.1.0` and `v1.2.0` (`0` server errors/tracebacks, `validate --strict` clean with `102/102` events intact, `0` floor-predicate leaks across `11/11` violating `propose` and `3/3` violating `simulate` calls, `0` RBAC bypasses across `35/35` unauthorized calls, `14/14` disjoint concurrent keys merged via RFC 7396 on `system.primary_db`, `8/8` `context-pack` reads under `budget=500`).
+- **`v1.2.0` Concurrency & SSE Speedup:** Phase 2 surfaced 1-second p99 spikes from the global `hub.lock` + `request_queue_size=5` and a pre-connect SSE gap between `resources/subscribe` and initial `GET /mcp/events`. Replacing the global lock with an RWLock, thread-local stdio capture, `_CACHE_LOCK`/`_MATERIALIZE_LOCK`, `request_queue_size=128`, and initial-connect SSE auto-flush eliminated the pre-connect gap (`3/3` subscribers `monotonic_gapless: true` from `id: 1`) and cut tail latency across every operation:
+
+| Operation | `v1.1.0` p99 (ms) | `v1.2.0` p99 (ms) | p99 Speedup |
+| --- | ---: | ---: | ---: |
+| `lease` | 1,189.1 | 71.7 | **16.6×** |
+| `context-pack` (`budget=500`) | 353.6 | 81.7 | **4.3×** |
+| `read` / `query` / `delta` | 1,061.9 | 282.6 | **3.8×** |
+| `rbac_probe` (rejected) | 1,213.0 | 355.2 | **3.4×** |
+| `write` (`propose`) | 1,078.6 | 431.4 | **2.5×** |
+| `simulate` (`commit=false`) | 288.5 | 175.5 | **1.6×** *(p50 50.7 → 25.6 ms, **2.0×**)* |
+
+## Baseline benchmark highlights (`python3 bench.py`)
 
 - Cold-start onboarding: **8,911 B** (~2,228 tokens) for discover + manifest + live index
 - 5 standard role queries in **8 contract ops** (1.6 per query on average)
 - Full 9-calc recompute: **580 ms** in parallel vs 748 ms sequential
 - Context pack: ~1,800 tokens in 1 op vs ~5,214 tokens across 5 ops. An incremental pack since head is ~165 tokens.
 - HTTP MCP: **43.9 ms** median per op. Remote delta sync push 136 ms / pull 102 ms.
-- 53/53 tests pass. `validate --strict` passes on the house store (`--since evt-0226`), the microgrid fixture, and a fresh `init` store.
+- **66/66** unit tests pass (`53` v1.0 baseline + `8` v1.1 + `5` v1.2). `validate --strict` passes on the house store (`--since evt-0226`), the microgrid fixture, and a fresh `init` store.

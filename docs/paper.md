@@ -2,7 +2,7 @@
 
 **Authors:** Tim Lowry & the Agent-SoT Multi-Agent Experiment  
 **Date:** December 28, 2026  
-**Release:** `v1.0.0` (commit `123b0fe`, annotated tag `v1.0.0`)  
+**Release:** `v1.0.0` (`27aff79`) with `v1.1.0` (`7e4dbff`) & `v1.2.0` (`b47856a`) empirical addendum (66/66 tests)  
 **Repository:** [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT)  
 **License:** MIT License  
 
@@ -226,4 +226,40 @@ python3 sot.py --root ./my-store mcp --http 127.0.0.1:8765 --token "$SOT_MCP_TOK
 
 ---
 
-*Published under the MIT License. Repository: [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT) (`v1.0.0`, commit `123b0fe`).*
+## 8. Addendum: Live Multi-Agent Concurrency Verification (`v1.1.0`–`v1.2.0`)
+
+Following the `v1.0.0` release, we executed Phases 1 and 2 of the live multi-agent testing roadmap over HTTP/SSE MCP against fresh, domain-neutral stores. Both phases surfaced real failure modes that static unit tests had not caught, leading to two targeted releases: [`v1.1.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.1.0) (commit `7e4dbff`) and [`v1.2.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.2.0) (commit `b47856a`), expanding the stdlib test suite to **66/66 passing tests** (`53` v1.0 baseline + `8` v1.1 + `5` v1.2).
+
+### 8.1 Phase 1: Live 3-Agent Concurrency & the `v1.1.0` Pivot
+
+Three independent agents operating with zero source-code peeking connected simultaneously to a live HTTP/SSE MCP server on a fresh `cloud-migration` store. While the hash-chained event log, RFC 7396 concurrent merges, advisory lease contention, and SSE `Last-Event-ID` replay held up with zero corruption, the live run exposed **seven real `v1.0.0` contract and security bugs**:
+
+1. **P0 lease-squatting RBAC bypass:** `lease` and `release` did not enforce role permissions, allowing an undeclared read-only `external_observer` to acquire write-blocking leases.
+2. **Requirement enforcement gap:** The requirement resolver checked only requirement-vs-requirement conflicts, not whether target entity fields satisfied active requirements.
+3. **Manifest contract trap:** `discover` emitted `permissions_by_role` while `manifest.json` expected `role_permissions`, and `validate --strict` did not flag unknown manifest keys—silently downgrading custom roles to read-only.
+4. **Read-only `simulate` blocked:** `simulate(commit=false)` required write permission, preventing read-only reviewers from running counterfactual previews.
+5. **`@head` visibility trap:** `read`, `query`, and `simulate` defaulted to `baseline-v1` rather than `@head`, hiding newly created entities unless `input_set: "@head"` was passed explicitly.
+6. **Hardcoded entity kinds:** `entity.schema.json` hardcoded physical-build `kind` values instead of honoring manifest-defined `entity_kinds`.
+7. **Scoped context-pack leak:** `context-pack` surfaced store-wide leases rather than scoping them to the subject and returned neighborhood.
+
+**The `v1.1.0` pivot** fixed all seven items without rewriting the core: machine-enforced entity-level requirement predicates (`sot_pkg/predicates.py`), `@head` defaults, P0 lease RBAC, strict manifest validation, read-only `simulate(commit=false)`, manifest-extensible `entity_kinds`, and scoped context-pack leases. Re-running the live 3-agent Phase 1 test against `v1.1.0` confirmed every fix: proposing `rpo_seconds: 120` against an active `security_policy` floor (`rpo_seconds <= 60`) was hard-rejected in both `simulate` and `propose`, with `0` errors, `0` warnings, and an intact hash chain.
+
+### 8.2 Phase 2: 10-Agent Stress Test & `v1.2.0` Concurrency Speedup
+
+Next, we ran a synchronized **10-process HTTP/SSE concurrency stress test** (`188` operations across 10 agents on a fresh `enterprise-release-phase2` store) mixing simultaneous writes, CAS/lease contention, floor-predicate probes, rogue RBAC probes, mid-storm `context-pack` reads, and 3 live SSE subscribers reconnecting mid-storm.
+
+- **100% invariant pass rate on both `v1.1.0` and `v1.2.0`:** `0` server errors or tracebacks; `validate --strict` passed cleanly (`102/102` events intact); `0` floor-predicate leaks (`11/11` violating `propose` + `3/3` violating `simulate` calls rejected); `0` RBAC bypasses (`35/35` unauthorized calls rejected); `14/14` disjoint concurrent keys merged via RFC 7396 on `system.primary_db`; `8/8` `context-pack` reads stayed under `budget=500`.
+- **Two scale bottlenecks fixed in `v1.2.0`:** Phase 2 exposed ~1-second p99 tail spikes caused by a global `hub.lock` (required by process-global stdio redirection) plus `ThreadingHTTPServer.request_queue_size=5`, as well as a pre-connect SSE gap for events emitted between `POST resources/subscribe` and initial `GET /mcp/events`. In `v1.2.0`, we replaced the global lock with an RWLock, added thread-local stdio capture and `_CACHE_LOCK`/`_MATERIALIZE_LOCK`, raised `request_queue_size` to `128`, added initial-connect SSE auto-flush (eliminating the pre-connect gap: `3/3` subscribers reported `monotonic_gapless: true` from `id: 1`), and clarified `query --kind` in the MCP schema.
+
+| Operation (10-Agent Phase 2 Storm) | `v1.1.0` p99 (ms) | `v1.2.0` p99 (ms) | p99 Speedup |
+| --- | ---: | ---: | ---: |
+| `lease` | 1,189.1 | 71.7 | **16.6×** |
+| `context-pack` (`budget=500`) | 353.6 | 81.7 | **4.3×** |
+| `read` / `query` / `delta` | 1,061.9 | 282.6 | **3.8×** |
+| `rbac_probe` (rejected) | 1,213.0 | 355.2 | **3.4×** |
+| `write` (`propose`) | 1,078.6 | 431.4 | **2.5×** |
+| `simulate` (`commit=false`) | 288.5 | 175.5 | **1.6×** *(p50 `50.7` → `25.6 ms`, **2.0×**)* |
+
+---
+
+*Published under the MIT License. Repository: [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT) (`v1.0.0` baseline + `v1.2.0` addendum, commit `b47856a`).*
