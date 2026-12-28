@@ -1,0 +1,149 @@
+{
+  "id": "conflict.wr27_offshore_venting",
+  "kind": "conflict",
+  "history": [
+    "evt-0038"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "wr_id": "WR-27",
+        "severity": "medium",
+        "resolution_status": "open",
+        "summary": "K37 has one vent for topsides & both pipelines (~15 days blowdown); K03 expects separate systems; K34 assumes no single-point venting (23.6 days).",
+        "affected_entities": [
+          "station.plat"
+        ],
+        "competing_sources": [
+          {
+            "claim": "Single vent for topsides & pipelines, ~15 days",
+            "src": [
+              {
+                "k": "K37",
+                "p": 40
+              }
+            ]
+          },
+          {
+            "claim": "Separate systems",
+            "src": [
+              {
+                "k": "K03",
+                "p": 32
+              }
+            ]
+          },
+          {
+            "claim": "No single-point venting, 23.6 days",
+            "src": [
+              {
+                "k": "K34",
+                "p": 95
+              }
+            ]
+          }
+        ]
+      },
+      "title": "WR-27: Offshore venting and blowdown philosophy differs (K37 vs K03 vs K34)",
+      "refs": [
+        "station.plat"
+      ],
+      "tags": [
+        "conflict",
+        "wr-27"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:03-06:00",
+        "rationale": "Seed WR-27 offshore venting conflict record",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K37 p.40"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K03 p.32"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K34 p.95"
+          }
+        ]
+      },
+      "event_id": "evt-0038"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "wr_id": "WR-27",
+    "severity": "medium",
+    "resolution_status": "open",
+    "summary": "K37 has one vent for topsides & both pipelines (~15 days blowdown); K03 expects separate systems; K34 assumes no single-point venting (23.6 days).",
+    "affected_entities": [
+      "station.plat"
+    ],
+    "competing_sources": [
+      {
+        "claim": "Single vent for topsides & pipelines, ~15 days",
+        "src": [
+          {
+            "k": "K37",
+            "p": 40
+          }
+        ]
+      },
+      {
+        "claim": "Separate systems",
+        "src": [
+          {
+            "k": "K03",
+            "p": 32
+          }
+        ]
+      },
+      {
+        "claim": "No single-point venting, 23.6 days",
+        "src": [
+          {
+            "k": "K34",
+            "p": 95
+          }
+        ]
+      }
+    ]
+  },
+  "title": "WR-27: Offshore venting and blowdown philosophy differs (K37 vs K03 vs K34)",
+  "refs": [
+    "station.plat"
+  ],
+  "tags": [
+    "conflict",
+    "wr-27"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "seed_admin",
+    "timestamp": "2026-12-28T15:57:03-06:00",
+    "rationale": "Seed WR-27 offshore venting conflict record",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K37 p.40"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K03 p.32"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K34 p.95"
+      }
+    ]
+  },
+  "materialized": true
+}

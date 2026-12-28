@@ -1,0 +1,475 @@
+{
+  "id": "kpi.white_rose_feed",
+  "kind": "kpi",
+  "history": [
+    "evt-0041",
+    "evt-0065"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "co2_to_storage_kgh": 269380,
+        "ts_design_flow_kgh": 305374,
+        "export_power_mw_approx": 300,
+        "onshore_maop_barg": 135,
+        "co2_purity_ex_opp_mol_pct": 99.9,
+        "co2_entry_min_mol_pct": 96.0,
+        "pipeline_length_km_approx": 166,
+        "_provenance": {
+          "co2_to_storage_kgh": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K22",
+                "p": 8,
+                "ref": "Figure 2.1"
+              }
+            ],
+            "note": "Oxy mode, Kellingley coal"
+          },
+          "ts_design_flow_kgh": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K23",
+                "p": 22,
+                "ref": "Table 2.14, Note 1"
+              }
+            ],
+            "note": "Includes biomass and 5% margin"
+          },
+          "export_power_mw_approx": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K22",
+                "p": 8,
+                "ref": "Figure 2.1"
+              }
+            ],
+            "note": "Net ~300 MW from OPP"
+          },
+          "onshore_maop_barg": {
+            "status": "conflicted",
+            "conflict_ref": "conflict.wr17_maop",
+            "competing": [
+              {
+                "value": 135,
+                "src": [
+                  {
+                    "k": "K29",
+                    "p": 24,
+                    "ref": "Table 4.12"
+                  },
+                  {
+                    "k": "K02",
+                    "p": 53
+                  },
+                  {
+                    "k": "PL-ExA",
+                    "p": 75
+                  }
+                ]
+              },
+              {
+                "value": 150,
+                "src": [
+                  {
+                    "k": "K43",
+                    "p": 9
+                  }
+                ]
+              }
+            ]
+          },
+          "co2_purity_ex_opp_mol_pct": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K23",
+                "p": 10,
+                "ref": "Table 2.2, stream 12-L"
+              }
+            ]
+          },
+          "co2_entry_min_mol_pct": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K23",
+                "p": 22,
+                "ref": "Table 2.14, Note 2"
+              }
+            ]
+          },
+          "pipeline_length_km_approx": {
+            "status": "conflicted",
+            "conflict_ref": "conflict.wr02_wr50_trunk_length",
+            "competing": [
+              {
+                "value": 166,
+                "src": [
+                  {
+                    "k": "K29",
+                    "p": 23
+                  },
+                  {
+                    "k": "K29",
+                    "p": 24
+                  },
+                  {
+                    "k": "K29",
+                    "p": 27
+                  },
+                  {
+                    "k": "K29",
+                    "p": 28
+                  }
+                ],
+                "note": "Derived sum 6+69+1.5+90 km"
+              },
+              {
+                "value": 164,
+                "src": [
+                  {
+                    "k": "K35",
+                    "p": 9
+                  }
+                ],
+                "note": "With 67 km trunk"
+              }
+            ]
+          }
+        }
+      },
+      "title": "White Rose CCS FEED Full-Chain KPIs",
+      "refs": [
+        "conflict.wr17_maop",
+        "conflict.wr02_wr50_trunk_length"
+      ],
+      "tags": [
+        "kpi",
+        "full-chain"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:03-06:00",
+        "rationale": "Seed full-chain FEED KPIs from published UK White Rose KKD documents",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K22 p.8 (Fig 2.1)"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K23 p.22 (Table 2.14)"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K29 p.24 (Table 4.12)"
+          }
+        ]
+      },
+      "event_id": "evt-0041"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "co2_to_storage_kgh": 269380,
+        "ts_design_flow_kgh": 305374,
+        "export_power_mw_approx": 300,
+        "onshore_maop_barg": 135,
+        "co2_purity_ex_opp_mol_pct": 99.9,
+        "co2_entry_min_mol_pct": 96.0,
+        "pipeline_length_km_approx": 165.5,
+        "_provenance": {
+          "co2_to_storage_kgh": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K22",
+                "p": 8,
+                "ref": "Figure 2.1"
+              }
+            ]
+          },
+          "ts_design_flow_kgh": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K23",
+                "p": 22,
+                "ref": "Table 2.14, Note 1"
+              }
+            ]
+          },
+          "export_power_mw_approx": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K22",
+                "p": 8,
+                "ref": "Figure 2.1"
+              }
+            ]
+          },
+          "onshore_maop_barg": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 24,
+                "ref": "Table 4.12"
+              },
+              {
+                "k": "K02",
+                "p": 53
+              },
+              {
+                "k": "PL-ExA",
+                "p": 75
+              }
+            ],
+            "decision_ref": "decision.wr17_maop_resolution"
+          },
+          "offshore_design_pressure_barg": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 30,
+                "ref": "D-19"
+              }
+            ],
+            "decision_ref": "decision.d19_235barg_uprating"
+          },
+          "co2_purity_ex_opp_mol_pct": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K23",
+                "p": 10,
+                "ref": "Table 2.2, stream 12-L"
+              }
+            ]
+          },
+          "co2_entry_min_mol_pct": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K23",
+                "p": 22,
+                "ref": "Table 2.14, Note 2"
+              }
+            ]
+          },
+          "pipeline_length_km_approx": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "PL-ExA",
+                "p": 75
+              },
+              {
+                "k": "K29",
+                "p": 23
+              },
+              {
+                "k": "K29",
+                "p": 27
+              },
+              {
+                "k": "K29",
+                "p": 28
+              }
+            ],
+            "decision_ref": "decision.wr02_wr50_trunk_length",
+            "note": "Derived 6 + 68 + 1.5 + 90 = 165.5 km (sensitivity 163.8-166.5 km)"
+          }
+        },
+        "offshore_design_pressure_barg": 235
+      },
+      "title": "White Rose CCS FEED Full-Chain KPIs",
+      "refs": [
+        "conflict.wr17_maop",
+        "conflict.wr02_wr50_trunk_length"
+      ],
+      "tags": [
+        "kpi",
+        "full-chain"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:01:21-06:00",
+        "rationale": "Update derived total pipeline length to 165.5 km (6 + 68 + 1.5 + 90 km) per WR-2/WR-50 DCO basis and confirm onshore MAOP 135 barg per WR-17",
+        "evidence": [
+          {
+            "kind": "decision",
+            "ref": "decision.wr02_wr50_trunk_length"
+          },
+          {
+            "kind": "decision",
+            "ref": "decision.wr17_maop_resolution"
+          },
+          {
+            "kind": "decision",
+            "ref": "decision.d19_235barg_uprating"
+          }
+        ]
+      },
+      "event_id": "evt-0065"
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "co2_to_storage_kgh": 269380,
+    "ts_design_flow_kgh": 305374,
+    "export_power_mw_approx": 300,
+    "onshore_maop_barg": 135,
+    "co2_purity_ex_opp_mol_pct": 99.9,
+    "co2_entry_min_mol_pct": 96.0,
+    "pipeline_length_km_approx": 165.5,
+    "_provenance": {
+      "co2_to_storage_kgh": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K22",
+            "p": 8,
+            "ref": "Figure 2.1"
+          }
+        ]
+      },
+      "ts_design_flow_kgh": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K23",
+            "p": 22,
+            "ref": "Table 2.14, Note 1"
+          }
+        ]
+      },
+      "export_power_mw_approx": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K22",
+            "p": 8,
+            "ref": "Figure 2.1"
+          }
+        ]
+      },
+      "onshore_maop_barg": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K29",
+            "p": 24,
+            "ref": "Table 4.12"
+          },
+          {
+            "k": "K02",
+            "p": 53
+          },
+          {
+            "k": "PL-ExA",
+            "p": 75
+          }
+        ],
+        "decision_ref": "decision.wr17_maop_resolution"
+      },
+      "offshore_design_pressure_barg": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K05",
+            "p": 30,
+            "ref": "D-19"
+          }
+        ],
+        "decision_ref": "decision.d19_235barg_uprating"
+      },
+      "co2_purity_ex_opp_mol_pct": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K23",
+            "p": 10,
+            "ref": "Table 2.2, stream 12-L"
+          }
+        ]
+      },
+      "co2_entry_min_mol_pct": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K23",
+            "p": 22,
+            "ref": "Table 2.14, Note 2"
+          }
+        ]
+      },
+      "pipeline_length_km_approx": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "PL-ExA",
+            "p": 75
+          },
+          {
+            "k": "K29",
+            "p": 23
+          },
+          {
+            "k": "K29",
+            "p": 27
+          },
+          {
+            "k": "K29",
+            "p": 28
+          }
+        ],
+        "decision_ref": "decision.wr02_wr50_trunk_length",
+        "note": "Derived 6 + 68 + 1.5 + 90 = 165.5 km (sensitivity 163.8-166.5 km)"
+      }
+    },
+    "offshore_design_pressure_barg": 235
+  },
+  "title": "White Rose CCS FEED Full-Chain KPIs",
+  "refs": [
+    "conflict.wr17_maop",
+    "conflict.wr02_wr50_trunk_length"
+  ],
+  "tags": [
+    "kpi",
+    "full-chain"
+  ],
+  "provenance": {
+    "role": "pipeline_transport",
+    "actor": "agent_pipeline_transport",
+    "timestamp": "2026-12-28T16:01:21-06:00",
+    "rationale": "Update derived total pipeline length to 165.5 km (6 + 68 + 1.5 + 90 km) per WR-2/WR-50 DCO basis and confirm onshore MAOP 135 barg per WR-17",
+    "evidence": [
+      {
+        "kind": "decision",
+        "ref": "decision.wr02_wr50_trunk_length"
+      },
+      {
+        "kind": "decision",
+        "ref": "decision.wr17_maop_resolution"
+      },
+      {
+        "kind": "decision",
+        "ref": "decision.d19_235barg_uprating"
+      }
+    ]
+  },
+  "materialized": true
+}

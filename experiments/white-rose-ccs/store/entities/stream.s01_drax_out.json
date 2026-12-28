@@ -1,0 +1,99 @@
+{
+  "id": "stream.s01_drax_out",
+  "kind": "stream",
+  "history": [
+    "evt-0016"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "stream_no": "1",
+        "station": "station.drax",
+        "pressure_barg": 104.7,
+        "temp_c": 20.0,
+        "mass_flow_kgh": 305374,
+        "density_kgm3": 859,
+        "co2_mol_pct": 99.7,
+        "_provenance": {
+          "all_fields": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K23",
+                "p": 22,
+                "ref": "Table 2.14, Stream 1"
+              }
+            ]
+          }
+        }
+      },
+      "title": "Stream 1 — Feed Outlet from Drax",
+      "refs": [
+        "station.drax"
+      ],
+      "tags": [
+        "stream",
+        "capture"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:01-06:00",
+        "rationale": "Seed Stream 1 (Drax feed outlet) from K23 Table 2.14",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K23 p.22 (Table 2.14, Stream 1)"
+          }
+        ]
+      },
+      "event_id": "evt-0016"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "stream_no": "1",
+    "station": "station.drax",
+    "pressure_barg": 104.7,
+    "temp_c": 20.0,
+    "mass_flow_kgh": 305374,
+    "density_kgm3": 859,
+    "co2_mol_pct": 99.7,
+    "_provenance": {
+      "all_fields": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K23",
+            "p": 22,
+            "ref": "Table 2.14, Stream 1"
+          }
+        ]
+      }
+    }
+  },
+  "title": "Stream 1 — Feed Outlet from Drax",
+  "refs": [
+    "station.drax"
+  ],
+  "tags": [
+    "stream",
+    "capture"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "seed_admin",
+    "timestamp": "2026-12-28T15:57:01-06:00",
+    "rationale": "Seed Stream 1 (Drax feed outlet) from K23 Table 2.14",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K23 p.22 (Table 2.14, Stream 1)"
+      }
+    ]
+  },
+  "materialized": true
+}

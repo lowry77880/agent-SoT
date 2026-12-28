@@ -1,0 +1,95 @@
+{
+  "id": "decision.d11_co2_delivery_temp",
+  "kind": "decision",
+  "history": [
+    "evt-0031"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "decision_id": "D-11",
+        "owner": "Both",
+        "area": "Full chain",
+        "max_delivery_temp_c": 20.0,
+        "_provenance": {
+          "all_fields": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 22
+              },
+              {
+                "k": "K05",
+                "p": 23
+              }
+            ]
+          }
+        }
+      },
+      "title": "D-11: CO2 Delivery Temperature Kept at 20 °C",
+      "refs": [],
+      "tags": [
+        "decision",
+        "d11"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:02-06:00",
+        "rationale": "Record published FEED Decision D-11 from K05 p.22-23",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K05 p.22 (D-11)"
+          }
+        ]
+      },
+      "event_id": "evt-0031"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "decision_id": "D-11",
+    "owner": "Both",
+    "area": "Full chain",
+    "max_delivery_temp_c": 20.0,
+    "_provenance": {
+      "all_fields": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K05",
+            "p": 22
+          },
+          {
+            "k": "K05",
+            "p": 23
+          }
+        ]
+      }
+    }
+  },
+  "title": "D-11: CO2 Delivery Temperature Kept at 20 °C",
+  "refs": [],
+  "tags": [
+    "decision",
+    "d11"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "seed_admin",
+    "timestamp": "2026-12-28T15:57:02-06:00",
+    "rationale": "Record published FEED Decision D-11 from K05 p.22-23",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K05 p.22 (D-11)"
+      }
+    ]
+  },
+  "materialized": true
+}

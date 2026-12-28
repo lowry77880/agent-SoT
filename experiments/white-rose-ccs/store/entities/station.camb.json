@@ -1,0 +1,117 @@
+{
+  "id": "station.camb",
+  "kind": "station",
+  "history": [
+    "evt-0005"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "site_code": "D110",
+        "description": "Joins the 300 mm Drax line to the 600 mm trunk line. Spur for future emitters.",
+        "streams": [
+          "2",
+          "3"
+        ],
+        "kp_km": 6.0,
+        "_provenance": {
+          "site_code": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 23,
+                "ref": "Section 4.3.6"
+              }
+            ]
+          },
+          "kp_km": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 23,
+                "ref": "Section 4.3.6"
+              }
+            ]
+          }
+        }
+      },
+      "title": "Camblesforth Multi-Junction (D110)",
+      "refs": [],
+      "tags": [
+        "station",
+        "onshore",
+        "transport"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:00-06:00",
+        "rationale": "Seed Camblesforth multi-junction station",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K29 p.23 (Section 4.3.6)"
+          }
+        ]
+      },
+      "event_id": "evt-0005"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "site_code": "D110",
+    "description": "Joins the 300 mm Drax line to the 600 mm trunk line. Spur for future emitters.",
+    "streams": [
+      "2",
+      "3"
+    ],
+    "kp_km": 6.0,
+    "_provenance": {
+      "site_code": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K29",
+            "p": 23,
+            "ref": "Section 4.3.6"
+          }
+        ]
+      },
+      "kp_km": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K29",
+            "p": 23,
+            "ref": "Section 4.3.6"
+          }
+        ]
+      }
+    }
+  },
+  "title": "Camblesforth Multi-Junction (D110)",
+  "refs": [],
+  "tags": [
+    "station",
+    "onshore",
+    "transport"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "seed_admin",
+    "timestamp": "2026-12-28T15:57:00-06:00",
+    "rationale": "Seed Camblesforth multi-junction station",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K29 p.23 (Section 4.3.6)"
+      }
+    ]
+  },
+  "materialized": true
+}

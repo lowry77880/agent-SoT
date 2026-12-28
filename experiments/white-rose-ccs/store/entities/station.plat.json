@@ -1,0 +1,398 @@
+{
+  "id": "station.plat",
+  "kind": "station",
+  "history": [
+    "evt-0011",
+    "evt-0054"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "site_code": "D200",
+        "description": "Normally unattended installation. Filters, injection manifold, wellheads.",
+        "kp_km": 163.1,
+        "lat": 54.24458,
+        "lon": 0.95717,
+        "offshore_venting_philosophy": "conflicted",
+        "blowdown_days": null,
+        "offshore_boosters_in_scope": true,
+        "_provenance": {
+          "kp_km": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K43",
+                "p": 207
+              }
+            ]
+          },
+          "lat": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K43",
+                "p": 207
+              }
+            ]
+          },
+          "lon": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K43",
+                "p": 207
+              }
+            ]
+          },
+          "offshore_venting_philosophy": {
+            "status": "conflicted",
+            "conflict_ref": "conflict.wr27_offshore_venting",
+            "competing": [
+              {
+                "value": "single_vent_15d",
+                "src": [
+                  {
+                    "k": "K37",
+                    "p": 40
+                  }
+                ],
+                "note": "One vent for topsides and both pipelines, ~15 days blowdown"
+              },
+              {
+                "value": "separate_systems",
+                "src": [
+                  {
+                    "k": "K03",
+                    "p": 32
+                  }
+                ],
+                "note": "Expects separate systems"
+              },
+              {
+                "value": "no_single_point_vent_23_6d",
+                "src": [
+                  {
+                    "k": "K34",
+                    "p": 95
+                  }
+                ],
+                "note": "No single point venting, 23.6 days"
+              }
+            ]
+          },
+          "offshore_boosters_in_scope": {
+            "status": "conflicted",
+            "conflict_ref": "conflict.wr38_d19_propagation",
+            "competing": [
+              {
+                "value": false,
+                "src": [
+                  {
+                    "k": "K05",
+                    "p": 30,
+                    "ref": "D-19"
+                  },
+                  {
+                    "k": "K01",
+                    "p": 28
+                  },
+                  {
+                    "k": "K02",
+                    "p": 55
+                  }
+                ]
+              },
+              {
+                "value": true,
+                "src": [
+                  {
+                    "k": "K29",
+                    "p": 28
+                  },
+                  {
+                    "k": "K30",
+                    "p": 19
+                  },
+                  {
+                    "k": "K37",
+                    "p": 42
+                  },
+                  {
+                    "k": "K31",
+                    "p": 51
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "title": "Endurance Platform (D200)",
+      "refs": [],
+      "tags": [
+        "station",
+        "offshore",
+        "storage"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:00-06:00",
+        "rationale": "Seed Endurance offshore platform with WR-27 and WR-38 conflicts flagged",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K43 p.207"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K37 p.40"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K05 p.30 (D-19)"
+          }
+        ]
+      },
+      "event_id": "evt-0011"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "site_code": "D200",
+        "description": "Normally unattended installation. Filters, injection manifold, wellheads.",
+        "kp_km": 163.1,
+        "lat": 54.24458,
+        "lon": 0.95717,
+        "offshore_venting_philosophy": "conflicted",
+        "blowdown_days": null,
+        "offshore_boosters_in_scope": false,
+        "_provenance": {
+          "kp_km": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K43",
+                "p": 207
+              }
+            ]
+          },
+          "lat": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K43",
+                "p": 207
+              }
+            ]
+          },
+          "lon": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K43",
+                "p": 207
+              }
+            ]
+          },
+          "offshore_venting_philosophy": {
+            "status": "conflicted",
+            "conflict_ref": "conflict.wr27_offshore_venting",
+            "competing": [
+              {
+                "value": "single_vent_15d",
+                "src": [
+                  {
+                    "k": "K37",
+                    "p": 40
+                  }
+                ]
+              },
+              {
+                "value": "separate_systems",
+                "src": [
+                  {
+                    "k": "K03",
+                    "p": 32
+                  }
+                ]
+              },
+              {
+                "value": "no_single_point_vent_23_6d",
+                "src": [
+                  {
+                    "k": "K34",
+                    "p": 95
+                  }
+                ]
+              }
+            ]
+          },
+          "offshore_boosters_in_scope": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 30,
+                "ref": "D-19"
+              },
+              {
+                "k": "K01",
+                "p": 28
+              },
+              {
+                "k": "K02",
+                "p": 55
+              }
+            ],
+            "decision_ref": "decision.d19_235barg_uprating"
+          }
+        }
+      },
+      "title": "Endurance Platform (D200)",
+      "refs": [],
+      "tags": [
+        "station",
+        "offshore",
+        "storage"
+      ],
+      "provenance": {
+        "role": "offshore_storage",
+        "actor": "agent_offshore_storage",
+        "timestamp": "2026-12-28T16:00:27-06:00",
+        "rationale": "Propagate D-19 to Endurance platform: offshore booster pumps removed from scope (K05 p.30 D-19); WR-27 venting philosophy remains open",
+        "evidence": [
+          {
+            "kind": "decision",
+            "ref": "decision.d19_235barg_uprating"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K05 p.30 (D-19)"
+          }
+        ]
+      },
+      "event_id": "evt-0054"
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "site_code": "D200",
+    "description": "Normally unattended installation. Filters, injection manifold, wellheads.",
+    "kp_km": 163.1,
+    "lat": 54.24458,
+    "lon": 0.95717,
+    "offshore_venting_philosophy": "conflicted",
+    "blowdown_days": null,
+    "offshore_boosters_in_scope": false,
+    "_provenance": {
+      "kp_km": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K43",
+            "p": 207
+          }
+        ]
+      },
+      "lat": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K43",
+            "p": 207
+          }
+        ]
+      },
+      "lon": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K43",
+            "p": 207
+          }
+        ]
+      },
+      "offshore_venting_philosophy": {
+        "status": "conflicted",
+        "conflict_ref": "conflict.wr27_offshore_venting",
+        "competing": [
+          {
+            "value": "single_vent_15d",
+            "src": [
+              {
+                "k": "K37",
+                "p": 40
+              }
+            ]
+          },
+          {
+            "value": "separate_systems",
+            "src": [
+              {
+                "k": "K03",
+                "p": 32
+              }
+            ]
+          },
+          {
+            "value": "no_single_point_vent_23_6d",
+            "src": [
+              {
+                "k": "K34",
+                "p": 95
+              }
+            ]
+          }
+        ]
+      },
+      "offshore_boosters_in_scope": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K05",
+            "p": 30,
+            "ref": "D-19"
+          },
+          {
+            "k": "K01",
+            "p": 28
+          },
+          {
+            "k": "K02",
+            "p": 55
+          }
+        ],
+        "decision_ref": "decision.d19_235barg_uprating"
+      }
+    }
+  },
+  "title": "Endurance Platform (D200)",
+  "refs": [],
+  "tags": [
+    "station",
+    "offshore",
+    "storage"
+  ],
+  "provenance": {
+    "role": "offshore_storage",
+    "actor": "agent_offshore_storage",
+    "timestamp": "2026-12-28T16:00:27-06:00",
+    "rationale": "Propagate D-19 to Endurance platform: offshore booster pumps removed from scope (K05 p.30 D-19); WR-27 venting philosophy remains open",
+    "evidence": [
+      {
+        "kind": "decision",
+        "ref": "decision.d19_235barg_uprating"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K05 p.30 (D-19)"
+      }
+    ]
+  },
+  "materialized": true
+}

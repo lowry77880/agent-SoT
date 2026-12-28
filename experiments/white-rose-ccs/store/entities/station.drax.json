@@ -1,0 +1,103 @@
+{
+  "id": "station.drax",
+  "kind": "station",
+  "history": [
+    "evt-0004"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "site_code": "D100",
+        "description": "Start of the onshore system next to the OPP. 300 mm PIG launcher.",
+        "streams": [
+          "1"
+        ],
+        "kp_km": null,
+        "_provenance": {
+          "site_code": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 23,
+                "ref": "Section 4.3.6"
+              }
+            ]
+          },
+          "kp_km": {
+            "status": "missing",
+            "note": "Local dashboard KP=0 was flagged class X (demo content); omitted pending primary KKD citation"
+          }
+        }
+      },
+      "title": "Drax AGI (D100)",
+      "refs": [],
+      "tags": [
+        "station",
+        "onshore",
+        "capture"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:00-06:00",
+        "rationale": "Seed Drax AGI station (omitting X-class demo KP)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K29 p.23 (Section 4.3.6)"
+          }
+        ]
+      },
+      "event_id": "evt-0004"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "site_code": "D100",
+    "description": "Start of the onshore system next to the OPP. 300 mm PIG launcher.",
+    "streams": [
+      "1"
+    ],
+    "kp_km": null,
+    "_provenance": {
+      "site_code": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K29",
+            "p": 23,
+            "ref": "Section 4.3.6"
+          }
+        ]
+      },
+      "kp_km": {
+        "status": "missing",
+        "note": "Local dashboard KP=0 was flagged class X (demo content); omitted pending primary KKD citation"
+      }
+    }
+  },
+  "title": "Drax AGI (D100)",
+  "refs": [],
+  "tags": [
+    "station",
+    "onshore",
+    "capture"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "seed_admin",
+    "timestamp": "2026-12-28T15:57:00-06:00",
+    "rationale": "Seed Drax AGI station (omitting X-class demo KP)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K29 p.23 (Section 4.3.6)"
+      }
+    ]
+  },
+  "materialized": true
+}

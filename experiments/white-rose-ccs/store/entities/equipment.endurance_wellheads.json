@@ -1,0 +1,336 @@
+{
+  "id": "equipment.endurance_wellheads",
+  "kind": "equipment",
+  "history": [
+    "evt-0026",
+    "evt-0056"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "tag": "26-AA10001 to 10006-D200",
+        "site": "station.plat",
+        "platform_slots": 6,
+        "active_injector_wells": 2,
+        "tubing_od_in": 5.5,
+        "injection_range_mtpa": "0.58 to 2.68",
+        "_provenance": {
+          "platform_slots": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K36",
+                "p": 24,
+                "ref": "Cellar deck equipment list"
+              },
+              {
+                "k": "K39",
+                "p": 12
+              },
+              {
+                "k": "K44",
+                "p": 6
+              }
+            ]
+          },
+          "active_injector_wells": {
+            "status": "conflicted",
+            "conflict_ref": "conflict.wr51_well_count",
+            "competing": [
+              {
+                "value": 2,
+                "src": [
+                  {
+                    "k": "K37",
+                    "p": 13
+                  }
+                ],
+                "note": "Two-well aim; RAM gave only 86% availability"
+              },
+              {
+                "value": 3,
+                "src": [
+                  {
+                    "k": "K05",
+                    "p": 33,
+                    "ref": "D-23"
+                  },
+                  {
+                    "k": "K39",
+                    "p": 12
+                  },
+                  {
+                    "k": "K44",
+                    "p": 6
+                  }
+                ],
+                "note": "Three wells give 99.2% availability"
+              }
+            ]
+          },
+          "tubing_od_in": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 33,
+                "ref": "D-23"
+              }
+            ]
+          }
+        }
+      },
+      "title": "Endurance Platform Wellheads & Injection Tubing (26-AA10001 to 10006)",
+      "refs": [
+        "station.plat"
+      ],
+      "tags": [
+        "equipment",
+        "storage"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:02-06:00",
+        "rationale": "Seed Endurance wellhead package with WR-51 2-well vs 3-well conflict",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K36 p.24"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K37 p.13"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K05 p.33 (D-23)"
+          }
+        ]
+      },
+      "event_id": "evt-0026"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "tag": "26-AA10001 to 10006-D200",
+        "site": "station.plat",
+        "platform_slots": 6,
+        "active_injector_wells": 3,
+        "tubing_od_in": 5.5,
+        "injection_range_mtpa": "0.58 to 2.68",
+        "_provenance": {
+          "platform_slots": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K36",
+                "p": 24
+              },
+              {
+                "k": "K39",
+                "p": 12
+              },
+              {
+                "k": "K44",
+                "p": 6
+              }
+            ]
+          },
+          "active_injector_wells": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 33,
+                "ref": "D-23"
+              },
+              {
+                "k": "K39",
+                "p": 12
+              },
+              {
+                "k": "K44",
+                "p": 6
+              }
+            ],
+            "decision_ref": "decision.d23_three_wells",
+            "superseded": [
+              {
+                "value": 2,
+                "src": [
+                  {
+                    "k": "K37",
+                    "p": 13
+                  }
+                ]
+              }
+            ]
+          },
+          "tubing_od_in": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 33,
+                "ref": "D-23"
+              }
+            ]
+          },
+          "ram_availability_pct": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 33,
+                "ref": "D-23"
+              }
+            ]
+          }
+        },
+        "ram_availability_pct": 99.2
+      },
+      "title": "Endurance Platform Wellheads & Injection Tubing (26-AA10001 to 10006)",
+      "refs": [
+        "station.plat"
+      ],
+      "tags": [
+        "equipment",
+        "storage"
+      ],
+      "provenance": {
+        "role": "offshore_storage",
+        "actor": "agent_offshore_storage",
+        "timestamp": "2026-12-28T16:00:28-06:00",
+        "rationale": "Resolve WR-51 per K05 D-23 (and K39 p.12, K44 p.6): adopt 3 active injector wells (5.5 in OD tubing, 99.2% availability) on 6-slot platform, superseding K37 p.13 2-well aim (86% availability)",
+        "evidence": [
+          {
+            "kind": "decision",
+            "ref": "decision.d23_three_wells"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K05 p.33 (D-23)"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K39 p.12"
+          }
+        ]
+      },
+      "event_id": "evt-0056"
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "tag": "26-AA10001 to 10006-D200",
+    "site": "station.plat",
+    "platform_slots": 6,
+    "active_injector_wells": 3,
+    "tubing_od_in": 5.5,
+    "injection_range_mtpa": "0.58 to 2.68",
+    "_provenance": {
+      "platform_slots": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K36",
+            "p": 24
+          },
+          {
+            "k": "K39",
+            "p": 12
+          },
+          {
+            "k": "K44",
+            "p": 6
+          }
+        ]
+      },
+      "active_injector_wells": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K05",
+            "p": 33,
+            "ref": "D-23"
+          },
+          {
+            "k": "K39",
+            "p": 12
+          },
+          {
+            "k": "K44",
+            "p": 6
+          }
+        ],
+        "decision_ref": "decision.d23_three_wells",
+        "superseded": [
+          {
+            "value": 2,
+            "src": [
+              {
+                "k": "K37",
+                "p": 13
+              }
+            ]
+          }
+        ]
+      },
+      "tubing_od_in": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K05",
+            "p": 33,
+            "ref": "D-23"
+          }
+        ]
+      },
+      "ram_availability_pct": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K05",
+            "p": 33,
+            "ref": "D-23"
+          }
+        ]
+      }
+    },
+    "ram_availability_pct": 99.2
+  },
+  "title": "Endurance Platform Wellheads & Injection Tubing (26-AA10001 to 10006)",
+  "refs": [
+    "station.plat"
+  ],
+  "tags": [
+    "equipment",
+    "storage"
+  ],
+  "provenance": {
+    "role": "offshore_storage",
+    "actor": "agent_offshore_storage",
+    "timestamp": "2026-12-28T16:00:28-06:00",
+    "rationale": "Resolve WR-51 per K05 D-23 (and K39 p.12, K44 p.6): adopt 3 active injector wells (5.5 in OD tubing, 99.2% availability) on 6-slot platform, superseding K37 p.13 2-well aim (86% availability)",
+    "evidence": [
+      {
+        "kind": "decision",
+        "ref": "decision.d23_three_wells"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K05 p.33 (D-23)"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K39 p.12"
+      }
+    ]
+  },
+  "materialized": true
+}

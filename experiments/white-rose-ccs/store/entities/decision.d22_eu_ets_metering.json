@@ -1,0 +1,103 @@
+{
+  "id": "decision.d22_eu_ets_metering",
+  "kind": "decision",
+  "history": [
+    "evt-0033"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "decision_id": "D-22",
+        "owner": "NGC",
+        "area": "Transport",
+        "metering_station": "station.barm",
+        "regulation": "Article 49, Regulation 601/2012",
+        "_provenance": {
+          "all_fields": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 32
+              },
+              {
+                "k": "K05",
+                "p": 33
+              }
+            ]
+          }
+        }
+      },
+      "title": "D-22: EU ETS Storage Metering Located at Barmston",
+      "refs": [
+        "station.barm",
+        "equipment.barm_metering_aa31001"
+      ],
+      "tags": [
+        "decision",
+        "d22"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:02-06:00",
+        "rationale": "Record published FEED Decision D-22 from K05 p.32-33",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K05 p.32 (D-22)"
+          }
+        ]
+      },
+      "event_id": "evt-0033"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "decision_id": "D-22",
+    "owner": "NGC",
+    "area": "Transport",
+    "metering_station": "station.barm",
+    "regulation": "Article 49, Regulation 601/2012",
+    "_provenance": {
+      "all_fields": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K05",
+            "p": 32
+          },
+          {
+            "k": "K05",
+            "p": 33
+          }
+        ]
+      }
+    }
+  },
+  "title": "D-22: EU ETS Storage Metering Located at Barmston",
+  "refs": [
+    "station.barm",
+    "equipment.barm_metering_aa31001"
+  ],
+  "tags": [
+    "decision",
+    "d22"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "seed_admin",
+    "timestamp": "2026-12-28T15:57:02-06:00",
+    "rationale": "Record published FEED Decision D-22 from K05 p.32-33",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K05 p.32 (D-22)"
+      }
+    ]
+  },
+  "materialized": true
+}

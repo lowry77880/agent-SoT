@@ -1,0 +1,111 @@
+{
+  "id": "requirement.offshore_pressure_regime",
+  "kind": "requirement",
+  "history": [
+    "evt-0046"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target": [
+          "pipeline_section.barm_land",
+          "pipeline_section.land_plat",
+          "equipment.endurance_filters_fil32003"
+        ],
+        "layer": "policy",
+        "v1_3_limitation_note": "v1.3.0 predicates cannot express cross-entity equality (entityA.design_pressure_barg == entityB.design_pressure_barg); hardcoded to D-19 literal 235 barg.",
+        "constraints": [
+          {
+            "field": "design_pressure_barg",
+            "op": "==",
+            "value": 235,
+            "message": "Offshore pressure regime must match D-19 235 barg across Barmston->Landfall, Landfall->Endurance, and Platform Reception"
+          }
+        ]
+      },
+      "title": "Consistent Offshore Pressure Regime (D-19: 235 barg across Barmston->Endurance)",
+      "refs": [
+        "decision.d19_235barg_uprating",
+        "conflict.wr38_d19_propagation"
+      ],
+      "tags": [
+        "requirement",
+        "d19",
+        "pressure"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:03-06:00",
+        "rationale": "Encode D-19 consistent offshore pressure regime requirement (exposing live WR-38 violations at seed)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K05 p.30 (D-19)"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K01 p.28"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K02 p.55"
+          }
+        ]
+      },
+      "event_id": "evt-0046"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target": [
+      "pipeline_section.barm_land",
+      "pipeline_section.land_plat",
+      "equipment.endurance_filters_fil32003"
+    ],
+    "layer": "policy",
+    "v1_3_limitation_note": "v1.3.0 predicates cannot express cross-entity equality (entityA.design_pressure_barg == entityB.design_pressure_barg); hardcoded to D-19 literal 235 barg.",
+    "constraints": [
+      {
+        "field": "design_pressure_barg",
+        "op": "==",
+        "value": 235,
+        "message": "Offshore pressure regime must match D-19 235 barg across Barmston->Landfall, Landfall->Endurance, and Platform Reception"
+      }
+    ]
+  },
+  "title": "Consistent Offshore Pressure Regime (D-19: 235 barg across Barmston->Endurance)",
+  "refs": [
+    "decision.d19_235barg_uprating",
+    "conflict.wr38_d19_propagation"
+  ],
+  "tags": [
+    "requirement",
+    "d19",
+    "pressure"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "seed_admin",
+    "timestamp": "2026-12-28T15:57:03-06:00",
+    "rationale": "Encode D-19 consistent offshore pressure regime requirement (exposing live WR-38 violations at seed)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K05 p.30 (D-19)"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K01 p.28"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K02 p.55"
+      }
+    ]
+  },
+  "materialized": true
+}

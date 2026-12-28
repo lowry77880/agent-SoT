@@ -1,0 +1,89 @@
+{
+  "id": "requirement.co2_entry_purity",
+  "kind": "requirement",
+  "history": [
+    "evt-0042"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target": [
+          "stream.s01_drax_out",
+          "stream.s03_camb_combined",
+          "stream.s11_barm_suction",
+          "stream.s12_barm_discharge",
+          "stream.s14_endurance_rx"
+        ],
+        "layer": "regulatory",
+        "constraints": [
+          {
+            "field": "co2_mol_pct",
+            "op": ">=",
+            "value": 96.0,
+            "message": "CO2 purity must be >= 96 mol% at pipeline entry (K23 Table 2.14 Note 2)"
+          }
+        ]
+      },
+      "title": "Pipeline Entry CO2 Purity >= 96 mol%",
+      "refs": [],
+      "tags": [
+        "requirement",
+        "purity"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:03-06:00",
+        "rationale": "Encode hard CO2 purity floor >= 96 mol% from K23 Table 2.14 Note 2",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K23 p.22 (Table 2.14, Note 2)"
+          }
+        ]
+      },
+      "event_id": "evt-0042"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target": [
+      "stream.s01_drax_out",
+      "stream.s03_camb_combined",
+      "stream.s11_barm_suction",
+      "stream.s12_barm_discharge",
+      "stream.s14_endurance_rx"
+    ],
+    "layer": "regulatory",
+    "constraints": [
+      {
+        "field": "co2_mol_pct",
+        "op": ">=",
+        "value": 96.0,
+        "message": "CO2 purity must be >= 96 mol% at pipeline entry (K23 Table 2.14 Note 2)"
+      }
+    ]
+  },
+  "title": "Pipeline Entry CO2 Purity >= 96 mol%",
+  "refs": [],
+  "tags": [
+    "requirement",
+    "purity"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "seed_admin",
+    "timestamp": "2026-12-28T15:57:03-06:00",
+    "rationale": "Encode hard CO2 purity floor >= 96 mol% from K23 Table 2.14 Note 2",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K23 p.22 (Table 2.14, Note 2)"
+      }
+    ]
+  },
+  "materialized": true
+}

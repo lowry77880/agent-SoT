@@ -1,0 +1,91 @@
+{
+  "id": "decision.wr17_maop_resolution",
+  "kind": "decision",
+  "history": [
+    "evt-0050"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "conflict_ref": "conflict.wr17_maop",
+        "adopted_onshore_maop_barg": 135,
+        "rejected_onshore_outlier_barg": 150,
+        "adopted_offshore_design_pressure_barg": 235,
+        "basis": "K02 p.53, K29 p.24 Table 4.12, and DCO Examination Authority report (PL-ExA p.75) all confirm 135 barg onshore; K43 p.9 150 barg is rejected. Offshore superseded by K05 D-19 (235 barg)."
+      },
+      "title": "WR-17 Resolution: 135 barg Onshore MAOP / 235 barg Offshore (D-19)",
+      "refs": [
+        "conflict.wr17_maop",
+        "pipeline_section.camb_barm",
+        "decision.d19_235barg_uprating"
+      ],
+      "tags": [
+        "decision",
+        "wr-17"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:00:21-06:00",
+        "rationale": "Resolve WR-17: confirm 135 barg onshore MAOP (PD 8010-1, K02 p.53, K29 p.24, PL-ExA p.75) over K43 p.9 150 barg outlier; offshore governed by D-19 235 barg",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K02 p.53"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K29 p.24"
+          },
+          {
+            "kind": "document",
+            "ref": "PL-ExA p.75"
+          }
+        ]
+      },
+      "event_id": "evt-0050"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "conflict_ref": "conflict.wr17_maop",
+    "adopted_onshore_maop_barg": 135,
+    "rejected_onshore_outlier_barg": 150,
+    "adopted_offshore_design_pressure_barg": 235,
+    "basis": "K02 p.53, K29 p.24 Table 4.12, and DCO Examination Authority report (PL-ExA p.75) all confirm 135 barg onshore; K43 p.9 150 barg is rejected. Offshore superseded by K05 D-19 (235 barg)."
+  },
+  "title": "WR-17 Resolution: 135 barg Onshore MAOP / 235 barg Offshore (D-19)",
+  "refs": [
+    "conflict.wr17_maop",
+    "pipeline_section.camb_barm",
+    "decision.d19_235barg_uprating"
+  ],
+  "tags": [
+    "decision",
+    "wr-17"
+  ],
+  "provenance": {
+    "role": "pipeline_transport",
+    "actor": "agent_pipeline_transport",
+    "timestamp": "2026-12-28T16:00:21-06:00",
+    "rationale": "Resolve WR-17: confirm 135 barg onshore MAOP (PD 8010-1, K02 p.53, K29 p.24, PL-ExA p.75) over K43 p.9 150 barg outlier; offshore governed by D-19 235 barg",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K02 p.53"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K29 p.24"
+      },
+      {
+        "kind": "document",
+        "ref": "PL-ExA p.75"
+      }
+    ]
+  },
+  "materialized": true
+}

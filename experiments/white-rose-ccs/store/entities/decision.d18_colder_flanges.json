@@ -1,0 +1,91 @@
+{
+  "id": "decision.d18_colder_flanges",
+  "kind": "decision",
+  "history": [
+    "evt-0032"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "decision_id": "D-18",
+        "owner": "NGC",
+        "area": "Transport",
+        "flange_min_design_temp_c": -55.0,
+        "bolt_grade": "L7",
+        "bolt_min_design_temp_c": -101.0,
+        "_provenance": {
+          "all_fields": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 29
+              }
+            ]
+          }
+        }
+      },
+      "title": "D-18: Colder Flange (-55 °C) and L7 Bolt (-101 °C) Design Temperatures",
+      "refs": [],
+      "tags": [
+        "decision",
+        "d18"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:02-06:00",
+        "rationale": "Record published FEED Decision D-18 from K05 p.29",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K05 p.29 (D-18)"
+          }
+        ]
+      },
+      "event_id": "evt-0032"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "decision_id": "D-18",
+    "owner": "NGC",
+    "area": "Transport",
+    "flange_min_design_temp_c": -55.0,
+    "bolt_grade": "L7",
+    "bolt_min_design_temp_c": -101.0,
+    "_provenance": {
+      "all_fields": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K05",
+            "p": 29
+          }
+        ]
+      }
+    }
+  },
+  "title": "D-18: Colder Flange (-55 °C) and L7 Bolt (-101 °C) Design Temperatures",
+  "refs": [],
+  "tags": [
+    "decision",
+    "d18"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "seed_admin",
+    "timestamp": "2026-12-28T15:57:02-06:00",
+    "rationale": "Record published FEED Decision D-18 from K05 p.29",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K05 p.29 (D-18)"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,145 @@
+{
+  "id": "equipment.barm_metering_aa31001",
+  "kind": "equipment",
+  "history": [
+    "evt-0023"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "tag": "10-AA31001-A/B-D150",
+        "site": "station.barm",
+        "qty": 1,
+        "capacity_mtpa": 17.0,
+        "design_pressure_barg": 281.5,
+        "eu_ets_regulation": "Article 49, Regulation 601/2012",
+        "_provenance": {
+          "capacity_mtpa": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K24",
+                "p": 22,
+                "ref": "Table 2.15"
+              }
+            ]
+          },
+          "design_pressure_barg": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K24",
+                "p": 22,
+                "ref": "Table 2.15"
+              }
+            ]
+          },
+          "eu_ets_regulation": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 32,
+                "ref": "D-22"
+              }
+            ]
+          }
+        }
+      },
+      "title": "Barmston EU ETS Metering & Analysis Package (10-AA31001-A/B-D150)",
+      "refs": [
+        "station.barm"
+      ],
+      "tags": [
+        "equipment",
+        "transport"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:01-06:00",
+        "rationale": "Seed Barmston EU ETS metering package (already rated 281.5 barg)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K24 p.22 (Table 2.15)"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K05 p.32 (D-22)"
+          }
+        ]
+      },
+      "event_id": "evt-0023"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "tag": "10-AA31001-A/B-D150",
+    "site": "station.barm",
+    "qty": 1,
+    "capacity_mtpa": 17.0,
+    "design_pressure_barg": 281.5,
+    "eu_ets_regulation": "Article 49, Regulation 601/2012",
+    "_provenance": {
+      "capacity_mtpa": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K24",
+            "p": 22,
+            "ref": "Table 2.15"
+          }
+        ]
+      },
+      "design_pressure_barg": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K24",
+            "p": 22,
+            "ref": "Table 2.15"
+          }
+        ]
+      },
+      "eu_ets_regulation": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K05",
+            "p": 32,
+            "ref": "D-22"
+          }
+        ]
+      }
+    }
+  },
+  "title": "Barmston EU ETS Metering & Analysis Package (10-AA31001-A/B-D150)",
+  "refs": [
+    "station.barm"
+  ],
+  "tags": [
+    "equipment",
+    "transport"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "seed_admin",
+    "timestamp": "2026-12-28T15:57:01-06:00",
+    "rationale": "Seed Barmston EU ETS metering package (already rated 281.5 barg)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K24 p.22 (Table 2.15)"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K05 p.32 (D-22)"
+      }
+    ]
+  },
+  "materialized": true
+}

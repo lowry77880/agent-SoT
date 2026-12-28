@@ -1,0 +1,220 @@
+{
+  "id": "conflict.wr54_comah_tier",
+  "kind": "conflict",
+  "history": [
+    "evt-0040",
+    "evt-0061"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "wr_id": "WR-54",
+        "severity": "medium",
+        "resolution_status": "open",
+        "summary": "K12 p.22 says lower tier, K12 p.27/43 ALARP and K03 basis imply upper tier prior to LOX cut; K05 D-01 says OPP drops to lower tier only after cutting LOX back-up from 4 to 1 tank.",
+        "affected_entities": [
+          "equipment.opp_lox_storage"
+        ],
+        "competing_sources": [
+          {
+            "claim": "Lower tier (conditional on D-01 LOX reduction)",
+            "src": [
+              {
+                "k": "K12",
+                "p": 22
+              },
+              {
+                "k": "K05",
+                "p": 10,
+                "ref": "D-01"
+              }
+            ]
+          },
+          {
+            "claim": "Upper tier (pre-LOX-cut basis)",
+            "src": [
+              {
+                "k": "K12",
+                "p": 27
+              },
+              {
+                "k": "K12",
+                "p": 43
+              }
+            ]
+          }
+        ]
+      },
+      "title": "WR-54: OPP COMAH tier stated differently across K12, K03, and K05 D-01",
+      "refs": [
+        "equipment.opp_lox_storage",
+        "decision.d01_lox_reduction"
+      ],
+      "tags": [
+        "conflict",
+        "wr-54"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:03-06:00",
+        "rationale": "Seed WR-54 COMAH tier conflict record",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K12 p.22"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K12 p.27"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K05 p.10 (D-01)"
+          }
+        ]
+      },
+      "event_id": "evt-0040"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "wr_id": "WR-54",
+        "severity": "medium",
+        "resolution_status": "resolved_conditional",
+        "summary": "K12 p.22 says lower tier, K12 p.27/43 ALARP and K03 basis imply upper tier prior to LOX cut; K05 D-01 says OPP drops to lower tier only after cutting LOX back-up from 4 to 1 tank.",
+        "affected_entities": [
+          "equipment.opp_lox_storage"
+        ],
+        "competing_sources": [
+          {
+            "claim": "Lower tier (conditional on D-01 LOX reduction)",
+            "src": [
+              {
+                "k": "K12",
+                "p": 22
+              },
+              {
+                "k": "K05",
+                "p": 10,
+                "ref": "D-01"
+              }
+            ]
+          },
+          {
+            "claim": "Upper tier (pre-LOX-cut basis)",
+            "src": [
+              {
+                "k": "K12",
+                "p": 27
+              },
+              {
+                "k": "K12",
+                "p": 43
+              }
+            ]
+          }
+        ],
+        "resolved_by_decision": "decision.d01_lox_reduction",
+        "resolution_note": "Lower-tier COMAH holds conditional on D-01 LOX back-up cut to 1x300 m3 (K05 p.9-10, K12 p.22). Pre-cut K03/K12 ALARP basis was upper tier."
+      },
+      "title": "WR-54: OPP COMAH tier stated differently across K12, K03, and K05 D-01",
+      "refs": [
+        "equipment.opp_lox_storage",
+        "decision.d01_lox_reduction"
+      ],
+      "tags": [
+        "conflict",
+        "wr-54"
+      ],
+      "provenance": {
+        "role": "hse_controls",
+        "actor": "agent_hse_controls",
+        "timestamp": "2026-12-28T16:01:19-06:00",
+        "rationale": "Confirm WR-54 resolved conditional on D-01: OPP is lower-tier COMAH with 1x300 m3 back-up LOX tank; reverts to upper tier if blanked LOX tie-ins are commissioned",
+        "evidence": [
+          {
+            "kind": "decision",
+            "ref": "decision.d01_lox_reduction"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K05 p.10 (D-01)"
+          }
+        ]
+      },
+      "event_id": "evt-0061"
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "wr_id": "WR-54",
+    "severity": "medium",
+    "resolution_status": "resolved_conditional",
+    "summary": "K12 p.22 says lower tier, K12 p.27/43 ALARP and K03 basis imply upper tier prior to LOX cut; K05 D-01 says OPP drops to lower tier only after cutting LOX back-up from 4 to 1 tank.",
+    "affected_entities": [
+      "equipment.opp_lox_storage"
+    ],
+    "competing_sources": [
+      {
+        "claim": "Lower tier (conditional on D-01 LOX reduction)",
+        "src": [
+          {
+            "k": "K12",
+            "p": 22
+          },
+          {
+            "k": "K05",
+            "p": 10,
+            "ref": "D-01"
+          }
+        ]
+      },
+      {
+        "claim": "Upper tier (pre-LOX-cut basis)",
+        "src": [
+          {
+            "k": "K12",
+            "p": 27
+          },
+          {
+            "k": "K12",
+            "p": 43
+          }
+        ]
+      }
+    ],
+    "resolved_by_decision": "decision.d01_lox_reduction",
+    "resolution_note": "Lower-tier COMAH holds conditional on D-01 LOX back-up cut to 1x300 m3 (K05 p.9-10, K12 p.22). Pre-cut K03/K12 ALARP basis was upper tier."
+  },
+  "title": "WR-54: OPP COMAH tier stated differently across K12, K03, and K05 D-01",
+  "refs": [
+    "equipment.opp_lox_storage",
+    "decision.d01_lox_reduction"
+  ],
+  "tags": [
+    "conflict",
+    "wr-54"
+  ],
+  "provenance": {
+    "role": "hse_controls",
+    "actor": "agent_hse_controls",
+    "timestamp": "2026-12-28T16:01:19-06:00",
+    "rationale": "Confirm WR-54 resolved conditional on D-01: OPP is lower-tier COMAH with 1x300 m3 back-up LOX tank; reverts to upper tier if blanked LOX tie-ins are commissioned",
+    "evidence": [
+      {
+        "kind": "decision",
+        "ref": "decision.d01_lox_reduction"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K05 p.10 (D-01)"
+      }
+    ]
+  },
+  "materialized": true
+}

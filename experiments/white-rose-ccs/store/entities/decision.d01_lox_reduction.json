@@ -1,0 +1,109 @@
+{
+  "id": "decision.d01_lox_reduction",
+  "kind": "decision",
+  "history": [
+    "evt-0030"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "decision_id": "D-01",
+        "owner": "CPL",
+        "area": "OPP",
+        "tanks_before": "4 x 300 m3",
+        "tanks_after": "1 x 300 m3",
+        "target_comah_tier": "lower_tier",
+        "summary": "Back-up LOX storage cut from four to one 300 m3 tank to ramp boiler 100%->50% and drop OPP to lower-tier COMAH.",
+        "_provenance": {
+          "all_fields": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 9
+              },
+              {
+                "k": "K05",
+                "p": 10
+              }
+            ]
+          }
+        }
+      },
+      "title": "D-01: Liquid Oxygen Back-up Volume Reduced",
+      "refs": [],
+      "tags": [
+        "decision",
+        "d01"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:02-06:00",
+        "rationale": "Record published FEED Decision D-01 from K05 p.9-10",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K05 p.9 (D-01)"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K05 p.10 (D-01)"
+          }
+        ]
+      },
+      "event_id": "evt-0030"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "decision_id": "D-01",
+    "owner": "CPL",
+    "area": "OPP",
+    "tanks_before": "4 x 300 m3",
+    "tanks_after": "1 x 300 m3",
+    "target_comah_tier": "lower_tier",
+    "summary": "Back-up LOX storage cut from four to one 300 m3 tank to ramp boiler 100%->50% and drop OPP to lower-tier COMAH.",
+    "_provenance": {
+      "all_fields": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K05",
+            "p": 9
+          },
+          {
+            "k": "K05",
+            "p": 10
+          }
+        ]
+      }
+    }
+  },
+  "title": "D-01: Liquid Oxygen Back-up Volume Reduced",
+  "refs": [],
+  "tags": [
+    "decision",
+    "d01"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "seed_admin",
+    "timestamp": "2026-12-28T15:57:02-06:00",
+    "rationale": "Record published FEED Decision D-01 from K05 p.9-10",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K05 p.9 (D-01)"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K05 p.10 (D-01)"
+      }
+    ]
+  },
+  "materialized": true
+}

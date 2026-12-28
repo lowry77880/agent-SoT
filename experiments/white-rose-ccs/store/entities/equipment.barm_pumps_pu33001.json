@@ -1,0 +1,374 @@
+{
+  "id": "equipment.barm_pumps_pu33001",
+  "kind": "equipment",
+  "history": [
+    "evt-0021",
+    "evt-0053"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "tag": "04-PU33001A/B/C-D150",
+        "site": "station.barm",
+        "qty_initial": 3,
+        "flow_per_pump_kgh": 277234,
+        "capacity_per_pump_mtpa": 2.43,
+        "rated_head_m": 1182,
+        "absorbed_power_kw": 1200,
+        "op_pressure_range_barg": "100.6 to 178.2",
+        "design_pressure_barg": 281.5,
+        "design_temp_c": "-46 / 50",
+        "duty_split_basis": "conflicted",
+        "pump_efficiency_pct": null,
+        "_provenance": {
+          "flow_per_pump_kgh": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K24",
+                "p": 22,
+                "ref": "Table 2.15"
+              }
+            ]
+          },
+          "rated_head_m": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K24",
+                "p": 22,
+                "ref": "Table 2.15"
+              }
+            ]
+          },
+          "absorbed_power_kw": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K24",
+                "p": 22,
+                "ref": "Table 2.15"
+              }
+            ]
+          },
+          "design_pressure_barg": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K24",
+                "p": 22,
+                "ref": "Table 2.15"
+              }
+            ],
+            "note": "Pump casing/discharge already rated 281.5 barg (2500#)"
+          },
+          "duty_split_basis": {
+            "status": "conflicted",
+            "conflict_ref": "conflict.wr28_barmston_pump_split",
+            "competing": [
+              {
+                "value": "8x2.43_MTPA",
+                "src": [
+                  {
+                    "k": "K29",
+                    "p": 21
+                  }
+                ]
+              },
+              {
+                "value": "3x50pct_3x20pct_2x14.3pct",
+                "src": [
+                  {
+                    "k": "K31",
+                    "p": 31
+                  },
+                  {
+                    "k": "K31",
+                    "p": 32
+                  },
+                  {
+                    "k": "K31",
+                    "p": 38
+                  }
+                ]
+              }
+            ]
+          },
+          "pump_efficiency_pct": {
+            "status": "missing",
+            "note": "Not published independently in KKDs; wrc.json back-calculates 74.4% from m*g*H/1200 kW"
+          }
+        }
+      },
+      "title": "Barmston CO2 Booster Pumps (04-PU33001A/B/C & Future 04-PU33002)",
+      "refs": [
+        "station.barm"
+      ],
+      "tags": [
+        "equipment",
+        "transport"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:01-06:00",
+        "rationale": "Seed Barmston booster pump package with WR-28 duty split conflict and missing efficiency",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K24 p.22 (Table 2.15)"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K29 p.21"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K31 p.31"
+          }
+        ]
+      },
+      "event_id": "evt-0021"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "tag": "04-PU33001A/B/C-D150",
+        "site": "station.barm",
+        "qty_initial": 3,
+        "flow_per_pump_kgh": 277234,
+        "capacity_per_pump_mtpa": 2.43,
+        "rated_head_m": 1182,
+        "absorbed_power_kw": 1200,
+        "op_pressure_range_barg": "100.6 to 178.2",
+        "design_pressure_barg": 281.5,
+        "design_temp_c": "-46 / 50",
+        "duty_split_basis": "conflicted",
+        "pump_efficiency_pct": 74.4,
+        "_provenance": {
+          "flow_per_pump_kgh": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K24",
+                "p": 22,
+                "ref": "Table 2.15"
+              }
+            ]
+          },
+          "rated_head_m": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K24",
+                "p": 22,
+                "ref": "Table 2.15"
+              }
+            ]
+          },
+          "absorbed_power_kw": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K24",
+                "p": 22,
+                "ref": "Table 2.15"
+              }
+            ]
+          },
+          "design_pressure_barg": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K24",
+                "p": 22,
+                "ref": "Table 2.15"
+              }
+            ],
+            "note": "281.5 barg (2500#) already accommodates D-19 235 barg discharge"
+          },
+          "duty_split_basis": {
+            "status": "conflicted",
+            "conflict_ref": "conflict.wr28_barmston_pump_split",
+            "competing": [
+              {
+                "value": "8x2.43_MTPA",
+                "src": [
+                  {
+                    "k": "K29",
+                    "p": 21
+                  }
+                ]
+              },
+              {
+                "value": "3x50pct_3x20pct_2x14.3pct",
+                "src": [
+                  {
+                    "k": "K31",
+                    "p": 31
+                  },
+                  {
+                    "k": "K31",
+                    "p": 32
+                  },
+                  {
+                    "k": "K31",
+                    "p": 38
+                  }
+                ]
+              }
+            ]
+          },
+          "pump_efficiency_pct": {
+            "status": "assumed",
+            "rationale": "Back-calculated 74.4% from K24 rated head (1,182 m), flow (277,234 kg/h), and absorbed power (1,200 kW) per C04/wrc.json; not an independent published KKD value.",
+            "ref": "calc/wrc.json"
+          }
+        },
+        "wr28_engineering_note": "8 x 2.43 MTPA (K29 p.21) = 19.44 MTPA installed (7 duty + 1 standby = 17.01 MTPA, matching 17.0 MTPA Barmston header). K31 P&ID split (3x50%, 3x20%, 2x14.3%) likely reflects phased capacity percentages; left open pending primary K31 verification."
+      },
+      "title": "Barmston CO2 Booster Pumps (04-PU33001A/B/C & Future 04-PU33002)",
+      "refs": [
+        "station.barm"
+      ],
+      "tags": [
+        "equipment",
+        "transport"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:00:23-06:00",
+        "rationale": "Add assumed pump efficiency 74.4% (back-calculated in C04/wrc.json from K24 rated head 1,182 m, flow 277,234 kg/h, 1,200 kW); keep WR-28 duty split open pending K31 P&ID phase-basis check",
+        "evidence": [
+          {
+            "kind": "assumption",
+            "ref": "74.4% pump efficiency back-calculated from K24/wrc.json"
+          }
+        ]
+      },
+      "event_id": "evt-0053"
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "tag": "04-PU33001A/B/C-D150",
+    "site": "station.barm",
+    "qty_initial": 3,
+    "flow_per_pump_kgh": 277234,
+    "capacity_per_pump_mtpa": 2.43,
+    "rated_head_m": 1182,
+    "absorbed_power_kw": 1200,
+    "op_pressure_range_barg": "100.6 to 178.2",
+    "design_pressure_barg": 281.5,
+    "design_temp_c": "-46 / 50",
+    "duty_split_basis": "conflicted",
+    "pump_efficiency_pct": 74.4,
+    "_provenance": {
+      "flow_per_pump_kgh": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K24",
+            "p": 22,
+            "ref": "Table 2.15"
+          }
+        ]
+      },
+      "rated_head_m": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K24",
+            "p": 22,
+            "ref": "Table 2.15"
+          }
+        ]
+      },
+      "absorbed_power_kw": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K24",
+            "p": 22,
+            "ref": "Table 2.15"
+          }
+        ]
+      },
+      "design_pressure_barg": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K24",
+            "p": 22,
+            "ref": "Table 2.15"
+          }
+        ],
+        "note": "281.5 barg (2500#) already accommodates D-19 235 barg discharge"
+      },
+      "duty_split_basis": {
+        "status": "conflicted",
+        "conflict_ref": "conflict.wr28_barmston_pump_split",
+        "competing": [
+          {
+            "value": "8x2.43_MTPA",
+            "src": [
+              {
+                "k": "K29",
+                "p": 21
+              }
+            ]
+          },
+          {
+            "value": "3x50pct_3x20pct_2x14.3pct",
+            "src": [
+              {
+                "k": "K31",
+                "p": 31
+              },
+              {
+                "k": "K31",
+                "p": 32
+              },
+              {
+                "k": "K31",
+                "p": 38
+              }
+            ]
+          }
+        ]
+      },
+      "pump_efficiency_pct": {
+        "status": "assumed",
+        "rationale": "Back-calculated 74.4% from K24 rated head (1,182 m), flow (277,234 kg/h), and absorbed power (1,200 kW) per C04/wrc.json; not an independent published KKD value.",
+        "ref": "calc/wrc.json"
+      }
+    },
+    "wr28_engineering_note": "8 x 2.43 MTPA (K29 p.21) = 19.44 MTPA installed (7 duty + 1 standby = 17.01 MTPA, matching 17.0 MTPA Barmston header). K31 P&ID split (3x50%, 3x20%, 2x14.3%) likely reflects phased capacity percentages; left open pending primary K31 verification."
+  },
+  "title": "Barmston CO2 Booster Pumps (04-PU33001A/B/C & Future 04-PU33002)",
+  "refs": [
+    "station.barm"
+  ],
+  "tags": [
+    "equipment",
+    "transport"
+  ],
+  "provenance": {
+    "role": "pipeline_transport",
+    "actor": "agent_pipeline_transport",
+    "timestamp": "2026-12-28T16:00:23-06:00",
+    "rationale": "Add assumed pump efficiency 74.4% (back-calculated in C04/wrc.json from K24 rated head 1,182 m, flow 277,234 kg/h, 1,200 kW); keep WR-28 duty split open pending K31 P&ID phase-basis check",
+    "evidence": [
+      {
+        "kind": "assumption",
+        "ref": "74.4% pump efficiency back-calculated from K24/wrc.json"
+      }
+    ]
+  },
+  "materialized": true
+}

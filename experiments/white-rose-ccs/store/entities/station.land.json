@@ -1,0 +1,139 @@
+{
+  "id": "station.land",
+  "kind": "station",
+  "history": [
+    "evt-0010"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "site_code": "D160",
+        "description": "Onshore to offshore transition.",
+        "kp_km": 73.1,
+        "lat": 54.02873,
+        "lon": -0.21423,
+        "_provenance": {
+          "kp_km": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "PL-DCO",
+                "p": 48
+              }
+            ]
+          },
+          "lat": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K33",
+                "p": 53,
+                "ref": "Table 6.3"
+              }
+            ]
+          },
+          "lon": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K33",
+                "p": 53,
+                "ref": "Table 6.3"
+              }
+            ]
+          }
+        }
+      },
+      "title": "Landfall (D160)",
+      "refs": [],
+      "tags": [
+        "station",
+        "landfall",
+        "transport"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:00-06:00",
+        "rationale": "Seed Landfall transition station",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD PL-DCO p.48"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K33 p.53 (Table 6.3)"
+          }
+        ]
+      },
+      "event_id": "evt-0010"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "site_code": "D160",
+    "description": "Onshore to offshore transition.",
+    "kp_km": 73.1,
+    "lat": 54.02873,
+    "lon": -0.21423,
+    "_provenance": {
+      "kp_km": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "PL-DCO",
+            "p": 48
+          }
+        ]
+      },
+      "lat": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K33",
+            "p": 53,
+            "ref": "Table 6.3"
+          }
+        ]
+      },
+      "lon": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K33",
+            "p": 53,
+            "ref": "Table 6.3"
+          }
+        ]
+      }
+    }
+  },
+  "title": "Landfall (D160)",
+  "refs": [],
+  "tags": [
+    "station",
+    "landfall",
+    "transport"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "seed_admin",
+    "timestamp": "2026-12-28T15:57:00-06:00",
+    "rationale": "Seed Landfall transition station",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "White Rose KKD PL-DCO p.48"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K33 p.53 (Table 6.3)"
+      }
+    ]
+  },
+  "materialized": true
+}

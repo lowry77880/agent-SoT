@@ -1,0 +1,30 @@
+{
+  "id": "feed-baseline",
+  "kind": "baseline",
+  "title": "white-rose-ccs (feed-baseline)",
+  "description": "",
+  "extends": null,
+  "members": {
+    "project.white_rose_ccs": 1
+  },
+  "overrides": {},
+  "status": "Preliminary",
+  "provenance": {
+    "role": "admin",
+    "actor": "seed_admin",
+    "timestamp": "2026-12-28T15:56:59-06:00",
+    "rationale": "Pin initial baseline input set 'feed-baseline'.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "sot.py init"
+      }
+    ]
+  },
+  "event_id": "evt-0002",
+  "resolved_input_set_hash": "f82e996fded76416ba7660271d953a124be53c66786f5397c6315348ba3fcabf",
+  "resolved_members": {
+    "project.white_rose_ccs": 1
+  },
+  "materialized": true
+}

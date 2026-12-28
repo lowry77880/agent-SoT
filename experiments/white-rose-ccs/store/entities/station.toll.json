@@ -1,0 +1,105 @@
+{
+  "id": "station.toll",
+  "kind": "station",
+  "history": [
+    "evt-0006"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "site_code": "D120",
+        "description": "Sectionalising valve with a 300 mm bypass.",
+        "streams": [
+          "4",
+          "5"
+        ],
+        "kp_km": null,
+        "_provenance": {
+          "site_code": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 24,
+                "ref": "Section 4.3.7"
+              }
+            ]
+          },
+          "kp_km": {
+            "status": "missing",
+            "note": "Local dashboard KP=26 was flagged class X (demo content); omitted"
+          }
+        }
+      },
+      "title": "Tollingham Block Valve (D120)",
+      "refs": [],
+      "tags": [
+        "station",
+        "onshore",
+        "transport"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:00-06:00",
+        "rationale": "Seed Tollingham block valve station (omitting X-class demo KP)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K29 p.24 (Section 4.3.7)"
+          }
+        ]
+      },
+      "event_id": "evt-0006"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "site_code": "D120",
+    "description": "Sectionalising valve with a 300 mm bypass.",
+    "streams": [
+      "4",
+      "5"
+    ],
+    "kp_km": null,
+    "_provenance": {
+      "site_code": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K29",
+            "p": 24,
+            "ref": "Section 4.3.7"
+          }
+        ]
+      },
+      "kp_km": {
+        "status": "missing",
+        "note": "Local dashboard KP=26 was flagged class X (demo content); omitted"
+      }
+    }
+  },
+  "title": "Tollingham Block Valve (D120)",
+  "refs": [],
+  "tags": [
+    "station",
+    "onshore",
+    "transport"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "seed_admin",
+    "timestamp": "2026-12-28T15:57:00-06:00",
+    "rationale": "Seed Tollingham block valve station (omitting X-class demo KP)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K29 p.24 (Section 4.3.7)"
+      }
+    ]
+  },
+  "materialized": true
+}

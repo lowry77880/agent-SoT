@@ -1,0 +1,544 @@
+{
+  "id": "pipeline_section.land_plat",
+  "kind": "pipeline_section",
+  "history": [
+    "evt-0015",
+    "evt-0048"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "from_station": "station.land",
+        "to_station": "station.plat",
+        "nd_mm": 600,
+        "od_mm": 610.0,
+        "wt_mm": 24.0,
+        "grade": "L450 / X65, SAW, concrete weight coat",
+        "length_km": 90.0,
+        "design_pressure_barg": 182,
+        "design_temp_c": "-46 to 50",
+        "design_code": "PD 8010-2",
+        "_provenance": {
+          "od_mm": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 28,
+                "ref": "Section 4.3.9"
+              }
+            ]
+          },
+          "wt_mm": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 28,
+                "ref": "Section 4.3.9"
+              }
+            ],
+            "note": "Pre-D-19 value; D-19 notes thicker wall offset by less concrete coating"
+          },
+          "length_km": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 28,
+                "ref": "Section 4.3.9"
+              }
+            ]
+          },
+          "design_pressure_barg": {
+            "status": "conflicted",
+            "conflict_ref": "conflict.wr38_d19_propagation",
+            "competing": [
+              {
+                "value": 182,
+                "src": [
+                  {
+                    "k": "K29",
+                    "p": 28,
+                    "ref": "Section 4.3.9"
+                  },
+                  {
+                    "k": "K38",
+                    "p": 117
+                  },
+                  {
+                    "k": "K39",
+                    "p": 47
+                  }
+                ]
+              },
+              {
+                "value": 200,
+                "src": [
+                  {
+                    "k": "K41",
+                    "p": 14
+                  },
+                  {
+                    "k": "K43",
+                    "p": 9
+                  }
+                ],
+                "note": "182 barg operating / 200 barg design"
+              },
+              {
+                "value": 235,
+                "src": [
+                  {
+                    "k": "K05",
+                    "p": 30,
+                    "ref": "D-19"
+                  },
+                  {
+                    "k": "K01",
+                    "p": 28
+                  },
+                  {
+                    "k": "K02",
+                    "p": 55
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "title": "Landfall to Endurance Offshore Pipeline (600 mm ND)",
+      "refs": [
+        "station.land",
+        "station.plat"
+      ],
+      "tags": [
+        "pipeline",
+        "offshore",
+        "offshore-regime"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:01-06:00",
+        "rationale": "Seed Landfall to Endurance offshore pipeline with WR-38 and WR-17 pressure conflicts",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K29 p.28 (Section 4.3.9)"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K05 p.30 (D-19)"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K41 p.14"
+          }
+        ]
+      },
+      "event_id": "evt-0015"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "from_station": "station.land",
+        "to_station": "station.plat",
+        "nd_mm": 600,
+        "od_mm": 610.0,
+        "wt_mm": 24.0,
+        "grade": "L450 / X65, SAW, concrete weight coat",
+        "length_km": 90.0,
+        "design_pressure_barg": 235,
+        "design_temp_c": "-46 to 50",
+        "design_code": "PD 8010-2",
+        "_provenance": {
+          "od_mm": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 28,
+                "ref": "Section 4.3.9"
+              }
+            ]
+          },
+          "wt_mm": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 28,
+                "ref": "Section 4.3.9"
+              }
+            ],
+            "note": "Pre-D-19 value; D-19 notes thicker wall offset by less concrete coating"
+          },
+          "length_km": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 28,
+                "ref": "Section 4.3.9"
+              }
+            ]
+          },
+          "design_pressure_barg": {
+            "status": "sourced",
+            "conflict_ref": "conflict.wr38_d19_propagation",
+            "competing": [
+              {
+                "value": 182,
+                "src": [
+                  {
+                    "k": "K29",
+                    "p": 28,
+                    "ref": "Section 4.3.9"
+                  },
+                  {
+                    "k": "K38",
+                    "p": 117
+                  },
+                  {
+                    "k": "K39",
+                    "p": 47
+                  }
+                ]
+              },
+              {
+                "value": 200,
+                "src": [
+                  {
+                    "k": "K41",
+                    "p": 14
+                  },
+                  {
+                    "k": "K43",
+                    "p": 9
+                  }
+                ],
+                "note": "182 barg operating / 200 barg design"
+              },
+              {
+                "value": 235,
+                "src": [
+                  {
+                    "k": "K05",
+                    "p": 30,
+                    "ref": "D-19"
+                  },
+                  {
+                    "k": "K01",
+                    "p": 28
+                  },
+                  {
+                    "k": "K02",
+                    "p": 55
+                  }
+                ]
+              }
+            ],
+            "src": [
+              {
+                "k": "K05",
+                "p": 30,
+                "ref": "D-19"
+              },
+              {
+                "k": "K01",
+                "p": 28
+              },
+              {
+                "k": "K02",
+                "p": 55
+              }
+            ],
+            "decision_ref": "decision.d19_235barg_uprating",
+            "superseded": [
+              {
+                "value": 182,
+                "src": [
+                  {
+                    "k": "K29",
+                    "p": 28,
+                    "ref": "Section 4.3.9"
+                  },
+                  {
+                    "k": "K38",
+                    "p": 117
+                  },
+                  {
+                    "k": "K39",
+                    "p": 47
+                  }
+                ]
+              },
+              {
+                "value": 200,
+                "src": [
+                  {
+                    "k": "K41",
+                    "p": 14
+                  },
+                  {
+                    "k": "K43",
+                    "p": 9
+                  }
+                ]
+              }
+            ]
+          },
+          "wall_thickness_d19_note": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 30,
+                "ref": "D-19"
+              }
+            ]
+          }
+        },
+        "wall_thickness_d19_note": "K05 p.30 D-19 notes thicker offshore wall required for 235 barg is largely offset by reduced concrete weight coating; exact revised wt_mm not published in KKDs"
+      },
+      "title": "Landfall to Endurance Offshore Pipeline (600 mm ND)",
+      "refs": [
+        "station.land",
+        "station.plat"
+      ],
+      "tags": [
+        "pipeline",
+        "offshore",
+        "offshore-regime"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T15:59:31-06:00",
+        "rationale": "Coordinated D-19 propagation (pipeline_transport + offshore_storage): uprate Barmston->Landfall, Landfall->Endurance, and Endurance reception filters to 235 barg per K05 p.30 D-19, K01 p.28, K02 p.55",
+        "evidence": [
+          {
+            "kind": "decision",
+            "ref": "decision.d19_235barg_uprating"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K05 p.30 (D-19)"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K01 p.28"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K02 p.55"
+          }
+        ]
+      },
+      "event_id": "evt-0048"
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "from_station": "station.land",
+    "to_station": "station.plat",
+    "nd_mm": 600,
+    "od_mm": 610.0,
+    "wt_mm": 24.0,
+    "grade": "L450 / X65, SAW, concrete weight coat",
+    "length_km": 90.0,
+    "design_pressure_barg": 235,
+    "design_temp_c": "-46 to 50",
+    "design_code": "PD 8010-2",
+    "_provenance": {
+      "od_mm": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K29",
+            "p": 28,
+            "ref": "Section 4.3.9"
+          }
+        ]
+      },
+      "wt_mm": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K29",
+            "p": 28,
+            "ref": "Section 4.3.9"
+          }
+        ],
+        "note": "Pre-D-19 value; D-19 notes thicker wall offset by less concrete coating"
+      },
+      "length_km": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K29",
+            "p": 28,
+            "ref": "Section 4.3.9"
+          }
+        ]
+      },
+      "design_pressure_barg": {
+        "status": "sourced",
+        "conflict_ref": "conflict.wr38_d19_propagation",
+        "competing": [
+          {
+            "value": 182,
+            "src": [
+              {
+                "k": "K29",
+                "p": 28,
+                "ref": "Section 4.3.9"
+              },
+              {
+                "k": "K38",
+                "p": 117
+              },
+              {
+                "k": "K39",
+                "p": 47
+              }
+            ]
+          },
+          {
+            "value": 200,
+            "src": [
+              {
+                "k": "K41",
+                "p": 14
+              },
+              {
+                "k": "K43",
+                "p": 9
+              }
+            ],
+            "note": "182 barg operating / 200 barg design"
+          },
+          {
+            "value": 235,
+            "src": [
+              {
+                "k": "K05",
+                "p": 30,
+                "ref": "D-19"
+              },
+              {
+                "k": "K01",
+                "p": 28
+              },
+              {
+                "k": "K02",
+                "p": 55
+              }
+            ]
+          }
+        ],
+        "src": [
+          {
+            "k": "K05",
+            "p": 30,
+            "ref": "D-19"
+          },
+          {
+            "k": "K01",
+            "p": 28
+          },
+          {
+            "k": "K02",
+            "p": 55
+          }
+        ],
+        "decision_ref": "decision.d19_235barg_uprating",
+        "superseded": [
+          {
+            "value": 182,
+            "src": [
+              {
+                "k": "K29",
+                "p": 28,
+                "ref": "Section 4.3.9"
+              },
+              {
+                "k": "K38",
+                "p": 117
+              },
+              {
+                "k": "K39",
+                "p": 47
+              }
+            ]
+          },
+          {
+            "value": 200,
+            "src": [
+              {
+                "k": "K41",
+                "p": 14
+              },
+              {
+                "k": "K43",
+                "p": 9
+              }
+            ]
+          }
+        ]
+      },
+      "wall_thickness_d19_note": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K05",
+            "p": 30,
+            "ref": "D-19"
+          }
+        ]
+      }
+    },
+    "wall_thickness_d19_note": "K05 p.30 D-19 notes thicker offshore wall required for 235 barg is largely offset by reduced concrete weight coating; exact revised wt_mm not published in KKDs"
+  },
+  "title": "Landfall to Endurance Offshore Pipeline (600 mm ND)",
+  "refs": [
+    "station.land",
+    "station.plat"
+  ],
+  "tags": [
+    "pipeline",
+    "offshore",
+    "offshore-regime"
+  ],
+  "provenance": {
+    "role": "pipeline_transport",
+    "actor": "agent_pipeline_transport",
+    "timestamp": "2026-12-28T15:59:31-06:00",
+    "rationale": "Coordinated D-19 propagation (pipeline_transport + offshore_storage): uprate Barmston->Landfall, Landfall->Endurance, and Endurance reception filters to 235 barg per K05 p.30 D-19, K01 p.28, K02 p.55",
+    "evidence": [
+      {
+        "kind": "decision",
+        "ref": "decision.d19_235barg_uprating"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K05 p.30 (D-19)"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K01 p.28"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K02 p.55"
+      }
+    ]
+  },
+  "materialized": true
+}

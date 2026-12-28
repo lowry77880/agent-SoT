@@ -1,0 +1,388 @@
+{
+  "id": "pipeline_section.camb_barm",
+  "kind": "pipeline_section",
+  "history": [
+    "evt-0013",
+    "evt-0052"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "from_station": "station.camb",
+        "to_station": "station.barm",
+        "nd_mm": 600,
+        "od_mm": 610.0,
+        "wt_min_mm": 19.1,
+        "grade": "L450 / X65",
+        "length_km": 69.0,
+        "maop_barg": 135,
+        "design_temp_c": "0 to 25",
+        "design_code": "PD 8010-1",
+        "roughness_mm": null,
+        "_provenance": {
+          "od_mm": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 24,
+                "ref": "Section 4.3.7, Table 4.12"
+              }
+            ]
+          },
+          "wt_min_mm": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 24,
+                "ref": "Section 4.3.7, Table 4.12"
+              }
+            ]
+          },
+          "length_km": {
+            "status": "conflicted",
+            "conflict_ref": "conflict.wr02_wr50_trunk_length",
+            "competing": [
+              {
+                "value": 69.0,
+                "src": [
+                  {
+                    "k": "K29",
+                    "p": 24,
+                    "ref": "Table 4.12"
+                  },
+                  {
+                    "k": "K01",
+                    "p": 105
+                  }
+                ]
+              },
+              {
+                "value": 67.0,
+                "src": [
+                  {
+                    "k": "K35",
+                    "p": 9
+                  }
+                ]
+              },
+              {
+                "value": 68.0,
+                "src": [
+                  {
+                    "k": "PL-ExA",
+                    "p": 75
+                  },
+                  {
+                    "k": "PL-DL",
+                    "p": 2
+                  }
+                ],
+                "note": "DCO papers ~68 km; chainages 66-67.5 km"
+              },
+              {
+                "value": 60.0,
+                "src": [
+                  {
+                    "k": "K43",
+                    "p": 9
+                  },
+                  {
+                    "k": "K44",
+                    "p": 5
+                  }
+                ]
+              }
+            ]
+          },
+          "maop_barg": {
+            "status": "conflicted",
+            "conflict_ref": "conflict.wr17_maop",
+            "competing": [
+              {
+                "value": 135,
+                "src": [
+                  {
+                    "k": "K29",
+                    "p": 24,
+                    "ref": "Table 4.12"
+                  },
+                  {
+                    "k": "K02",
+                    "p": 53
+                  },
+                  {
+                    "k": "PL-ExA",
+                    "p": 75
+                  }
+                ]
+              },
+              {
+                "value": 150,
+                "src": [
+                  {
+                    "k": "K43",
+                    "p": 9
+                  }
+                ]
+              }
+            ]
+          },
+          "roughness_mm": {
+            "status": "missing",
+            "note": "Not published in KKDs; wrc.json uses assumed 0.045 mm for new commercial steel"
+          }
+        }
+      },
+      "title": "Camblesforth to Barmston Onshore Trunk (600 mm ND)",
+      "refs": [
+        "station.camb",
+        "station.barm"
+      ],
+      "tags": [
+        "pipeline",
+        "onshore"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:00-06:00",
+        "rationale": "Seed Camblesforth to Barmston 600 mm onshore trunk with WR-2/WR-50/WR-17 conflicts and missing roughness",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K29 p.24 (Table 4.12)"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K35 p.9"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K43 p.9"
+          }
+        ]
+      },
+      "event_id": "evt-0013"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "from_station": "station.camb",
+        "to_station": "station.barm",
+        "nd_mm": 600,
+        "od_mm": 610.0,
+        "wt_min_mm": 19.1,
+        "grade": "L450 / X65",
+        "length_km": 68,
+        "maop_barg": 135,
+        "design_temp_c": "0 to 25",
+        "design_code": "PD 8010-1",
+        "roughness_mm": 0.045,
+        "_provenance": {
+          "od_mm": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 24,
+                "ref": "Section 4.3.7, Table 4.12"
+              }
+            ]
+          },
+          "wt_min_mm": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 24,
+                "ref": "Section 4.3.7, Table 4.12"
+              }
+            ]
+          },
+          "length_km": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "PL-ExA",
+                "p": 75
+              },
+              {
+                "k": "PL-DL",
+                "p": 2
+              }
+            ],
+            "decision_ref": "decision.wr02_wr50_trunk_length",
+            "note": "Adopted 68.0 km DCO basis; sensitivity 66.3-69.0 km (K35 67, K29 69); rejected K43/K44 60 km"
+          },
+          "maop_barg": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 24,
+                "ref": "Table 4.12"
+              },
+              {
+                "k": "K02",
+                "p": 53
+              },
+              {
+                "k": "PL-ExA",
+                "p": 75
+              }
+            ],
+            "decision_ref": "decision.wr17_maop_resolution",
+            "note": "Rejected K43 p.9 150 barg outlier"
+          },
+          "roughness_mm": {
+            "status": "assumed",
+            "rationale": "Assumed 0.045 mm for new commercial carbon steel pipe (not published in White Rose KKDs; matches wrc.json hydraulic basis)",
+            "ref": "calc/wrc.json"
+          }
+        }
+      },
+      "title": "Camblesforth to Barmston Onshore Trunk (600 mm ND)",
+      "refs": [
+        "station.camb",
+        "station.barm"
+      ],
+      "tags": [
+        "pipeline",
+        "onshore"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:00:22-06:00",
+        "rationale": "Apply WR-17 (135 barg) and WR-2/WR-50 (68.0 km DCO basis) decisions; fill missing pipe roughness as assumed 0.045 mm (new commercial steel, per wrc.json)",
+        "evidence": [
+          {
+            "kind": "decision",
+            "ref": "decision.wr17_maop_resolution"
+          },
+          {
+            "kind": "decision",
+            "ref": "decision.wr02_wr50_trunk_length"
+          },
+          {
+            "kind": "assumption",
+            "ref": "0.045 mm new commercial steel roughness (wrc.json)"
+          }
+        ]
+      },
+      "event_id": "evt-0052"
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "from_station": "station.camb",
+    "to_station": "station.barm",
+    "nd_mm": 600,
+    "od_mm": 610.0,
+    "wt_min_mm": 19.1,
+    "grade": "L450 / X65",
+    "length_km": 68,
+    "maop_barg": 135,
+    "design_temp_c": "0 to 25",
+    "design_code": "PD 8010-1",
+    "roughness_mm": 0.045,
+    "_provenance": {
+      "od_mm": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K29",
+            "p": 24,
+            "ref": "Section 4.3.7, Table 4.12"
+          }
+        ]
+      },
+      "wt_min_mm": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K29",
+            "p": 24,
+            "ref": "Section 4.3.7, Table 4.12"
+          }
+        ]
+      },
+      "length_km": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "PL-ExA",
+            "p": 75
+          },
+          {
+            "k": "PL-DL",
+            "p": 2
+          }
+        ],
+        "decision_ref": "decision.wr02_wr50_trunk_length",
+        "note": "Adopted 68.0 km DCO basis; sensitivity 66.3-69.0 km (K35 67, K29 69); rejected K43/K44 60 km"
+      },
+      "maop_barg": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K29",
+            "p": 24,
+            "ref": "Table 4.12"
+          },
+          {
+            "k": "K02",
+            "p": 53
+          },
+          {
+            "k": "PL-ExA",
+            "p": 75
+          }
+        ],
+        "decision_ref": "decision.wr17_maop_resolution",
+        "note": "Rejected K43 p.9 150 barg outlier"
+      },
+      "roughness_mm": {
+        "status": "assumed",
+        "rationale": "Assumed 0.045 mm for new commercial carbon steel pipe (not published in White Rose KKDs; matches wrc.json hydraulic basis)",
+        "ref": "calc/wrc.json"
+      }
+    }
+  },
+  "title": "Camblesforth to Barmston Onshore Trunk (600 mm ND)",
+  "refs": [
+    "station.camb",
+    "station.barm"
+  ],
+  "tags": [
+    "pipeline",
+    "onshore"
+  ],
+  "provenance": {
+    "role": "pipeline_transport",
+    "actor": "agent_pipeline_transport",
+    "timestamp": "2026-12-28T16:00:22-06:00",
+    "rationale": "Apply WR-17 (135 barg) and WR-2/WR-50 (68.0 km DCO basis) decisions; fill missing pipe roughness as assumed 0.045 mm (new commercial steel, per wrc.json)",
+    "evidence": [
+      {
+        "kind": "decision",
+        "ref": "decision.wr17_maop_resolution"
+      },
+      {
+        "kind": "decision",
+        "ref": "decision.wr02_wr50_trunk_length"
+      },
+      {
+        "kind": "assumption",
+        "ref": "0.045 mm new commercial steel roughness (wrc.json)"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,217 @@
+{
+  "id": "conflict.wr51_well_count",
+  "kind": "conflict",
+  "history": [
+    "evt-0039",
+    "evt-0066"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "wr_id": "WR-51",
+        "severity": "medium",
+        "resolution_status": "open",
+        "summary": "K37 aimed for 2 wells; K05 D-23 RAM study chose 3 wells (99.2% availability vs 86%); K39 and K44 confirm 3 injectors on 6-slot platform.",
+        "affected_entities": [
+          "equipment.endurance_wellheads",
+          "station.plat"
+        ],
+        "competing_sources": [
+          {
+            "claim": "2-well design aim (86% availability)",
+            "src": [
+              {
+                "k": "K37",
+                "p": 13
+              }
+            ]
+          },
+          {
+            "claim": "3 injectors on 6-slot platform (99.2% availability)",
+            "src": [
+              {
+                "k": "K05",
+                "p": 33,
+                "ref": "D-23"
+              },
+              {
+                "k": "K39",
+                "p": 12
+              },
+              {
+                "k": "K44",
+                "p": 6
+              }
+            ]
+          }
+        ]
+      },
+      "title": "WR-51: Two-well aim in K37 vs three wells chosen in K05 D-23",
+      "refs": [
+        "equipment.endurance_wellheads",
+        "decision.d23_three_wells"
+      ],
+      "tags": [
+        "conflict",
+        "wr-51"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:03-06:00",
+        "rationale": "Seed WR-51 well count conflict record",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K37 p.13"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K05 p.33 (D-23)"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K39 p.12"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K44 p.6"
+          }
+        ]
+      },
+      "event_id": "evt-0039"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "wr_id": "WR-51",
+        "severity": "medium",
+        "resolution_status": "resolved",
+        "summary": "K37 aimed for 2 wells; K05 D-23 RAM study chose 3 wells (99.2% availability vs 86%); K39 and K44 confirm 3 injectors on 6-slot platform.",
+        "affected_entities": [
+          "equipment.endurance_wellheads",
+          "station.plat"
+        ],
+        "competing_sources": [
+          {
+            "claim": "2-well design aim (86% availability)",
+            "src": [
+              {
+                "k": "K37",
+                "p": 13
+              }
+            ]
+          },
+          {
+            "claim": "3 injectors on 6-slot platform (99.2% availability)",
+            "src": [
+              {
+                "k": "K05",
+                "p": 33,
+                "ref": "D-23"
+              },
+              {
+                "k": "K39",
+                "p": 12
+              },
+              {
+                "k": "K44",
+                "p": 6
+              }
+            ]
+          }
+        ],
+        "resolved_by_decision": "decision.d23_three_wells"
+      },
+      "title": "WR-51: Two-well aim in K37 vs three wells chosen in K05 D-23",
+      "refs": [
+        "equipment.endurance_wellheads",
+        "decision.d23_three_wells"
+      ],
+      "tags": [
+        "conflict",
+        "wr-51"
+      ],
+      "provenance": {
+        "role": "offshore_storage",
+        "actor": "agent_offshore_storage",
+        "timestamp": "2026-12-28T16:01:21-06:00",
+        "rationale": "Close WR-51 per K05 D-23 (and K39 p.12, K44 p.6): 3 active 5.5 in injector wells on 6-slot platform (99.2% availability)",
+        "evidence": [
+          {
+            "kind": "decision",
+            "ref": "decision.d23_three_wells"
+          }
+        ]
+      },
+      "event_id": "evt-0066"
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "wr_id": "WR-51",
+    "severity": "medium",
+    "resolution_status": "resolved",
+    "summary": "K37 aimed for 2 wells; K05 D-23 RAM study chose 3 wells (99.2% availability vs 86%); K39 and K44 confirm 3 injectors on 6-slot platform.",
+    "affected_entities": [
+      "equipment.endurance_wellheads",
+      "station.plat"
+    ],
+    "competing_sources": [
+      {
+        "claim": "2-well design aim (86% availability)",
+        "src": [
+          {
+            "k": "K37",
+            "p": 13
+          }
+        ]
+      },
+      {
+        "claim": "3 injectors on 6-slot platform (99.2% availability)",
+        "src": [
+          {
+            "k": "K05",
+            "p": 33,
+            "ref": "D-23"
+          },
+          {
+            "k": "K39",
+            "p": 12
+          },
+          {
+            "k": "K44",
+            "p": 6
+          }
+        ]
+      }
+    ],
+    "resolved_by_decision": "decision.d23_three_wells"
+  },
+  "title": "WR-51: Two-well aim in K37 vs three wells chosen in K05 D-23",
+  "refs": [
+    "equipment.endurance_wellheads",
+    "decision.d23_three_wells"
+  ],
+  "tags": [
+    "conflict",
+    "wr-51"
+  ],
+  "provenance": {
+    "role": "offshore_storage",
+    "actor": "agent_offshore_storage",
+    "timestamp": "2026-12-28T16:01:21-06:00",
+    "rationale": "Close WR-51 per K05 D-23 (and K39 p.12, K44 p.6): 3 active 5.5 in injector wells on 6-slot platform (99.2% availability)",
+    "evidence": [
+      {
+        "kind": "decision",
+        "ref": "decision.d23_three_wells"
+      }
+    ]
+  },
+  "materialized": true
+}

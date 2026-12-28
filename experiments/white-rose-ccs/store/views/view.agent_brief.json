@@ -1,0 +1,26 @@
+{
+  "id": "view.agent_brief",
+  "renderer": "agent_brief",
+  "input_set": "feed-baseline",
+  "select": [],
+  "format": "markdown",
+  "description": "Orientation brief for white-rose-ccs: project, entities, requirements, calc bindings, open issues.",
+  "status": "Preliminary",
+  "provenance": {
+    "role": "admin",
+    "actor": "seed_admin",
+    "timestamp": "2026-12-28T15:56:59-06:00",
+    "rationale": "Register default agent orientation brief view.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "sot.py init"
+      }
+    ]
+  },
+  "event_id": "evt-0003",
+  "history": [
+    "evt-0003"
+  ],
+  "materialized": true
+}

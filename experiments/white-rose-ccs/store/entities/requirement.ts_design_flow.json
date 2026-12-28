@@ -1,0 +1,97 @@
+{
+  "id": "requirement.ts_design_flow",
+  "kind": "requirement",
+  "history": [
+    "evt-0043"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target": [
+          "stream.s01_drax_out",
+          "stream.s03_camb_combined",
+          "stream.s11_barm_suction",
+          "stream.s12_barm_discharge",
+          "stream.s14_endurance_rx"
+        ],
+        "layer": "policy",
+        "constraints": [
+          {
+            "field": "mass_flow_kgh",
+            "op": "==",
+            "value": 305374,
+            "message": "T&S design flow must equal 305,374 kg/h (K02 p.22 / K23 Table 2.14 Note 1)"
+          }
+        ]
+      },
+      "title": "T&S Design Mass Flow == 305,374 kg/h",
+      "refs": [],
+      "tags": [
+        "requirement",
+        "flow"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:03-06:00",
+        "rationale": "Encode T&S design mass flow policy constraint from K02 p.22 & K23 Table 2.14",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K02 p.22"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K23 p.22 (Table 2.14, Note 1)"
+          }
+        ]
+      },
+      "event_id": "evt-0043"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target": [
+      "stream.s01_drax_out",
+      "stream.s03_camb_combined",
+      "stream.s11_barm_suction",
+      "stream.s12_barm_discharge",
+      "stream.s14_endurance_rx"
+    ],
+    "layer": "policy",
+    "constraints": [
+      {
+        "field": "mass_flow_kgh",
+        "op": "==",
+        "value": 305374,
+        "message": "T&S design flow must equal 305,374 kg/h (K02 p.22 / K23 Table 2.14 Note 1)"
+      }
+    ]
+  },
+  "title": "T&S Design Mass Flow == 305,374 kg/h",
+  "refs": [],
+  "tags": [
+    "requirement",
+    "flow"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "seed_admin",
+    "timestamp": "2026-12-28T15:57:03-06:00",
+    "rationale": "Encode T&S design mass flow policy constraint from K02 p.22 & K23 Table 2.14",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K02 p.22"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K23 p.22 (Table 2.14, Note 1)"
+      }
+    ]
+  },
+  "materialized": true
+}

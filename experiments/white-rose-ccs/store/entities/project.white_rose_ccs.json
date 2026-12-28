@@ -1,0 +1,53 @@
+{
+  "id": "project.white_rose_ccs",
+  "kind": "project",
+  "history": [
+    "evt-0001"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "domain": "ccs-feed"
+      },
+      "title": "UK White Rose CCS FEED — Agent-SoT v1.3 Testbed",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:56:59-06:00",
+        "rationale": "Initialize event-sourced store 'white-rose-ccs'.",
+        "evidence": [
+          {
+            "kind": "note",
+            "ref": "sot.py init"
+          }
+        ]
+      },
+      "event_id": "evt-0001"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "domain": "ccs-feed"
+  },
+  "title": "UK White Rose CCS FEED — Agent-SoT v1.3 Testbed",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "seed_admin",
+    "timestamp": "2026-12-28T15:56:59-06:00",
+    "rationale": "Initialize event-sourced store 'white-rose-ccs'.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "sot.py init"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,97 @@
+{
+  "id": "requirement.onshore_maop",
+  "kind": "requirement",
+  "history": [
+    "evt-0044"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target": [
+          "pipeline_section.drax_camb",
+          "pipeline_section.camb_barm"
+        ],
+        "layer": "regulatory",
+        "constraints": [
+          {
+            "field": "maop_barg",
+            "op": "<=",
+            "value": 135,
+            "message": "Onshore pipeline MAOP must not exceed 135 barg (PD 8010-1, K29 Table 4.12, PL-ExA p.75)"
+          }
+        ]
+      },
+      "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+      "refs": [
+        "pipeline_section.drax_camb",
+        "pipeline_section.camb_barm"
+      ],
+      "tags": [
+        "requirement",
+        "maop"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:03-06:00",
+        "rationale": "Encode regulatory onshore MAOP floor <= 135 barg",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K29 p.24 (Table 4.12)"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD PL-ExA p.75"
+          }
+        ]
+      },
+      "event_id": "evt-0044"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target": [
+      "pipeline_section.drax_camb",
+      "pipeline_section.camb_barm"
+    ],
+    "layer": "regulatory",
+    "constraints": [
+      {
+        "field": "maop_barg",
+        "op": "<=",
+        "value": 135,
+        "message": "Onshore pipeline MAOP must not exceed 135 barg (PD 8010-1, K29 Table 4.12, PL-ExA p.75)"
+      }
+    ]
+  },
+  "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+  "refs": [
+    "pipeline_section.drax_camb",
+    "pipeline_section.camb_barm"
+  ],
+  "tags": [
+    "requirement",
+    "maop"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "seed_admin",
+    "timestamp": "2026-12-28T15:57:03-06:00",
+    "rationale": "Encode regulatory onshore MAOP floor <= 135 barg",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K29 p.24 (Table 4.12)"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD PL-ExA p.75"
+      }
+    ]
+  },
+  "materialized": true
+}

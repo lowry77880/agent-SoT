@@ -1,0 +1,229 @@
+{
+  "id": "conflict.wr17_maop",
+  "kind": "conflict",
+  "history": [
+    "evt-0035",
+    "evt-0063"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "wr_id": "WR-17",
+        "severity": "medium",
+        "resolution_status": "open",
+        "summary": "K43 gives 150 barg onshore and 200 barg offshore; K02, K29, and DCO confirm 135 barg onshore; offshore pre-D-19 was 182 barg op / 200 barg design (K41).",
+        "affected_entities": [
+          "pipeline_section.camb_barm",
+          "pipeline_section.land_plat",
+          "kpi.white_rose_feed"
+        ],
+        "competing_sources": [
+          {
+            "claim": "150 barg onshore / 200 barg offshore",
+            "src": [
+              {
+                "k": "K43",
+                "p": 9
+              }
+            ]
+          },
+          {
+            "claim": "135 barg onshore / 182 barg offshore (200 design in K41)",
+            "src": [
+              {
+                "k": "K02",
+                "p": 53
+              },
+              {
+                "k": "K29",
+                "p": 22
+              },
+              {
+                "k": "PL-ExA",
+                "p": 75
+              },
+              {
+                "k": "K41",
+                "p": 14
+              }
+            ]
+          }
+        ]
+      },
+      "title": "WR-17: K43 quotes different pipeline MAOPs (150/200 vs 135/182)",
+      "refs": [
+        "pipeline_section.camb_barm",
+        "pipeline_section.land_plat"
+      ],
+      "tags": [
+        "conflict",
+        "wr-17"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:02-06:00",
+        "rationale": "Seed WR-17 MAOP conflict record",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K43 p.9"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K02 p.53"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K29 p.22"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD PL-ExA p.75"
+          }
+        ]
+      },
+      "event_id": "evt-0035"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "wr_id": "WR-17",
+        "severity": "medium",
+        "resolution_status": "resolved",
+        "summary": "K43 gives 150 barg onshore and 200 barg offshore; K02, K29, and DCO confirm 135 barg onshore; offshore pre-D-19 was 182 barg op / 200 barg design (K41).",
+        "affected_entities": [
+          "pipeline_section.camb_barm",
+          "pipeline_section.land_plat",
+          "kpi.white_rose_feed"
+        ],
+        "competing_sources": [
+          {
+            "claim": "150 barg onshore / 200 barg offshore",
+            "src": [
+              {
+                "k": "K43",
+                "p": 9
+              }
+            ]
+          },
+          {
+            "claim": "135 barg onshore / 182 barg offshore (200 design in K41)",
+            "src": [
+              {
+                "k": "K02",
+                "p": 53
+              },
+              {
+                "k": "K29",
+                "p": 22
+              },
+              {
+                "k": "PL-ExA",
+                "p": 75
+              },
+              {
+                "k": "K41",
+                "p": 14
+              }
+            ]
+          }
+        ],
+        "resolved_by_decision": "decision.wr17_maop_resolution"
+      },
+      "title": "WR-17: K43 quotes different pipeline MAOPs (150/200 vs 135/182)",
+      "refs": [
+        "pipeline_section.camb_barm",
+        "pipeline_section.land_plat"
+      ],
+      "tags": [
+        "conflict",
+        "wr-17"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:01:20-06:00",
+        "rationale": "Close WR-17 per decision.wr17_maop_resolution: 135 barg onshore confirmed (K02/K29/DCO, rejecting K43 150 barg); offshore governed by D-19 235 barg",
+        "evidence": [
+          {
+            "kind": "decision",
+            "ref": "decision.wr17_maop_resolution"
+          }
+        ]
+      },
+      "event_id": "evt-0063"
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "wr_id": "WR-17",
+    "severity": "medium",
+    "resolution_status": "resolved",
+    "summary": "K43 gives 150 barg onshore and 200 barg offshore; K02, K29, and DCO confirm 135 barg onshore; offshore pre-D-19 was 182 barg op / 200 barg design (K41).",
+    "affected_entities": [
+      "pipeline_section.camb_barm",
+      "pipeline_section.land_plat",
+      "kpi.white_rose_feed"
+    ],
+    "competing_sources": [
+      {
+        "claim": "150 barg onshore / 200 barg offshore",
+        "src": [
+          {
+            "k": "K43",
+            "p": 9
+          }
+        ]
+      },
+      {
+        "claim": "135 barg onshore / 182 barg offshore (200 design in K41)",
+        "src": [
+          {
+            "k": "K02",
+            "p": 53
+          },
+          {
+            "k": "K29",
+            "p": 22
+          },
+          {
+            "k": "PL-ExA",
+            "p": 75
+          },
+          {
+            "k": "K41",
+            "p": 14
+          }
+        ]
+      }
+    ],
+    "resolved_by_decision": "decision.wr17_maop_resolution"
+  },
+  "title": "WR-17: K43 quotes different pipeline MAOPs (150/200 vs 135/182)",
+  "refs": [
+    "pipeline_section.camb_barm",
+    "pipeline_section.land_plat"
+  ],
+  "tags": [
+    "conflict",
+    "wr-17"
+  ],
+  "provenance": {
+    "role": "pipeline_transport",
+    "actor": "agent_pipeline_transport",
+    "timestamp": "2026-12-28T16:01:20-06:00",
+    "rationale": "Close WR-17 per decision.wr17_maop_resolution: 135 barg onshore confirmed (K02/K29/DCO, rejecting K43 150 barg); offshore governed by D-19 235 barg",
+    "evidence": [
+      {
+        "kind": "decision",
+        "ref": "decision.wr17_maop_resolution"
+      }
+    ]
+  },
+  "materialized": true
+}

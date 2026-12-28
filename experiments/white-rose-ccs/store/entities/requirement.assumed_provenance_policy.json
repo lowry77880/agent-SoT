@@ -1,0 +1,73 @@
+{
+  "id": "requirement.assumed_provenance_policy",
+  "kind": "requirement",
+  "history": [
+    "evt-0045"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target": [
+          "pipeline_section.camb_barm",
+          "equipment.barm_pumps_pu33001"
+        ],
+        "layer": "owner",
+        "policy_statement": "Every agent-added parameter not sourced from a KKD must carry _provenance.<field>.status == 'assumed' and a non-empty rationale; sourced values must never be overwritten without a decision record.",
+        "v1_3_limitation_note": "v1.3.0 constraints cannot enforce universal field-level provenance rules across arbitrary new fields (no wildcard targets, no forall/exists/non-empty-string operators, no native field-level provenance schema). Documented as declarative owner-layer policy.",
+        "constraints": []
+      },
+      "title": "Provenance Policy: Every Agent-Added Value Must Carry 'assumed' Tag + Rationale",
+      "refs": [],
+      "tags": [
+        "requirement",
+        "provenance"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:03-06:00",
+        "rationale": "Document provenance & assumption tagging policy (and v1.3.0 predicate limitation)",
+        "evidence": [
+          {
+            "kind": "statement",
+            "ref": "White Rose CCS Testbed Provenance Governance"
+          }
+        ]
+      },
+      "event_id": "evt-0045"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target": [
+      "pipeline_section.camb_barm",
+      "equipment.barm_pumps_pu33001"
+    ],
+    "layer": "owner",
+    "policy_statement": "Every agent-added parameter not sourced from a KKD must carry _provenance.<field>.status == 'assumed' and a non-empty rationale; sourced values must never be overwritten without a decision record.",
+    "v1_3_limitation_note": "v1.3.0 constraints cannot enforce universal field-level provenance rules across arbitrary new fields (no wildcard targets, no forall/exists/non-empty-string operators, no native field-level provenance schema). Documented as declarative owner-layer policy.",
+    "constraints": []
+  },
+  "title": "Provenance Policy: Every Agent-Added Value Must Carry 'assumed' Tag + Rationale",
+  "refs": [],
+  "tags": [
+    "requirement",
+    "provenance"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "seed_admin",
+    "timestamp": "2026-12-28T15:57:03-06:00",
+    "rationale": "Document provenance & assumption tagging policy (and v1.3.0 predicate limitation)",
+    "evidence": [
+      {
+        "kind": "statement",
+        "ref": "White Rose CCS Testbed Provenance Governance"
+      }
+    ]
+  },
+  "materialized": true
+}

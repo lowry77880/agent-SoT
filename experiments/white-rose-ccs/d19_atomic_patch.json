@@ -1,0 +1,178 @@
+{
+  "role": "pipeline_transport",
+  "actor": "agent_pipeline_transport",
+  "rationale": "Coordinated D-19 propagation (pipeline_transport + offshore_storage): uprate Barmston->Landfall, Landfall->Endurance, and Endurance reception filters to 235 barg per K05 p.30 D-19, K01 p.28, K02 p.55",
+  "evidence": [
+    {
+      "kind": "decision",
+      "ref": "decision.d19_235barg_uprating"
+    },
+    {
+      "kind": "document",
+      "ref": "White Rose KKD K05 p.30 (D-19)"
+    },
+    {
+      "kind": "document",
+      "ref": "White Rose KKD K01 p.28"
+    },
+    {
+      "kind": "document",
+      "ref": "White Rose KKD K02 p.55"
+    }
+  ],
+  "revisions": [
+    {
+      "subject": "pipeline_section.barm_land",
+      "expected_version": 1,
+      "data": {
+        "design_pressure_barg": 235,
+        "_provenance": {
+          "design_pressure_barg": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 30,
+                "ref": "D-19"
+              },
+              {
+                "k": "K01",
+                "p": 28
+              },
+              {
+                "k": "K02",
+                "p": 55
+              }
+            ],
+            "decision_ref": "decision.d19_235barg_uprating",
+            "superseded": [
+              {
+                "value": 182,
+                "src": [
+                  {
+                    "k": "K29",
+                    "p": 27
+                  },
+                  {
+                    "k": "K29",
+                    "p": 28,
+                    "ref": "Table 4.14"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "subject": "pipeline_section.land_plat",
+      "expected_version": 1,
+      "data": {
+        "design_pressure_barg": 235,
+        "wall_thickness_d19_note": "K05 p.30 D-19 notes thicker offshore wall required for 235 barg is largely offset by reduced concrete weight coating; exact revised wt_mm not published in KKDs",
+        "_provenance": {
+          "design_pressure_barg": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 30,
+                "ref": "D-19"
+              },
+              {
+                "k": "K01",
+                "p": 28
+              },
+              {
+                "k": "K02",
+                "p": 55
+              }
+            ],
+            "decision_ref": "decision.d19_235barg_uprating",
+            "superseded": [
+              {
+                "value": 182,
+                "src": [
+                  {
+                    "k": "K29",
+                    "p": 28,
+                    "ref": "Section 4.3.9"
+                  },
+                  {
+                    "k": "K38",
+                    "p": 117
+                  },
+                  {
+                    "k": "K39",
+                    "p": 47
+                  }
+                ]
+              },
+              {
+                "value": 200,
+                "src": [
+                  {
+                    "k": "K41",
+                    "p": 14
+                  },
+                  {
+                    "k": "K43",
+                    "p": 9
+                  }
+                ]
+              }
+            ]
+          },
+          "wall_thickness_d19_note": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 30,
+                "ref": "D-19"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "subject": "equipment.endurance_filters_fil32003",
+      "expected_version": 1,
+      "data": {
+        "design_pressure_barg": 235,
+        "_provenance": {
+          "design_pressure_barg": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 30,
+                "ref": "D-19"
+              }
+            ],
+            "decision_ref": "decision.d19_235barg_uprating",
+            "note": "Platform reception facilities uprated to 235 barg under D-19; committed jointly via pipeline_transport due to v1.3 single-actor simulate patch requirement",
+            "superseded": [
+              {
+                "value": 200,
+                "src": [
+                  {
+                    "k": "K24",
+                    "p": 23,
+                    "ref": "Table 2.16"
+                  },
+                  {
+                    "k": "K36",
+                    "p": 24
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "id": "decision.d19_235barg_uprating",
+  "kind": "decision",
+  "history": [
+    "evt-0028"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "decision_id": "D-19",
+        "owner": "NGC",
+        "area": "Transport",
+        "design_pressure_before_barg": 182,
+        "design_pressure_after_barg": 235,
+        "booster_trigger_flow_mtpa": ">10",
+        "initial_capex_saving_gbp_m": 2.5,
+        "future_capex_saving_gbp_m": 125.0,
+        "summary": "Design pressure of pipeline leaving Barmston, offshore pipeline, and platform reception facilities rises from 182 barg to 235 barg, removing offshore booster pumps.",
+        "_provenance": {
+          "all_fields": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 30
+              },
+              {
+                "k": "K01",
+                "p": 28
+              },
+              {
+                "k": "K02",
+                "p": 55
+              }
+            ]
+          }
+        }
+      },
+      "title": "D-19: Offshore Booster Pumps Replaced by 235 barg Uprating",
+      "refs": [],
+      "tags": [
+        "decision",
+        "d19"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:02-06:00",
+        "rationale": "Record published FEED Decision D-19 from K05 p.30",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K05 p.30 (D-19)"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K01 p.28"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K02 p.55"
+          }
+        ]
+      },
+      "event_id": "evt-0028"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "decision_id": "D-19",
+    "owner": "NGC",
+    "area": "Transport",
+    "design_pressure_before_barg": 182,
+    "design_pressure_after_barg": 235,
+    "booster_trigger_flow_mtpa": ">10",
+    "initial_capex_saving_gbp_m": 2.5,
+    "future_capex_saving_gbp_m": 125.0,
+    "summary": "Design pressure of pipeline leaving Barmston, offshore pipeline, and platform reception facilities rises from 182 barg to 235 barg, removing offshore booster pumps.",
+    "_provenance": {
+      "all_fields": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K05",
+            "p": 30
+          },
+          {
+            "k": "K01",
+            "p": 28
+          },
+          {
+            "k": "K02",
+            "p": 55
+          }
+        ]
+      }
+    }
+  },
+  "title": "D-19: Offshore Booster Pumps Replaced by 235 barg Uprating",
+  "refs": [],
+  "tags": [
+    "decision",
+    "d19"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "seed_admin",
+    "timestamp": "2026-12-28T15:57:02-06:00",
+    "rationale": "Record published FEED Decision D-19 from K05 p.30",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K05 p.30 (D-19)"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K01 p.28"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K02 p.55"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,330 @@
+{
+  "id": "equipment.endurance_filters_fil32003",
+  "kind": "equipment",
+  "history": [
+    "evt-0024",
+    "evt-0049"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "tag": "03-FIL32003-A/B/C-D200",
+        "site": "station.plat",
+        "qty": 3,
+        "flow_kgh": 650685,
+        "capacity_mtpa": 5.7,
+        "op_pressure_range_barg": "98 to 128",
+        "design_pressure_barg": 200,
+        "design_temp_c": "-46 / 50",
+        "_provenance": {
+          "flow_kgh": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K24",
+                "p": 23,
+                "ref": "Table 2.16"
+              }
+            ]
+          },
+          "design_pressure_barg": {
+            "status": "conflicted",
+            "conflict_ref": "conflict.wr38_d19_propagation",
+            "competing": [
+              {
+                "value": 200,
+                "src": [
+                  {
+                    "k": "K24",
+                    "p": 23,
+                    "ref": "Table 2.16"
+                  },
+                  {
+                    "k": "K36",
+                    "p": 24,
+                    "ref": "Cellar deck equipment list"
+                  }
+                ]
+              },
+              {
+                "value": 235,
+                "src": [
+                  {
+                    "k": "K05",
+                    "p": 30,
+                    "ref": "D-19"
+                  }
+                ],
+                "note": "Platform reception facilities uprated to 235 barg"
+              }
+            ]
+          }
+        }
+      },
+      "title": "Endurance Platform CO2 Fine Filters (03-FIL32003-A/B/C-D200)",
+      "refs": [
+        "station.plat"
+      ],
+      "tags": [
+        "equipment",
+        "storage",
+        "offshore-regime"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:01-06:00",
+        "rationale": "Seed Endurance platform reception fine filters (still at legacy 200 barg vs D-19 235 barg)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K24 p.23 (Table 2.16)"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K36 p.24 (Cellar deck equipment list)"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K05 p.30 (D-19)"
+          }
+        ]
+      },
+      "event_id": "evt-0024"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "tag": "03-FIL32003-A/B/C-D200",
+        "site": "station.plat",
+        "qty": 3,
+        "flow_kgh": 650685,
+        "capacity_mtpa": 5.7,
+        "op_pressure_range_barg": "98 to 128",
+        "design_pressure_barg": 235,
+        "design_temp_c": "-46 / 50",
+        "_provenance": {
+          "flow_kgh": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K24",
+                "p": 23,
+                "ref": "Table 2.16"
+              }
+            ]
+          },
+          "design_pressure_barg": {
+            "status": "sourced",
+            "conflict_ref": "conflict.wr38_d19_propagation",
+            "competing": [
+              {
+                "value": 200,
+                "src": [
+                  {
+                    "k": "K24",
+                    "p": 23,
+                    "ref": "Table 2.16"
+                  },
+                  {
+                    "k": "K36",
+                    "p": 24,
+                    "ref": "Cellar deck equipment list"
+                  }
+                ]
+              },
+              {
+                "value": 235,
+                "src": [
+                  {
+                    "k": "K05",
+                    "p": 30,
+                    "ref": "D-19"
+                  }
+                ],
+                "note": "Platform reception facilities uprated to 235 barg"
+              }
+            ],
+            "src": [
+              {
+                "k": "K05",
+                "p": 30,
+                "ref": "D-19"
+              }
+            ],
+            "decision_ref": "decision.d19_235barg_uprating",
+            "note": "Platform reception facilities uprated to 235 barg under D-19; committed jointly via pipeline_transport due to v1.3 single-actor simulate patch requirement",
+            "superseded": [
+              {
+                "value": 200,
+                "src": [
+                  {
+                    "k": "K24",
+                    "p": 23,
+                    "ref": "Table 2.16"
+                  },
+                  {
+                    "k": "K36",
+                    "p": 24
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "title": "Endurance Platform CO2 Fine Filters (03-FIL32003-A/B/C-D200)",
+      "refs": [
+        "station.plat"
+      ],
+      "tags": [
+        "equipment",
+        "storage",
+        "offshore-regime"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T15:59:31-06:00",
+        "rationale": "Coordinated D-19 propagation (pipeline_transport + offshore_storage): uprate Barmston->Landfall, Landfall->Endurance, and Endurance reception filters to 235 barg per K05 p.30 D-19, K01 p.28, K02 p.55",
+        "evidence": [
+          {
+            "kind": "decision",
+            "ref": "decision.d19_235barg_uprating"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K05 p.30 (D-19)"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K01 p.28"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K02 p.55"
+          }
+        ]
+      },
+      "event_id": "evt-0049"
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "tag": "03-FIL32003-A/B/C-D200",
+    "site": "station.plat",
+    "qty": 3,
+    "flow_kgh": 650685,
+    "capacity_mtpa": 5.7,
+    "op_pressure_range_barg": "98 to 128",
+    "design_pressure_barg": 235,
+    "design_temp_c": "-46 / 50",
+    "_provenance": {
+      "flow_kgh": {
+        "status": "sourced",
+        "src": [
+          {
+            "k": "K24",
+            "p": 23,
+            "ref": "Table 2.16"
+          }
+        ]
+      },
+      "design_pressure_barg": {
+        "status": "sourced",
+        "conflict_ref": "conflict.wr38_d19_propagation",
+        "competing": [
+          {
+            "value": 200,
+            "src": [
+              {
+                "k": "K24",
+                "p": 23,
+                "ref": "Table 2.16"
+              },
+              {
+                "k": "K36",
+                "p": 24,
+                "ref": "Cellar deck equipment list"
+              }
+            ]
+          },
+          {
+            "value": 235,
+            "src": [
+              {
+                "k": "K05",
+                "p": 30,
+                "ref": "D-19"
+              }
+            ],
+            "note": "Platform reception facilities uprated to 235 barg"
+          }
+        ],
+        "src": [
+          {
+            "k": "K05",
+            "p": 30,
+            "ref": "D-19"
+          }
+        ],
+        "decision_ref": "decision.d19_235barg_uprating",
+        "note": "Platform reception facilities uprated to 235 barg under D-19; committed jointly via pipeline_transport due to v1.3 single-actor simulate patch requirement",
+        "superseded": [
+          {
+            "value": 200,
+            "src": [
+              {
+                "k": "K24",
+                "p": 23,
+                "ref": "Table 2.16"
+              },
+              {
+                "k": "K36",
+                "p": 24
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "title": "Endurance Platform CO2 Fine Filters (03-FIL32003-A/B/C-D200)",
+  "refs": [
+    "station.plat"
+  ],
+  "tags": [
+    "equipment",
+    "storage",
+    "offshore-regime"
+  ],
+  "provenance": {
+    "role": "pipeline_transport",
+    "actor": "agent_pipeline_transport",
+    "timestamp": "2026-12-28T15:59:31-06:00",
+    "rationale": "Coordinated D-19 propagation (pipeline_transport + offshore_storage): uprate Barmston->Landfall, Landfall->Endurance, and Endurance reception filters to 235 barg per K05 p.30 D-19, K01 p.28, K02 p.55",
+    "evidence": [
+      {
+        "kind": "decision",
+        "ref": "decision.d19_235barg_uprating"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K05 p.30 (D-19)"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K01 p.28"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K02 p.55"
+      }
+    ]
+  },
+  "materialized": true
+}

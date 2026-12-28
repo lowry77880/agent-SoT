@@ -1,0 +1,292 @@
+{
+  "id": "conflict.wr02_wr50_trunk_length",
+  "kind": "conflict",
+  "history": [
+    "evt-0036",
+    "evt-0064"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "wr_id": "WR-2/WR-50",
+        "severity": "low",
+        "resolution_status": "open",
+        "summary": "K29/K01 give ~69 km, K35 gives ~67 km, DCO papers give ~68 km (chainages 66-67.5 km), K43/K44 give ~60 km.",
+        "affected_entities": [
+          "pipeline_section.camb_barm",
+          "kpi.white_rose_feed"
+        ],
+        "competing_sources": [
+          {
+            "claim": "~69 km",
+            "src": [
+              {
+                "k": "K29",
+                "p": 24
+              },
+              {
+                "k": "K01",
+                "p": 105
+              }
+            ]
+          },
+          {
+            "claim": "~67 km",
+            "src": [
+              {
+                "k": "K35",
+                "p": 9
+              }
+            ]
+          },
+          {
+            "claim": "~66-68 km",
+            "src": [
+              {
+                "k": "PL-ExA",
+                "p": 75
+              },
+              {
+                "k": "PL-DL",
+                "p": 2
+              },
+              {
+                "k": "PL-DCO",
+                "p": 47
+              }
+            ]
+          },
+          {
+            "claim": "~60 km",
+            "src": [
+              {
+                "k": "K43",
+                "p": 9
+              },
+              {
+                "k": "K44",
+                "p": 5
+              }
+            ]
+          }
+        ]
+      },
+      "title": "WR-2 / WR-50: Camblesforth to Barmston trunk length differs (69 vs 67 vs 68 vs 60 km)",
+      "refs": [
+        "pipeline_section.camb_barm"
+      ],
+      "tags": [
+        "conflict",
+        "wr-2",
+        "wr-50"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:03-06:00",
+        "rationale": "Seed WR-2 and WR-50 trunk length conflict record",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K29 p.24"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K35 p.9"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K43 p.9"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD PL-DCO p.47"
+          }
+        ]
+      },
+      "event_id": "evt-0036"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "wr_id": "WR-2/WR-50",
+        "severity": "low",
+        "resolution_status": "resolved",
+        "summary": "K29/K01 give ~69 km, K35 gives ~67 km, DCO papers give ~68 km (chainages 66-67.5 km), K43/K44 give ~60 km.",
+        "affected_entities": [
+          "pipeline_section.camb_barm",
+          "kpi.white_rose_feed"
+        ],
+        "competing_sources": [
+          {
+            "claim": "~69 km",
+            "src": [
+              {
+                "k": "K29",
+                "p": 24
+              },
+              {
+                "k": "K01",
+                "p": 105
+              }
+            ]
+          },
+          {
+            "claim": "~67 km",
+            "src": [
+              {
+                "k": "K35",
+                "p": 9
+              }
+            ]
+          },
+          {
+            "claim": "~66-68 km",
+            "src": [
+              {
+                "k": "PL-ExA",
+                "p": 75
+              },
+              {
+                "k": "PL-DL",
+                "p": 2
+              },
+              {
+                "k": "PL-DCO",
+                "p": 47
+              }
+            ]
+          },
+          {
+            "claim": "~60 km",
+            "src": [
+              {
+                "k": "K43",
+                "p": 9
+              },
+              {
+                "k": "K44",
+                "p": 5
+              }
+            ]
+          }
+        ],
+        "resolved_by_decision": "decision.wr02_wr50_trunk_length"
+      },
+      "title": "WR-2 / WR-50: Camblesforth to Barmston trunk length differs (69 vs 67 vs 68 vs 60 km)",
+      "refs": [
+        "pipeline_section.camb_barm"
+      ],
+      "tags": [
+        "conflict",
+        "wr-2",
+        "wr-50"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:01:20-06:00",
+        "rationale": "Close WR-2/WR-50 per decision.wr02_wr50_trunk_length: adopt 68.0 km DCO basis (sensitivity 66.3-69.0 km), rejecting K43/K44 60 km",
+        "evidence": [
+          {
+            "kind": "decision",
+            "ref": "decision.wr02_wr50_trunk_length"
+          }
+        ]
+      },
+      "event_id": "evt-0064"
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "wr_id": "WR-2/WR-50",
+    "severity": "low",
+    "resolution_status": "resolved",
+    "summary": "K29/K01 give ~69 km, K35 gives ~67 km, DCO papers give ~68 km (chainages 66-67.5 km), K43/K44 give ~60 km.",
+    "affected_entities": [
+      "pipeline_section.camb_barm",
+      "kpi.white_rose_feed"
+    ],
+    "competing_sources": [
+      {
+        "claim": "~69 km",
+        "src": [
+          {
+            "k": "K29",
+            "p": 24
+          },
+          {
+            "k": "K01",
+            "p": 105
+          }
+        ]
+      },
+      {
+        "claim": "~67 km",
+        "src": [
+          {
+            "k": "K35",
+            "p": 9
+          }
+        ]
+      },
+      {
+        "claim": "~66-68 km",
+        "src": [
+          {
+            "k": "PL-ExA",
+            "p": 75
+          },
+          {
+            "k": "PL-DL",
+            "p": 2
+          },
+          {
+            "k": "PL-DCO",
+            "p": 47
+          }
+        ]
+      },
+      {
+        "claim": "~60 km",
+        "src": [
+          {
+            "k": "K43",
+            "p": 9
+          },
+          {
+            "k": "K44",
+            "p": 5
+          }
+        ]
+      }
+    ],
+    "resolved_by_decision": "decision.wr02_wr50_trunk_length"
+  },
+  "title": "WR-2 / WR-50: Camblesforth to Barmston trunk length differs (69 vs 67 vs 68 vs 60 km)",
+  "refs": [
+    "pipeline_section.camb_barm"
+  ],
+  "tags": [
+    "conflict",
+    "wr-2",
+    "wr-50"
+  ],
+  "provenance": {
+    "role": "pipeline_transport",
+    "actor": "agent_pipeline_transport",
+    "timestamp": "2026-12-28T16:01:20-06:00",
+    "rationale": "Close WR-2/WR-50 per decision.wr02_wr50_trunk_length: adopt 68.0 km DCO basis (sensitivity 66.3-69.0 km), rejecting K43/K44 60 km",
+    "evidence": [
+      {
+        "kind": "decision",
+        "ref": "decision.wr02_wr50_trunk_length"
+      }
+    ]
+  },
+  "materialized": true
+}

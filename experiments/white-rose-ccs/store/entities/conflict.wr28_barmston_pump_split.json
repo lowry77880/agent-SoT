@@ -1,0 +1,139 @@
+{
+  "id": "conflict.wr28_barmston_pump_split",
+  "kind": "conflict",
+  "history": [
+    "evt-0037"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "wr_id": "WR-28",
+        "severity": "medium",
+        "resolution_status": "open",
+        "summary": "K29 says 8 pumps at 2.43 MTPA each; K31 P&ID data boxes say 3x50%, 3x20%, and 2x14.3%.",
+        "affected_entities": [
+          "equipment.barm_pumps_pu33001"
+        ],
+        "competing_sources": [
+          {
+            "claim": "8 pumps at 2.43 MTPA each",
+            "src": [
+              {
+                "k": "K29",
+                "p": 21
+              }
+            ]
+          },
+          {
+            "claim": "3x50%, 3x20%, 2x14.3%",
+            "src": [
+              {
+                "k": "K31",
+                "p": 31
+              },
+              {
+                "k": "K31",
+                "p": 32
+              },
+              {
+                "k": "K31",
+                "p": 38
+              }
+            ]
+          }
+        ]
+      },
+      "title": "WR-28: Barmston booster pump duty split differs across K29 and K31 P&IDs",
+      "refs": [
+        "equipment.barm_pumps_pu33001"
+      ],
+      "tags": [
+        "conflict",
+        "wr-28"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:03-06:00",
+        "rationale": "Seed WR-28 Barmston pump duty split conflict record",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K29 p.21"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K31 p.31"
+          }
+        ]
+      },
+      "event_id": "evt-0037"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "wr_id": "WR-28",
+    "severity": "medium",
+    "resolution_status": "open",
+    "summary": "K29 says 8 pumps at 2.43 MTPA each; K31 P&ID data boxes say 3x50%, 3x20%, and 2x14.3%.",
+    "affected_entities": [
+      "equipment.barm_pumps_pu33001"
+    ],
+    "competing_sources": [
+      {
+        "claim": "8 pumps at 2.43 MTPA each",
+        "src": [
+          {
+            "k": "K29",
+            "p": 21
+          }
+        ]
+      },
+      {
+        "claim": "3x50%, 3x20%, 2x14.3%",
+        "src": [
+          {
+            "k": "K31",
+            "p": 31
+          },
+          {
+            "k": "K31",
+            "p": 32
+          },
+          {
+            "k": "K31",
+            "p": 38
+          }
+        ]
+      }
+    ]
+  },
+  "title": "WR-28: Barmston booster pump duty split differs across K29 and K31 P&IDs",
+  "refs": [
+    "equipment.barm_pumps_pu33001"
+  ],
+  "tags": [
+    "conflict",
+    "wr-28"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "seed_admin",
+    "timestamp": "2026-12-28T15:57:03-06:00",
+    "rationale": "Seed WR-28 Barmston pump duty split conflict record",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K29 p.21"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K31 p.31"
+      }
+    ]
+  },
+  "materialized": true
+}

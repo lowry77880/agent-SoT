@@ -1,0 +1,314 @@
+{
+  "id": "conflict.wr38_d19_propagation",
+  "kind": "conflict",
+  "history": [
+    "evt-0034",
+    "evt-0060"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "wr_id": "WR-38",
+        "severity": "medium",
+        "resolution_status": "open",
+        "summary": "K05 D-19 (with K01, K02) replaces offshore booster pumps with 235 barg uprating, but K29/K30/K31/K33/K34/K37/K12/K38/K39/K41 still show 182 barg operating / 200 barg design and offshore boosters.",
+        "affected_entities": [
+          "pipeline_section.barm_land",
+          "pipeline_section.land_plat",
+          "equipment.barm_hipps_aa34001",
+          "equipment.endurance_filters_fil32003",
+          "equipment.endurance_future_boosters_ex33002",
+          "station.plat"
+        ],
+        "competing_sources": [
+          {
+            "claim": "235 barg design, no offshore boosters",
+            "src": [
+              {
+                "k": "K05",
+                "p": 30
+              },
+              {
+                "k": "K01",
+                "p": 28
+              },
+              {
+                "k": "K02",
+                "p": 55
+              }
+            ]
+          },
+          {
+            "claim": "182 barg op / 200 barg design with offshore boosters",
+            "src": [
+              {
+                "k": "K29",
+                "p": 28
+              },
+              {
+                "k": "K30",
+                "p": 19
+              },
+              {
+                "k": "K31",
+                "p": 51
+              },
+              {
+                "k": "K37",
+                "p": 42
+              },
+              {
+                "k": "K38",
+                "p": 117
+              },
+              {
+                "k": "K39",
+                "p": 47
+              },
+              {
+                "k": "K41",
+                "p": 14
+              }
+            ]
+          }
+        ]
+      },
+      "title": "WR-38: Decision D-19 (235 barg uprating) not propagated to downstream KKDs",
+      "refs": [
+        "decision.d19_235barg_uprating",
+        "pipeline_section.barm_land",
+        "pipeline_section.land_plat",
+        "equipment.endurance_filters_fil32003"
+      ],
+      "tags": [
+        "conflict",
+        "wr-38"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "seed_admin",
+        "timestamp": "2026-12-28T15:57:02-06:00",
+        "rationale": "Seed WR-38 document conflict record",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K05 p.30 (D-19)"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K29 p.28"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K37 p.42"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K41 p.14"
+          }
+        ]
+      },
+      "event_id": "evt-0034"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "wr_id": "WR-38",
+        "severity": "medium",
+        "resolution_status": "resolved",
+        "summary": "K05 D-19 (with K01, K02) replaces offshore booster pumps with 235 barg uprating, but K29/K30/K31/K33/K34/K37/K12/K38/K39/K41 still show 182 barg operating / 200 barg design and offshore boosters.",
+        "affected_entities": [
+          "pipeline_section.barm_land",
+          "pipeline_section.land_plat",
+          "equipment.barm_hipps_aa34001",
+          "equipment.endurance_filters_fil32003",
+          "equipment.endurance_future_boosters_ex33002",
+          "station.plat"
+        ],
+        "competing_sources": [
+          {
+            "claim": "235 barg design, no offshore boosters",
+            "src": [
+              {
+                "k": "K05",
+                "p": 30
+              },
+              {
+                "k": "K01",
+                "p": 28
+              },
+              {
+                "k": "K02",
+                "p": 55
+              }
+            ]
+          },
+          {
+            "claim": "182 barg op / 200 barg design with offshore boosters",
+            "src": [
+              {
+                "k": "K29",
+                "p": 28
+              },
+              {
+                "k": "K30",
+                "p": 19
+              },
+              {
+                "k": "K31",
+                "p": 51
+              },
+              {
+                "k": "K37",
+                "p": 42
+              },
+              {
+                "k": "K38",
+                "p": 117
+              },
+              {
+                "k": "K39",
+                "p": 47
+              },
+              {
+                "k": "K41",
+                "p": 14
+              }
+            ]
+          }
+        ],
+        "resolved_by_decision": "decision.d19_235barg_uprating",
+        "resolution_note": "Propagated 235 barg design pressure and offshore booster removal across Barmston->Landfall, Landfall->Endurance, Barmston HIPPS, Endurance filters, Endurance platform, and future booster scope. Remaining follow-up: HIPPS setpoint/SIL and WR-27 blowdown QRA under 235 barg inventory."
+      },
+      "title": "WR-38: Decision D-19 (235 barg uprating) not propagated to downstream KKDs",
+      "refs": [
+        "decision.d19_235barg_uprating",
+        "pipeline_section.barm_land",
+        "pipeline_section.land_plat",
+        "equipment.endurance_filters_fil32003"
+      ],
+      "tags": [
+        "conflict",
+        "wr-38"
+      ],
+      "provenance": {
+        "role": "hse_controls",
+        "actor": "agent_hse_controls",
+        "timestamp": "2026-12-28T16:01:19-06:00",
+        "rationale": "All 6 WR-38 affected entities updated to D-19 235 barg / no offshore boosters (barm_land, land_plat, fil32003, barm_hipps, station.plat, future_boosters); exact revised offshore wt_mm noted as unpublished in KKDs",
+        "evidence": [
+          {
+            "kind": "decision",
+            "ref": "decision.d19_235barg_uprating"
+          },
+          {
+            "kind": "document",
+            "ref": "White Rose KKD K05 p.30 (D-19)"
+          }
+        ]
+      },
+      "event_id": "evt-0060"
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "wr_id": "WR-38",
+    "severity": "medium",
+    "resolution_status": "resolved",
+    "summary": "K05 D-19 (with K01, K02) replaces offshore booster pumps with 235 barg uprating, but K29/K30/K31/K33/K34/K37/K12/K38/K39/K41 still show 182 barg operating / 200 barg design and offshore boosters.",
+    "affected_entities": [
+      "pipeline_section.barm_land",
+      "pipeline_section.land_plat",
+      "equipment.barm_hipps_aa34001",
+      "equipment.endurance_filters_fil32003",
+      "equipment.endurance_future_boosters_ex33002",
+      "station.plat"
+    ],
+    "competing_sources": [
+      {
+        "claim": "235 barg design, no offshore boosters",
+        "src": [
+          {
+            "k": "K05",
+            "p": 30
+          },
+          {
+            "k": "K01",
+            "p": 28
+          },
+          {
+            "k": "K02",
+            "p": 55
+          }
+        ]
+      },
+      {
+        "claim": "182 barg op / 200 barg design with offshore boosters",
+        "src": [
+          {
+            "k": "K29",
+            "p": 28
+          },
+          {
+            "k": "K30",
+            "p": 19
+          },
+          {
+            "k": "K31",
+            "p": 51
+          },
+          {
+            "k": "K37",
+            "p": 42
+          },
+          {
+            "k": "K38",
+            "p": 117
+          },
+          {
+            "k": "K39",
+            "p": 47
+          },
+          {
+            "k": "K41",
+            "p": 14
+          }
+        ]
+      }
+    ],
+    "resolved_by_decision": "decision.d19_235barg_uprating",
+    "resolution_note": "Propagated 235 barg design pressure and offshore booster removal across Barmston->Landfall, Landfall->Endurance, Barmston HIPPS, Endurance filters, Endurance platform, and future booster scope. Remaining follow-up: HIPPS setpoint/SIL and WR-27 blowdown QRA under 235 barg inventory."
+  },
+  "title": "WR-38: Decision D-19 (235 barg uprating) not propagated to downstream KKDs",
+  "refs": [
+    "decision.d19_235barg_uprating",
+    "pipeline_section.barm_land",
+    "pipeline_section.land_plat",
+    "equipment.endurance_filters_fil32003"
+  ],
+  "tags": [
+    "conflict",
+    "wr-38"
+  ],
+  "provenance": {
+    "role": "hse_controls",
+    "actor": "agent_hse_controls",
+    "timestamp": "2026-12-28T16:01:19-06:00",
+    "rationale": "All 6 WR-38 affected entities updated to D-19 235 barg / no offshore boosters (barm_land, land_plat, fil32003, barm_hipps, station.plat, future_boosters); exact revised offshore wt_mm noted as unpublished in KKDs",
+    "evidence": [
+      {
+        "kind": "decision",
+        "ref": "decision.d19_235barg_uprating"
+      },
+      {
+        "kind": "document",
+        "ref": "White Rose KKD K05 p.30 (D-19)"
+      }
+    ]
+  },
+  "materialized": true
+}
