@@ -2,7 +2,8 @@
   "id": "decision.wr17_maop_resolution",
   "kind": "decision",
   "history": [
-    "evt-0050"
+    "evt-0050",
+    "evt-0122"
   ],
   "versions": {
     "1": {
@@ -46,9 +47,106 @@
         ]
       },
       "event_id": "evt-0050"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "conflict_ref": "conflict.wr17_maop",
+        "adopted_onshore_maop_barg": 135,
+        "rejected_onshore_outlier_barg": 150,
+        "adopted_offshore_design_pressure_barg": 235,
+        "basis": "K02 p.53, K29 p.24 Table 4.12, and DCO Examination Authority report (PL-ExA p.75) all confirm 135 barg onshore; K43 p.9 150 barg is rejected. Offshore superseded by K05 D-19 (235 barg)."
+      },
+      "title": "WR-17 Resolution: 135 barg Onshore MAOP / 235 barg Offshore (D-19)",
+      "refs": [
+        "conflict.wr17_maop",
+        "pipeline_section.camb_barm",
+        "decision.d19_235barg_uprating"
+      ],
+      "tags": [
+        "decision",
+        "wr-17"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:32:49-06:00",
+        "rationale": "Migrate transport decision WR-17 (135 barg onshore MAOP) to v1.4 first-class field_provenance.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K02-p53"
+          },
+          {
+            "kind": "document",
+            "ref": "K29-p24"
+          },
+          {
+            "kind": "document",
+            "ref": "PL-ExA-p75"
+          },
+          {
+            "kind": "document",
+            "ref": "K05-p30"
+          }
+        ]
+      },
+      "event_id": "evt-0122",
+      "field_provenance": {
+        "adopted_onshore_maop_barg": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K02",
+              "page": 53
+            },
+            {
+              "document": "K29",
+              "page": 24,
+              "ref": "Table 4.12"
+            },
+            {
+              "document": "PL-ExA",
+              "page": 75
+            }
+          ],
+          "competing": [
+            {
+              "value": 150,
+              "sources": [
+                {
+                  "document": "K43",
+                  "page": 9
+                }
+              ]
+            }
+          ]
+        },
+        "rejected_onshore_outlier_barg": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K43",
+              "page": 9
+            }
+          ]
+        },
+        "adopted_offshore_design_pressure_barg": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K05",
+              "page": 30,
+              "ref": "D-19"
+            }
+          ],
+          "decision_ref": "decision.d19_235barg_uprating"
+        }
+      }
     }
   },
-  "version": 1,
+  "version": 2,
   "status": "Preliminary",
   "data": {
     "conflict_ref": "conflict.wr17_maop",
@@ -70,22 +168,77 @@
   "provenance": {
     "role": "pipeline_transport",
     "actor": "agent_pipeline_transport",
-    "timestamp": "2026-12-28T16:00:21-06:00",
-    "rationale": "Resolve WR-17: confirm 135 barg onshore MAOP (PD 8010-1, K02 p.53, K29 p.24, PL-ExA p.75) over K43 p.9 150 barg outlier; offshore governed by D-19 235 barg",
+    "timestamp": "2026-12-28T16:32:49-06:00",
+    "rationale": "Migrate transport decision WR-17 (135 barg onshore MAOP) to v1.4 first-class field_provenance.",
     "evidence": [
       {
         "kind": "document",
-        "ref": "White Rose KKD K02 p.53"
+        "ref": "K02-p53"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K29 p.24"
+        "ref": "K29-p24"
       },
       {
         "kind": "document",
-        "ref": "PL-ExA p.75"
+        "ref": "PL-ExA-p75"
+      },
+      {
+        "kind": "document",
+        "ref": "K05-p30"
       }
     ]
+  },
+  "field_provenance": {
+    "adopted_onshore_maop_barg": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K02",
+          "page": 53
+        },
+        {
+          "document": "K29",
+          "page": 24,
+          "ref": "Table 4.12"
+        },
+        {
+          "document": "PL-ExA",
+          "page": 75
+        }
+      ],
+      "competing": [
+        {
+          "value": 150,
+          "sources": [
+            {
+              "document": "K43",
+              "page": 9
+            }
+          ]
+        }
+      ]
+    },
+    "rejected_onshore_outlier_barg": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K43",
+          "page": 9
+        }
+      ]
+    },
+    "adopted_offshore_design_pressure_barg": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K05",
+          "page": 30,
+          "ref": "D-19"
+        }
+      ],
+      "decision_ref": "decision.d19_235barg_uprating"
+    }
   },
   "materialized": true
 }

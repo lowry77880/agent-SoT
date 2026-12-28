@@ -3,7 +3,8 @@
   "kind": "equipment",
   "history": [
     "evt-0025",
-    "evt-0055"
+    "evt-0055",
+    "evt-0086"
   ],
   "versions": {
     "1": {
@@ -172,9 +173,168 @@
         ]
       },
       "event_id": "evt-0055"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "tags": [
+          "03-EX33002-D200",
+          "10-AA34002-A/B-D200"
+        ],
+        "site": "station.plat",
+        "scope_status": "eliminated_by_d19",
+        "cooler_duty_kw": 3820,
+        "design_pressure_barg": 281.5,
+        "_provenance": {
+          "scope_status": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 30,
+                "ref": "D-19"
+              }
+            ],
+            "decision_ref": "decision.d19_235barg_uprating",
+            "superseded": [
+              {
+                "value": "retained_future",
+                "src": [
+                  {
+                    "k": "K24",
+                    "p": 23
+                  },
+                  {
+                    "k": "K30",
+                    "p": 19
+                  },
+                  {
+                    "k": "K37",
+                    "p": 42
+                  }
+                ]
+              }
+            ]
+          },
+          "cooler_duty_kw": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K24",
+                "p": 23,
+                "ref": "Table 2.16"
+              }
+            ]
+          }
+        },
+        "design_temp_c": "-46 / 50",
+        "material": "Hot side LTCS, cold side Ti",
+        "weight_dry_te": 14.7,
+        "weight_operating_te": 15.4
+      },
+      "title": "Endurance Future Offshore Booster Pump Scope (03-EX33002 / 10-AA34002)",
+      "refs": [
+        "station.plat"
+      ],
+      "tags": [
+        "equipment",
+        "storage"
+      ],
+      "provenance": {
+        "role": "offshore_storage",
+        "actor": "agent_offshore_storage",
+        "timestamp": "2026-12-28T16:29:48-06:00",
+        "rationale": "Migrate equipment.endurance_future_boosters_ex33002 to v1.4 field_provenance, add K24 specs, and record WR-5 cooler_duty_kw conflict",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K24-p23"
+          },
+          {
+            "kind": "document",
+            "ref": "K36-p24"
+          },
+          {
+            "kind": "document",
+            "ref": "K05-p30"
+          }
+        ]
+      },
+      "event_id": "evt-0086",
+      "field_provenance": {
+        "tags": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.23 (Table 2.16)"
+          ]
+        },
+        "site": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.23 (Table 2.16)"
+          ]
+        },
+        "scope_status": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.30 (D-19)",
+            "K01 p.28",
+            "K02 p.55"
+          ],
+          "competing": [
+            "retained_future (K24 p.23; K30 p.19; K37 p.42)"
+          ],
+          "rationale": "Offshore future booster pump & recycle cooler scope eliminated by D-19 uprating of Barmston->Endurance to 235 barg.",
+          "decision_ref": "decision.d19_235barg_uprating"
+        },
+        "cooler_duty_kw": {
+          "kind": "conflicted",
+          "sources": [
+            "K24 p.23 (Table 2.16)",
+            "K36 p.24 (Cellar deck equipment list)"
+          ],
+          "competing": [
+            "3,820 kW thermal process duty (K24 p.23 Table 2.16)",
+            "3,820 kW listed in power load column (K36 p.24); absorbed power unstated (WR-5)"
+          ],
+          "rationale": "WR-5 document conflict between thermal duty and electrical load column; practically mooted by D-19 scope elimination.",
+          "decision_ref": "decision.d19_235barg_uprating"
+        },
+        "design_pressure_barg": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.23 (Table 2.16)"
+          ]
+        },
+        "design_temp_c": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.23 (Table 2.16)"
+          ]
+        },
+        "material": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.23 (Table 2.16)"
+          ]
+        },
+        "weight_dry_te": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.23 (Table 2.16)"
+          ]
+        },
+        "weight_operating_te": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.23 (Table 2.16)"
+          ]
+        }
+      }
     }
   },
-  "version": 2,
+  "version": 3,
   "status": "Preliminary",
   "data": {
     "tags": [
@@ -226,7 +386,11 @@
           }
         ]
       }
-    }
+    },
+    "design_temp_c": "-46 / 50",
+    "material": "Hot side LTCS, cold side Ti",
+    "weight_dry_te": 14.7,
+    "weight_operating_te": 15.4
   },
   "title": "Endurance Future Offshore Booster Pump Scope (03-EX33002 / 10-AA34002)",
   "refs": [
@@ -239,18 +403,92 @@
   "provenance": {
     "role": "offshore_storage",
     "actor": "agent_offshore_storage",
-    "timestamp": "2026-12-28T16:00:28-06:00",
-    "rationale": "Mark offshore future booster scope (03-EX33002, 10-AA34002) eliminated per K05 D-19 (saves ~GBP 125M future capex)",
+    "timestamp": "2026-12-28T16:29:48-06:00",
+    "rationale": "Migrate equipment.endurance_future_boosters_ex33002 to v1.4 field_provenance, add K24 specs, and record WR-5 cooler_duty_kw conflict",
     "evidence": [
       {
-        "kind": "decision",
-        "ref": "decision.d19_235barg_uprating"
+        "kind": "document",
+        "ref": "K24-p23"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K05 p.30 (D-19)"
+        "ref": "K36-p24"
+      },
+      {
+        "kind": "document",
+        "ref": "K05-p30"
       }
     ]
+  },
+  "field_provenance": {
+    "tags": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.23 (Table 2.16)"
+      ]
+    },
+    "site": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.23 (Table 2.16)"
+      ]
+    },
+    "scope_status": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.30 (D-19)",
+        "K01 p.28",
+        "K02 p.55"
+      ],
+      "competing": [
+        "retained_future (K24 p.23; K30 p.19; K37 p.42)"
+      ],
+      "rationale": "Offshore future booster pump & recycle cooler scope eliminated by D-19 uprating of Barmston->Endurance to 235 barg.",
+      "decision_ref": "decision.d19_235barg_uprating"
+    },
+    "cooler_duty_kw": {
+      "kind": "conflicted",
+      "sources": [
+        "K24 p.23 (Table 2.16)",
+        "K36 p.24 (Cellar deck equipment list)"
+      ],
+      "competing": [
+        "3,820 kW thermal process duty (K24 p.23 Table 2.16)",
+        "3,820 kW listed in power load column (K36 p.24); absorbed power unstated (WR-5)"
+      ],
+      "rationale": "WR-5 document conflict between thermal duty and electrical load column; practically mooted by D-19 scope elimination.",
+      "decision_ref": "decision.d19_235barg_uprating"
+    },
+    "design_pressure_barg": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.23 (Table 2.16)"
+      ]
+    },
+    "design_temp_c": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.23 (Table 2.16)"
+      ]
+    },
+    "material": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.23 (Table 2.16)"
+      ]
+    },
+    "weight_dry_te": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.23 (Table 2.16)"
+      ]
+    },
+    "weight_operating_te": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.23 (Table 2.16)"
+      ]
+    }
   },
   "materialized": true
 }

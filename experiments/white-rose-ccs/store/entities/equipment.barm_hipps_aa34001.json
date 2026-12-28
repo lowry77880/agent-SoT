@@ -3,7 +3,9 @@
   "kind": "equipment",
   "history": [
     "evt-0022",
-    "evt-0058"
+    "evt-0058",
+    "evt-0069",
+    "evt-0107"
   ],
   "versions": {
     "1": {
@@ -161,9 +163,367 @@
         ]
       },
       "event_id": "evt-0058"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "tag": "10-AA34001-A/B-D150",
+        "site": "station.barm",
+        "qty": 2,
+        "function": "Protects the offshore pipeline. Pump discharge piping up to boundary valve is rated 2500#.",
+        "protected_pipeline_design_pressure_barg": 235,
+        "_provenance": {
+          "function": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K24",
+                "p": 22,
+                "ref": "Table 2.15"
+              },
+              {
+                "k": "K29",
+                "p": 22
+              }
+            ]
+          },
+          "protected_pipeline_design_pressure_barg": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 30,
+                "ref": "D-19"
+              }
+            ],
+            "decision_ref": "decision.d19_235barg_uprating",
+            "superseded": [
+              {
+                "value": 182,
+                "src": [
+                  {
+                    "k": "K29",
+                    "p": 22
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "hipps_setpoint_action": "Mechanical rating (2500# / 281.5 barg) accommodates 235 barg; P&ID 5.19 still shows 200 barg trip setpoint (WR-79) and K12 vs K29 disagree on mechanical vs instrumented SIS architecture (WR-81). Update trip setpoint, surge/closure-time margin, and SIL study for D-19 basis in detailed design.",
+        "piping_flange_rating_class": "2500#",
+        "piping_max_rating_barg": 281.5,
+        "pre_d19_pid_setpoint_barg": 200,
+        "derived_mip_barg": 258.5,
+        "assumed_hipps_trip_setpoint_barg": 242,
+        "assumed_target_sil": "SIL 3",
+        "assumed_max_valve_closure_time_s": 2,
+        "hipps_architecture_basis": "conflicted_mechanical_vs_sis"
+      },
+      "title": "Barmston HIPPS Package (10-AA34001-A/B-D150)",
+      "refs": [
+        "station.barm",
+        "pipeline_section.barm_land"
+      ],
+      "tags": [
+        "equipment",
+        "safety",
+        "hse"
+      ],
+      "provenance": {
+        "role": "hse_controls",
+        "actor": "hse_controls.agent",
+        "timestamp": "2026-12-28T16:28:45-06:00",
+        "rationale": "Migrate Barmston HIPPS to v1.4 field_provenance; add derived MIP (258.5 barg) and assumed post-D-19 trip setpoint (242 barg), SIL 3, and 2.0 s closure time; capture WR-79/WR-81 discrepancies",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K05-p30"
+          },
+          {
+            "kind": "document",
+            "ref": "K24-p22"
+          },
+          {
+            "kind": "document",
+            "ref": "K29-p22"
+          },
+          {
+            "kind": "document",
+            "ref": "K31-p34"
+          },
+          {
+            "kind": "document",
+            "ref": "K12-p176"
+          }
+        ]
+      },
+      "event_id": "evt-0069",
+      "field_provenance": {
+        "tag": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.22 Table 2.15"
+          ]
+        },
+        "site": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.22 Table 2.15"
+          ]
+        },
+        "qty": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.22 Table 2.15"
+          ]
+        },
+        "function": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.22 Table 2.15",
+            "K29 p.22"
+          ]
+        },
+        "piping_flange_rating_class": {
+          "kind": "sourced",
+          "sources": [
+            "K29 p.22"
+          ]
+        },
+        "piping_max_rating_barg": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.23 Table 2.16 (2500# rating basis)"
+          ]
+        },
+        "protected_pipeline_design_pressure_barg": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.30 (D-19)"
+          ],
+          "decision_ref": "decision.d19_235barg_uprating",
+          "rationale": "Uprated from 182 barg (K29 p.22) to 235 barg per K05 decision D-19."
+        },
+        "pre_d19_pid_setpoint_barg": {
+          "kind": "sourced",
+          "sources": [
+            "K31 p.34 (P&ID 5.19)",
+            "K02 p.54",
+            "K29 p.36"
+          ],
+          "rationale": "Pre-D-19 P&ID setpoint equal to old 200 barg MIP; not yet updated to D-19 235 barg basis (WR-79)."
+        },
+        "derived_mip_barg": {
+          "kind": "derived",
+          "sources": [
+            "K05 p.30 (D-19: 235 barg MAOP)"
+          ],
+          "decision_ref": "decision.d19_235barg_uprating",
+          "rationale": "Derived as 1.10 * MAOP = 1.10 * 235 barg = 258.5 barg (standard PD 8010-2 10% incidental overpressure allowance); remains below 2500# piping rating (281.5 barg)."
+        },
+        "assumed_hipps_trip_setpoint_barg": {
+          "kind": "assumed",
+          "sources": [],
+          "rationale": "Assumed 242 barg (~3% above 235 barg D-19 MAOP) to avoid nuisance trips during normal pump/surge transients while retaining 16.5 barg margin below 258.5 barg MIP for valve closure dynamics; KKD omits post-D-19 setpoint and closure-time margin (WR-79)."
+        },
+        "assumed_target_sil": {
+          "kind": "assumed",
+          "sources": [],
+          "rationale": "Assumed SIL 3 per IEC 61511 / typical high-pressure dense-phase CO2 pipeline HIPPS practice where HIPPS substitutes for full-flow relief; final SIL determination is not published in K01-K45."
+        },
+        "assumed_max_valve_closure_time_s": {
+          "kind": "assumed",
+          "sources": [],
+          "rationale": "Assumed <= 2.0 s full-stroke closure for 2oo3 HIPPS valves to arrest pressure transient before 258.5 barg MIP; K31 p.34 omits valve-closing-time margin (WR-79)."
+        },
+        "hipps_architecture_basis": {
+          "kind": "conflicted",
+          "sources": [
+            "K12 p.176",
+            "K29 p.36",
+            "K02 p.45"
+          ],
+          "competing": [
+            {
+              "value": "mechanical_pressure_device_on_each_valve",
+              "source": "K12 p.176"
+            },
+            {
+              "value": "pressure_sensors_safety_logic_and_actuated_valves",
+              "source": "K29 p.36; K02 p.45"
+            }
+          ],
+          "rationale": "WR-81: K12 p.176 describes a mechanical pressure device per valve whereas K29 p.36 and K02 p.45 describe instrumented sensors, safety logic solver, and actuated valves."
+        },
+        "hipps_setpoint_action": {
+          "kind": "derived",
+          "sources": [
+            "K05 p.30 (D-19)",
+            "K31 p.34",
+            "K12 p.176",
+            "K29 p.36"
+          ],
+          "decision_ref": "decision.d19_235barg_uprating",
+          "rationale": "Synthesizes D-19 uprating with unresolved WR-79 (200 barg P&ID setpoint) and WR-81 (architecture discrepancy)."
+        }
+      }
+    },
+    "4": {
+      "version": 4,
+      "status": "Preliminary",
+      "data": {
+        "tag": "10-AA34001-A/B-D150",
+        "site": "station.barm",
+        "qty": 2,
+        "function": "Protects the offshore pipeline. Pump discharge piping up to boundary valve is rated 2500#.",
+        "protected_pipeline_design_pressure_barg": 235,
+        "hipps_setpoint_action": "Mechanical rating (2500# / 281.5 barg) accommodates 235 barg; P&ID 5.19 still shows 200 barg trip setpoint (WR-79) and K12 vs K29 disagree on mechanical vs instrumented SIS architecture (WR-81). Update trip setpoint, surge/closure-time margin, and SIL study for D-19 basis in detailed design.",
+        "piping_flange_rating_class": "2500#",
+        "piping_max_rating_barg": 281.5,
+        "pre_d19_pid_setpoint_barg": 200,
+        "derived_mip_barg": 258.5,
+        "assumed_hipps_trip_setpoint_barg": 242,
+        "assumed_target_sil": "SIL 3",
+        "assumed_max_valve_closure_time_s": 2,
+        "hipps_architecture_basis": "conflicted_mechanical_vs_sis"
+      },
+      "title": "Barmston HIPPS Package (10-AA34001-A/B-D150)",
+      "refs": [
+        "station.barm",
+        "pipeline_section.barm_land"
+      ],
+      "tags": [
+        "equipment",
+        "safety",
+        "hse"
+      ],
+      "provenance": {
+        "role": "hse_controls",
+        "actor": "hse_controls.agent",
+        "timestamp": "2026-12-28T16:31:33-06:00",
+        "rationale": "Strip legacy v1.3 _provenance key from equipment.barm_hipps_aa34001 now that v1.4 field_provenance is populated",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "CYCLE2-BRIEF"
+          }
+        ]
+      },
+      "event_id": "evt-0107",
+      "field_provenance": {
+        "tag": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.22 Table 2.15"
+          ]
+        },
+        "site": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.22 Table 2.15"
+          ]
+        },
+        "qty": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.22 Table 2.15"
+          ]
+        },
+        "function": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.22 Table 2.15",
+            "K29 p.22"
+          ]
+        },
+        "piping_flange_rating_class": {
+          "kind": "sourced",
+          "sources": [
+            "K29 p.22"
+          ]
+        },
+        "piping_max_rating_barg": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.23 Table 2.16 (2500# rating basis)"
+          ]
+        },
+        "protected_pipeline_design_pressure_barg": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.30 (D-19)"
+          ],
+          "decision_ref": "decision.d19_235barg_uprating",
+          "rationale": "Uprated from 182 barg (K29 p.22) to 235 barg per K05 decision D-19."
+        },
+        "pre_d19_pid_setpoint_barg": {
+          "kind": "sourced",
+          "sources": [
+            "K31 p.34 (P&ID 5.19)",
+            "K02 p.54",
+            "K29 p.36"
+          ],
+          "rationale": "Pre-D-19 P&ID setpoint equal to old 200 barg MIP; not yet updated to D-19 235 barg basis (WR-79)."
+        },
+        "derived_mip_barg": {
+          "kind": "derived",
+          "sources": [
+            "K05 p.30 (D-19: 235 barg MAOP)"
+          ],
+          "decision_ref": "decision.d19_235barg_uprating",
+          "rationale": "Derived as 1.10 * MAOP = 1.10 * 235 barg = 258.5 barg (standard PD 8010-2 10% incidental overpressure allowance); remains below 2500# piping rating (281.5 barg)."
+        },
+        "assumed_hipps_trip_setpoint_barg": {
+          "kind": "assumed",
+          "sources": [],
+          "rationale": "Assumed 242 barg (~3% above 235 barg D-19 MAOP) to avoid nuisance trips during normal pump/surge transients while retaining 16.5 barg margin below 258.5 barg MIP for valve closure dynamics; KKD omits post-D-19 setpoint and closure-time margin (WR-79)."
+        },
+        "assumed_target_sil": {
+          "kind": "assumed",
+          "sources": [],
+          "rationale": "Assumed SIL 3 per IEC 61511 / typical high-pressure dense-phase CO2 pipeline HIPPS practice where HIPPS substitutes for full-flow relief; final SIL determination is not published in K01-K45."
+        },
+        "assumed_max_valve_closure_time_s": {
+          "kind": "assumed",
+          "sources": [],
+          "rationale": "Assumed <= 2.0 s full-stroke closure for 2oo3 HIPPS valves to arrest pressure transient before 258.5 barg MIP; K31 p.34 omits valve-closing-time margin (WR-79)."
+        },
+        "hipps_architecture_basis": {
+          "kind": "conflicted",
+          "sources": [
+            "K12 p.176",
+            "K29 p.36",
+            "K02 p.45"
+          ],
+          "competing": [
+            {
+              "value": "mechanical_pressure_device_on_each_valve",
+              "source": "K12 p.176"
+            },
+            {
+              "value": "pressure_sensors_safety_logic_and_actuated_valves",
+              "source": "K29 p.36; K02 p.45"
+            }
+          ],
+          "rationale": "WR-81: K12 p.176 describes a mechanical pressure device per valve whereas K29 p.36 and K02 p.45 describe instrumented sensors, safety logic solver, and actuated valves."
+        },
+        "hipps_setpoint_action": {
+          "kind": "derived",
+          "sources": [
+            "K05 p.30 (D-19)",
+            "K31 p.34",
+            "K12 p.176",
+            "K29 p.36"
+          ],
+          "decision_ref": "decision.d19_235barg_uprating",
+          "rationale": "Synthesizes D-19 uprating with unresolved WR-79 (200 barg P&ID setpoint) and WR-81 (architecture discrepancy)."
+        }
+      }
     }
   },
-  "version": 2,
+  "version": 4,
   "status": "Preliminary",
   "data": {
     "tag": "10-AA34001-A/B-D150",
@@ -171,45 +531,15 @@
     "qty": 2,
     "function": "Protects the offshore pipeline. Pump discharge piping up to boundary valve is rated 2500#.",
     "protected_pipeline_design_pressure_barg": 235,
-    "_provenance": {
-      "function": {
-        "status": "sourced",
-        "src": [
-          {
-            "k": "K24",
-            "p": 22,
-            "ref": "Table 2.15"
-          },
-          {
-            "k": "K29",
-            "p": 22
-          }
-        ]
-      },
-      "protected_pipeline_design_pressure_barg": {
-        "status": "sourced",
-        "src": [
-          {
-            "k": "K05",
-            "p": 30,
-            "ref": "D-19"
-          }
-        ],
-        "decision_ref": "decision.d19_235barg_uprating",
-        "superseded": [
-          {
-            "value": 182,
-            "src": [
-              {
-                "k": "K29",
-                "p": 22
-              }
-            ]
-          }
-        ]
-      }
-    },
-    "hipps_setpoint_action": "Mechanical rating (2500# / 281.5 barg) accommodates 235 barg; update HIPPS trip setpoint and SIL study for D-19 basis in detailed design."
+    "hipps_setpoint_action": "Mechanical rating (2500# / 281.5 barg) accommodates 235 barg; P&ID 5.19 still shows 200 barg trip setpoint (WR-79) and K12 vs K29 disagree on mechanical vs instrumented SIS architecture (WR-81). Update trip setpoint, surge/closure-time margin, and SIL study for D-19 basis in detailed design.",
+    "piping_flange_rating_class": "2500#",
+    "piping_max_rating_barg": 281.5,
+    "pre_d19_pid_setpoint_barg": 200,
+    "derived_mip_barg": 258.5,
+    "assumed_hipps_trip_setpoint_barg": 242,
+    "assumed_target_sil": "SIL 3",
+    "assumed_max_valve_closure_time_s": 2,
+    "hipps_architecture_basis": "conflicted_mechanical_vs_sis"
   },
   "title": "Barmston HIPPS Package (10-AA34001-A/B-D150)",
   "refs": [
@@ -223,19 +553,124 @@
   ],
   "provenance": {
     "role": "hse_controls",
-    "actor": "agent_hse_controls",
-    "timestamp": "2026-12-28T16:00:30-06:00",
-    "rationale": "Propagate D-19 235 barg offshore design pressure to Barmston HIPPS protection basis; discharge piping is already 2500# (281.5 barg), trip setpoint & SIL verification to be updated for 235 barg",
+    "actor": "hse_controls.agent",
+    "timestamp": "2026-12-28T16:31:33-06:00",
+    "rationale": "Strip legacy v1.3 _provenance key from equipment.barm_hipps_aa34001 now that v1.4 field_provenance is populated",
     "evidence": [
       {
-        "kind": "decision",
-        "ref": "decision.d19_235barg_uprating"
-      },
-      {
         "kind": "document",
-        "ref": "White Rose KKD K05 p.30 (D-19)"
+        "ref": "CYCLE2-BRIEF"
       }
     ]
+  },
+  "field_provenance": {
+    "tag": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.22 Table 2.15"
+      ]
+    },
+    "site": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.22 Table 2.15"
+      ]
+    },
+    "qty": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.22 Table 2.15"
+      ]
+    },
+    "function": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.22 Table 2.15",
+        "K29 p.22"
+      ]
+    },
+    "piping_flange_rating_class": {
+      "kind": "sourced",
+      "sources": [
+        "K29 p.22"
+      ]
+    },
+    "piping_max_rating_barg": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.23 Table 2.16 (2500# rating basis)"
+      ]
+    },
+    "protected_pipeline_design_pressure_barg": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.30 (D-19)"
+      ],
+      "decision_ref": "decision.d19_235barg_uprating",
+      "rationale": "Uprated from 182 barg (K29 p.22) to 235 barg per K05 decision D-19."
+    },
+    "pre_d19_pid_setpoint_barg": {
+      "kind": "sourced",
+      "sources": [
+        "K31 p.34 (P&ID 5.19)",
+        "K02 p.54",
+        "K29 p.36"
+      ],
+      "rationale": "Pre-D-19 P&ID setpoint equal to old 200 barg MIP; not yet updated to D-19 235 barg basis (WR-79)."
+    },
+    "derived_mip_barg": {
+      "kind": "derived",
+      "sources": [
+        "K05 p.30 (D-19: 235 barg MAOP)"
+      ],
+      "decision_ref": "decision.d19_235barg_uprating",
+      "rationale": "Derived as 1.10 * MAOP = 1.10 * 235 barg = 258.5 barg (standard PD 8010-2 10% incidental overpressure allowance); remains below 2500# piping rating (281.5 barg)."
+    },
+    "assumed_hipps_trip_setpoint_barg": {
+      "kind": "assumed",
+      "sources": [],
+      "rationale": "Assumed 242 barg (~3% above 235 barg D-19 MAOP) to avoid nuisance trips during normal pump/surge transients while retaining 16.5 barg margin below 258.5 barg MIP for valve closure dynamics; KKD omits post-D-19 setpoint and closure-time margin (WR-79)."
+    },
+    "assumed_target_sil": {
+      "kind": "assumed",
+      "sources": [],
+      "rationale": "Assumed SIL 3 per IEC 61511 / typical high-pressure dense-phase CO2 pipeline HIPPS practice where HIPPS substitutes for full-flow relief; final SIL determination is not published in K01-K45."
+    },
+    "assumed_max_valve_closure_time_s": {
+      "kind": "assumed",
+      "sources": [],
+      "rationale": "Assumed <= 2.0 s full-stroke closure for 2oo3 HIPPS valves to arrest pressure transient before 258.5 barg MIP; K31 p.34 omits valve-closing-time margin (WR-79)."
+    },
+    "hipps_architecture_basis": {
+      "kind": "conflicted",
+      "sources": [
+        "K12 p.176",
+        "K29 p.36",
+        "K02 p.45"
+      ],
+      "competing": [
+        {
+          "value": "mechanical_pressure_device_on_each_valve",
+          "source": "K12 p.176"
+        },
+        {
+          "value": "pressure_sensors_safety_logic_and_actuated_valves",
+          "source": "K29 p.36; K02 p.45"
+        }
+      ],
+      "rationale": "WR-81: K12 p.176 describes a mechanical pressure device per valve whereas K29 p.36 and K02 p.45 describe instrumented sensors, safety logic solver, and actuated valves."
+    },
+    "hipps_setpoint_action": {
+      "kind": "derived",
+      "sources": [
+        "K05 p.30 (D-19)",
+        "K31 p.34",
+        "K12 p.176",
+        "K29 p.36"
+      ],
+      "decision_ref": "decision.d19_235barg_uprating",
+      "rationale": "Synthesizes D-19 uprating with unresolved WR-79 (200 barg P&ID setpoint) and WR-81 (architecture discrepancy)."
+    }
   },
   "materialized": true
 }

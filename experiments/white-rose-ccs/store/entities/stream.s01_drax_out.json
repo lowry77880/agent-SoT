@@ -2,7 +2,9 @@
   "id": "stream.s01_drax_out",
   "kind": "stream",
   "history": [
-    "evt-0016"
+    "evt-0016",
+    "evt-0068",
+    "evt-0084"
   ],
   "versions": {
     "1": {
@@ -50,30 +52,385 @@
         ]
       },
       "event_id": "evt-0016"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "stream_no": "1",
+        "station": "station.drax",
+        "pressure_barg": 104.7,
+        "temp_c": 20,
+        "mass_flow_kgh": 305374,
+        "density_kgm3": 859,
+        "co2_mol_pct": 99.7,
+        "_provenance": {
+          "all_fields": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K23",
+                "p": 22,
+                "ref": "Table 2.14, Stream 1"
+              }
+            ]
+          }
+        },
+        "co2_mol_pct_opp_confirmed": 99.9,
+        "h2o_max_ppmv": 50,
+        "o2_max_ppmv": 10,
+        "opp_expected_mass_flow_kgh": 269380,
+        "turndown_min_mass_flow_kgh": 94752,
+        "volumetric_flow_m3h": 355.5,
+        "design_margin_over_kellingley_pct": 13.36,
+        "delivery_temp_control_band_c": 2
+      },
+      "title": "Stream 1 — Feed Outlet from Drax",
+      "refs": [
+        "station.drax"
+      ],
+      "tags": [
+        "stream",
+        "capture"
+      ],
+      "provenance": {
+        "role": "process_capture",
+        "actor": "process_capture.agent",
+        "timestamp": "2026-12-28T16:28:21-06:00",
+        "rationale": "Cycle 2 Round 1: migrate stream.s01_drax_out to v1.4 first-class field_provenance, add sourced GPU purity/impurities and expected/turndown flows, plus derived volumetric flow/margin and assumed temp control band",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K23-p22"
+          },
+          {
+            "kind": "document",
+            "ref": "K23-p19"
+          },
+          {
+            "kind": "document",
+            "ref": "K02-p22"
+          },
+          {
+            "kind": "document",
+            "ref": "K05-p22"
+          }
+        ]
+      },
+      "event_id": "evt-0068",
+      "field_provenance": {
+        "stream_no": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.22 (Table 2.14, Stream 1)"
+          ]
+        },
+        "station": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.22 (Table 2.14, Stream 1)"
+          ]
+        },
+        "pressure_barg": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.22 (Table 2.14, Stream 1)"
+          ]
+        },
+        "temp_c": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.22 (Table 2.14, Stream 1)",
+            "K05 p.22-23 (D-11)"
+          ],
+          "decision_ref": "decision.d11_co2_delivery_temp"
+        },
+        "mass_flow_kgh": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.22 (Table 2.14, Stream 1 & Note 1)",
+            "K02 p.22 (R-CO2-025)"
+          ],
+          "competing": [
+            "306 t/h (K02 p.18)",
+            "290,832 kg/h x 1.05 = 305,374 kg/h (K02 p.21)",
+            "291 t/h without margin (K02 p.39)",
+            "305.4 t/h (K02 p.57)",
+            "269,380 kg/h expected Kellingley coal basis (K23 p.19 Table 2.11 Stream 21-D)"
+          ],
+          "rationale": "T&S design flow (highest-CO2 coal + biomass co-firing + 5% margin); K02 rounding variants noted in WR-33."
+        },
+        "density_kgm3": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.22 (Table 2.14, Stream 1)"
+          ]
+        },
+        "co2_mol_pct": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.22 (Table 2.14, Stream 1 & Note 2)"
+          ],
+          "competing": [
+            "99.9 mol% confirmed ex-OPP (K23 p.19 Table 2.11 Stream 21-D; K23 p.22 Note 2)",
+            "95 mol% typical in permit answers (EP-Info p.51, WR-99)"
+          ],
+          "rationale": "Initial T&S H&MB basis (99.7 mol%); K23 Note 2 confirms OPP delivers 99.9 mol% with no significant H&MB impact."
+        },
+        "co2_mol_pct_opp_confirmed": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.19 (Table 2.11, Stream 21-D)",
+            "K23 p.22 (Table 2.14, Note 2)"
+          ]
+        },
+        "h2o_max_ppmv": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.19 (Table 2.11, Stream 21-D)"
+          ]
+        },
+        "o2_max_ppmv": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.19 (Table 2.11, Stream 21-D)"
+          ]
+        },
+        "opp_expected_mass_flow_kgh": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.19 (Table 2.11, Stream 21-D)",
+            "K23 p.22 (Table 2.14, Note 1)",
+            "K22 p.8 (Figure 2.1)"
+          ]
+        },
+        "turndown_min_mass_flow_kgh": {
+          "kind": "sourced",
+          "sources": [
+            "K02 p.22 (via R-CO2-025)"
+          ]
+        },
+        "volumetric_flow_m3h": {
+          "kind": "derived",
+          "sources": [
+            "K23 p.22 (Table 2.14, Stream 1)"
+          ],
+          "rationale": "Derived from sourced mass_flow_kgh / density_kgm3 = 305374 / 859 = 355.50 m3/h."
+        },
+        "design_margin_over_kellingley_pct": {
+          "kind": "derived",
+          "sources": [
+            "K23 p.22 (Table 2.14, Note 1)",
+            "K23 p.19 (Table 2.11, Stream 21-D)"
+          ],
+          "rationale": "Derived from (305374 - 269380) / 269380 * 100 = 13.36% design flow margin over expected Kellingley coal basis."
+        },
+        "delivery_temp_control_band_c": {
+          "kind": "assumed",
+          "rationale": "Assumed +/-2.0 C control deadband around 20 C D-11 target for GPU export cooler A-2109; K24 Table 2.11 p.18 marks A-2109 RESERVED LIST and omits controller tolerances.",
+          "decision_ref": "decision.d11_co2_delivery_temp"
+        }
+      }
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "stream_no": "1",
+        "station": "station.drax",
+        "pressure_barg": 104.7,
+        "temp_c": 20,
+        "mass_flow_kgh": 305374,
+        "density_kgm3": 859,
+        "co2_mol_pct": 99.7,
+        "co2_mol_pct_opp_confirmed": 99.9,
+        "h2o_max_ppmv": 50,
+        "o2_max_ppmv": 10,
+        "opp_expected_mass_flow_kgh": 269380,
+        "turndown_min_mass_flow_kgh": 94752,
+        "volumetric_flow_m3h": 355.5,
+        "design_margin_over_kellingley_pct": 13.36,
+        "delivery_temp_control_band_c": 2
+      },
+      "title": "Stream 1 — Feed Outlet from Drax",
+      "refs": [
+        "station.drax"
+      ],
+      "tags": [
+        "stream",
+        "capture"
+      ],
+      "provenance": {
+        "role": "process_capture",
+        "actor": "process_capture.agent",
+        "timestamp": "2026-12-28T16:29:43-06:00",
+        "rationale": "Cycle 2 Round 3: strip legacy v1.3 _provenance from stream.s01_drax_out and normalize competing[] entries to {value, source} objects for cross-agent consistency",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K23-p22"
+          },
+          {
+            "kind": "document",
+            "ref": "K23-p19"
+          }
+        ]
+      },
+      "event_id": "evt-0084",
+      "field_provenance": {
+        "stream_no": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.22 (Table 2.14, Stream 1)"
+          ]
+        },
+        "station": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.22 (Table 2.14, Stream 1)"
+          ]
+        },
+        "pressure_barg": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.22 (Table 2.14, Stream 1)"
+          ]
+        },
+        "temp_c": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.22 (Table 2.14, Stream 1)",
+            "K05 p.22-23 (D-11)"
+          ],
+          "decision_ref": "decision.d11_co2_delivery_temp"
+        },
+        "mass_flow_kgh": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.22 (Table 2.14, Stream 1 & Note 1)",
+            "K02 p.22 (R-CO2-025)"
+          ],
+          "competing": [
+            {
+              "value": "306 t/h",
+              "source": "K02 p.18"
+            },
+            {
+              "value": "290,832 kg/h x 1.05 = 305,374 kg/h",
+              "source": "K02 p.21"
+            },
+            {
+              "value": "291 t/h (no margin)",
+              "source": "K02 p.39"
+            },
+            {
+              "value": "305.4 t/h",
+              "source": "K02 p.57"
+            },
+            {
+              "value": "269,380 kg/h (Kellingley coal expected)",
+              "source": "K23 p.19 Table 2.11 Stream 21-D; EP-Info p.51"
+            }
+          ],
+          "rationale": "T&S design flow (highest-CO2 coal + biomass co-firing + 5% margin); K02 rounding variants noted in WR-33."
+        },
+        "density_kgm3": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.22 (Table 2.14, Stream 1)"
+          ]
+        },
+        "co2_mol_pct": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.22 (Table 2.14, Stream 1 & Note 2)"
+          ],
+          "competing": [
+            {
+              "value": "99.9 mol% (confirmed ex-OPP)",
+              "source": "K23 p.19 Table 2.11 Stream 21-D; K23 p.22 Note 2"
+            },
+            {
+              "value": "95 mol% typical (permit answers, below 96% entry spec)",
+              "source": "EP-Info p.51 (WR-99)"
+            }
+          ],
+          "rationale": "Initial T&S H&MB basis (99.7 mol%); K23 Note 2 confirms OPP delivers 99.9 mol% with no significant H&MB impact."
+        },
+        "co2_mol_pct_opp_confirmed": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.19 (Table 2.11, Stream 21-D)",
+            "K23 p.22 (Table 2.14, Note 2)"
+          ]
+        },
+        "h2o_max_ppmv": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.19 (Table 2.11, Stream 21-D)"
+          ]
+        },
+        "o2_max_ppmv": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.19 (Table 2.11, Stream 21-D)"
+          ]
+        },
+        "opp_expected_mass_flow_kgh": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.19 (Table 2.11, Stream 21-D)",
+            "K23 p.22 (Table 2.14, Note 1)",
+            "K22 p.8 (Figure 2.1)"
+          ]
+        },
+        "turndown_min_mass_flow_kgh": {
+          "kind": "sourced",
+          "sources": [
+            "K02 p.22 (via R-CO2-025)"
+          ]
+        },
+        "volumetric_flow_m3h": {
+          "kind": "derived",
+          "sources": [
+            "K23 p.22 (Table 2.14, Stream 1)"
+          ],
+          "rationale": "Derived from sourced mass_flow_kgh / density_kgm3 = 305374 / 859 = 355.50 m3/h."
+        },
+        "design_margin_over_kellingley_pct": {
+          "kind": "derived",
+          "sources": [
+            "K23 p.22 (Table 2.14, Note 1)",
+            "K23 p.19 (Table 2.11, Stream 21-D)"
+          ],
+          "rationale": "Derived from (305374 - 269380) / 269380 * 100 = 13.36% design flow margin over expected Kellingley coal basis."
+        },
+        "delivery_temp_control_band_c": {
+          "kind": "assumed",
+          "rationale": "Assumed +/-2.0 C control deadband around 20 C D-11 target for GPU export cooler A-2109; K24 Table 2.11 p.18 marks A-2109 RESERVED LIST and omits controller tolerances.",
+          "decision_ref": "decision.d11_co2_delivery_temp"
+        }
+      }
     }
   },
-  "version": 1,
+  "version": 3,
   "status": "Preliminary",
   "data": {
     "stream_no": "1",
     "station": "station.drax",
     "pressure_barg": 104.7,
-    "temp_c": 20.0,
+    "temp_c": 20,
     "mass_flow_kgh": 305374,
     "density_kgm3": 859,
     "co2_mol_pct": 99.7,
-    "_provenance": {
-      "all_fields": {
-        "status": "sourced",
-        "src": [
-          {
-            "k": "K23",
-            "p": 22,
-            "ref": "Table 2.14, Stream 1"
-          }
-        ]
-      }
-    }
+    "co2_mol_pct_opp_confirmed": 99.9,
+    "h2o_max_ppmv": 50,
+    "o2_max_ppmv": 10,
+    "opp_expected_mass_flow_kgh": 269380,
+    "turndown_min_mass_flow_kgh": 94752,
+    "volumetric_flow_m3h": 355.5,
+    "design_margin_over_kellingley_pct": 13.36,
+    "delivery_temp_control_band_c": 2
   },
   "title": "Stream 1 — Feed Outlet from Drax",
   "refs": [
@@ -84,16 +441,154 @@
     "capture"
   ],
   "provenance": {
-    "role": "admin",
-    "actor": "seed_admin",
-    "timestamp": "2026-12-28T15:57:01-06:00",
-    "rationale": "Seed Stream 1 (Drax feed outlet) from K23 Table 2.14",
+    "role": "process_capture",
+    "actor": "process_capture.agent",
+    "timestamp": "2026-12-28T16:29:43-06:00",
+    "rationale": "Cycle 2 Round 3: strip legacy v1.3 _provenance from stream.s01_drax_out and normalize competing[] entries to {value, source} objects for cross-agent consistency",
     "evidence": [
       {
         "kind": "document",
-        "ref": "White Rose KKD K23 p.22 (Table 2.14, Stream 1)"
+        "ref": "K23-p22"
+      },
+      {
+        "kind": "document",
+        "ref": "K23-p19"
       }
     ]
+  },
+  "field_provenance": {
+    "stream_no": {
+      "kind": "sourced",
+      "sources": [
+        "K23 p.22 (Table 2.14, Stream 1)"
+      ]
+    },
+    "station": {
+      "kind": "sourced",
+      "sources": [
+        "K23 p.22 (Table 2.14, Stream 1)"
+      ]
+    },
+    "pressure_barg": {
+      "kind": "sourced",
+      "sources": [
+        "K23 p.22 (Table 2.14, Stream 1)"
+      ]
+    },
+    "temp_c": {
+      "kind": "sourced",
+      "sources": [
+        "K23 p.22 (Table 2.14, Stream 1)",
+        "K05 p.22-23 (D-11)"
+      ],
+      "decision_ref": "decision.d11_co2_delivery_temp"
+    },
+    "mass_flow_kgh": {
+      "kind": "sourced",
+      "sources": [
+        "K23 p.22 (Table 2.14, Stream 1 & Note 1)",
+        "K02 p.22 (R-CO2-025)"
+      ],
+      "competing": [
+        {
+          "value": "306 t/h",
+          "source": "K02 p.18"
+        },
+        {
+          "value": "290,832 kg/h x 1.05 = 305,374 kg/h",
+          "source": "K02 p.21"
+        },
+        {
+          "value": "291 t/h (no margin)",
+          "source": "K02 p.39"
+        },
+        {
+          "value": "305.4 t/h",
+          "source": "K02 p.57"
+        },
+        {
+          "value": "269,380 kg/h (Kellingley coal expected)",
+          "source": "K23 p.19 Table 2.11 Stream 21-D; EP-Info p.51"
+        }
+      ],
+      "rationale": "T&S design flow (highest-CO2 coal + biomass co-firing + 5% margin); K02 rounding variants noted in WR-33."
+    },
+    "density_kgm3": {
+      "kind": "sourced",
+      "sources": [
+        "K23 p.22 (Table 2.14, Stream 1)"
+      ]
+    },
+    "co2_mol_pct": {
+      "kind": "sourced",
+      "sources": [
+        "K23 p.22 (Table 2.14, Stream 1 & Note 2)"
+      ],
+      "competing": [
+        {
+          "value": "99.9 mol% (confirmed ex-OPP)",
+          "source": "K23 p.19 Table 2.11 Stream 21-D; K23 p.22 Note 2"
+        },
+        {
+          "value": "95 mol% typical (permit answers, below 96% entry spec)",
+          "source": "EP-Info p.51 (WR-99)"
+        }
+      ],
+      "rationale": "Initial T&S H&MB basis (99.7 mol%); K23 Note 2 confirms OPP delivers 99.9 mol% with no significant H&MB impact."
+    },
+    "co2_mol_pct_opp_confirmed": {
+      "kind": "sourced",
+      "sources": [
+        "K23 p.19 (Table 2.11, Stream 21-D)",
+        "K23 p.22 (Table 2.14, Note 2)"
+      ]
+    },
+    "h2o_max_ppmv": {
+      "kind": "sourced",
+      "sources": [
+        "K23 p.19 (Table 2.11, Stream 21-D)"
+      ]
+    },
+    "o2_max_ppmv": {
+      "kind": "sourced",
+      "sources": [
+        "K23 p.19 (Table 2.11, Stream 21-D)"
+      ]
+    },
+    "opp_expected_mass_flow_kgh": {
+      "kind": "sourced",
+      "sources": [
+        "K23 p.19 (Table 2.11, Stream 21-D)",
+        "K23 p.22 (Table 2.14, Note 1)",
+        "K22 p.8 (Figure 2.1)"
+      ]
+    },
+    "turndown_min_mass_flow_kgh": {
+      "kind": "sourced",
+      "sources": [
+        "K02 p.22 (via R-CO2-025)"
+      ]
+    },
+    "volumetric_flow_m3h": {
+      "kind": "derived",
+      "sources": [
+        "K23 p.22 (Table 2.14, Stream 1)"
+      ],
+      "rationale": "Derived from sourced mass_flow_kgh / density_kgm3 = 305374 / 859 = 355.50 m3/h."
+    },
+    "design_margin_over_kellingley_pct": {
+      "kind": "derived",
+      "sources": [
+        "K23 p.22 (Table 2.14, Note 1)",
+        "K23 p.19 (Table 2.11, Stream 21-D)"
+      ],
+      "rationale": "Derived from (305374 - 269380) / 269380 * 100 = 13.36% design flow margin over expected Kellingley coal basis."
+    },
+    "delivery_temp_control_band_c": {
+      "kind": "assumed",
+      "rationale": "Assumed +/-2.0 C control deadband around 20 C D-11 target for GPU export cooler A-2109; K24 Table 2.11 p.18 marks A-2109 RESERVED LIST and omits controller tolerances.",
+      "decision_ref": "decision.d11_co2_delivery_temp"
+    }
   },
   "materialized": true
 }

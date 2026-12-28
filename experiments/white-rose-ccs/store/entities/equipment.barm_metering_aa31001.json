@@ -2,7 +2,8 @@
   "id": "equipment.barm_metering_aa31001",
   "kind": "equipment",
   "history": [
-    "evt-0023"
+    "evt-0023",
+    "evt-0106"
   ],
   "versions": {
     "1": {
@@ -73,9 +74,160 @@
         ]
       },
       "event_id": "evt-0023"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "tag": "10-AA31001-A/B-D150",
+        "site": "station.barm",
+        "qty": 1,
+        "capacity_mtpa": 17.0,
+        "design_pressure_barg": 281.5,
+        "eu_ets_regulation": "Article 49, Regulation 601/2012",
+        "_provenance": {
+          "capacity_mtpa": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K24",
+                "p": 22,
+                "ref": "Table 2.15"
+              }
+            ]
+          },
+          "design_pressure_barg": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K24",
+                "p": 22,
+                "ref": "Table 2.15"
+              }
+            ]
+          },
+          "eu_ets_regulation": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 32,
+                "ref": "D-22"
+              }
+            ]
+          }
+        },
+        "flow_kgh": 1940639,
+        "op_pressure_range_barg": "100.5 to 178.1"
+      },
+      "title": "Barmston EU ETS Metering & Analysis Package (10-AA31001-A/B-D150)",
+      "refs": [
+        "station.barm"
+      ],
+      "tags": [
+        "equipment",
+        "transport"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:31:33-06:00",
+        "rationale": "Migrate Barmston EU ETS metering package (10-AA31001) to v1.4 first-class field_provenance and add sourced K24 flow rate (1,940,639 kg/h) and operating pressure range.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K24-p22"
+          },
+          {
+            "kind": "document",
+            "ref": "K31-p34"
+          },
+          {
+            "kind": "document",
+            "ref": "K05-p32"
+          }
+        ]
+      },
+      "event_id": "evt-0106",
+      "field_provenance": {
+        "tag": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K24",
+              "page": 22,
+              "ref": "Table 2.15"
+            }
+          ]
+        },
+        "capacity_mtpa": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K24",
+              "page": 22,
+              "ref": "Table 2.15"
+            }
+          ]
+        },
+        "flow_kgh": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K24",
+              "page": 22,
+              "ref": "Table 2.15"
+            },
+            {
+              "document": "K31",
+              "page": 34
+            }
+          ]
+        },
+        "op_pressure_range_barg": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K24",
+              "page": 22,
+              "ref": "Table 2.15"
+            }
+          ]
+        },
+        "design_pressure_barg": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K24",
+              "page": 22,
+              "ref": "Table 2.15"
+            },
+            {
+              "document": "K31",
+              "page": 34
+            }
+          ]
+        },
+        "eu_ets_regulation": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K05",
+              "page": 32,
+              "ref": "D-22"
+            },
+            {
+              "document": "K05",
+              "page": 33,
+              "ref": "D-22"
+            }
+          ],
+          "decision_ref": "decision.d22_eu_ets_metering"
+        }
+      }
     }
   },
-  "version": 1,
+  "version": 2,
   "status": "Preliminary",
   "data": {
     "tag": "10-AA31001-A/B-D150",
@@ -115,7 +267,9 @@
           }
         ]
       }
-    }
+    },
+    "flow_kgh": 1940639,
+    "op_pressure_range_barg": "100.5 to 178.1"
   },
   "title": "Barmston EU ETS Metering & Analysis Package (10-AA31001-A/B-D150)",
   "refs": [
@@ -126,20 +280,100 @@
     "transport"
   ],
   "provenance": {
-    "role": "admin",
-    "actor": "seed_admin",
-    "timestamp": "2026-12-28T15:57:01-06:00",
-    "rationale": "Seed Barmston EU ETS metering package (already rated 281.5 barg)",
+    "role": "pipeline_transport",
+    "actor": "agent_pipeline_transport",
+    "timestamp": "2026-12-28T16:31:33-06:00",
+    "rationale": "Migrate Barmston EU ETS metering package (10-AA31001) to v1.4 first-class field_provenance and add sourced K24 flow rate (1,940,639 kg/h) and operating pressure range.",
     "evidence": [
       {
         "kind": "document",
-        "ref": "White Rose KKD K24 p.22 (Table 2.15)"
+        "ref": "K24-p22"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K05 p.32 (D-22)"
+        "ref": "K31-p34"
+      },
+      {
+        "kind": "document",
+        "ref": "K05-p32"
       }
     ]
+  },
+  "field_provenance": {
+    "tag": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K24",
+          "page": 22,
+          "ref": "Table 2.15"
+        }
+      ]
+    },
+    "capacity_mtpa": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K24",
+          "page": 22,
+          "ref": "Table 2.15"
+        }
+      ]
+    },
+    "flow_kgh": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K24",
+          "page": 22,
+          "ref": "Table 2.15"
+        },
+        {
+          "document": "K31",
+          "page": 34
+        }
+      ]
+    },
+    "op_pressure_range_barg": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K24",
+          "page": 22,
+          "ref": "Table 2.15"
+        }
+      ]
+    },
+    "design_pressure_barg": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K24",
+          "page": 22,
+          "ref": "Table 2.15"
+        },
+        {
+          "document": "K31",
+          "page": 34
+        }
+      ]
+    },
+    "eu_ets_regulation": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K05",
+          "page": 32,
+          "ref": "D-22"
+        },
+        {
+          "document": "K05",
+          "page": 33,
+          "ref": "D-22"
+        }
+      ],
+      "decision_ref": "decision.d22_eu_ets_metering"
+    }
   },
   "materialized": true
 }

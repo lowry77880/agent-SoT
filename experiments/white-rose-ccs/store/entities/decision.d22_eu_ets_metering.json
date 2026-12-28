@@ -2,7 +2,8 @@
   "id": "decision.d22_eu_ets_metering",
   "kind": "decision",
   "history": [
-    "evt-0033"
+    "evt-0033",
+    "evt-0120"
   ],
   "versions": {
     "1": {
@@ -52,9 +53,93 @@
         ]
       },
       "event_id": "evt-0033"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "decision_id": "D-22",
+        "owner": "NGC",
+        "area": "Transport",
+        "metering_station": "station.barm",
+        "regulation": "Article 49, Regulation 601/2012",
+        "_provenance": {
+          "all_fields": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 32
+              },
+              {
+                "k": "K05",
+                "p": 33
+              }
+            ]
+          }
+        }
+      },
+      "title": "D-22: EU ETS Storage Metering Located at Barmston",
+      "refs": [
+        "station.barm",
+        "equipment.barm_metering_aa31001"
+      ],
+      "tags": [
+        "decision",
+        "d22"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:32:47-06:00",
+        "rationale": "Migrate transport decision D-22 (EU ETS metering at Barmston) to v1.4 first-class field_provenance.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K05-p32"
+          },
+          {
+            "kind": "document",
+            "ref": "K05-p33"
+          }
+        ]
+      },
+      "event_id": "evt-0120",
+      "field_provenance": {
+        "metering_station": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K05",
+              "page": 32,
+              "ref": "D-22"
+            },
+            {
+              "document": "K05",
+              "page": 33,
+              "ref": "D-22"
+            }
+          ]
+        },
+        "regulation": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K05",
+              "page": 32,
+              "ref": "D-22"
+            },
+            {
+              "document": "K05",
+              "page": 33,
+              "ref": "D-22"
+            }
+          ]
+        }
+      }
     }
   },
-  "version": 1,
+  "version": 2,
   "status": "Preliminary",
   "data": {
     "decision_id": "D-22",
@@ -88,16 +173,52 @@
     "d22"
   ],
   "provenance": {
-    "role": "admin",
-    "actor": "seed_admin",
-    "timestamp": "2026-12-28T15:57:02-06:00",
-    "rationale": "Record published FEED Decision D-22 from K05 p.32-33",
+    "role": "pipeline_transport",
+    "actor": "agent_pipeline_transport",
+    "timestamp": "2026-12-28T16:32:47-06:00",
+    "rationale": "Migrate transport decision D-22 (EU ETS metering at Barmston) to v1.4 first-class field_provenance.",
     "evidence": [
       {
         "kind": "document",
-        "ref": "White Rose KKD K05 p.32 (D-22)"
+        "ref": "K05-p32"
+      },
+      {
+        "kind": "document",
+        "ref": "K05-p33"
       }
     ]
+  },
+  "field_provenance": {
+    "metering_station": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K05",
+          "page": 32,
+          "ref": "D-22"
+        },
+        {
+          "document": "K05",
+          "page": 33,
+          "ref": "D-22"
+        }
+      ]
+    },
+    "regulation": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K05",
+          "page": 32,
+          "ref": "D-22"
+        },
+        {
+          "document": "K05",
+          "page": 33,
+          "ref": "D-22"
+        }
+      ]
+    }
   },
   "materialized": true
 }

@@ -2,7 +2,9 @@
   "id": "requirement.co2_entry_purity",
   "kind": "requirement",
   "history": [
-    "evt-0042"
+    "evt-0042",
+    "evt-0089",
+    "evt-0090"
   ],
   "versions": {
     "1": {
@@ -45,10 +47,84 @@
         ]
       },
       "event_id": "evt-0042"
+    },
+    "2": {
+      "version": 2,
+      "status": "Verified",
+      "data": {
+        "target": [
+          "stream.s01_drax_out",
+          "stream.s03_camb_combined",
+          "stream.s11_barm_suction",
+          "stream.s12_barm_discharge",
+          "stream.s14_endurance_rx"
+        ],
+        "layer": "regulatory",
+        "constraints": [
+          {
+            "field": "co2_mol_pct",
+            "op": ">=",
+            "value": 96,
+            "message": "CO2 purity must be >= 96 mol% at pipeline entry (K23 Table 2.14 Note 2)"
+          }
+        ],
+        "permit_context_note": "EP-Info p.51 quotes 95% typical purity in permit answers (WR-99), while K23 Table 2.14 Note 2 and K41 p.7 establish >=96 mol% pipeline entry spec / 99.7-99.9 mol% OPP export basis."
+      },
+      "title": "Pipeline Entry CO2 Purity >= 96 mol%",
+      "refs": [],
+      "tags": [
+        "requirement",
+        "purity"
+      ],
+      "provenance": {
+        "role": "hse_controls",
+        "actor": "hse_controls.agent",
+        "timestamp": "2026-12-28T16:30:46-06:00",
+        "rationale": "Migrate requirement.co2_entry_purity to v1.4 field_provenance and note WR-99 permit context",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K23-p22"
+          },
+          {
+            "kind": "document",
+            "ref": "K41-p7"
+          },
+          {
+            "kind": "document",
+            "ref": "EP-Info-p51"
+          }
+        ]
+      },
+      "event_id": "evt-0089",
+      "field_provenance": {
+        "layer": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.22 Table 2.14 Note 2"
+          ]
+        },
+        "constraints": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.22 Table 2.14 Note 2",
+            "K41 p.7"
+          ],
+          "rationale": "Minimum CO2 entry purity floor >= 96 mol% enforced across all T&S streams."
+        },
+        "permit_context_note": {
+          "kind": "sourced",
+          "sources": [
+            "EP-Info p.51",
+            "K41 p.7"
+          ],
+          "rationale": "Captures WR-99 lower permit-answer figure (95% typical) without relaxing the >= 96 mol% pipeline entry floor."
+        }
+      }
     }
   },
-  "version": 1,
-  "status": "Preliminary",
+  "version": 2,
+  "status": "Verified",
   "data": {
     "target": [
       "stream.s01_drax_out",
@@ -62,10 +138,11 @@
       {
         "field": "co2_mol_pct",
         "op": ">=",
-        "value": 96.0,
+        "value": 96,
         "message": "CO2 purity must be >= 96 mol% at pipeline entry (K23 Table 2.14 Note 2)"
       }
-    ]
+    ],
+    "permit_context_note": "EP-Info p.51 quotes 95% typical purity in permit answers (WR-99), while K23 Table 2.14 Note 2 and K41 p.7 establish >=96 mol% pipeline entry spec / 99.7-99.9 mol% OPP export basis."
   },
   "title": "Pipeline Entry CO2 Purity >= 96 mol%",
   "refs": [],
@@ -74,16 +151,48 @@
     "purity"
   ],
   "provenance": {
-    "role": "admin",
-    "actor": "seed_admin",
-    "timestamp": "2026-12-28T15:57:03-06:00",
-    "rationale": "Encode hard CO2 purity floor >= 96 mol% from K23 Table 2.14 Note 2",
+    "role": "hse_controls",
+    "actor": "hse_controls.agent",
+    "timestamp": "2026-12-28T16:30:46-06:00",
+    "rationale": "Migrate requirement.co2_entry_purity to v1.4 field_provenance and note WR-99 permit context",
     "evidence": [
       {
         "kind": "document",
-        "ref": "White Rose KKD K23 p.22 (Table 2.14, Note 2)"
+        "ref": "K23-p22"
+      },
+      {
+        "kind": "document",
+        "ref": "K41-p7"
+      },
+      {
+        "kind": "document",
+        "ref": "EP-Info-p51"
       }
     ]
+  },
+  "field_provenance": {
+    "layer": {
+      "kind": "sourced",
+      "sources": [
+        "K23 p.22 Table 2.14 Note 2"
+      ]
+    },
+    "constraints": {
+      "kind": "sourced",
+      "sources": [
+        "K23 p.22 Table 2.14 Note 2",
+        "K41 p.7"
+      ],
+      "rationale": "Minimum CO2 entry purity floor >= 96 mol% enforced across all T&S streams."
+    },
+    "permit_context_note": {
+      "kind": "sourced",
+      "sources": [
+        "EP-Info p.51",
+        "K41 p.7"
+      ],
+      "rationale": "Captures WR-99 lower permit-answer figure (95% typical) without relaxing the >= 96 mol% pipeline entry floor."
+    }
   },
   "materialized": true
 }

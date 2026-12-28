@@ -3,7 +3,8 @@
   "kind": "conflict",
   "history": [
     "evt-0039",
-    "evt-0066"
+    "evt-0066",
+    "evt-0117"
   ],
   "versions": {
     "1": {
@@ -148,9 +149,118 @@
         ]
       },
       "event_id": "evt-0066"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "wr_id": "WR-51",
+        "severity": "medium",
+        "resolution_status": "resolved",
+        "summary": "K37 aimed for 2 wells; K05 D-23 RAM study chose 3 wells (99.2% availability vs 86%); K39 and K44 confirm 3 injectors on 6-slot platform.",
+        "affected_entities": [
+          "equipment.endurance_wellheads",
+          "station.plat"
+        ],
+        "competing_sources": [
+          {
+            "claim": "2-well design aim (86% availability)",
+            "src": [
+              {
+                "k": "K37",
+                "p": 13
+              }
+            ]
+          },
+          {
+            "claim": "3 injectors on 6-slot platform (99.2% availability)",
+            "src": [
+              {
+                "k": "K05",
+                "p": 33,
+                "ref": "D-23"
+              },
+              {
+                "k": "K39",
+                "p": 12
+              },
+              {
+                "k": "K44",
+                "p": 6
+              }
+            ]
+          }
+        ],
+        "resolved_by_decision": "decision.d23_three_wells"
+      },
+      "title": "WR-51: Two-well aim in K37 vs three wells chosen in K05 D-23",
+      "refs": [
+        "equipment.endurance_wellheads",
+        "decision.d23_three_wells"
+      ],
+      "tags": [
+        "conflict",
+        "wr-51"
+      ],
+      "provenance": {
+        "role": "offshore_storage",
+        "actor": "agent_offshore_storage",
+        "timestamp": "2026-12-28T16:32:29-06:00",
+        "rationale": "Migrate conflict.wr51_well_count to v1.4 first-class field_provenance",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K05-p33"
+          },
+          {
+            "kind": "document",
+            "ref": "K37-p13"
+          },
+          {
+            "kind": "document",
+            "ref": "K39-p12"
+          },
+          {
+            "kind": "document",
+            "ref": "K44-p6"
+          }
+        ]
+      },
+      "event_id": "evt-0117",
+      "field_provenance": {
+        "wr_id": {
+          "kind": "sourced",
+          "sources": [
+            "K37 p.13",
+            "K05 p.33 (D-23)",
+            "K39 p.12",
+            "K44 p.6"
+          ]
+        },
+        "resolution_status": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.33 (D-23)",
+            "K39 p.12",
+            "K44 p.6"
+          ],
+          "competing": [
+            "2-well design aim, 86% availability (K37 p.13)"
+          ],
+          "rationale": "Resolved by K05 D-23 RAM study selecting 3 injectors (99.2% availability) on 6-slot Endurance platform.",
+          "decision_ref": "decision.d23_three_wells"
+        },
+        "resolved_by_decision": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.33 (D-23)"
+          ],
+          "decision_ref": "decision.d23_three_wells"
+        }
+      }
     }
   },
-  "version": 2,
+  "version": 3,
   "status": "Preliminary",
   "data": {
     "wr_id": "WR-51",
@@ -204,14 +314,57 @@
   "provenance": {
     "role": "offshore_storage",
     "actor": "agent_offshore_storage",
-    "timestamp": "2026-12-28T16:01:21-06:00",
-    "rationale": "Close WR-51 per K05 D-23 (and K39 p.12, K44 p.6): 3 active 5.5 in injector wells on 6-slot platform (99.2% availability)",
+    "timestamp": "2026-12-28T16:32:29-06:00",
+    "rationale": "Migrate conflict.wr51_well_count to v1.4 first-class field_provenance",
     "evidence": [
       {
-        "kind": "decision",
-        "ref": "decision.d23_three_wells"
+        "kind": "document",
+        "ref": "K05-p33"
+      },
+      {
+        "kind": "document",
+        "ref": "K37-p13"
+      },
+      {
+        "kind": "document",
+        "ref": "K39-p12"
+      },
+      {
+        "kind": "document",
+        "ref": "K44-p6"
       }
     ]
+  },
+  "field_provenance": {
+    "wr_id": {
+      "kind": "sourced",
+      "sources": [
+        "K37 p.13",
+        "K05 p.33 (D-23)",
+        "K39 p.12",
+        "K44 p.6"
+      ]
+    },
+    "resolution_status": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.33 (D-23)",
+        "K39 p.12",
+        "K44 p.6"
+      ],
+      "competing": [
+        "2-well design aim, 86% availability (K37 p.13)"
+      ],
+      "rationale": "Resolved by K05 D-23 RAM study selecting 3 injectors (99.2% availability) on 6-slot Endurance platform.",
+      "decision_ref": "decision.d23_three_wells"
+    },
+    "resolved_by_decision": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.33 (D-23)"
+      ],
+      "decision_ref": "decision.d23_three_wells"
+    }
   },
   "materialized": true
 }

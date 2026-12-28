@@ -2,7 +2,8 @@
   "id": "station.dalt",
   "kind": "station",
   "history": [
-    "evt-0007"
+    "evt-0007",
+    "evt-0111"
   ],
   "versions": {
     "1": {
@@ -48,9 +49,64 @@
         ]
       },
       "event_id": "evt-0007"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "site_code": "D130",
+        "description": "Sectionalising valve with a 300 mm bypass.",
+        "streams": [
+          "6",
+          "7"
+        ],
+        "kp_km": 44.6,
+        "_provenance": {
+          "kp_km": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "PL-DCO",
+                "p": 43
+              }
+            ]
+          }
+        }
+      },
+      "title": "Dalton Block Valve (D130)",
+      "refs": [],
+      "tags": [
+        "station",
+        "onshore",
+        "transport"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:31:37-06:00",
+        "rationale": "Migrate station.dalt (Dalton Block Valve D130) to v1.4 first-class field_provenance.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "PL-DCO-p43"
+          }
+        ]
+      },
+      "event_id": "evt-0111",
+      "field_provenance": {
+        "kp_km": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "PL-DCO",
+              "page": 43
+            }
+          ]
+        }
+      }
     }
   },
-  "version": 1,
+  "version": 2,
   "status": "Preliminary",
   "data": {
     "site_code": "D130",
@@ -80,16 +136,27 @@
     "transport"
   ],
   "provenance": {
-    "role": "admin",
-    "actor": "seed_admin",
-    "timestamp": "2026-12-28T15:57:00-06:00",
-    "rationale": "Seed Dalton block valve station",
+    "role": "pipeline_transport",
+    "actor": "agent_pipeline_transport",
+    "timestamp": "2026-12-28T16:31:37-06:00",
+    "rationale": "Migrate station.dalt (Dalton Block Valve D130) to v1.4 first-class field_provenance.",
     "evidence": [
       {
         "kind": "document",
-        "ref": "White Rose KKD PL-DCO p.43"
+        "ref": "PL-DCO-p43"
       }
     ]
+  },
+  "field_provenance": {
+    "kp_km": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "PL-DCO",
+          "page": 43
+        }
+      ]
+    }
   },
   "materialized": true
 }

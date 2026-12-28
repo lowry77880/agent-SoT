@@ -2,7 +2,8 @@
   "id": "station.land",
   "kind": "station",
   "history": [
-    "evt-0010"
+    "evt-0010",
+    "evt-0110"
   ],
   "versions": {
     "1": {
@@ -70,9 +71,106 @@
         ]
       },
       "event_id": "evt-0010"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "site_code": "D160",
+        "description": "Onshore to offshore transition.",
+        "kp_km": 73.1,
+        "lat": 54.02873,
+        "lon": -0.21423,
+        "_provenance": {
+          "kp_km": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "PL-DCO",
+                "p": 48
+              }
+            ]
+          },
+          "lat": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K33",
+                "p": 53,
+                "ref": "Table 6.3"
+              }
+            ]
+          },
+          "lon": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K33",
+                "p": 53,
+                "ref": "Table 6.3"
+              }
+            ]
+          }
+        }
+      },
+      "title": "Landfall (D160)",
+      "refs": [],
+      "tags": [
+        "station",
+        "landfall",
+        "transport"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:31:36-06:00",
+        "rationale": "Migrate station.land (Barmston Landfall D160) to v1.4 first-class field_provenance.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "PL-DCO-p48"
+          },
+          {
+            "kind": "document",
+            "ref": "K33-p53"
+          }
+        ]
+      },
+      "event_id": "evt-0110",
+      "field_provenance": {
+        "kp_km": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "PL-DCO",
+              "page": 48
+            }
+          ]
+        },
+        "lat": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K33",
+              "page": 53,
+              "ref": "Table 6.3"
+            }
+          ]
+        },
+        "lon": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K33",
+              "page": 53,
+              "ref": "Table 6.3"
+            }
+          ]
+        }
+      }
     }
   },
-  "version": 1,
+  "version": 2,
   "status": "Preliminary",
   "data": {
     "site_code": "D160",
@@ -120,20 +218,51 @@
     "transport"
   ],
   "provenance": {
-    "role": "admin",
-    "actor": "seed_admin",
-    "timestamp": "2026-12-28T15:57:00-06:00",
-    "rationale": "Seed Landfall transition station",
+    "role": "pipeline_transport",
+    "actor": "agent_pipeline_transport",
+    "timestamp": "2026-12-28T16:31:36-06:00",
+    "rationale": "Migrate station.land (Barmston Landfall D160) to v1.4 first-class field_provenance.",
     "evidence": [
       {
         "kind": "document",
-        "ref": "White Rose KKD PL-DCO p.48"
+        "ref": "PL-DCO-p48"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K33 p.53 (Table 6.3)"
+        "ref": "K33-p53"
       }
     ]
+  },
+  "field_provenance": {
+    "kp_km": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "PL-DCO",
+          "page": 48
+        }
+      ]
+    },
+    "lat": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K33",
+          "page": 53,
+          "ref": "Table 6.3"
+        }
+      ]
+    },
+    "lon": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K33",
+          "page": 53,
+          "ref": "Table 6.3"
+        }
+      ]
+    }
   },
   "materialized": true
 }

@@ -3,7 +3,8 @@
   "kind": "station",
   "history": [
     "evt-0011",
-    "evt-0054"
+    "evt-0054",
+    "evt-0102"
   ],
   "versions": {
     "1": {
@@ -276,18 +277,400 @@
         ]
       },
       "event_id": "evt-0054"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "site_code": "D200",
+        "description": "Normally unattended installation (NUI fixed four-leg steel jacket wellhead platform). Filters, injection manifold, wellheads.",
+        "kp_km": 163.1,
+        "lat": 54.24458,
+        "lon": 0.95717,
+        "offshore_venting_philosophy": "conflicted",
+        "offshore_boosters_in_scope": false,
+        "_provenance": {
+          "kp_km": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K43",
+                "p": 207
+              }
+            ]
+          },
+          "lat": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K43",
+                "p": 207
+              }
+            ]
+          },
+          "lon": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K43",
+                "p": 207
+              }
+            ]
+          },
+          "offshore_venting_philosophy": {
+            "status": "conflicted",
+            "conflict_ref": "conflict.wr27_offshore_venting",
+            "competing": [
+              {
+                "value": "single_vent_15d",
+                "src": [
+                  {
+                    "k": "K37",
+                    "p": 40
+                  }
+                ]
+              },
+              {
+                "value": "separate_systems",
+                "src": [
+                  {
+                    "k": "K03",
+                    "p": 32
+                  }
+                ]
+              },
+              {
+                "value": "no_single_point_vent_23_6d",
+                "src": [
+                  {
+                    "k": "K34",
+                    "p": 95
+                  }
+                ]
+              }
+            ]
+          },
+          "offshore_boosters_in_scope": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 30,
+                "ref": "D-19"
+              },
+              {
+                "k": "K01",
+                "p": 28
+              },
+              {
+                "k": "K02",
+                "p": 55
+              }
+            ],
+            "decision_ref": "decision.d19_235barg_uprating"
+          }
+        },
+        "platform_type": "NUI fixed four leg steel jacket wellhead platform",
+        "air_temp_min_c": -3.4,
+        "air_temp_max_c": 20.6,
+        "seabed_temp_min_c": 4.2,
+        "seabed_temp_max_c": 14.4,
+        "process_design_pressure_barg": 235,
+        "process_design_temp_min_c": -46,
+        "process_design_temp_max_c": 50,
+        "vent_boom_outboard_m": 6,
+        "vent_boom_tip_angle_deg_down": 45,
+        "offshore_pipeline_inventory_te": 24000,
+        "reservoir_formation": "Bunter Sandstone (Triassic)",
+        "reservoir_datum_depth_m_tvdss": 1300,
+        "reservoir_thickness_m": "200-250",
+        "reservoir_porosity_avg_pct": "20-25",
+        "reservoir_perm_avg_md": 260,
+        "reservoir_initial_pressure_barg": 140,
+        "reservoir_initial_temp_c": 55.9,
+        "reservoir_pressure_yr5_winter_barg": 171,
+        "reservoir_max_allowable_bhp_barg": 240,
+        "nui_visit_interval_days": 90
+      },
+      "title": "Endurance Platform (D200)",
+      "refs": [],
+      "tags": [
+        "station",
+        "offshore",
+        "storage"
+      ],
+      "provenance": {
+        "role": "offshore_storage",
+        "actor": "agent_offshore_storage",
+        "timestamp": "2026-12-28T16:31:19-06:00",
+        "rationale": "Migrate station.plat to v1.4 field_provenance, add Endurance platform/reservoir KKD specs (K02/K03/K12/K39/K41), record WR-21 reservoir datum conflict, and add assumed NUI visit cadence & max allowable BHP",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K02-p46-56"
+          },
+          {
+            "kind": "document",
+            "ref": "K03-p33"
+          },
+          {
+            "kind": "document",
+            "ref": "K12-p188"
+          },
+          {
+            "kind": "document",
+            "ref": "K39-p10"
+          },
+          {
+            "kind": "document",
+            "ref": "K43-p207"
+          }
+        ]
+      },
+      "event_id": "evt-0102",
+      "field_provenance": {
+        "site_code": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.23",
+            "K36 p.24"
+          ]
+        },
+        "description": {
+          "kind": "sourced",
+          "sources": [
+            "K02 p.46",
+            "K36 p.24"
+          ]
+        },
+        "platform_type": {
+          "kind": "sourced",
+          "sources": [
+            "K02 p.46"
+          ]
+        },
+        "kp_km": {
+          "kind": "sourced",
+          "sources": [
+            "K43 p.207"
+          ]
+        },
+        "lat": {
+          "kind": "sourced",
+          "sources": [
+            "K43 p.207"
+          ]
+        },
+        "lon": {
+          "kind": "sourced",
+          "sources": [
+            "K43 p.207"
+          ]
+        },
+        "air_temp_min_c": {
+          "kind": "sourced",
+          "sources": [
+            "K02 p.49"
+          ]
+        },
+        "air_temp_max_c": {
+          "kind": "sourced",
+          "sources": [
+            "K02 p.49"
+          ]
+        },
+        "seabed_temp_min_c": {
+          "kind": "sourced",
+          "sources": [
+            "K02 p.49"
+          ]
+        },
+        "seabed_temp_max_c": {
+          "kind": "sourced",
+          "sources": [
+            "K02 p.49"
+          ]
+        },
+        "process_design_pressure_barg": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.30 (D-19)",
+            "K01 p.28",
+            "K02 p.55"
+          ],
+          "competing": [
+            "200 barg initial platform process design (K02 p.56)",
+            "250.5 barg post-Year-10 future design (K02 p.56)"
+          ],
+          "rationale": "Platform reception facilities uprated to 235 barg under D-19.",
+          "decision_ref": "decision.d19_235barg_uprating"
+        },
+        "process_design_temp_min_c": {
+          "kind": "sourced",
+          "sources": [
+            "K02 p.56"
+          ]
+        },
+        "process_design_temp_max_c": {
+          "kind": "sourced",
+          "sources": [
+            "K02 p.56"
+          ]
+        },
+        "offshore_boosters_in_scope": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.30 (D-19)",
+            "K01 p.28",
+            "K02 p.55"
+          ],
+          "rationale": "Offshore booster pumps eliminated by D-19 235 barg uprating.",
+          "decision_ref": "decision.d19_235barg_uprating"
+        },
+        "offshore_venting_philosophy": {
+          "kind": "conflicted",
+          "sources": [
+            "K37 p.40",
+            "K03 p.32",
+            "K34 p.95"
+          ],
+          "competing": [
+            "single_vent_15d (K37 p.40)",
+            "separate_systems (K03 p.32)",
+            "no_single_point_vent_23_6d (K34 p.95)"
+          ],
+          "rationale": "Open WR-27 conflict; tracked in conflict.wr27_offshore_venting and issue.wr27_venting_qra_hold."
+        },
+        "blowdown_days": {
+          "kind": "conflicted",
+          "sources": [
+            "K37 p.40",
+            "K34 p.95"
+          ],
+          "competing": [
+            "~15 days (K37 p.40)",
+            "23.6 days (K34 p.95)"
+          ],
+          "rationale": "Unresolved pending WR-27 venting philosophy decision and post-D-19 transient blowdown study."
+        },
+        "vent_boom_outboard_m": {
+          "kind": "sourced",
+          "sources": [
+            "K12 p.76",
+            "K12 p.188"
+          ]
+        },
+        "vent_boom_tip_angle_deg_down": {
+          "kind": "sourced",
+          "sources": [
+            "K12 p.76",
+            "K12 p.188"
+          ]
+        },
+        "offshore_pipeline_inventory_te": {
+          "kind": "sourced",
+          "sources": [
+            "K03 p.33"
+          ],
+          "competing": [
+            "~21,250 t / ~22,220 m3 subsea-only over 88.35 km (K33 p.68)"
+          ],
+          "rationale": "K03 p.33 states ~24,000 te CO2 for the largest section inventory (Barmston to platform); pre-D-19 baseline."
+        },
+        "reservoir_formation": {
+          "kind": "sourced",
+          "sources": [
+            "K02 p.46"
+          ]
+        },
+        "reservoir_datum_depth_m_tvdss": {
+          "kind": "sourced",
+          "sources": [
+            "K02 p.47",
+            "K39 p.10",
+            "K41 p.7"
+          ]
+        },
+        "reservoir_thickness_m": {
+          "kind": "sourced",
+          "sources": [
+            "K02 p.46"
+          ]
+        },
+        "reservoir_porosity_avg_pct": {
+          "kind": "sourced",
+          "sources": [
+            "K02 p.46"
+          ]
+        },
+        "reservoir_perm_avg_md": {
+          "kind": "sourced",
+          "sources": [
+            "K02 p.46"
+          ]
+        },
+        "reservoir_initial_pressure_barg": {
+          "kind": "conflicted",
+          "sources": [
+            "K39 p.10",
+            "K41 p.7",
+            "K43 p.9",
+            "K02 p.47"
+          ],
+          "competing": [
+            "140.0 bar at 1,300 m TVDSS (K39 p.10, K41 p.7, K43 p.9)",
+            "141.2 barg at 1,300 m TVDSS (K02 p.47)"
+          ],
+          "rationale": "WR-21 minor datum pressure difference between storage geology reports (K39/K41/K43) and T&S design basis (K02)."
+        },
+        "reservoir_initial_temp_c": {
+          "kind": "conflicted",
+          "sources": [
+            "K39 p.10",
+            "K41 p.7",
+            "K43 p.9",
+            "K02 p.47",
+            "K40 p.275"
+          ],
+          "competing": [
+            "55.9 C at 1,300 m TVDSS (K39 p.10, K41 p.7; 55.9-56 C K43 p.9)",
+            "57.2 C at 1,300 m TVDSS (K02 p.47, K40 p.275)"
+          ],
+          "rationale": "WR-21 minor datum temperature difference between K39/K41/K43 and K02/K40."
+        },
+        "reservoir_pressure_yr5_winter_barg": {
+          "kind": "sourced",
+          "sources": [
+            "K02 p.47"
+          ]
+        },
+        "reservoir_max_allowable_bhp_barg": {
+          "kind": "assumed",
+          "sources": [
+            "K02 p.47"
+          ],
+          "rationale": "KKD gives initial datum pressure 140-141.2 barg and Year 5 winter 171 barg (K02 p.47) but omits the geomechanical fracture-pressure ceiling in extracted tables; 240 barg at 1,300 m TVDSS (~0.185 bar/m, ~80% of typical North Sea Bunter leak-off gradient ~0.23 bar/m) is assumed pending K39/K41 geomechanics extraction."
+        },
+        "nui_visit_interval_days": {
+          "kind": "assumed",
+          "sources": [
+            "K02 p.46",
+            "K03 p.28"
+          ],
+          "rationale": "KKD defines Endurance as an NUI (K02 p.46) with annual 1-week well-washing campaigns (K03 p.28) but does not specify routine preventive maintenance cadence; 90 days (quarterly) is assumed for filter/instrument inspection."
+        }
+      }
     }
   },
-  "version": 2,
+  "version": 3,
   "status": "Preliminary",
   "data": {
     "site_code": "D200",
-    "description": "Normally unattended installation. Filters, injection manifold, wellheads.",
+    "description": "Normally unattended installation (NUI fixed four-leg steel jacket wellhead platform). Filters, injection manifold, wellheads.",
     "kp_km": 163.1,
     "lat": 54.24458,
     "lon": 0.95717,
     "offshore_venting_philosophy": "conflicted",
-    "blowdown_days": null,
     "offshore_boosters_in_scope": false,
     "_provenance": {
       "kp_km": {
@@ -369,7 +752,28 @@
         ],
         "decision_ref": "decision.d19_235barg_uprating"
       }
-    }
+    },
+    "platform_type": "NUI fixed four leg steel jacket wellhead platform",
+    "air_temp_min_c": -3.4,
+    "air_temp_max_c": 20.6,
+    "seabed_temp_min_c": 4.2,
+    "seabed_temp_max_c": 14.4,
+    "process_design_pressure_barg": 235,
+    "process_design_temp_min_c": -46,
+    "process_design_temp_max_c": 50,
+    "vent_boom_outboard_m": 6,
+    "vent_boom_tip_angle_deg_down": 45,
+    "offshore_pipeline_inventory_te": 24000,
+    "reservoir_formation": "Bunter Sandstone (Triassic)",
+    "reservoir_datum_depth_m_tvdss": 1300,
+    "reservoir_thickness_m": "200-250",
+    "reservoir_porosity_avg_pct": "20-25",
+    "reservoir_perm_avg_md": 260,
+    "reservoir_initial_pressure_barg": 140,
+    "reservoir_initial_temp_c": 55.9,
+    "reservoir_pressure_yr5_winter_barg": 171,
+    "reservoir_max_allowable_bhp_barg": 240,
+    "nui_visit_interval_days": 90
   },
   "title": "Endurance Platform (D200)",
   "refs": [],
@@ -381,18 +785,262 @@
   "provenance": {
     "role": "offshore_storage",
     "actor": "agent_offshore_storage",
-    "timestamp": "2026-12-28T16:00:27-06:00",
-    "rationale": "Propagate D-19 to Endurance platform: offshore booster pumps removed from scope (K05 p.30 D-19); WR-27 venting philosophy remains open",
+    "timestamp": "2026-12-28T16:31:19-06:00",
+    "rationale": "Migrate station.plat to v1.4 field_provenance, add Endurance platform/reservoir KKD specs (K02/K03/K12/K39/K41), record WR-21 reservoir datum conflict, and add assumed NUI visit cadence & max allowable BHP",
     "evidence": [
       {
-        "kind": "decision",
-        "ref": "decision.d19_235barg_uprating"
+        "kind": "document",
+        "ref": "K02-p46-56"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K05 p.30 (D-19)"
+        "ref": "K03-p33"
+      },
+      {
+        "kind": "document",
+        "ref": "K12-p188"
+      },
+      {
+        "kind": "document",
+        "ref": "K39-p10"
+      },
+      {
+        "kind": "document",
+        "ref": "K43-p207"
       }
     ]
+  },
+  "field_provenance": {
+    "site_code": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.23",
+        "K36 p.24"
+      ]
+    },
+    "description": {
+      "kind": "sourced",
+      "sources": [
+        "K02 p.46",
+        "K36 p.24"
+      ]
+    },
+    "platform_type": {
+      "kind": "sourced",
+      "sources": [
+        "K02 p.46"
+      ]
+    },
+    "kp_km": {
+      "kind": "sourced",
+      "sources": [
+        "K43 p.207"
+      ]
+    },
+    "lat": {
+      "kind": "sourced",
+      "sources": [
+        "K43 p.207"
+      ]
+    },
+    "lon": {
+      "kind": "sourced",
+      "sources": [
+        "K43 p.207"
+      ]
+    },
+    "air_temp_min_c": {
+      "kind": "sourced",
+      "sources": [
+        "K02 p.49"
+      ]
+    },
+    "air_temp_max_c": {
+      "kind": "sourced",
+      "sources": [
+        "K02 p.49"
+      ]
+    },
+    "seabed_temp_min_c": {
+      "kind": "sourced",
+      "sources": [
+        "K02 p.49"
+      ]
+    },
+    "seabed_temp_max_c": {
+      "kind": "sourced",
+      "sources": [
+        "K02 p.49"
+      ]
+    },
+    "process_design_pressure_barg": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.30 (D-19)",
+        "K01 p.28",
+        "K02 p.55"
+      ],
+      "competing": [
+        "200 barg initial platform process design (K02 p.56)",
+        "250.5 barg post-Year-10 future design (K02 p.56)"
+      ],
+      "rationale": "Platform reception facilities uprated to 235 barg under D-19.",
+      "decision_ref": "decision.d19_235barg_uprating"
+    },
+    "process_design_temp_min_c": {
+      "kind": "sourced",
+      "sources": [
+        "K02 p.56"
+      ]
+    },
+    "process_design_temp_max_c": {
+      "kind": "sourced",
+      "sources": [
+        "K02 p.56"
+      ]
+    },
+    "offshore_boosters_in_scope": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.30 (D-19)",
+        "K01 p.28",
+        "K02 p.55"
+      ],
+      "rationale": "Offshore booster pumps eliminated by D-19 235 barg uprating.",
+      "decision_ref": "decision.d19_235barg_uprating"
+    },
+    "offshore_venting_philosophy": {
+      "kind": "conflicted",
+      "sources": [
+        "K37 p.40",
+        "K03 p.32",
+        "K34 p.95"
+      ],
+      "competing": [
+        "single_vent_15d (K37 p.40)",
+        "separate_systems (K03 p.32)",
+        "no_single_point_vent_23_6d (K34 p.95)"
+      ],
+      "rationale": "Open WR-27 conflict; tracked in conflict.wr27_offshore_venting and issue.wr27_venting_qra_hold."
+    },
+    "blowdown_days": {
+      "kind": "conflicted",
+      "sources": [
+        "K37 p.40",
+        "K34 p.95"
+      ],
+      "competing": [
+        "~15 days (K37 p.40)",
+        "23.6 days (K34 p.95)"
+      ],
+      "rationale": "Unresolved pending WR-27 venting philosophy decision and post-D-19 transient blowdown study."
+    },
+    "vent_boom_outboard_m": {
+      "kind": "sourced",
+      "sources": [
+        "K12 p.76",
+        "K12 p.188"
+      ]
+    },
+    "vent_boom_tip_angle_deg_down": {
+      "kind": "sourced",
+      "sources": [
+        "K12 p.76",
+        "K12 p.188"
+      ]
+    },
+    "offshore_pipeline_inventory_te": {
+      "kind": "sourced",
+      "sources": [
+        "K03 p.33"
+      ],
+      "competing": [
+        "~21,250 t / ~22,220 m3 subsea-only over 88.35 km (K33 p.68)"
+      ],
+      "rationale": "K03 p.33 states ~24,000 te CO2 for the largest section inventory (Barmston to platform); pre-D-19 baseline."
+    },
+    "reservoir_formation": {
+      "kind": "sourced",
+      "sources": [
+        "K02 p.46"
+      ]
+    },
+    "reservoir_datum_depth_m_tvdss": {
+      "kind": "sourced",
+      "sources": [
+        "K02 p.47",
+        "K39 p.10",
+        "K41 p.7"
+      ]
+    },
+    "reservoir_thickness_m": {
+      "kind": "sourced",
+      "sources": [
+        "K02 p.46"
+      ]
+    },
+    "reservoir_porosity_avg_pct": {
+      "kind": "sourced",
+      "sources": [
+        "K02 p.46"
+      ]
+    },
+    "reservoir_perm_avg_md": {
+      "kind": "sourced",
+      "sources": [
+        "K02 p.46"
+      ]
+    },
+    "reservoir_initial_pressure_barg": {
+      "kind": "conflicted",
+      "sources": [
+        "K39 p.10",
+        "K41 p.7",
+        "K43 p.9",
+        "K02 p.47"
+      ],
+      "competing": [
+        "140.0 bar at 1,300 m TVDSS (K39 p.10, K41 p.7, K43 p.9)",
+        "141.2 barg at 1,300 m TVDSS (K02 p.47)"
+      ],
+      "rationale": "WR-21 minor datum pressure difference between storage geology reports (K39/K41/K43) and T&S design basis (K02)."
+    },
+    "reservoir_initial_temp_c": {
+      "kind": "conflicted",
+      "sources": [
+        "K39 p.10",
+        "K41 p.7",
+        "K43 p.9",
+        "K02 p.47",
+        "K40 p.275"
+      ],
+      "competing": [
+        "55.9 C at 1,300 m TVDSS (K39 p.10, K41 p.7; 55.9-56 C K43 p.9)",
+        "57.2 C at 1,300 m TVDSS (K02 p.47, K40 p.275)"
+      ],
+      "rationale": "WR-21 minor datum temperature difference between K39/K41/K43 and K02/K40."
+    },
+    "reservoir_pressure_yr5_winter_barg": {
+      "kind": "sourced",
+      "sources": [
+        "K02 p.47"
+      ]
+    },
+    "reservoir_max_allowable_bhp_barg": {
+      "kind": "assumed",
+      "sources": [
+        "K02 p.47"
+      ],
+      "rationale": "KKD gives initial datum pressure 140-141.2 barg and Year 5 winter 171 barg (K02 p.47) but omits the geomechanical fracture-pressure ceiling in extracted tables; 240 barg at 1,300 m TVDSS (~0.185 bar/m, ~80% of typical North Sea Bunter leak-off gradient ~0.23 bar/m) is assumed pending K39/K41 geomechanics extraction."
+    },
+    "nui_visit_interval_days": {
+      "kind": "assumed",
+      "sources": [
+        "K02 p.46",
+        "K03 p.28"
+      ],
+      "rationale": "KKD defines Endurance as an NUI (K02 p.46) with annual 1-week well-washing campaigns (K03 p.28) but does not specify routine preventive maintenance cadence; 90 days (quarterly) is assumed for filter/instrument inspection."
+    }
   },
   "materialized": true
 }

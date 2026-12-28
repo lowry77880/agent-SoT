@@ -2,7 +2,9 @@
   "id": "requirement.onshore_maop",
   "kind": "requirement",
   "history": [
-    "evt-0044"
+    "evt-0044",
+    "evt-0091",
+    "evt-0092"
   ],
   "versions": {
     "1": {
@@ -49,10 +51,84 @@
         ]
       },
       "event_id": "evt-0044"
+    },
+    "2": {
+      "version": 2,
+      "status": "Verified",
+      "data": {
+        "target": [
+          "pipeline_section.drax_camb",
+          "pipeline_section.camb_barm"
+        ],
+        "layer": "regulatory",
+        "constraints": [
+          {
+            "field": "maop_barg",
+            "op": "<=",
+            "value": 135,
+            "message": "Onshore pipeline MAOP must not exceed 135 barg (PD 8010-1, K29 Table 4.12, PL-ExA p.75)"
+          }
+        ]
+      },
+      "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+      "refs": [
+        "pipeline_section.drax_camb",
+        "pipeline_section.camb_barm"
+      ],
+      "tags": [
+        "requirement",
+        "maop"
+      ],
+      "provenance": {
+        "role": "hse_controls",
+        "actor": "hse_controls.agent",
+        "timestamp": "2026-12-28T16:30:48-06:00",
+        "rationale": "Migrate requirement.onshore_maop to v1.4 field_provenance with WR-17 decision_ref",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K29-Table4.12"
+          },
+          {
+            "kind": "document",
+            "ref": "PL-ExA-p75"
+          },
+          {
+            "kind": "decision",
+            "ref": "decision.wr17_maop_resolution"
+          }
+        ]
+      },
+      "event_id": "evt-0091",
+      "field_provenance": {
+        "layer": {
+          "kind": "sourced",
+          "sources": [
+            "PL-ExA p.75 (DCO)",
+            "K29 Table 4.12"
+          ]
+        },
+        "constraints": {
+          "kind": "sourced",
+          "sources": [
+            "K29 Table 4.12",
+            "K02 p.53",
+            "PL-ExA p.75"
+          ],
+          "decision_ref": "decision.wr17_maop_resolution",
+          "competing": [
+            {
+              "value": 150,
+              "source": "K43 p.9 (superseded by WR-17)"
+            }
+          ],
+          "rationale": "Regulatory floor <= 135 barg MAOP for onshore pipeline sections per PD 8010-1 / DCO."
+        }
+      }
     }
   },
-  "version": 1,
-  "status": "Preliminary",
+  "version": 2,
+  "status": "Verified",
   "data": {
     "target": [
       "pipeline_section.drax_camb",
@@ -78,20 +154,49 @@
     "maop"
   ],
   "provenance": {
-    "role": "admin",
-    "actor": "seed_admin",
-    "timestamp": "2026-12-28T15:57:03-06:00",
-    "rationale": "Encode regulatory onshore MAOP floor <= 135 barg",
+    "role": "hse_controls",
+    "actor": "hse_controls.agent",
+    "timestamp": "2026-12-28T16:30:48-06:00",
+    "rationale": "Migrate requirement.onshore_maop to v1.4 field_provenance with WR-17 decision_ref",
     "evidence": [
       {
         "kind": "document",
-        "ref": "White Rose KKD K29 p.24 (Table 4.12)"
+        "ref": "K29-Table4.12"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD PL-ExA p.75"
+        "ref": "PL-ExA-p75"
+      },
+      {
+        "kind": "decision",
+        "ref": "decision.wr17_maop_resolution"
       }
     ]
+  },
+  "field_provenance": {
+    "layer": {
+      "kind": "sourced",
+      "sources": [
+        "PL-ExA p.75 (DCO)",
+        "K29 Table 4.12"
+      ]
+    },
+    "constraints": {
+      "kind": "sourced",
+      "sources": [
+        "K29 Table 4.12",
+        "K02 p.53",
+        "PL-ExA p.75"
+      ],
+      "decision_ref": "decision.wr17_maop_resolution",
+      "competing": [
+        {
+          "value": 150,
+          "source": "K43 p.9 (superseded by WR-17)"
+        }
+      ],
+      "rationale": "Regulatory floor <= 135 barg MAOP for onshore pipeline sections per PD 8010-1 / DCO."
+    }
   },
   "materialized": true
 }

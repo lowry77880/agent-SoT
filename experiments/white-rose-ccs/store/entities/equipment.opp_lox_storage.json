@@ -3,7 +3,8 @@
   "kind": "equipment",
   "history": [
     "evt-0027",
-    "evt-0057"
+    "evt-0057",
+    "evt-0071"
   ],
   "versions": {
     "1": {
@@ -186,64 +187,195 @@
         ]
       },
       "event_id": "evt-0057"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "site": "station.drax",
+        "backup_lox_tanks_before": "4 x 300 m3 (>1000 t)",
+        "backup_lox_tanks_after": "1 x 300 m3",
+        "comah_tier": "lower_tier_conditional_on_d01",
+        "comah_condition_note": "Lower-tier COMAH holds only with 1x300 m3 back-up LOX tank (D-01). Pre-cut K03/K12 ALARP basis was upper tier; commissioning blanked tie-ins reverts to upper tier.",
+        "vessel_tag": "7132",
+        "vessel_type": "300 m3 LOX vacuum insulated vertical storage vessel (SS inner / CS outer, 12.0 barg, -196 C inner)",
+        "evaporator_tag": "7116",
+        "evaporator_capacity_kgh": 99000,
+        "backup_pump_tag": "P7165",
+        "backup_pump_qty": 2,
+        "asu_go2_total_kgh": 270000,
+        "backup_lox_usable_fill_pct": 90,
+        "backup_lox_usable_mass_after_t": 308.1,
+        "backup_lox_hold_time_full_load_h": 1.14,
+        "backup_pump_p7165_design_flow_kgh": 99000
+      },
+      "title": "OPP Back-up LOX Storage & COMAH Classification",
+      "refs": [
+        "station.drax"
+      ],
+      "tags": [
+        "equipment",
+        "capture",
+        "hse"
+      ],
+      "provenance": {
+        "role": "process_capture",
+        "actor": "process_capture.agent",
+        "timestamp": "2026-12-28T16:29:05-06:00",
+        "rationale": "Cycle 2 Round 2: migrate equipment.opp_lox_storage to v1.4 first-class field_provenance, strip legacy _provenance, add K24 Table 2.13/2.14 LOX vessel/evaporator/pump specs and derived usable mass & hold time",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K05-p9-10"
+          },
+          {
+            "kind": "document",
+            "ref": "K12-p22"
+          },
+          {
+            "kind": "document",
+            "ref": "K24-p20-21"
+          },
+          {
+            "kind": "document",
+            "ref": "K23-p21"
+          }
+        ]
+      },
+      "event_id": "evt-0071",
+      "field_provenance": {
+        "site": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.9-10 (D-01)"
+          ]
+        },
+        "vessel_tag": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.21 (Table 2.14, Air Separation Plant)"
+          ]
+        },
+        "vessel_type": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.21 (Table 2.14, Tag 7132)"
+          ]
+        },
+        "backup_lox_tanks_before": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.9-10 (D-01)",
+            "K24 p.21 (Table 2.14, Tag 7132 qty=4)"
+          ]
+        },
+        "backup_lox_tanks_after": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.9-10 (D-01)"
+          ],
+          "decision_ref": "decision.d01_lox_reduction"
+        },
+        "evaporator_tag": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.21 (Table 2.14, Tag 7116)"
+          ]
+        },
+        "evaporator_capacity_kgh": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.21 (Table 2.14, Tag 7116)"
+          ]
+        },
+        "backup_pump_tag": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.20 (Table 2.13, Tag P7165)"
+          ]
+        },
+        "backup_pump_qty": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.20 (Table 2.13, Tag P7165)"
+          ]
+        },
+        "asu_go2_total_kgh": {
+          "kind": "sourced",
+          "sources": [
+            "K23 p.21 (Table 2.13, Stream GO 295, 2x50% ASUs)"
+          ]
+        },
+        "comah_tier": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.10 (D-01)",
+            "K12 p.22"
+          ],
+          "competing": [
+            "upper_tier pre-LOX-cut basis (K12 p.27, K12 p.43, K03)"
+          ],
+          "decision_ref": "decision.d01_lox_reduction",
+          "rationale": "Lower-tier COMAH holds conditional on D-01 LOX cut to 1x300 m3; WR-54 resolved conditional on D-01."
+        },
+        "comah_condition_note": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.9-10 (D-01)",
+            "K12 p.22",
+            "K12 p.27",
+            "K12 p.43"
+          ],
+          "decision_ref": "decision.d01_lox_reduction"
+        },
+        "backup_lox_usable_fill_pct": {
+          "kind": "assumed",
+          "rationale": "Assumed 90% usable liquid fill fraction (10% vapour ullage) for cryogenic vacuum-insulated LOX vessel 7132; K24 Table 2.14 p.21 gives 300 m3 geometric volume without usable fill factor."
+        },
+        "backup_lox_usable_mass_after_t": {
+          "kind": "derived",
+          "sources": [
+            "K05 p.9-10 (D-01)",
+            "K24 p.21 (Table 2.14, Tag 7132)"
+          ],
+          "decision_ref": "decision.d01_lox_reduction",
+          "rationale": "Derived from 1 x 300 m3 * 0.90 (assumed usable fill) * 1.141 t/m3 (saturated LOX liquid density at -183 C) = 308.1 t, sitting between COMAH oxygen lower-tier (200 t) and upper-tier (2,000 t) thresholds."
+        },
+        "backup_lox_hold_time_full_load_h": {
+          "kind": "derived",
+          "sources": [
+            "K23 p.21 (Table 2.13, Stream GO 295)",
+            "K05 p.9-10 (D-01)"
+          ],
+          "decision_ref": "decision.d01_lox_reduction",
+          "rationale": "Derived from backup_lox_usable_mass_after_t / (asu_go2_total_kgh / 1000) = 308.1 t / 270 t/h = 1.14 h at 100% boiler GO2 demand (~2.28 h at 50% ramp target)."
+        },
+        "backup_pump_p7165_design_flow_kgh": {
+          "kind": "assumed",
+          "rationale": "Assumed 99,000 kg/h per pump to match downstream steam-heated LOX back-up evaporator 7116 rated flow (K24 p.21); K24 Table 2.13 p.20 lists P7165 flow as tbc."
+        }
+      }
     }
   },
-  "version": 2,
+  "version": 3,
   "status": "Preliminary",
   "data": {
     "site": "station.drax",
     "backup_lox_tanks_before": "4 x 300 m3 (>1000 t)",
     "backup_lox_tanks_after": "1 x 300 m3",
     "comah_tier": "lower_tier_conditional_on_d01",
-    "_provenance": {
-      "backup_lox_tanks_after": {
-        "status": "sourced",
-        "src": [
-          {
-            "k": "K05",
-            "p": 9,
-            "ref": "D-01"
-          },
-          {
-            "k": "K05",
-            "p": 10,
-            "ref": "D-01"
-          }
-        ]
-      },
-      "comah_tier": {
-        "status": "sourced",
-        "src": [
-          {
-            "k": "K05",
-            "p": 10,
-            "ref": "D-01"
-          },
-          {
-            "k": "K12",
-            "p": 22
-          }
-        ],
-        "decision_ref": "decision.d01_lox_reduction",
-        "superseded": [
-          {
-            "value": "upper_tier",
-            "src": [
-              {
-                "k": "K12",
-                "p": 27
-              },
-              {
-                "k": "K12",
-                "p": 43
-              }
-            ],
-            "note": "Pre-LOX-cut basis"
-          }
-        ]
-      }
-    },
-    "comah_condition_note": "Lower-tier COMAH holds only with 1x300 m3 back-up LOX tank (D-01). Pre-cut K03/K12 ALARP basis was upper tier."
+    "comah_condition_note": "Lower-tier COMAH holds only with 1x300 m3 back-up LOX tank (D-01). Pre-cut K03/K12 ALARP basis was upper tier; commissioning blanked tie-ins reverts to upper tier.",
+    "vessel_tag": "7132",
+    "vessel_type": "300 m3 LOX vacuum insulated vertical storage vessel (SS inner / CS outer, 12.0 barg, -196 C inner)",
+    "evaporator_tag": "7116",
+    "evaporator_capacity_kgh": 99000,
+    "backup_pump_tag": "P7165",
+    "backup_pump_qty": 2,
+    "asu_go2_total_kgh": 270000,
+    "backup_lox_usable_fill_pct": 90,
+    "backup_lox_usable_mass_after_t": 308.1,
+    "backup_lox_hold_time_full_load_h": 1.14,
+    "backup_pump_p7165_design_flow_kgh": 99000
   },
   "title": "OPP Back-up LOX Storage & COMAH Classification",
   "refs": [
@@ -256,23 +388,139 @@
   ],
   "provenance": {
     "role": "process_capture",
-    "actor": "agent_process_capture",
-    "timestamp": "2026-12-28T16:00:28-06:00",
-    "rationale": "Resolve WR-54 per K05 D-01 & K12 p.22: OPP is lower-tier COMAH conditional on back-up LOX reduction from 4x300 m3 (>1000 t) to 1x300 m3; reverts to upper tier if blanked tie-ins are ever expanded",
+    "actor": "process_capture.agent",
+    "timestamp": "2026-12-28T16:29:05-06:00",
+    "rationale": "Cycle 2 Round 2: migrate equipment.opp_lox_storage to v1.4 first-class field_provenance, strip legacy _provenance, add K24 Table 2.13/2.14 LOX vessel/evaporator/pump specs and derived usable mass & hold time",
     "evidence": [
       {
-        "kind": "decision",
-        "ref": "decision.d01_lox_reduction"
+        "kind": "document",
+        "ref": "K05-p9-10"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K05 p.10 (D-01)"
+        "ref": "K12-p22"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K12 p.22"
+        "ref": "K24-p20-21"
+      },
+      {
+        "kind": "document",
+        "ref": "K23-p21"
       }
     ]
+  },
+  "field_provenance": {
+    "site": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.9-10 (D-01)"
+      ]
+    },
+    "vessel_tag": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.21 (Table 2.14, Air Separation Plant)"
+      ]
+    },
+    "vessel_type": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.21 (Table 2.14, Tag 7132)"
+      ]
+    },
+    "backup_lox_tanks_before": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.9-10 (D-01)",
+        "K24 p.21 (Table 2.14, Tag 7132 qty=4)"
+      ]
+    },
+    "backup_lox_tanks_after": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.9-10 (D-01)"
+      ],
+      "decision_ref": "decision.d01_lox_reduction"
+    },
+    "evaporator_tag": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.21 (Table 2.14, Tag 7116)"
+      ]
+    },
+    "evaporator_capacity_kgh": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.21 (Table 2.14, Tag 7116)"
+      ]
+    },
+    "backup_pump_tag": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.20 (Table 2.13, Tag P7165)"
+      ]
+    },
+    "backup_pump_qty": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.20 (Table 2.13, Tag P7165)"
+      ]
+    },
+    "asu_go2_total_kgh": {
+      "kind": "sourced",
+      "sources": [
+        "K23 p.21 (Table 2.13, Stream GO 295, 2x50% ASUs)"
+      ]
+    },
+    "comah_tier": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.10 (D-01)",
+        "K12 p.22"
+      ],
+      "competing": [
+        "upper_tier pre-LOX-cut basis (K12 p.27, K12 p.43, K03)"
+      ],
+      "decision_ref": "decision.d01_lox_reduction",
+      "rationale": "Lower-tier COMAH holds conditional on D-01 LOX cut to 1x300 m3; WR-54 resolved conditional on D-01."
+    },
+    "comah_condition_note": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.9-10 (D-01)",
+        "K12 p.22",
+        "K12 p.27",
+        "K12 p.43"
+      ],
+      "decision_ref": "decision.d01_lox_reduction"
+    },
+    "backup_lox_usable_fill_pct": {
+      "kind": "assumed",
+      "rationale": "Assumed 90% usable liquid fill fraction (10% vapour ullage) for cryogenic vacuum-insulated LOX vessel 7132; K24 Table 2.14 p.21 gives 300 m3 geometric volume without usable fill factor."
+    },
+    "backup_lox_usable_mass_after_t": {
+      "kind": "derived",
+      "sources": [
+        "K05 p.9-10 (D-01)",
+        "K24 p.21 (Table 2.14, Tag 7132)"
+      ],
+      "decision_ref": "decision.d01_lox_reduction",
+      "rationale": "Derived from 1 x 300 m3 * 0.90 (assumed usable fill) * 1.141 t/m3 (saturated LOX liquid density at -183 C) = 308.1 t, sitting between COMAH oxygen lower-tier (200 t) and upper-tier (2,000 t) thresholds."
+    },
+    "backup_lox_hold_time_full_load_h": {
+      "kind": "derived",
+      "sources": [
+        "K23 p.21 (Table 2.13, Stream GO 295)",
+        "K05 p.9-10 (D-01)"
+      ],
+      "decision_ref": "decision.d01_lox_reduction",
+      "rationale": "Derived from backup_lox_usable_mass_after_t / (asu_go2_total_kgh / 1000) = 308.1 t / 270 t/h = 1.14 h at 100% boiler GO2 demand (~2.28 h at 50% ramp target)."
+    },
+    "backup_pump_p7165_design_flow_kgh": {
+      "kind": "assumed",
+      "rationale": "Assumed 99,000 kg/h per pump to match downstream steam-heated LOX back-up evaporator 7116 rated flow (K24 p.21); K24 Table 2.13 p.20 lists P7165 flow as tbc."
+    }
   },
   "materialized": true
 }

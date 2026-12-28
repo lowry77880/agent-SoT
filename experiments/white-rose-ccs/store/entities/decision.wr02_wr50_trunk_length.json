@@ -2,7 +2,8 @@
   "id": "decision.wr02_wr50_trunk_length",
   "kind": "decision",
   "history": [
-    "evt-0051"
+    "evt-0051",
+    "evt-0121"
   ],
   "versions": {
     "1": {
@@ -53,9 +54,126 @@
         ]
       },
       "event_id": "evt-0051"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "conflict_ref": "conflict.wr02_wr50_trunk_length",
+        "adopted_length_km": 68,
+        "hydraulic_sensitivity_band_km": [
+          66.3,
+          69
+        ],
+        "rejected_outlier_km": 60,
+        "basis": "DCO statutory papers (PL-ExA p.75, PL-DL p.2) state ~68 km; DCO chainages imply 66.3 km; K35 gives 67 km; K29/K01 give 69 km. K43/K44 60 km is inconsistent with station chainages and rejected."
+      },
+      "title": "WR-2/WR-50 Resolution: Camblesforth-Barmston Trunk Length 68.0 km (DCO Basis)",
+      "refs": [
+        "conflict.wr02_wr50_trunk_length",
+        "pipeline_section.camb_barm"
+      ],
+      "tags": [
+        "decision",
+        "wr-2",
+        "wr-50"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:32:48-06:00",
+        "rationale": "Migrate transport decision WR-2/WR-50 (68 km onshore trunk length) to v1.4 first-class field_provenance.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "PL-ExA-p75"
+          },
+          {
+            "kind": "document",
+            "ref": "PL-DL-p2"
+          },
+          {
+            "kind": "document",
+            "ref": "K29-p24"
+          }
+        ]
+      },
+      "event_id": "evt-0121",
+      "field_provenance": {
+        "adopted_length_km": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "PL-ExA",
+              "page": 75
+            },
+            {
+              "document": "PL-DL",
+              "page": 2
+            }
+          ],
+          "competing": [
+            {
+              "value": 69,
+              "sources": [
+                {
+                  "document": "K29",
+                  "page": 24
+                }
+              ]
+            },
+            {
+              "value": 67,
+              "sources": [
+                {
+                  "document": "K35"
+                }
+              ]
+            },
+            {
+              "value": 60,
+              "sources": [
+                {
+                  "document": "K43"
+                },
+                {
+                  "document": "K44"
+                }
+              ]
+            }
+          ]
+        },
+        "hydraulic_sensitivity_band_km": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "PL-DCO",
+              "page": 47
+            },
+            {
+              "document": "K29",
+              "page": 24
+            },
+            {
+              "document": "K35"
+            }
+          ]
+        },
+        "rejected_outlier_km": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K43"
+            },
+            {
+              "document": "K44"
+            }
+          ]
+        }
+      }
     }
   },
-  "version": 1,
+  "version": 2,
   "status": "Preliminary",
   "data": {
     "conflict_ref": "conflict.wr02_wr50_trunk_length",
@@ -80,26 +198,94 @@
   "provenance": {
     "role": "pipeline_transport",
     "actor": "agent_pipeline_transport",
-    "timestamp": "2026-12-28T16:00:22-06:00",
-    "rationale": "Resolve WR-2/WR-50: adopt ~68.0 km DCO statutory trunk length (PL-ExA p.75, PL-DL p.2; corroborated by K35 67 km and K29 69 km), rejecting K43/K44 60 km as inconsistent with DCO chainages (6.0 to 72.3 km = 66.3 km)",
+    "timestamp": "2026-12-28T16:32:48-06:00",
+    "rationale": "Migrate transport decision WR-2/WR-50 (68 km onshore trunk length) to v1.4 first-class field_provenance.",
     "evidence": [
       {
         "kind": "document",
-        "ref": "PL-ExA p.75"
+        "ref": "PL-ExA-p75"
       },
       {
         "kind": "document",
-        "ref": "PL-DL p.2"
+        "ref": "PL-DL-p2"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K35 p.9"
-      },
-      {
-        "kind": "document",
-        "ref": "White Rose KKD K29 p.24"
+        "ref": "K29-p24"
       }
     ]
+  },
+  "field_provenance": {
+    "adopted_length_km": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "PL-ExA",
+          "page": 75
+        },
+        {
+          "document": "PL-DL",
+          "page": 2
+        }
+      ],
+      "competing": [
+        {
+          "value": 69,
+          "sources": [
+            {
+              "document": "K29",
+              "page": 24
+            }
+          ]
+        },
+        {
+          "value": 67,
+          "sources": [
+            {
+              "document": "K35"
+            }
+          ]
+        },
+        {
+          "value": 60,
+          "sources": [
+            {
+              "document": "K43"
+            },
+            {
+              "document": "K44"
+            }
+          ]
+        }
+      ]
+    },
+    "hydraulic_sensitivity_band_km": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "PL-DCO",
+          "page": 47
+        },
+        {
+          "document": "K29",
+          "page": 24
+        },
+        {
+          "document": "K35"
+        }
+      ]
+    },
+    "rejected_outlier_km": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K43"
+        },
+        {
+          "document": "K44"
+        }
+      ]
+    }
   },
   "materialized": true
 }

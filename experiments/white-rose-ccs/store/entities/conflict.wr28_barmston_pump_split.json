@@ -2,7 +2,8 @@
   "id": "conflict.wr28_barmston_pump_split",
   "kind": "conflict",
   "history": [
-    "evt-0037"
+    "evt-0037",
+    "evt-0099"
   ],
   "versions": {
     "1": {
@@ -70,14 +71,147 @@
         ]
       },
       "event_id": "evt-0037"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "wr_id": "WR-28",
+        "severity": "medium",
+        "resolution_status": "resolved",
+        "summary": "K29 says 8 pumps at 2.43 MTPA each; K31 P&ID data boxes say 3x50%, 3x20%, and 2x14.3%.",
+        "affected_entities": [
+          "equipment.barm_pumps_pu33001"
+        ],
+        "competing_sources": [
+          {
+            "claim": "8 pumps at 2.43 MTPA each",
+            "src": [
+              {
+                "k": "K29",
+                "p": 21
+              }
+            ]
+          },
+          {
+            "claim": "3x50%, 3x20%, 2x14.3%",
+            "src": [
+              {
+                "k": "K31",
+                "p": 31
+              },
+              {
+                "k": "K31",
+                "p": 32
+              },
+              {
+                "k": "K31",
+                "p": 38
+              }
+            ]
+          }
+        ],
+        "resolution_summary": "K02 p.45 reconciles K29 p.21 (8x2.43 MTPA ultimate total) and K31 p.31/32/38 (3x50%, 3x20%, 2x14.3% incremental phase labels): Year 1 = 3x50% (2+1), Year 5 = +3 -> 6x20% (5+1), Year 10 = +2 -> 8x14.3% (7+1). Residual minor K24 Table 2.15 qty typo (WR-74: 3 vs 5 future pumps) noted separately."
+      },
+      "title": "WR-28: Barmston booster pump duty split differs across K29 and K31 P&IDs",
+      "refs": [
+        "equipment.barm_pumps_pu33001"
+      ],
+      "tags": [
+        "conflict",
+        "wr-28"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:31:11-06:00",
+        "rationale": "Mark WR-28 resolved by decision.wr28_barmston_pump_phasing backed by K02 p.45 phasing table.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K02-p45"
+          },
+          {
+            "kind": "document",
+            "ref": "K29-p21"
+          },
+          {
+            "kind": "document",
+            "ref": "K31-p31"
+          },
+          {
+            "kind": "document",
+            "ref": "K31-p32"
+          },
+          {
+            "kind": "document",
+            "ref": "K31-p38"
+          }
+        ]
+      },
+      "event_id": "evt-0099",
+      "field_provenance": {
+        "resolution_status": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K02",
+              "page": 45
+            },
+            {
+              "document": "K29",
+              "page": 21
+            },
+            {
+              "document": "K31",
+              "page": 31
+            },
+            {
+              "document": "K31",
+              "page": 32
+            },
+            {
+              "document": "K31",
+              "page": 38
+            }
+          ],
+          "decision_ref": "decision.wr28_barmston_pump_phasing"
+        },
+        "resolution_summary": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K02",
+              "page": 45
+            },
+            {
+              "document": "K29",
+              "page": 21
+            },
+            {
+              "document": "K31",
+              "page": 31
+            },
+            {
+              "document": "K31",
+              "page": 32
+            },
+            {
+              "document": "K31",
+              "page": 38
+            }
+          ],
+          "decision_ref": "decision.wr28_barmston_pump_phasing"
+        }
+      }
     }
   },
-  "version": 1,
+  "version": 2,
   "status": "Preliminary",
   "data": {
     "wr_id": "WR-28",
     "severity": "medium",
-    "resolution_status": "open",
+    "resolution_status": "resolved",
     "summary": "K29 says 8 pumps at 2.43 MTPA each; K31 P&ID data boxes say 3x50%, 3x20%, and 2x14.3%.",
     "affected_entities": [
       "equipment.barm_pumps_pu33001"
@@ -109,7 +243,8 @@
           }
         ]
       }
-    ]
+    ],
+    "resolution_summary": "K02 p.45 reconciles K29 p.21 (8x2.43 MTPA ultimate total) and K31 p.31/32/38 (3x50%, 3x20%, 2x14.3% incremental phase labels): Year 1 = 3x50% (2+1), Year 5 = +3 -> 6x20% (5+1), Year 10 = +2 -> 8x14.3% (7+1). Residual minor K24 Table 2.15 qty typo (WR-74: 3 vs 5 future pumps) noted separately."
   },
   "title": "WR-28: Barmston booster pump duty split differs across K29 and K31 P&IDs",
   "refs": [
@@ -120,20 +255,86 @@
     "wr-28"
   ],
   "provenance": {
-    "role": "admin",
-    "actor": "seed_admin",
-    "timestamp": "2026-12-28T15:57:03-06:00",
-    "rationale": "Seed WR-28 Barmston pump duty split conflict record",
+    "role": "pipeline_transport",
+    "actor": "agent_pipeline_transport",
+    "timestamp": "2026-12-28T16:31:11-06:00",
+    "rationale": "Mark WR-28 resolved by decision.wr28_barmston_pump_phasing backed by K02 p.45 phasing table.",
     "evidence": [
       {
         "kind": "document",
-        "ref": "White Rose KKD K29 p.21"
+        "ref": "K02-p45"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K31 p.31"
+        "ref": "K29-p21"
+      },
+      {
+        "kind": "document",
+        "ref": "K31-p31"
+      },
+      {
+        "kind": "document",
+        "ref": "K31-p32"
+      },
+      {
+        "kind": "document",
+        "ref": "K31-p38"
       }
     ]
+  },
+  "field_provenance": {
+    "resolution_status": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K02",
+          "page": 45
+        },
+        {
+          "document": "K29",
+          "page": 21
+        },
+        {
+          "document": "K31",
+          "page": 31
+        },
+        {
+          "document": "K31",
+          "page": 32
+        },
+        {
+          "document": "K31",
+          "page": 38
+        }
+      ],
+      "decision_ref": "decision.wr28_barmston_pump_phasing"
+    },
+    "resolution_summary": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K02",
+          "page": 45
+        },
+        {
+          "document": "K29",
+          "page": 21
+        },
+        {
+          "document": "K31",
+          "page": 31
+        },
+        {
+          "document": "K31",
+          "page": 32
+        },
+        {
+          "document": "K31",
+          "page": 38
+        }
+      ],
+      "decision_ref": "decision.wr28_barmston_pump_phasing"
+    }
   },
   "materialized": true
 }

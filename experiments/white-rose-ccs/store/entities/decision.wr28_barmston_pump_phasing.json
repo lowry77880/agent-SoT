@@ -1,0 +1,197 @@
+{
+  "id": "decision.wr28_barmston_pump_phasing",
+  "kind": "decision",
+  "history": [
+    "evt-0097"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "decision_id": "WR-28",
+        "owner": "pipeline_transport",
+        "area": "Barmston Pumping Station (D150)",
+        "adopted_basis": "Phased installation of 8 identical 2.43 MTPA (277,234 kg/h, 1,182 m head, 1,200 kW) booster pumps with N+1 sparing at each phase: Year 1 = 3x50% (04-PU33001-A/B/C, 2 duty + 1 standby = 4.86 MTPA); Year 5 = +3 -> 6x20% (04-PU33002-A/B/C, 5 duty + 1 standby = 12.15 MTPA); Year 10 = +2 -> 8x14.3% (04-PU33002-D/E, 7 duty + 1 standby = 17.01 MTPA).",
+        "reconciliation": "K02 p.45 explicitly bridges K29 p.21 (8x2.43 MTPA ultimate total) and K31 p.31/32/38 P&ID data boxes (3x50%, 3x20%, 2x14.3% incremental phase labels). No physical contradiction exists.",
+        "residual_note": "Minor equipment-list typo remains in K24 Table 2.15 p.22 (WR-74), which lists 04-PU33002-A to E-D150 with qty=3 instead of 5 (likely counting only Year 5 additions)."
+      },
+      "title": "WR-28 Resolution: Phased 8 x 2.43 MTPA Barmston Booster Pump Split (K02 p.45)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:31:08-06:00",
+        "rationale": "Resolve WR-28: K02 p.45 reconciles K29 p.21 (8x2.43 MTPA) and K31 p.31/32/38 (3x50%, 3x20%, 2x14.3%) as Year 1/5/10 phased increments of identical 2.43 MTPA pumps.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K02-p45"
+          },
+          {
+            "kind": "document",
+            "ref": "K29-p21"
+          },
+          {
+            "kind": "document",
+            "ref": "K31-p31"
+          },
+          {
+            "kind": "document",
+            "ref": "K31-p32"
+          },
+          {
+            "kind": "document",
+            "ref": "K31-p38"
+          },
+          {
+            "kind": "document",
+            "ref": "K24-p22"
+          }
+        ]
+      },
+      "event_id": "evt-0097",
+      "field_provenance": {
+        "adopted_basis": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K02",
+              "page": 45,
+              "ref": "Barmston booster pump phasing"
+            },
+            {
+              "document": "K29",
+              "page": 21
+            },
+            {
+              "document": "K24",
+              "page": 22,
+              "ref": "Table 2.15"
+            },
+            {
+              "document": "K31",
+              "page": 31
+            },
+            {
+              "document": "K31",
+              "page": 32
+            },
+            {
+              "document": "K31",
+              "page": 38
+            }
+          ]
+        },
+        "residual_note": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K24",
+              "page": 22,
+              "ref": "Table 2.15 (WR-74)"
+            },
+            {
+              "document": "K02",
+              "page": 45
+            }
+          ]
+        }
+      }
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "decision_id": "WR-28",
+    "owner": "pipeline_transport",
+    "area": "Barmston Pumping Station (D150)",
+    "adopted_basis": "Phased installation of 8 identical 2.43 MTPA (277,234 kg/h, 1,182 m head, 1,200 kW) booster pumps with N+1 sparing at each phase: Year 1 = 3x50% (04-PU33001-A/B/C, 2 duty + 1 standby = 4.86 MTPA); Year 5 = +3 -> 6x20% (04-PU33002-A/B/C, 5 duty + 1 standby = 12.15 MTPA); Year 10 = +2 -> 8x14.3% (04-PU33002-D/E, 7 duty + 1 standby = 17.01 MTPA).",
+    "reconciliation": "K02 p.45 explicitly bridges K29 p.21 (8x2.43 MTPA ultimate total) and K31 p.31/32/38 P&ID data boxes (3x50%, 3x20%, 2x14.3% incremental phase labels). No physical contradiction exists.",
+    "residual_note": "Minor equipment-list typo remains in K24 Table 2.15 p.22 (WR-74), which lists 04-PU33002-A to E-D150 with qty=3 instead of 5 (likely counting only Year 5 additions)."
+  },
+  "title": "WR-28 Resolution: Phased 8 x 2.43 MTPA Barmston Booster Pump Split (K02 p.45)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "pipeline_transport",
+    "actor": "agent_pipeline_transport",
+    "timestamp": "2026-12-28T16:31:08-06:00",
+    "rationale": "Resolve WR-28: K02 p.45 reconciles K29 p.21 (8x2.43 MTPA) and K31 p.31/32/38 (3x50%, 3x20%, 2x14.3%) as Year 1/5/10 phased increments of identical 2.43 MTPA pumps.",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "K02-p45"
+      },
+      {
+        "kind": "document",
+        "ref": "K29-p21"
+      },
+      {
+        "kind": "document",
+        "ref": "K31-p31"
+      },
+      {
+        "kind": "document",
+        "ref": "K31-p32"
+      },
+      {
+        "kind": "document",
+        "ref": "K31-p38"
+      },
+      {
+        "kind": "document",
+        "ref": "K24-p22"
+      }
+    ]
+  },
+  "field_provenance": {
+    "adopted_basis": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K02",
+          "page": 45,
+          "ref": "Barmston booster pump phasing"
+        },
+        {
+          "document": "K29",
+          "page": 21
+        },
+        {
+          "document": "K24",
+          "page": 22,
+          "ref": "Table 2.15"
+        },
+        {
+          "document": "K31",
+          "page": 31
+        },
+        {
+          "document": "K31",
+          "page": 32
+        },
+        {
+          "document": "K31",
+          "page": 38
+        }
+      ]
+    },
+    "residual_note": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K24",
+          "page": 22,
+          "ref": "Table 2.15 (WR-74)"
+        },
+        {
+          "document": "K02",
+          "page": 45
+        }
+      ]
+    }
+  },
+  "materialized": true
+}

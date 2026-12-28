@@ -32,3 +32,15 @@ python3 sot.py --root experiments/white-rose-ccs/store query --kind conflict
 python3 sot.py --root experiments/white-rose-ccs/store context-pack pipeline_section.land_plat --budget 4000
 python3 sot.py --root experiments/white-rose-ccs/store delta --since evt-0046 --json
 ```
+
+## Cycle 2 Summary (Agent-SoT v1.4.0 — Live 4-Agent Concurrent Run)
+
+- **Setup:** All 4 role agents (`process_capture`, `pipeline_transport`, `offshore_storage`, `hse_controls`) ran **simultaneously** as independent processes, coordinating solely through `store/` using advisory leases (`--respect-leases`), subject-level CAS (`--expected-subject-version`), and `delta` polling across 3+ rounds each.
+- **Concurrency:** **56 interleaved events** (`evt-0067`–`evt-0122`) in 4m 29s with **16 role switches** and **0 write collisions**.
+- **Provenance migration:** **41/47 entities** and **294 fields** migrated to v1.4 first-class `field_provenance` (`sourced: 245`, `derived: 22`, `assumed: 17`, `conflicted: 10`); 4 core requirements promoted to `Verified`.
+- **Conflicts & cross-role catches:**
+  - **WR-28 resolved** (`decision.wr28_barmston_pump_phasing`, `issue.wr28_pump_split_hold` closed): `K02 p.45` reconciles `K29 p.21` (8 × 2.43 MTPA) and `K31 p.31/32/38` (3×50%, 3×20%, 2×14.3%) as Year 1/5/10 phased increments.
+  - **WR-27 remains open** (jointly sharpened by `hse_controls` + `offshore_storage`).
+  - **6 new cross-role issues raised** (7 open / 1 resolved total), including `hse_controls` catching a caprock/BHP overpressure conflict on `offshore_storage`'s assumed 240 barg BHP limit (`issue.hse_endurance_bhp_caprock_protection`), and `offshore_storage` reacting to `pipeline_transport`'s WR-80 hydrotest issue (`issue.wr80_endurance_riser_hydrotest_boundary`).
+- **v1.4 Guard test:** Both `require_field_provenance` and `protect_sourced_fields` rejected invalid writes in dry-run `simulate` (`exit=2`); `require_field_provenance: true` failed retroactive `validate --strict` (113 errors on structural/metadata keys and untouched v1.3 entities), so guards are left off pending a v1.5 `on_write`/exempt-keys mode.
+- **Artifacts:** `journal/cycle-02.md`, `cycle-02/*.md`, updated `friction-log.md` (F-10..F-19 + v1.5 roadmap), and `metrics.json`.

@@ -3,7 +3,8 @@
   "kind": "equipment",
   "history": [
     "evt-0024",
-    "evt-0049"
+    "evt-0049",
+    "evt-0103"
   ],
   "versions": {
     "1": {
@@ -210,9 +211,253 @@
         ]
       },
       "event_id": "evt-0049"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "tag": "03-FIL32003-A/B/C-D200",
+        "site": "station.plat",
+        "qty": 3,
+        "flow_kgh": 650685,
+        "capacity_mtpa": 5.7,
+        "op_pressure_range_barg": "98 to 128",
+        "design_pressure_barg": 235,
+        "design_temp_c": "-46 / 50",
+        "_provenance": {
+          "flow_kgh": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K24",
+                "p": 23,
+                "ref": "Table 2.16"
+              }
+            ]
+          },
+          "design_pressure_barg": {
+            "status": "sourced",
+            "conflict_ref": "conflict.wr38_d19_propagation",
+            "competing": [
+              {
+                "value": 200,
+                "src": [
+                  {
+                    "k": "K24",
+                    "p": 23,
+                    "ref": "Table 2.16"
+                  },
+                  {
+                    "k": "K36",
+                    "p": 24,
+                    "ref": "Cellar deck equipment list"
+                  }
+                ]
+              },
+              {
+                "value": 235,
+                "src": [
+                  {
+                    "k": "K05",
+                    "p": 30,
+                    "ref": "D-19"
+                  }
+                ],
+                "note": "Platform reception facilities uprated to 235 barg"
+              }
+            ],
+            "src": [
+              {
+                "k": "K05",
+                "p": 30,
+                "ref": "D-19"
+              }
+            ],
+            "decision_ref": "decision.d19_235barg_uprating",
+            "note": "Platform reception facilities uprated to 235 barg under D-19; committed jointly via pipeline_transport due to v1.3 single-actor simulate patch requirement",
+            "superseded": [
+              {
+                "value": 200,
+                "src": [
+                  {
+                    "k": "K24",
+                    "p": 23,
+                    "ref": "Table 2.16"
+                  },
+                  {
+                    "k": "K36",
+                    "p": 24
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "filter_type": "Cartridge type",
+        "material": "LTCS + 0 mm CA",
+        "filtration_rating_micron": 5,
+        "op_temp_range_c": "1 to 20",
+        "dimensions_m": "D 0.89 m, L 3.48 m",
+        "weight_dry_te": 11.8,
+        "weight_operating_te": 13,
+        "clean_dp_bar": 0.2
+      },
+      "title": "Endurance Platform CO2 Fine Filters (03-FIL32003-A/B/C-D200)",
+      "refs": [
+        "station.plat"
+      ],
+      "tags": [
+        "equipment",
+        "storage",
+        "offshore-regime"
+      ],
+      "provenance": {
+        "role": "offshore_storage",
+        "actor": "agent_offshore_storage",
+        "timestamp": "2026-12-28T16:31:20-06:00",
+        "rationale": "Migrate equipment.endurance_filters_fil32003 to v1.4 field_provenance, preserve D-19 235 barg, record WR-25 capacity/micron conflicts, and add assumed clean dP",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K24-p23"
+          },
+          {
+            "kind": "document",
+            "ref": "K30-p19"
+          },
+          {
+            "kind": "document",
+            "ref": "K37-p36"
+          },
+          {
+            "kind": "document",
+            "ref": "K05-p30"
+          }
+        ]
+      },
+      "event_id": "evt-0103",
+      "field_provenance": {
+        "tag": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.23 (Table 2.16)",
+            "K36 p.24"
+          ]
+        },
+        "site": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.23 (Table 2.16)"
+          ]
+        },
+        "qty": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.23 (Table 2.16)"
+          ]
+        },
+        "filter_type": {
+          "kind": "sourced",
+          "sources": [
+            "K02 p.48"
+          ]
+        },
+        "material": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.23 (Table 2.16)"
+          ]
+        },
+        "flow_kgh": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.23 (Table 2.16)"
+          ]
+        },
+        "capacity_mtpa": {
+          "kind": "conflicted",
+          "sources": [
+            "K24 p.23 (Table 2.16)",
+            "K30 p.19",
+            "K37 p.36"
+          ],
+          "competing": [
+            "5.7 MTPA (K24 p.23, K30 p.19)",
+            "2.65 and 5 MTPA (K37 p.36)"
+          ],
+          "rationale": "WR-25 offshore filter capacity discrepancy between K24/K30 and K37."
+        },
+        "filtration_rating_micron": {
+          "kind": "conflicted",
+          "sources": [
+            "K30 p.19",
+            "K37 p.36"
+          ],
+          "competing": [
+            "5 micron or finer (K30 p.19)",
+            "10 micron (K37 p.36)"
+          ],
+          "rationale": "WR-25 offshore particle filtration limit discrepancy between K30 and K37."
+        },
+        "op_pressure_range_barg": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.23 (Table 2.16)"
+          ]
+        },
+        "op_temp_range_c": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.23 (Table 2.16)"
+          ]
+        },
+        "design_pressure_barg": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.30 (D-19)"
+          ],
+          "competing": [
+            "200 barg pre-D-19 (K24 p.23 Table 2.16; K36 p.24)"
+          ],
+          "rationale": "Platform reception facilities uprated to 235 barg under D-19.",
+          "decision_ref": "decision.d19_235barg_uprating"
+        },
+        "design_temp_c": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.23 (Table 2.16)"
+          ]
+        },
+        "dimensions_m": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.23 (Table 2.16)"
+          ]
+        },
+        "weight_dry_te": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.23 (Table 2.16)"
+          ]
+        },
+        "weight_operating_te": {
+          "kind": "sourced",
+          "sources": [
+            "K24 p.23 (Table 2.16)"
+          ]
+        },
+        "clean_dp_bar": {
+          "kind": "assumed",
+          "sources": [
+            "K02 p.48",
+            "K24 p.23"
+          ],
+          "rationale": "KKD specifies cartridge-type CO2 fine filters (K02 p.48, K24 p.23) without clean/dirty differential pressure; 0.2 bar clean dP (1.0 bar change-out alarm) is assumed for dense-phase CO2 cartridge service."
+        }
+      }
     }
   },
-  "version": 2,
+  "version": 3,
   "status": "Preliminary",
   "data": {
     "tag": "03-FIL32003-A/B/C-D200",
@@ -291,7 +536,15 @@
           }
         ]
       }
-    }
+    },
+    "filter_type": "Cartridge type",
+    "material": "LTCS + 0 mm CA",
+    "filtration_rating_micron": 5,
+    "op_temp_range_c": "1 to 20",
+    "dimensions_m": "D 0.89 m, L 3.48 m",
+    "weight_dry_te": 11.8,
+    "weight_operating_te": 13,
+    "clean_dp_bar": 0.2
   },
   "title": "Endurance Platform CO2 Fine Filters (03-FIL32003-A/B/C-D200)",
   "refs": [
@@ -303,28 +556,147 @@
     "offshore-regime"
   ],
   "provenance": {
-    "role": "pipeline_transport",
-    "actor": "agent_pipeline_transport",
-    "timestamp": "2026-12-28T15:59:31-06:00",
-    "rationale": "Coordinated D-19 propagation (pipeline_transport + offshore_storage): uprate Barmston->Landfall, Landfall->Endurance, and Endurance reception filters to 235 barg per K05 p.30 D-19, K01 p.28, K02 p.55",
+    "role": "offshore_storage",
+    "actor": "agent_offshore_storage",
+    "timestamp": "2026-12-28T16:31:20-06:00",
+    "rationale": "Migrate equipment.endurance_filters_fil32003 to v1.4 field_provenance, preserve D-19 235 barg, record WR-25 capacity/micron conflicts, and add assumed clean dP",
     "evidence": [
       {
-        "kind": "decision",
-        "ref": "decision.d19_235barg_uprating"
+        "kind": "document",
+        "ref": "K24-p23"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K05 p.30 (D-19)"
+        "ref": "K30-p19"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K01 p.28"
+        "ref": "K37-p36"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K02 p.55"
+        "ref": "K05-p30"
       }
     ]
+  },
+  "field_provenance": {
+    "tag": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.23 (Table 2.16)",
+        "K36 p.24"
+      ]
+    },
+    "site": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.23 (Table 2.16)"
+      ]
+    },
+    "qty": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.23 (Table 2.16)"
+      ]
+    },
+    "filter_type": {
+      "kind": "sourced",
+      "sources": [
+        "K02 p.48"
+      ]
+    },
+    "material": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.23 (Table 2.16)"
+      ]
+    },
+    "flow_kgh": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.23 (Table 2.16)"
+      ]
+    },
+    "capacity_mtpa": {
+      "kind": "conflicted",
+      "sources": [
+        "K24 p.23 (Table 2.16)",
+        "K30 p.19",
+        "K37 p.36"
+      ],
+      "competing": [
+        "5.7 MTPA (K24 p.23, K30 p.19)",
+        "2.65 and 5 MTPA (K37 p.36)"
+      ],
+      "rationale": "WR-25 offshore filter capacity discrepancy between K24/K30 and K37."
+    },
+    "filtration_rating_micron": {
+      "kind": "conflicted",
+      "sources": [
+        "K30 p.19",
+        "K37 p.36"
+      ],
+      "competing": [
+        "5 micron or finer (K30 p.19)",
+        "10 micron (K37 p.36)"
+      ],
+      "rationale": "WR-25 offshore particle filtration limit discrepancy between K30 and K37."
+    },
+    "op_pressure_range_barg": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.23 (Table 2.16)"
+      ]
+    },
+    "op_temp_range_c": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.23 (Table 2.16)"
+      ]
+    },
+    "design_pressure_barg": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.30 (D-19)"
+      ],
+      "competing": [
+        "200 barg pre-D-19 (K24 p.23 Table 2.16; K36 p.24)"
+      ],
+      "rationale": "Platform reception facilities uprated to 235 barg under D-19.",
+      "decision_ref": "decision.d19_235barg_uprating"
+    },
+    "design_temp_c": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.23 (Table 2.16)"
+      ]
+    },
+    "dimensions_m": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.23 (Table 2.16)"
+      ]
+    },
+    "weight_dry_te": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.23 (Table 2.16)"
+      ]
+    },
+    "weight_operating_te": {
+      "kind": "sourced",
+      "sources": [
+        "K24 p.23 (Table 2.16)"
+      ]
+    },
+    "clean_dp_bar": {
+      "kind": "assumed",
+      "sources": [
+        "K02 p.48",
+        "K24 p.23"
+      ],
+      "rationale": "KKD specifies cartridge-type CO2 fine filters (K02 p.48, K24 p.23) without clean/dirty differential pressure; 0.2 bar clean dP (1.0 bar change-out alarm) is assumed for dense-phase CO2 cartridge service."
+    }
   },
   "materialized": true
 }

@@ -2,7 +2,8 @@
   "id": "station.toll",
   "kind": "station",
   "history": [
-    "evt-0006"
+    "evt-0006",
+    "evt-0113"
   ],
   "versions": {
     "1": {
@@ -53,9 +54,73 @@
         ]
       },
       "event_id": "evt-0006"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "site_code": "D120",
+        "description": "Sectionalising valve with a 300 mm bypass.",
+        "streams": [
+          "4",
+          "5"
+        ],
+        "_provenance": {
+          "site_code": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 24,
+                "ref": "Section 4.3.7"
+              }
+            ]
+          },
+          "kp_km": {
+            "status": "missing",
+            "note": "Local dashboard KP=26 was flagged class X (demo content); omitted"
+          }
+        }
+      },
+      "title": "Tollingham Block Valve (D120)",
+      "refs": [],
+      "tags": [
+        "station",
+        "onshore",
+        "transport"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:31:39-06:00",
+        "rationale": "Migrate station.toll (Tollingham Block Valve D120) to v1.4 first-class field_provenance; keep kp_km null (X-class demo KP=26 excluded).",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K29-p24"
+          }
+        ]
+      },
+      "event_id": "evt-0113",
+      "field_provenance": {
+        "site_code": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 24,
+              "ref": "Section 4.3.7"
+            }
+          ]
+        },
+        "kp_km": {
+          "kind": "assumed",
+          "rationale": "Omitted (null): no published KKD chainage in extracted sources; local dashboard KP=26 was flagged X-class demo placeholder and excluded."
+        }
+      }
     }
   },
-  "version": 1,
+  "version": 2,
   "status": "Preliminary",
   "data": {
     "site_code": "D120",
@@ -64,7 +129,6 @@
       "4",
       "5"
     ],
-    "kp_km": null,
     "_provenance": {
       "site_code": {
         "status": "sourced",
@@ -90,16 +154,32 @@
     "transport"
   ],
   "provenance": {
-    "role": "admin",
-    "actor": "seed_admin",
-    "timestamp": "2026-12-28T15:57:00-06:00",
-    "rationale": "Seed Tollingham block valve station (omitting X-class demo KP)",
+    "role": "pipeline_transport",
+    "actor": "agent_pipeline_transport",
+    "timestamp": "2026-12-28T16:31:39-06:00",
+    "rationale": "Migrate station.toll (Tollingham Block Valve D120) to v1.4 first-class field_provenance; keep kp_km null (X-class demo KP=26 excluded).",
     "evidence": [
       {
         "kind": "document",
-        "ref": "White Rose KKD K29 p.24 (Section 4.3.7)"
+        "ref": "K29-p24"
       }
     ]
+  },
+  "field_provenance": {
+    "site_code": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K29",
+          "page": 24,
+          "ref": "Section 4.3.7"
+        }
+      ]
+    },
+    "kp_km": {
+      "kind": "assumed",
+      "rationale": "Omitted (null): no published KKD chainage in extracted sources; local dashboard KP=26 was flagged X-class demo placeholder and excluded."
+    }
   },
   "materialized": true
 }

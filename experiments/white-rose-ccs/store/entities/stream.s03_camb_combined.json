@@ -2,7 +2,8 @@
   "id": "stream.s03_camb_combined",
   "kind": "stream",
   "history": [
-    "evt-0017"
+    "evt-0017",
+    "evt-0080"
   ],
   "versions": {
     "1": {
@@ -50,9 +51,107 @@
         ]
       },
       "event_id": "evt-0017"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "stream_no": "3",
+        "station": "station.camb",
+        "pressure_barg": 103.0,
+        "temp_c": 18.8,
+        "mass_flow_kgh": 305374,
+        "density_kgm3": 865,
+        "co2_mol_pct": 99.7,
+        "_provenance": {
+          "all_fields": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K23",
+                "p": 22,
+                "ref": "Table 2.14, Stream 3"
+              }
+            ]
+          }
+        }
+      },
+      "title": "Stream 3 — Camblesforth Combined Feed",
+      "refs": [
+        "station.camb"
+      ],
+      "tags": [
+        "stream",
+        "transport"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:29:35-06:00",
+        "rationale": "Migrate stream.s03_camb_combined to v1.4 first-class field_provenance (K23 p.22 Table 2.14 Stream 3).",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K23-p22"
+          }
+        ]
+      },
+      "event_id": "evt-0080",
+      "field_provenance": {
+        "pressure_barg": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K23",
+              "page": 22,
+              "ref": "Table 2.14, Stream 3"
+            }
+          ]
+        },
+        "temp_c": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K23",
+              "page": 22,
+              "ref": "Table 2.14, Stream 3"
+            }
+          ]
+        },
+        "mass_flow_kgh": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K23",
+              "page": 22,
+              "ref": "Table 2.14, Stream 3"
+            }
+          ]
+        },
+        "density_kgm3": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K23",
+              "page": 22,
+              "ref": "Table 2.14, Stream 3"
+            }
+          ]
+        },
+        "co2_mol_pct": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K23",
+              "page": 22,
+              "ref": "Table 2.14, Stream 3"
+            }
+          ]
+        }
+      }
     }
   },
-  "version": 1,
+  "version": 2,
   "status": "Preliminary",
   "data": {
     "stream_no": "3",
@@ -84,16 +183,68 @@
     "transport"
   ],
   "provenance": {
-    "role": "admin",
-    "actor": "seed_admin",
-    "timestamp": "2026-12-28T15:57:01-06:00",
-    "rationale": "Seed Stream 3 (Camblesforth combined feed) from K23 Table 2.14",
+    "role": "pipeline_transport",
+    "actor": "agent_pipeline_transport",
+    "timestamp": "2026-12-28T16:29:35-06:00",
+    "rationale": "Migrate stream.s03_camb_combined to v1.4 first-class field_provenance (K23 p.22 Table 2.14 Stream 3).",
     "evidence": [
       {
         "kind": "document",
-        "ref": "White Rose KKD K23 p.22 (Table 2.14, Stream 3)"
+        "ref": "K23-p22"
       }
     ]
+  },
+  "field_provenance": {
+    "pressure_barg": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K23",
+          "page": 22,
+          "ref": "Table 2.14, Stream 3"
+        }
+      ]
+    },
+    "temp_c": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K23",
+          "page": 22,
+          "ref": "Table 2.14, Stream 3"
+        }
+      ]
+    },
+    "mass_flow_kgh": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K23",
+          "page": 22,
+          "ref": "Table 2.14, Stream 3"
+        }
+      ]
+    },
+    "density_kgm3": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K23",
+          "page": 22,
+          "ref": "Table 2.14, Stream 3"
+        }
+      ]
+    },
+    "co2_mol_pct": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K23",
+          "page": 22,
+          "ref": "Table 2.14, Stream 3"
+        }
+      ]
+    }
   },
   "materialized": true
 }

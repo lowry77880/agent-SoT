@@ -2,7 +2,8 @@
   "id": "decision.d23_three_wells",
   "kind": "decision",
   "history": [
-    "evt-0029"
+    "evt-0029",
+    "evt-0116"
   ],
   "versions": {
     "1": {
@@ -49,9 +50,110 @@
         ]
       },
       "event_id": "evt-0029"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "decision_id": "D-23",
+        "owner": "NGC",
+        "area": "Storage",
+        "wells": 3,
+        "tubing_od_in": 5.5,
+        "availability_2_wells_pct": 86,
+        "availability_3_wells_pct": 99.2,
+        "availability_4_wells_pct": 99.9,
+        "summary": "Store uses three wells, all 5.5 in OD tubing, no downhole choking; two-phase flow accepted.",
+        "_provenance": {
+          "all_fields": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 33
+              }
+            ]
+          }
+        }
+      },
+      "title": "D-23: Three Injection Wells with 5.5 in OD Tubing",
+      "refs": [],
+      "tags": [
+        "decision",
+        "d23"
+      ],
+      "provenance": {
+        "role": "offshore_storage",
+        "actor": "agent_offshore_storage",
+        "timestamp": "2026-12-28T16:32:28-06:00",
+        "rationale": "Migrate decision.d23_three_wells to v1.4 first-class field_provenance",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K05-p33"
+          }
+        ]
+      },
+      "event_id": "evt-0116",
+      "field_provenance": {
+        "decision_id": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.33 (D-23)"
+          ]
+        },
+        "owner": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.33 (D-23)"
+          ]
+        },
+        "area": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.33 (D-23)"
+          ]
+        },
+        "wells": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.33 (D-23)"
+          ]
+        },
+        "tubing_od_in": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.33 (D-23)"
+          ]
+        },
+        "availability_2_wells_pct": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.33 (D-23)"
+          ]
+        },
+        "availability_3_wells_pct": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.33 (D-23)"
+          ]
+        },
+        "availability_4_wells_pct": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.33 (D-23)"
+          ]
+        },
+        "summary": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.33 (D-23)"
+          ]
+        }
+      }
     }
   },
-  "version": 1,
+  "version": 2,
   "status": "Preliminary",
   "data": {
     "decision_id": "D-23",
@@ -59,7 +161,7 @@
     "area": "Storage",
     "wells": 3,
     "tubing_od_in": 5.5,
-    "availability_2_wells_pct": 86.0,
+    "availability_2_wells_pct": 86,
     "availability_3_wells_pct": 99.2,
     "availability_4_wells_pct": 99.9,
     "summary": "Store uses three wells, all 5.5 in OD tubing, no downhole choking; two-phase flow accepted.",
@@ -82,16 +184,72 @@
     "d23"
   ],
   "provenance": {
-    "role": "admin",
-    "actor": "seed_admin",
-    "timestamp": "2026-12-28T15:57:02-06:00",
-    "rationale": "Record published FEED Decision D-23 from K05 p.33",
+    "role": "offshore_storage",
+    "actor": "agent_offshore_storage",
+    "timestamp": "2026-12-28T16:32:28-06:00",
+    "rationale": "Migrate decision.d23_three_wells to v1.4 first-class field_provenance",
     "evidence": [
       {
         "kind": "document",
-        "ref": "White Rose KKD K05 p.33 (D-23)"
+        "ref": "K05-p33"
       }
     ]
+  },
+  "field_provenance": {
+    "decision_id": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.33 (D-23)"
+      ]
+    },
+    "owner": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.33 (D-23)"
+      ]
+    },
+    "area": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.33 (D-23)"
+      ]
+    },
+    "wells": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.33 (D-23)"
+      ]
+    },
+    "tubing_od_in": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.33 (D-23)"
+      ]
+    },
+    "availability_2_wells_pct": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.33 (D-23)"
+      ]
+    },
+    "availability_3_wells_pct": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.33 (D-23)"
+      ]
+    },
+    "availability_4_wells_pct": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.33 (D-23)"
+      ]
+    },
+    "summary": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.33 (D-23)"
+      ]
+    }
   },
   "materialized": true
 }

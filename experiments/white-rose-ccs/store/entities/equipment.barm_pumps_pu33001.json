@@ -3,7 +3,8 @@
   "kind": "equipment",
   "history": [
     "evt-0021",
-    "evt-0053"
+    "evt-0053",
+    "evt-0098"
   ],
   "versions": {
     "1": {
@@ -251,9 +252,410 @@
         ]
       },
       "event_id": "evt-0053"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "tag": "04-PU33001A/B/C-D150",
+        "site": "station.barm",
+        "qty_initial": 3,
+        "flow_per_pump_kgh": 277234,
+        "capacity_per_pump_mtpa": 2.43,
+        "rated_head_m": 1182,
+        "absorbed_power_kw": 1200,
+        "op_pressure_range_barg": "100.6 to 178.2",
+        "design_pressure_barg": 281.5,
+        "design_temp_c": "-46 / 50",
+        "duty_split_basis": "phased_8x2.43_MTPA_n_plus_1",
+        "pump_efficiency_pct": 74.4,
+        "_provenance": {
+          "flow_per_pump_kgh": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K24",
+                "p": 22,
+                "ref": "Table 2.15"
+              }
+            ]
+          },
+          "rated_head_m": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K24",
+                "p": 22,
+                "ref": "Table 2.15"
+              }
+            ]
+          },
+          "absorbed_power_kw": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K24",
+                "p": 22,
+                "ref": "Table 2.15"
+              }
+            ]
+          },
+          "design_pressure_barg": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K24",
+                "p": 22,
+                "ref": "Table 2.15"
+              }
+            ],
+            "note": "281.5 barg (2500#) already accommodates D-19 235 barg discharge"
+          },
+          "duty_split_basis": {
+            "status": "conflicted",
+            "conflict_ref": "conflict.wr28_barmston_pump_split",
+            "competing": [
+              {
+                "value": "8x2.43_MTPA",
+                "src": [
+                  {
+                    "k": "K29",
+                    "p": 21
+                  }
+                ]
+              },
+              {
+                "value": "3x50pct_3x20pct_2x14.3pct",
+                "src": [
+                  {
+                    "k": "K31",
+                    "p": 31
+                  },
+                  {
+                    "k": "K31",
+                    "p": 32
+                  },
+                  {
+                    "k": "K31",
+                    "p": 38
+                  }
+                ]
+              }
+            ]
+          },
+          "pump_efficiency_pct": {
+            "status": "assumed",
+            "rationale": "Back-calculated 74.4% from K24 rated head (1,182 m), flow (277,234 kg/h), and absorbed power (1,200 kW) per C04/wrc.json; not an independent published KKD value.",
+            "ref": "calc/wrc.json"
+          }
+        },
+        "wr28_engineering_note": "Resolved via decision.wr28_barmston_pump_phasing (K02 p.45): Year 1 = 3x50% (2+1, 4.86 MTPA), Year 5 = +3 -> 6x20% (5+1, 12.15 MTPA), Year 10 = +2 -> 8x14.3% (7+1, 17.01 MTPA). All 8 pumps are identical 2.43 MTPA units.",
+        "qty_year1": 3,
+        "qty_year5_total": 6,
+        "qty_year10_total": 8,
+        "rated_volumetric_flow_m3h": 356,
+        "turndown_flow_kgh": 92466
+      },
+      "title": "Barmston CO2 Booster Pumps (04-PU33001A/B/C & Future 04-PU33002)",
+      "refs": [
+        "station.barm"
+      ],
+      "tags": [
+        "equipment",
+        "transport"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:31:10-06:00",
+        "rationale": "Resolve WR-28 duty split via K02 p.45 phasing (3x50% Yr1 -> 6x20% Yr5 -> 8x14.3% Yr10, all 2.43 MTPA) and migrate all fields to v1.4 field_provenance.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K02-p45"
+          },
+          {
+            "kind": "document",
+            "ref": "K24-p22"
+          },
+          {
+            "kind": "document",
+            "ref": "K29-p21"
+          },
+          {
+            "kind": "document",
+            "ref": "K31-p31"
+          },
+          {
+            "kind": "document",
+            "ref": "K31-p32"
+          },
+          {
+            "kind": "document",
+            "ref": "K31-p38"
+          }
+        ]
+      },
+      "event_id": "evt-0098",
+      "field_provenance": {
+        "tag": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K24",
+              "page": 22,
+              "ref": "Table 2.15"
+            }
+          ]
+        },
+        "qty_initial": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K24",
+              "page": 22,
+              "ref": "Table 2.15"
+            },
+            {
+              "document": "K02",
+              "page": 45
+            }
+          ]
+        },
+        "qty_year1": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K02",
+              "page": 45
+            },
+            {
+              "document": "K31",
+              "page": 31
+            }
+          ],
+          "decision_ref": "decision.wr28_barmston_pump_phasing"
+        },
+        "qty_year5_total": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K02",
+              "page": 45
+            },
+            {
+              "document": "K31",
+              "page": 32
+            }
+          ],
+          "decision_ref": "decision.wr28_barmston_pump_phasing"
+        },
+        "qty_year10_total": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K02",
+              "page": 45
+            },
+            {
+              "document": "K29",
+              "page": 21
+            },
+            {
+              "document": "K31",
+              "page": 38
+            }
+          ],
+          "decision_ref": "decision.wr28_barmston_pump_phasing"
+        },
+        "flow_per_pump_kgh": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K24",
+              "page": 22,
+              "ref": "Table 2.15"
+            }
+          ]
+        },
+        "capacity_per_pump_mtpa": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K24",
+              "page": 22,
+              "ref": "Table 2.15"
+            },
+            {
+              "document": "K29",
+              "page": 21
+            },
+            {
+              "document": "K02",
+              "page": 45
+            }
+          ]
+        },
+        "rated_head_m": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K24",
+              "page": 22,
+              "ref": "Table 2.15"
+            },
+            {
+              "document": "K31",
+              "page": 38
+            }
+          ]
+        },
+        "absorbed_power_kw": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K24",
+              "page": 22,
+              "ref": "Table 2.15"
+            },
+            {
+              "document": "K31",
+              "page": 38
+            }
+          ]
+        },
+        "op_pressure_range_barg": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K24",
+              "page": 22,
+              "ref": "Table 2.15"
+            }
+          ]
+        },
+        "design_pressure_barg": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K24",
+              "page": 22,
+              "ref": "Table 2.15"
+            },
+            {
+              "document": "K31",
+              "page": 38
+            }
+          ],
+          "rationale": "281.5 barg (2500#) already accommodates D-19 235 barg discharge."
+        },
+        "design_temp_c": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K24",
+              "page": 22,
+              "ref": "Table 2.15"
+            },
+            {
+              "document": "K31",
+              "page": 38
+            }
+          ]
+        },
+        "rated_volumetric_flow_m3h": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K31",
+              "page": 38,
+              "ref": "P&ID 5.23 data box"
+            }
+          ],
+          "rationale": "Rated volumetric capacity 356 m3/h (warm/max case); base 5.4 C suction yields 291.3 m3/h per wrc.json."
+        },
+        "turndown_flow_kgh": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K02"
+            },
+            {
+              "document": "K03"
+            }
+          ],
+          "rationale": "0.81 MTPA turndown (92,466 kg/h) per K02/K03 as used in wrc.json C04."
+        },
+        "duty_split_basis": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K02",
+              "page": 45
+            },
+            {
+              "document": "K29",
+              "page": 21
+            },
+            {
+              "document": "K31",
+              "page": 31
+            },
+            {
+              "document": "K31",
+              "page": 32
+            },
+            {
+              "document": "K31",
+              "page": 38
+            }
+          ],
+          "competing": [
+            {
+              "value": "8x2.43_MTPA (ultimate total)",
+              "sources": [
+                {
+                  "document": "K29",
+                  "page": 21
+                }
+              ]
+            },
+            {
+              "value": "3x50%, 3x20%, 2x14.3% (incremental phase labels)",
+              "sources": [
+                {
+                  "document": "K31",
+                  "page": 31
+                },
+                {
+                  "document": "K31",
+                  "page": 32
+                },
+                {
+                  "document": "K31",
+                  "page": 38
+                }
+              ]
+            }
+          ],
+          "decision_ref": "decision.wr28_barmston_pump_phasing",
+          "rationale": "Reconciled by K02 p.45 phasing: both sources describe the same 8 identical 2.43 MTPA pumps installed in 3 phases with N+1 sparing."
+        },
+        "pump_efficiency_pct": {
+          "kind": "derived",
+          "sources": [
+            {
+              "document": "K24",
+              "page": 22,
+              "ref": "Table 2.15"
+            }
+          ],
+          "rationale": "Derived hydraulic efficiency from K24 rated flow (277,234 kg/h), head (1,182 m), and absorbed power (1,200 kW): eta = (m * g * H) / (3600 * 1000 * P) = (277234 * 9.80665 * 1182) / (3.6e6 * 1200) = 74.39% (~74.4%, matches wrc.json C04)."
+        }
+      }
     }
   },
-  "version": 2,
+  "version": 3,
   "status": "Preliminary",
   "data": {
     "tag": "04-PU33001A/B/C-D150",
@@ -266,7 +668,7 @@
     "op_pressure_range_barg": "100.6 to 178.2",
     "design_pressure_barg": 281.5,
     "design_temp_c": "-46 / 50",
-    "duty_split_basis": "conflicted",
+    "duty_split_basis": "phased_8x2.43_MTPA_n_plus_1",
     "pump_efficiency_pct": 74.4,
     "_provenance": {
       "flow_per_pump_kgh": {
@@ -348,7 +750,12 @@
         "ref": "calc/wrc.json"
       }
     },
-    "wr28_engineering_note": "8 x 2.43 MTPA (K29 p.21) = 19.44 MTPA installed (7 duty + 1 standby = 17.01 MTPA, matching 17.0 MTPA Barmston header). K31 P&ID split (3x50%, 3x20%, 2x14.3%) likely reflects phased capacity percentages; left open pending primary K31 verification."
+    "wr28_engineering_note": "Resolved via decision.wr28_barmston_pump_phasing (K02 p.45): Year 1 = 3x50% (2+1, 4.86 MTPA), Year 5 = +3 -> 6x20% (5+1, 12.15 MTPA), Year 10 = +2 -> 8x14.3% (7+1, 17.01 MTPA). All 8 pumps are identical 2.43 MTPA units.",
+    "qty_year1": 3,
+    "qty_year5_total": 6,
+    "qty_year10_total": 8,
+    "rated_volumetric_flow_m3h": 356,
+    "turndown_flow_kgh": 92466
   },
   "title": "Barmston CO2 Booster Pumps (04-PU33001A/B/C & Future 04-PU33002)",
   "refs": [
@@ -361,14 +768,290 @@
   "provenance": {
     "role": "pipeline_transport",
     "actor": "agent_pipeline_transport",
-    "timestamp": "2026-12-28T16:00:23-06:00",
-    "rationale": "Add assumed pump efficiency 74.4% (back-calculated in C04/wrc.json from K24 rated head 1,182 m, flow 277,234 kg/h, 1,200 kW); keep WR-28 duty split open pending K31 P&ID phase-basis check",
+    "timestamp": "2026-12-28T16:31:10-06:00",
+    "rationale": "Resolve WR-28 duty split via K02 p.45 phasing (3x50% Yr1 -> 6x20% Yr5 -> 8x14.3% Yr10, all 2.43 MTPA) and migrate all fields to v1.4 field_provenance.",
     "evidence": [
       {
-        "kind": "assumption",
-        "ref": "74.4% pump efficiency back-calculated from K24/wrc.json"
+        "kind": "document",
+        "ref": "K02-p45"
+      },
+      {
+        "kind": "document",
+        "ref": "K24-p22"
+      },
+      {
+        "kind": "document",
+        "ref": "K29-p21"
+      },
+      {
+        "kind": "document",
+        "ref": "K31-p31"
+      },
+      {
+        "kind": "document",
+        "ref": "K31-p32"
+      },
+      {
+        "kind": "document",
+        "ref": "K31-p38"
       }
     ]
+  },
+  "field_provenance": {
+    "tag": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K24",
+          "page": 22,
+          "ref": "Table 2.15"
+        }
+      ]
+    },
+    "qty_initial": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K24",
+          "page": 22,
+          "ref": "Table 2.15"
+        },
+        {
+          "document": "K02",
+          "page": 45
+        }
+      ]
+    },
+    "qty_year1": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K02",
+          "page": 45
+        },
+        {
+          "document": "K31",
+          "page": 31
+        }
+      ],
+      "decision_ref": "decision.wr28_barmston_pump_phasing"
+    },
+    "qty_year5_total": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K02",
+          "page": 45
+        },
+        {
+          "document": "K31",
+          "page": 32
+        }
+      ],
+      "decision_ref": "decision.wr28_barmston_pump_phasing"
+    },
+    "qty_year10_total": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K02",
+          "page": 45
+        },
+        {
+          "document": "K29",
+          "page": 21
+        },
+        {
+          "document": "K31",
+          "page": 38
+        }
+      ],
+      "decision_ref": "decision.wr28_barmston_pump_phasing"
+    },
+    "flow_per_pump_kgh": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K24",
+          "page": 22,
+          "ref": "Table 2.15"
+        }
+      ]
+    },
+    "capacity_per_pump_mtpa": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K24",
+          "page": 22,
+          "ref": "Table 2.15"
+        },
+        {
+          "document": "K29",
+          "page": 21
+        },
+        {
+          "document": "K02",
+          "page": 45
+        }
+      ]
+    },
+    "rated_head_m": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K24",
+          "page": 22,
+          "ref": "Table 2.15"
+        },
+        {
+          "document": "K31",
+          "page": 38
+        }
+      ]
+    },
+    "absorbed_power_kw": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K24",
+          "page": 22,
+          "ref": "Table 2.15"
+        },
+        {
+          "document": "K31",
+          "page": 38
+        }
+      ]
+    },
+    "op_pressure_range_barg": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K24",
+          "page": 22,
+          "ref": "Table 2.15"
+        }
+      ]
+    },
+    "design_pressure_barg": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K24",
+          "page": 22,
+          "ref": "Table 2.15"
+        },
+        {
+          "document": "K31",
+          "page": 38
+        }
+      ],
+      "rationale": "281.5 barg (2500#) already accommodates D-19 235 barg discharge."
+    },
+    "design_temp_c": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K24",
+          "page": 22,
+          "ref": "Table 2.15"
+        },
+        {
+          "document": "K31",
+          "page": 38
+        }
+      ]
+    },
+    "rated_volumetric_flow_m3h": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K31",
+          "page": 38,
+          "ref": "P&ID 5.23 data box"
+        }
+      ],
+      "rationale": "Rated volumetric capacity 356 m3/h (warm/max case); base 5.4 C suction yields 291.3 m3/h per wrc.json."
+    },
+    "turndown_flow_kgh": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K02"
+        },
+        {
+          "document": "K03"
+        }
+      ],
+      "rationale": "0.81 MTPA turndown (92,466 kg/h) per K02/K03 as used in wrc.json C04."
+    },
+    "duty_split_basis": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K02",
+          "page": 45
+        },
+        {
+          "document": "K29",
+          "page": 21
+        },
+        {
+          "document": "K31",
+          "page": 31
+        },
+        {
+          "document": "K31",
+          "page": 32
+        },
+        {
+          "document": "K31",
+          "page": 38
+        }
+      ],
+      "competing": [
+        {
+          "value": "8x2.43_MTPA (ultimate total)",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 21
+            }
+          ]
+        },
+        {
+          "value": "3x50%, 3x20%, 2x14.3% (incremental phase labels)",
+          "sources": [
+            {
+              "document": "K31",
+              "page": 31
+            },
+            {
+              "document": "K31",
+              "page": 32
+            },
+            {
+              "document": "K31",
+              "page": 38
+            }
+          ]
+        }
+      ],
+      "decision_ref": "decision.wr28_barmston_pump_phasing",
+      "rationale": "Reconciled by K02 p.45 phasing: both sources describe the same 8 identical 2.43 MTPA pumps installed in 3 phases with N+1 sparing."
+    },
+    "pump_efficiency_pct": {
+      "kind": "derived",
+      "sources": [
+        {
+          "document": "K24",
+          "page": 22,
+          "ref": "Table 2.15"
+        }
+      ],
+      "rationale": "Derived hydraulic efficiency from K24 rated flow (277,234 kg/h), head (1,182 m), and absorbed power (1,200 kW): eta = (m * g * H) / (3600 * 1000 * P) = (277234 * 9.80665 * 1182) / (3.6e6 * 1200) = 74.39% (~74.4%, matches wrc.json C04)."
+    }
   },
   "materialized": true
 }

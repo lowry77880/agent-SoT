@@ -3,7 +3,8 @@
   "kind": "pipeline_section",
   "history": [
     "evt-0014",
-    "evt-0047"
+    "evt-0047",
+    "evt-0078"
   ],
   "versions": {
     "1": {
@@ -267,9 +268,275 @@
         ]
       },
       "event_id": "evt-0047"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "from_station": "station.barm",
+        "to_station": "station.land",
+        "nd_mm": 600,
+        "od_mm": 610.0,
+        "wt_min_mm": 19.1,
+        "grade": "L450",
+        "length_km": 1.5,
+        "design_pressure_barg": 235,
+        "design_temp_c": "-46 to 50",
+        "design_code": "PD 8010",
+        "_provenance": {
+          "od_mm": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 28,
+                "ref": "Table 4.14"
+              }
+            ]
+          },
+          "wt_min_mm": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 28,
+                "ref": "Table 4.14"
+              }
+            ]
+          },
+          "length_km": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 27
+              }
+            ]
+          },
+          "design_pressure_barg": {
+            "status": "sourced",
+            "conflict_ref": "conflict.wr38_d19_propagation",
+            "competing": [
+              {
+                "value": 182,
+                "src": [
+                  {
+                    "k": "K29",
+                    "p": 27
+                  },
+                  {
+                    "k": "K29",
+                    "p": 28,
+                    "ref": "Table 4.14"
+                  }
+                ]
+              },
+              {
+                "value": 235,
+                "src": [
+                  {
+                    "k": "K05",
+                    "p": 30,
+                    "ref": "D-19"
+                  },
+                  {
+                    "k": "K01",
+                    "p": 28
+                  },
+                  {
+                    "k": "K02",
+                    "p": 55
+                  }
+                ]
+              }
+            ],
+            "src": [
+              {
+                "k": "K05",
+                "p": 30,
+                "ref": "D-19"
+              },
+              {
+                "k": "K01",
+                "p": 28
+              },
+              {
+                "k": "K02",
+                "p": 55
+              }
+            ],
+            "decision_ref": "decision.d19_235barg_uprating",
+            "superseded": [
+              {
+                "value": 182,
+                "src": [
+                  {
+                    "k": "K29",
+                    "p": 27
+                  },
+                  {
+                    "k": "K29",
+                    "p": 28,
+                    "ref": "Table 4.14"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "id_mm": 571.8
+      },
+      "title": "Barmston to Landfall High-Pressure Tie-in (600 mm ND)",
+      "refs": [
+        "station.barm",
+        "station.land"
+      ],
+      "tags": [
+        "pipeline",
+        "offshore-regime"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:29:33-06:00",
+        "rationale": "Migrate barm_land to v1.4 field_provenance with D-19 competing history and derived ID (571.8 mm).",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K29-p27"
+          },
+          {
+            "kind": "document",
+            "ref": "K29-p28"
+          },
+          {
+            "kind": "document",
+            "ref": "K05-p30"
+          }
+        ]
+      },
+      "event_id": "evt-0078",
+      "field_provenance": {
+        "nd_mm": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 28,
+              "ref": "Table 4.14"
+            }
+          ]
+        },
+        "od_mm": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 28,
+              "ref": "Table 4.14"
+            }
+          ]
+        },
+        "wt_min_mm": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 28,
+              "ref": "Table 4.14"
+            }
+          ]
+        },
+        "grade": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 28,
+              "ref": "Table 4.14"
+            }
+          ]
+        },
+        "length_km": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 27
+            }
+          ]
+        },
+        "design_temp_c": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 28,
+              "ref": "Table 4.14"
+            }
+          ]
+        },
+        "design_code": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 28,
+              "ref": "Table 4.14"
+            }
+          ]
+        },
+        "design_pressure_barg": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K05",
+              "page": 30,
+              "ref": "D-19"
+            },
+            {
+              "document": "K01",
+              "page": 28
+            },
+            {
+              "document": "K02",
+              "page": 55
+            }
+          ],
+          "competing": [
+            {
+              "value": 182,
+              "sources": [
+                {
+                  "document": "K29",
+                  "page": 27
+                },
+                {
+                  "document": "K29",
+                  "page": 28,
+                  "ref": "Table 4.14"
+                }
+              ]
+            }
+          ],
+          "decision_ref": "decision.d19_235barg_uprating",
+          "rationale": "Uprated from 182 barg to 235 barg under published FEED decision D-19."
+        },
+        "id_mm": {
+          "kind": "derived",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 28,
+              "ref": "Table 4.14"
+            }
+          ],
+          "rationale": "Derived: ID = od_mm - 2 * wt_min_mm = 610 - 2 * 19.1 = 571.8 mm (pre-D-19 wall; verify wall thickness under D-19 235 barg in detailed design)."
+        }
+      }
     }
   },
-  "version": 2,
+  "version": 3,
   "status": "Preliminary",
   "data": {
     "from_station": "station.barm",
@@ -382,7 +649,8 @@
           }
         ]
       }
-    }
+    },
+    "id_mm": 571.8
   },
   "title": "Barmston to Landfall High-Pressure Tie-in (600 mm ND)",
   "refs": [
@@ -396,26 +664,140 @@
   "provenance": {
     "role": "pipeline_transport",
     "actor": "agent_pipeline_transport",
-    "timestamp": "2026-12-28T15:59:31-06:00",
-    "rationale": "Coordinated D-19 propagation (pipeline_transport + offshore_storage): uprate Barmston->Landfall, Landfall->Endurance, and Endurance reception filters to 235 barg per K05 p.30 D-19, K01 p.28, K02 p.55",
+    "timestamp": "2026-12-28T16:29:33-06:00",
+    "rationale": "Migrate barm_land to v1.4 field_provenance with D-19 competing history and derived ID (571.8 mm).",
     "evidence": [
       {
-        "kind": "decision",
-        "ref": "decision.d19_235barg_uprating"
+        "kind": "document",
+        "ref": "K29-p27"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K05 p.30 (D-19)"
+        "ref": "K29-p28"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K01 p.28"
-      },
-      {
-        "kind": "document",
-        "ref": "White Rose KKD K02 p.55"
+        "ref": "K05-p30"
       }
     ]
+  },
+  "field_provenance": {
+    "nd_mm": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K29",
+          "page": 28,
+          "ref": "Table 4.14"
+        }
+      ]
+    },
+    "od_mm": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K29",
+          "page": 28,
+          "ref": "Table 4.14"
+        }
+      ]
+    },
+    "wt_min_mm": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K29",
+          "page": 28,
+          "ref": "Table 4.14"
+        }
+      ]
+    },
+    "grade": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K29",
+          "page": 28,
+          "ref": "Table 4.14"
+        }
+      ]
+    },
+    "length_km": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K29",
+          "page": 27
+        }
+      ]
+    },
+    "design_temp_c": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K29",
+          "page": 28,
+          "ref": "Table 4.14"
+        }
+      ]
+    },
+    "design_code": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K29",
+          "page": 28,
+          "ref": "Table 4.14"
+        }
+      ]
+    },
+    "design_pressure_barg": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K05",
+          "page": 30,
+          "ref": "D-19"
+        },
+        {
+          "document": "K01",
+          "page": 28
+        },
+        {
+          "document": "K02",
+          "page": 55
+        }
+      ],
+      "competing": [
+        {
+          "value": 182,
+          "sources": [
+            {
+              "document": "K29",
+              "page": 27
+            },
+            {
+              "document": "K29",
+              "page": 28,
+              "ref": "Table 4.14"
+            }
+          ]
+        }
+      ],
+      "decision_ref": "decision.d19_235barg_uprating",
+      "rationale": "Uprated from 182 barg to 235 barg under published FEED decision D-19."
+    },
+    "id_mm": {
+      "kind": "derived",
+      "sources": [
+        {
+          "document": "K29",
+          "page": 28,
+          "ref": "Table 4.14"
+        }
+      ],
+      "rationale": "Derived: ID = od_mm - 2 * wt_min_mm = 610 - 2 * 19.1 = 571.8 mm (pre-D-19 wall; verify wall thickness under D-19 235 barg in detailed design)."
+    }
   },
   "materialized": true
 }

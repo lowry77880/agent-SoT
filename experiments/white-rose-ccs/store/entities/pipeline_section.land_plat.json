@@ -3,7 +3,8 @@
   "kind": "pipeline_section",
   "history": [
     "evt-0015",
-    "evt-0048"
+    "evt-0048",
+    "evt-0079"
   ],
   "versions": {
     "1": {
@@ -341,9 +342,377 @@
         ]
       },
       "event_id": "evt-0048"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "from_station": "station.land",
+        "to_station": "station.plat",
+        "nd_mm": 600,
+        "od_mm": 610.0,
+        "wt_mm": 24.0,
+        "grade": "L450 / X65, SAW, concrete weight coat",
+        "length_km": 90.0,
+        "design_pressure_barg": 235,
+        "design_temp_c": "-46 to 50",
+        "design_code": "PD 8010-2",
+        "_provenance": {
+          "od_mm": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 28,
+                "ref": "Section 4.3.9"
+              }
+            ]
+          },
+          "wt_mm": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 28,
+                "ref": "Section 4.3.9"
+              }
+            ],
+            "note": "Pre-D-19 value; D-19 notes thicker wall offset by less concrete coating"
+          },
+          "length_km": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 28,
+                "ref": "Section 4.3.9"
+              }
+            ]
+          },
+          "design_pressure_barg": {
+            "status": "sourced",
+            "conflict_ref": "conflict.wr38_d19_propagation",
+            "competing": [
+              {
+                "value": 182,
+                "src": [
+                  {
+                    "k": "K29",
+                    "p": 28,
+                    "ref": "Section 4.3.9"
+                  },
+                  {
+                    "k": "K38",
+                    "p": 117
+                  },
+                  {
+                    "k": "K39",
+                    "p": 47
+                  }
+                ]
+              },
+              {
+                "value": 200,
+                "src": [
+                  {
+                    "k": "K41",
+                    "p": 14
+                  },
+                  {
+                    "k": "K43",
+                    "p": 9
+                  }
+                ],
+                "note": "182 barg operating / 200 barg design"
+              },
+              {
+                "value": 235,
+                "src": [
+                  {
+                    "k": "K05",
+                    "p": 30,
+                    "ref": "D-19"
+                  },
+                  {
+                    "k": "K01",
+                    "p": 28
+                  },
+                  {
+                    "k": "K02",
+                    "p": 55
+                  }
+                ]
+              }
+            ],
+            "src": [
+              {
+                "k": "K05",
+                "p": 30,
+                "ref": "D-19"
+              },
+              {
+                "k": "K01",
+                "p": 28
+              },
+              {
+                "k": "K02",
+                "p": 55
+              }
+            ],
+            "decision_ref": "decision.d19_235barg_uprating",
+            "superseded": [
+              {
+                "value": 182,
+                "src": [
+                  {
+                    "k": "K29",
+                    "p": 28,
+                    "ref": "Section 4.3.9"
+                  },
+                  {
+                    "k": "K38",
+                    "p": 117
+                  },
+                  {
+                    "k": "K39",
+                    "p": 47
+                  }
+                ]
+              },
+              {
+                "value": 200,
+                "src": [
+                  {
+                    "k": "K41",
+                    "p": 14
+                  },
+                  {
+                    "k": "K43",
+                    "p": 9
+                  }
+                ]
+              }
+            ]
+          },
+          "wall_thickness_d19_note": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 30,
+                "ref": "D-19"
+              }
+            ]
+          }
+        },
+        "wall_thickness_d19_note": "K05 p.30 D-19 notes thicker offshore wall required for 235 barg is largely offset by reduced concrete weight coating; exact revised wt_mm not published in KKDs",
+        "id_mm_pre_d19": 562,
+        "hydrotest_pressure_d19_min_barg": 293.75
+      },
+      "title": "Landfall to Endurance Offshore Pipeline (600 mm ND)",
+      "refs": [
+        "station.land",
+        "station.plat"
+      ],
+      "tags": [
+        "pipeline",
+        "offshore",
+        "offshore-regime"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:29:34-06:00",
+        "rationale": "Migrate land_plat to v1.4 field_provenance; add derived pre-D-19 ID (562.0 mm) and minimum D-19 PD 8010-2 hydrotest pressure (293.75 barg, flagging WR-80 gap vs K33 239.7 barg).",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K29-p28"
+          },
+          {
+            "kind": "document",
+            "ref": "K05-p30"
+          },
+          {
+            "kind": "standard",
+            "ref": "PD-8010-2"
+          }
+        ]
+      },
+      "event_id": "evt-0079",
+      "field_provenance": {
+        "nd_mm": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 28,
+              "ref": "Section 4.3.9"
+            }
+          ]
+        },
+        "od_mm": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 28,
+              "ref": "Section 4.3.9"
+            }
+          ]
+        },
+        "wt_mm": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 28,
+              "ref": "Section 4.3.9"
+            }
+          ],
+          "rationale": "Pre-D-19 wall thickness (24 mm); K05 p.30 D-19 notes thicker wall required for 235 barg is offset by reduced concrete weight coating, exact revised wall not published."
+        },
+        "grade": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 28,
+              "ref": "Section 4.3.9"
+            }
+          ]
+        },
+        "length_km": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 28,
+              "ref": "Section 4.3.9"
+            }
+          ]
+        },
+        "design_temp_c": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 28,
+              "ref": "Section 4.3.9"
+            }
+          ]
+        },
+        "design_code": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 28,
+              "ref": "Section 4.3.9"
+            }
+          ]
+        },
+        "wall_thickness_d19_note": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K05",
+              "page": 30,
+              "ref": "D-19"
+            }
+          ]
+        },
+        "design_pressure_barg": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K05",
+              "page": 30,
+              "ref": "D-19"
+            },
+            {
+              "document": "K01",
+              "page": 28
+            },
+            {
+              "document": "K02",
+              "page": 55
+            }
+          ],
+          "competing": [
+            {
+              "value": 182,
+              "sources": [
+                {
+                  "document": "K29",
+                  "page": 28,
+                  "ref": "Section 4.3.9"
+                },
+                {
+                  "document": "K38",
+                  "page": 117
+                },
+                {
+                  "document": "K39",
+                  "page": 47
+                }
+              ]
+            },
+            {
+              "value": 200,
+              "sources": [
+                {
+                  "document": "K41",
+                  "page": 14
+                },
+                {
+                  "document": "K43",
+                  "page": 9
+                }
+              ]
+            }
+          ],
+          "decision_ref": "decision.d19_235barg_uprating",
+          "rationale": "Uprated to 235 barg under published FEED decision D-19."
+        },
+        "id_mm_pre_d19": {
+          "kind": "derived",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 28,
+              "ref": "Section 4.3.9"
+            }
+          ],
+          "rationale": "Derived from pre-D-19 dimensions: ID = 610 - 2 * 24 = 562.0 mm."
+        },
+        "hydrotest_pressure_d19_min_barg": {
+          "kind": "derived",
+          "sources": [
+            {
+              "document": "K05",
+              "page": 30,
+              "ref": "D-19"
+            }
+          ],
+          "competing": [
+            {
+              "value": 239.7,
+              "sources": [
+                {
+                  "document": "K33",
+                  "ref": "WR-80 legacy 182 barg hydrotest"
+                }
+              ]
+            }
+          ],
+          "decision_ref": "decision.d19_235barg_uprating",
+          "rationale": "Derived minimum PD 8010-2 strength test pressure under D-19: 1.25 * 235 barg = 293.75 barg (legacy K33 239.7 barg hydrotest is undersized under D-19, per WR-80)."
+        }
+      }
     }
   },
-  "version": 2,
+  "version": 3,
   "status": "Preliminary",
   "data": {
     "from_station": "station.land",
@@ -504,7 +873,9 @@
         ]
       }
     },
-    "wall_thickness_d19_note": "K05 p.30 D-19 notes thicker offshore wall required for 235 barg is largely offset by reduced concrete weight coating; exact revised wt_mm not published in KKDs"
+    "wall_thickness_d19_note": "K05 p.30 D-19 notes thicker offshore wall required for 235 barg is largely offset by reduced concrete weight coating; exact revised wt_mm not published in KKDs",
+    "id_mm_pre_d19": 562,
+    "hydrotest_pressure_d19_min_barg": 293.75
   },
   "title": "Landfall to Endurance Offshore Pipeline (600 mm ND)",
   "refs": [
@@ -519,26 +890,192 @@
   "provenance": {
     "role": "pipeline_transport",
     "actor": "agent_pipeline_transport",
-    "timestamp": "2026-12-28T15:59:31-06:00",
-    "rationale": "Coordinated D-19 propagation (pipeline_transport + offshore_storage): uprate Barmston->Landfall, Landfall->Endurance, and Endurance reception filters to 235 barg per K05 p.30 D-19, K01 p.28, K02 p.55",
+    "timestamp": "2026-12-28T16:29:34-06:00",
+    "rationale": "Migrate land_plat to v1.4 field_provenance; add derived pre-D-19 ID (562.0 mm) and minimum D-19 PD 8010-2 hydrotest pressure (293.75 barg, flagging WR-80 gap vs K33 239.7 barg).",
     "evidence": [
       {
-        "kind": "decision",
-        "ref": "decision.d19_235barg_uprating"
+        "kind": "document",
+        "ref": "K29-p28"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K05 p.30 (D-19)"
+        "ref": "K05-p30"
       },
       {
-        "kind": "document",
-        "ref": "White Rose KKD K01 p.28"
-      },
-      {
-        "kind": "document",
-        "ref": "White Rose KKD K02 p.55"
+        "kind": "standard",
+        "ref": "PD-8010-2"
       }
     ]
+  },
+  "field_provenance": {
+    "nd_mm": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K29",
+          "page": 28,
+          "ref": "Section 4.3.9"
+        }
+      ]
+    },
+    "od_mm": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K29",
+          "page": 28,
+          "ref": "Section 4.3.9"
+        }
+      ]
+    },
+    "wt_mm": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K29",
+          "page": 28,
+          "ref": "Section 4.3.9"
+        }
+      ],
+      "rationale": "Pre-D-19 wall thickness (24 mm); K05 p.30 D-19 notes thicker wall required for 235 barg is offset by reduced concrete weight coating, exact revised wall not published."
+    },
+    "grade": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K29",
+          "page": 28,
+          "ref": "Section 4.3.9"
+        }
+      ]
+    },
+    "length_km": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K29",
+          "page": 28,
+          "ref": "Section 4.3.9"
+        }
+      ]
+    },
+    "design_temp_c": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K29",
+          "page": 28,
+          "ref": "Section 4.3.9"
+        }
+      ]
+    },
+    "design_code": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K29",
+          "page": 28,
+          "ref": "Section 4.3.9"
+        }
+      ]
+    },
+    "wall_thickness_d19_note": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K05",
+          "page": 30,
+          "ref": "D-19"
+        }
+      ]
+    },
+    "design_pressure_barg": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K05",
+          "page": 30,
+          "ref": "D-19"
+        },
+        {
+          "document": "K01",
+          "page": 28
+        },
+        {
+          "document": "K02",
+          "page": 55
+        }
+      ],
+      "competing": [
+        {
+          "value": 182,
+          "sources": [
+            {
+              "document": "K29",
+              "page": 28,
+              "ref": "Section 4.3.9"
+            },
+            {
+              "document": "K38",
+              "page": 117
+            },
+            {
+              "document": "K39",
+              "page": 47
+            }
+          ]
+        },
+        {
+          "value": 200,
+          "sources": [
+            {
+              "document": "K41",
+              "page": 14
+            },
+            {
+              "document": "K43",
+              "page": 9
+            }
+          ]
+        }
+      ],
+      "decision_ref": "decision.d19_235barg_uprating",
+      "rationale": "Uprated to 235 barg under published FEED decision D-19."
+    },
+    "id_mm_pre_d19": {
+      "kind": "derived",
+      "sources": [
+        {
+          "document": "K29",
+          "page": 28,
+          "ref": "Section 4.3.9"
+        }
+      ],
+      "rationale": "Derived from pre-D-19 dimensions: ID = 610 - 2 * 24 = 562.0 mm."
+    },
+    "hydrotest_pressure_d19_min_barg": {
+      "kind": "derived",
+      "sources": [
+        {
+          "document": "K05",
+          "page": 30,
+          "ref": "D-19"
+        }
+      ],
+      "competing": [
+        {
+          "value": 239.7,
+          "sources": [
+            {
+              "document": "K33",
+              "ref": "WR-80 legacy 182 barg hydrotest"
+            }
+          ]
+        }
+      ],
+      "decision_ref": "decision.d19_235barg_uprating",
+      "rationale": "Derived minimum PD 8010-2 strength test pressure under D-19: 1.25 * 235 barg = 293.75 barg (legacy K33 239.7 barg hydrotest is undersized under D-19, per WR-80)."
+    }
   },
   "materialized": true
 }

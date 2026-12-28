@@ -2,7 +2,9 @@
   "id": "conflict.wr27_offshore_venting",
   "kind": "conflict",
   "history": [
-    "evt-0038"
+    "evt-0038",
+    "evt-0074",
+    "evt-0115"
   ],
   "versions": {
     "1": {
@@ -75,17 +77,399 @@
         ]
       },
       "event_id": "evt-0038"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "wr_id": "WR-27",
+        "severity": "high",
+        "resolution_status": "open",
+        "summary": "K37 p.40 specifies one common vent for topsides and both pipelines (~15 days blowdown); K03 p.32 specifies separate topsides and pipeline vent systems; K34 p.95 assumes no single-point venting (23.6 days). No K05 decision resolves this, and D-19 235 barg uprating increases dense-phase offshore CO2 inventory (~22,220 m3 / ~21,250 t over 88.35 km per K33 p.68) and blowdown energy.",
+        "affected_entities": [
+          "station.plat",
+          "pipeline_section.land_plat"
+        ],
+        "competing_sources": [
+          {
+            "claim": "Single vent for topsides & pipelines, ~15 days",
+            "src": [
+              {
+                "k": "K37",
+                "p": 40
+              }
+            ]
+          },
+          {
+            "claim": "Separate systems",
+            "src": [
+              {
+                "k": "K03",
+                "p": 32
+              }
+            ]
+          },
+          {
+            "claim": "No single-point venting, 23.6 days",
+            "src": [
+              {
+                "k": "K34",
+                "p": 95
+              }
+            ]
+          }
+        ],
+        "competing_options": [
+          {
+            "option": "single_common_vent",
+            "blowdown_days": 15,
+            "source": "K37 p.40",
+            "notes": "Single vent stack serving platform topsides and both offshore pipelines (~15 days)."
+          },
+          {
+            "option": "separate_topsides_and_pipeline_vents",
+            "blowdown_days": null,
+            "source": "K03 p.32",
+            "notes": "Segregated topsides and pipeline venting systems; blowdown duration not stated."
+          },
+          {
+            "option": "no_single_point_venting",
+            "blowdown_days": 23.6,
+            "source": "K34 p.95",
+            "notes": "Distributed/staged depressurization with no single-point venting (23.6 days)."
+          }
+        ],
+        "d19_safety_impact": "Uprating Landfall->Endurance from 182 barg to 235 barg (D-19, K05 p.30) increases offshore CO2 inventory and Joule-Thomson cooling / dry-ice blockage and cold-brittle fracture risk during blowdown.",
+        "assumed_blowdown_min_temp_risk_c": -78.5,
+        "settling_evidence_required": [
+          "Offshore QRA & CO2 atmospheric dispersion study under D-19 235 barg inventory (88.35 km, ~22,220 m3 per K33 p.68)",
+          "Transient dense-phase blowdown thermal/hydrate/dry-ice simulation checking LTCS minimum design temperature (-46 C per K24 p.23 Table 2.16)",
+          "Formal project decision (equivalent to K05) selecting single-stack vs segregated vs distributed blowdown and defining maximum allowable depressurization duration"
+        ]
+      },
+      "title": "WR-27: Offshore venting and blowdown philosophy differs (K37 vs K03 vs K34)",
+      "refs": [
+        "station.plat"
+      ],
+      "tags": [
+        "conflict",
+        "wr-27"
+      ],
+      "provenance": {
+        "role": "hse_controls",
+        "actor": "hse_controls.agent",
+        "timestamp": "2026-12-28T16:29:19-06:00",
+        "rationale": "Sharpen WR-27 offshore venting conflict with v1.4 field_provenance, exact competing options/sources, D-19 inventory & LTCS -46 C vs -78.5 C dry-ice risk, and explicit settling evidence criteria",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K37-p40"
+          },
+          {
+            "kind": "document",
+            "ref": "K03-p32"
+          },
+          {
+            "kind": "document",
+            "ref": "K34-p95"
+          },
+          {
+            "kind": "document",
+            "ref": "K33-p68"
+          },
+          {
+            "kind": "document",
+            "ref": "K24-p23"
+          }
+        ]
+      },
+      "event_id": "evt-0074",
+      "field_provenance": {
+        "wr_id": {
+          "kind": "sourced",
+          "sources": [
+            "K37 p.40",
+            "K03 p.32",
+            "K34 p.95"
+          ]
+        },
+        "resolution_status": {
+          "kind": "conflicted",
+          "sources": [
+            "K37 p.40",
+            "K03 p.32",
+            "K34 p.95"
+          ],
+          "competing": [
+            {
+              "value": "single_common_vent_15d",
+              "source": "K37 p.40"
+            },
+            {
+              "value": "separate_topsides_and_pipeline_vents",
+              "source": "K03 p.32"
+            },
+            {
+              "value": "no_single_point_venting_23_6d",
+              "source": "K34 p.95"
+            }
+          ],
+          "rationale": "Three incompatible offshore venting philosophies exist across K37, K03, and K34 with no overriding K05 decision; cannot resolve from published FEED documents."
+        },
+        "d19_safety_impact": {
+          "kind": "derived",
+          "sources": [
+            "K05 p.30 (D-19)",
+            "K33 p.68",
+            "K29 p.28"
+          ],
+          "decision_ref": "decision.d19_235barg_uprating",
+          "rationale": "Derived from combining D-19 235 barg offshore uprating (K05 p.30) with K33 p.68 88.35 km (~22,220 m3) offshore pipeline geometry."
+        },
+        "assumed_blowdown_min_temp_risk_c": {
+          "kind": "assumed",
+          "sources": [],
+          "rationale": "Assumed atmospheric CO2 sublimation point (-78.5 C) as lower-bound adiabatic blowdown hazard screening temperature against LTCS -46 C rating (K24 p.23); requires transient dense-phase blowdown model."
+        },
+        "settling_evidence_required": {
+          "kind": "derived",
+          "sources": [
+            "K37 p.40",
+            "K03 p.32",
+            "K34 p.95",
+            "K24 p.23",
+            "K05 p.30"
+          ],
+          "rationale": "Defines the specific QRA, transient thermal, and governance deliverables required to close WR-27."
+        }
+      }
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "wr_id": "WR-27",
+        "severity": "high",
+        "resolution_status": "open",
+        "summary": "K37 p.40 specifies one common vent for topsides and both pipelines (~15 days blowdown); K03 p.32 specifies separate topsides and pipeline vent systems; K34 p.95 assumes no single-point venting (23.6 days). No K05 decision resolves this, and D-19 235 barg uprating increases dense-phase offshore CO2 inventory (~22,220 m3 / ~21,250 t over 88.35 km per K33 p.68) and blowdown energy.",
+        "affected_entities": [
+          "station.plat",
+          "pipeline_section.land_plat"
+        ],
+        "competing_sources": [
+          {
+            "claim": "Single vent for topsides & pipelines, ~15 days",
+            "src": [
+              {
+                "k": "K37",
+                "p": 40
+              }
+            ]
+          },
+          {
+            "claim": "Separate systems",
+            "src": [
+              {
+                "k": "K03",
+                "p": 32
+              }
+            ]
+          },
+          {
+            "claim": "No single-point venting, 23.6 days",
+            "src": [
+              {
+                "k": "K34",
+                "p": 95
+              }
+            ]
+          }
+        ],
+        "competing_options": [
+          {
+            "option": "single_common_vent",
+            "blowdown_days": 15,
+            "source": "K37 p.40",
+            "notes": "Single vent stack serving platform topsides and both offshore pipelines (~15 days)."
+          },
+          {
+            "option": "separate_topsides_and_pipeline_vents",
+            "blowdown_days": null,
+            "source": "K03 p.32",
+            "notes": "Segregated topsides and pipeline venting systems; blowdown duration not stated."
+          },
+          {
+            "option": "no_single_point_venting",
+            "blowdown_days": 23.6,
+            "source": "K34 p.95",
+            "notes": "Distributed/staged depressurization with no single-point venting (23.6 days)."
+          }
+        ],
+        "d19_safety_impact": "Uprating Landfall->Endurance from 182 barg to 235 barg (D-19, K05 p.30) increases offshore CO2 inventory and Joule-Thomson cooling / dry-ice blockage and cold-brittle fracture risk during blowdown.",
+        "assumed_blowdown_min_temp_risk_c": -78.5,
+        "settling_evidence_required": [
+          "Offshore QRA & CO2 atmospheric dispersion study under D-19 235 barg inventory (88.35 km, ~22,220 m3 per K33 p.68)",
+          "Transient dense-phase blowdown thermal/hydrate/dry-ice simulation checking LTCS minimum design temperature (-46 C per K24 p.23 Table 2.16)",
+          "Formal project decision (equivalent to K05) selecting single-stack vs segregated vs distributed blowdown and defining maximum allowable depressurization duration",
+          "Update offshore CFD/QRA dispersion (HS-21/HZ-10, K12 p.188) for D-19 235 barg Barmston->platform inventory (>24,000 te), confirm K03 p.34 pause-and-warm / bottom-venting mitigation against LTCS -46 C limit, and remove obsolete K12 p.77 booster pump vent case (~230,000 kg/h)"
+        ],
+        "onshore_venting_prohibited_k12": true,
+        "offshore_cfd_dispersion_k12": {
+          "vent_boom": "6 m outboard, tips 45 deg down (K12 p.76, p.188)",
+          "topsides_impact": "Plumes stay below platform and never reach topsides (K12 p.71, p.80, p.188)",
+          "sea_surface_envelopes": "STEL up to 300 m, LTEL >400 m, 1-day SLOD 50 m / SLOT 100 m; 500 m vessel exclusion required during manual venting (K12 p.188)",
+          "obsolete_booster_vent_case": "K12 p.77 offshore booster pump vent peak (~230,000 kg/h) is obsolete post-D-19 elimination of 03-EX33002"
+        },
+        "low_temp_mitigation_k03": "Pause and warm; vent from pipe bottom (liquid CO2 cools less on expansion than gas) (K03 p.34)",
+        "section_inventory_competing_te": [
+          "~24,000 te CO2 Barmston-to-platform largest section (K03 p.33)",
+          "~21,250 t / ~22,220 m3 subsea-only 88.35 km (K33 p.68)"
+        ]
+      },
+      "title": "WR-27: Offshore venting and blowdown philosophy differs (K37 vs K03 vs K34)",
+      "refs": [
+        "station.plat"
+      ],
+      "tags": [
+        "conflict",
+        "wr-27"
+      ],
+      "provenance": {
+        "role": "offshore_storage",
+        "actor": "agent_offshore_storage",
+        "timestamp": "2026-12-28T16:32:27-06:00",
+        "rationale": "Co-lead WR-27 with hse_controls: add K12 onshore-venting prohibition (HS-19), offshore 6 m vent-boom CFD envelopes & obsolete booster vent case (HS-21/HZ-10), K03 p.33/34 inventory & pause-and-warm mitigation, and updated closure criteria",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K12-p62-188"
+          },
+          {
+            "kind": "document",
+            "ref": "K03-p32-34"
+          },
+          {
+            "kind": "document",
+            "ref": "K33-p68"
+          }
+        ]
+      },
+      "event_id": "evt-0115",
+      "field_provenance": {
+        "wr_id": {
+          "kind": "sourced",
+          "sources": [
+            "K37 p.40",
+            "K03 p.32",
+            "K34 p.95"
+          ]
+        },
+        "resolution_status": {
+          "kind": "conflicted",
+          "sources": [
+            "K37 p.40",
+            "K03 p.32",
+            "K34 p.95"
+          ],
+          "competing": [
+            {
+              "value": "single_common_vent_15d",
+              "source": "K37 p.40"
+            },
+            {
+              "value": "separate_topsides_and_pipeline_vents",
+              "source": "K03 p.32"
+            },
+            {
+              "value": "no_single_point_venting_23_6d",
+              "source": "K34 p.95"
+            }
+          ],
+          "rationale": "Three incompatible offshore venting philosophies exist across K37, K03, and K34 with no overriding K05 decision; cannot resolve from published FEED documents."
+        },
+        "d19_safety_impact": {
+          "kind": "derived",
+          "sources": [
+            "K05 p.30 (D-19)",
+            "K33 p.68",
+            "K29 p.28"
+          ],
+          "decision_ref": "decision.d19_235barg_uprating",
+          "rationale": "Derived from combining D-19 235 barg offshore uprating (K05 p.30) with K33 p.68 88.35 km (~22,220 m3) offshore pipeline geometry."
+        },
+        "assumed_blowdown_min_temp_risk_c": {
+          "kind": "assumed",
+          "sources": [],
+          "rationale": "Assumed atmospheric CO2 sublimation point (-78.5 C) as lower-bound adiabatic blowdown hazard screening temperature against LTCS -46 C rating (K24 p.23); requires transient dense-phase blowdown model."
+        },
+        "settling_evidence_required": {
+          "kind": "derived",
+          "sources": [
+            "K37 p.40",
+            "K03 p.32",
+            "K03 p.33",
+            "K03 p.34",
+            "K34 p.95",
+            "K12 p.188",
+            "K24 p.23",
+            "K05 p.30"
+          ],
+          "rationale": "Joint hse_controls + offshore_storage closure criteria for WR-27."
+        },
+        "onshore_venting_prohibited_k12": {
+          "kind": "sourced",
+          "sources": [
+            "K12 p.62",
+            "K12 p.71",
+            "K12 p.158",
+            "K12 p.159"
+          ],
+          "rationale": "Barmston CFD venting dispersion study (HS-19) prohibits venting the offshore pipeline onshore, constraining depressurisation to Endurance platform (or recompression/chain config per K03 p.33)."
+        },
+        "offshore_cfd_dispersion_k12": {
+          "kind": "sourced",
+          "sources": [
+            "K12 p.71",
+            "K12 p.76",
+            "K12 p.77",
+            "K12 p.80",
+            "K12 p.188"
+          ],
+          "rationale": "Offshore topsides CFD venting dispersion study (HS-21 / HZ-10) geometry and sea-surface toxic envelopes; booster pump vent case noted obsolete under D-19.",
+          "decision_ref": "decision.d19_235barg_uprating"
+        },
+        "low_temp_mitigation_k03": {
+          "kind": "sourced",
+          "sources": [
+            "K03 p.34"
+          ],
+          "rationale": "Published operational low-temperature mitigation during CO2 venting."
+        },
+        "section_inventory_competing_te": {
+          "kind": "conflicted",
+          "sources": [
+            "K03 p.33",
+            "K33 p.68"
+          ],
+          "competing": [
+            "~24,000 te CO2 Barmston-to-platform (K03 p.33)",
+            "~21,250 t subsea-only 88.35 km (K33 p.68)"
+          ],
+          "rationale": "Different section boundaries (full Barmston->platform vs subsea-only) both pre-D-19; post-D-19 235 barg dense-phase inventory will be higher."
+        }
+      }
     }
   },
-  "version": 1,
+  "version": 3,
   "status": "Preliminary",
   "data": {
     "wr_id": "WR-27",
-    "severity": "medium",
+    "severity": "high",
     "resolution_status": "open",
-    "summary": "K37 has one vent for topsides & both pipelines (~15 days blowdown); K03 expects separate systems; K34 assumes no single-point venting (23.6 days).",
+    "summary": "K37 p.40 specifies one common vent for topsides and both pipelines (~15 days blowdown); K03 p.32 specifies separate topsides and pipeline vent systems; K34 p.95 assumes no single-point venting (23.6 days). No K05 decision resolves this, and D-19 235 barg uprating increases dense-phase offshore CO2 inventory (~22,220 m3 / ~21,250 t over 88.35 km per K33 p.68) and blowdown energy.",
     "affected_entities": [
-      "station.plat"
+      "station.plat",
+      "pipeline_section.land_plat"
     ],
     "competing_sources": [
       {
@@ -115,6 +499,46 @@
           }
         ]
       }
+    ],
+    "competing_options": [
+      {
+        "option": "single_common_vent",
+        "blowdown_days": 15,
+        "source": "K37 p.40",
+        "notes": "Single vent stack serving platform topsides and both offshore pipelines (~15 days)."
+      },
+      {
+        "option": "separate_topsides_and_pipeline_vents",
+        "blowdown_days": null,
+        "source": "K03 p.32",
+        "notes": "Segregated topsides and pipeline venting systems; blowdown duration not stated."
+      },
+      {
+        "option": "no_single_point_venting",
+        "blowdown_days": 23.6,
+        "source": "K34 p.95",
+        "notes": "Distributed/staged depressurization with no single-point venting (23.6 days)."
+      }
+    ],
+    "d19_safety_impact": "Uprating Landfall->Endurance from 182 barg to 235 barg (D-19, K05 p.30) increases offshore CO2 inventory and Joule-Thomson cooling / dry-ice blockage and cold-brittle fracture risk during blowdown.",
+    "assumed_blowdown_min_temp_risk_c": -78.5,
+    "settling_evidence_required": [
+      "Offshore QRA & CO2 atmospheric dispersion study under D-19 235 barg inventory (88.35 km, ~22,220 m3 per K33 p.68)",
+      "Transient dense-phase blowdown thermal/hydrate/dry-ice simulation checking LTCS minimum design temperature (-46 C per K24 p.23 Table 2.16)",
+      "Formal project decision (equivalent to K05) selecting single-stack vs segregated vs distributed blowdown and defining maximum allowable depressurization duration",
+      "Update offshore CFD/QRA dispersion (HS-21/HZ-10, K12 p.188) for D-19 235 barg Barmston->platform inventory (>24,000 te), confirm K03 p.34 pause-and-warm / bottom-venting mitigation against LTCS -46 C limit, and remove obsolete K12 p.77 booster pump vent case (~230,000 kg/h)"
+    ],
+    "onshore_venting_prohibited_k12": true,
+    "offshore_cfd_dispersion_k12": {
+      "vent_boom": "6 m outboard, tips 45 deg down (K12 p.76, p.188)",
+      "topsides_impact": "Plumes stay below platform and never reach topsides (K12 p.71, p.80, p.188)",
+      "sea_surface_envelopes": "STEL up to 300 m, LTEL >400 m, 1-day SLOD 50 m / SLOT 100 m; 500 m vessel exclusion required during manual venting (K12 p.188)",
+      "obsolete_booster_vent_case": "K12 p.77 offshore booster pump vent peak (~230,000 kg/h) is obsolete post-D-19 elimination of 03-EX33002"
+    },
+    "low_temp_mitigation_k03": "Pause and warm; vent from pipe bottom (liquid CO2 cools less on expansion than gas) (K03 p.34)",
+    "section_inventory_competing_te": [
+      "~24,000 te CO2 Barmston-to-platform largest section (K03 p.33)",
+      "~21,250 t / ~22,220 m3 subsea-only 88.35 km (K33 p.68)"
     ]
   },
   "title": "WR-27: Offshore venting and blowdown philosophy differs (K37 vs K03 vs K34)",
@@ -126,24 +550,127 @@
     "wr-27"
   ],
   "provenance": {
-    "role": "admin",
-    "actor": "seed_admin",
-    "timestamp": "2026-12-28T15:57:03-06:00",
-    "rationale": "Seed WR-27 offshore venting conflict record",
+    "role": "offshore_storage",
+    "actor": "agent_offshore_storage",
+    "timestamp": "2026-12-28T16:32:27-06:00",
+    "rationale": "Co-lead WR-27 with hse_controls: add K12 onshore-venting prohibition (HS-19), offshore 6 m vent-boom CFD envelopes & obsolete booster vent case (HS-21/HZ-10), K03 p.33/34 inventory & pause-and-warm mitigation, and updated closure criteria",
     "evidence": [
       {
         "kind": "document",
-        "ref": "White Rose KKD K37 p.40"
+        "ref": "K12-p62-188"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K03 p.32"
+        "ref": "K03-p32-34"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K34 p.95"
+        "ref": "K33-p68"
       }
     ]
+  },
+  "field_provenance": {
+    "wr_id": {
+      "kind": "sourced",
+      "sources": [
+        "K37 p.40",
+        "K03 p.32",
+        "K34 p.95"
+      ]
+    },
+    "resolution_status": {
+      "kind": "conflicted",
+      "sources": [
+        "K37 p.40",
+        "K03 p.32",
+        "K34 p.95"
+      ],
+      "competing": [
+        {
+          "value": "single_common_vent_15d",
+          "source": "K37 p.40"
+        },
+        {
+          "value": "separate_topsides_and_pipeline_vents",
+          "source": "K03 p.32"
+        },
+        {
+          "value": "no_single_point_venting_23_6d",
+          "source": "K34 p.95"
+        }
+      ],
+      "rationale": "Three incompatible offshore venting philosophies exist across K37, K03, and K34 with no overriding K05 decision; cannot resolve from published FEED documents."
+    },
+    "d19_safety_impact": {
+      "kind": "derived",
+      "sources": [
+        "K05 p.30 (D-19)",
+        "K33 p.68",
+        "K29 p.28"
+      ],
+      "decision_ref": "decision.d19_235barg_uprating",
+      "rationale": "Derived from combining D-19 235 barg offshore uprating (K05 p.30) with K33 p.68 88.35 km (~22,220 m3) offshore pipeline geometry."
+    },
+    "assumed_blowdown_min_temp_risk_c": {
+      "kind": "assumed",
+      "sources": [],
+      "rationale": "Assumed atmospheric CO2 sublimation point (-78.5 C) as lower-bound adiabatic blowdown hazard screening temperature against LTCS -46 C rating (K24 p.23); requires transient dense-phase blowdown model."
+    },
+    "settling_evidence_required": {
+      "kind": "derived",
+      "sources": [
+        "K37 p.40",
+        "K03 p.32",
+        "K03 p.33",
+        "K03 p.34",
+        "K34 p.95",
+        "K12 p.188",
+        "K24 p.23",
+        "K05 p.30"
+      ],
+      "rationale": "Joint hse_controls + offshore_storage closure criteria for WR-27."
+    },
+    "onshore_venting_prohibited_k12": {
+      "kind": "sourced",
+      "sources": [
+        "K12 p.62",
+        "K12 p.71",
+        "K12 p.158",
+        "K12 p.159"
+      ],
+      "rationale": "Barmston CFD venting dispersion study (HS-19) prohibits venting the offshore pipeline onshore, constraining depressurisation to Endurance platform (or recompression/chain config per K03 p.33)."
+    },
+    "offshore_cfd_dispersion_k12": {
+      "kind": "sourced",
+      "sources": [
+        "K12 p.71",
+        "K12 p.76",
+        "K12 p.77",
+        "K12 p.80",
+        "K12 p.188"
+      ],
+      "rationale": "Offshore topsides CFD venting dispersion study (HS-21 / HZ-10) geometry and sea-surface toxic envelopes; booster pump vent case noted obsolete under D-19.",
+      "decision_ref": "decision.d19_235barg_uprating"
+    },
+    "low_temp_mitigation_k03": {
+      "kind": "sourced",
+      "sources": [
+        "K03 p.34"
+      ],
+      "rationale": "Published operational low-temperature mitigation during CO2 venting."
+    },
+    "section_inventory_competing_te": {
+      "kind": "conflicted",
+      "sources": [
+        "K03 p.33",
+        "K33 p.68"
+      ],
+      "competing": [
+        "~24,000 te CO2 Barmston-to-platform (K03 p.33)",
+        "~21,250 t subsea-only 88.35 km (K33 p.68)"
+      ],
+      "rationale": "Different section boundaries (full Barmston->platform vs subsea-only) both pre-D-19; post-D-19 235 barg dense-phase inventory will be higher."
+    }
   },
   "materialized": true
 }

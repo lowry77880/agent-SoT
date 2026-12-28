@@ -2,7 +2,8 @@
   "id": "stream.s11_barm_suction",
   "kind": "stream",
   "history": [
-    "evt-0018"
+    "evt-0018",
+    "evt-0081"
   ],
   "versions": {
     "1": {
@@ -50,9 +51,107 @@
         ]
       },
       "event_id": "evt-0018"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "stream_no": "11",
+        "station": "station.barm",
+        "pressure_barg": 101.4,
+        "temp_c": 5.4,
+        "mass_flow_kgh": 305374,
+        "density_kgm3": 945,
+        "co2_mol_pct": 99.7,
+        "_provenance": {
+          "all_fields": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K23",
+                "p": 22,
+                "ref": "Table 2.14, Stream 11"
+              }
+            ]
+          }
+        }
+      },
+      "title": "Stream 11 — Barmston CO2 Pump Suction",
+      "refs": [
+        "station.barm"
+      ],
+      "tags": [
+        "stream",
+        "transport"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:29:36-06:00",
+        "rationale": "Migrate stream.s11_barm_suction to v1.4 first-class field_provenance (K23 p.22 Table 2.14 Stream 11).",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K23-p22"
+          }
+        ]
+      },
+      "event_id": "evt-0081",
+      "field_provenance": {
+        "pressure_barg": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K23",
+              "page": 22,
+              "ref": "Table 2.14, Stream 11"
+            }
+          ]
+        },
+        "temp_c": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K23",
+              "page": 22,
+              "ref": "Table 2.14, Stream 11"
+            }
+          ]
+        },
+        "mass_flow_kgh": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K23",
+              "page": 22,
+              "ref": "Table 2.14, Stream 11"
+            }
+          ]
+        },
+        "density_kgm3": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K23",
+              "page": 22,
+              "ref": "Table 2.14, Stream 11"
+            }
+          ]
+        },
+        "co2_mol_pct": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K23",
+              "page": 22,
+              "ref": "Table 2.14, Stream 11"
+            }
+          ]
+        }
+      }
     }
   },
-  "version": 1,
+  "version": 2,
   "status": "Preliminary",
   "data": {
     "stream_no": "11",
@@ -84,16 +183,68 @@
     "transport"
   ],
   "provenance": {
-    "role": "admin",
-    "actor": "seed_admin",
-    "timestamp": "2026-12-28T15:57:01-06:00",
-    "rationale": "Seed Stream 11 (Barmston pump suction) from K23 Table 2.14",
+    "role": "pipeline_transport",
+    "actor": "agent_pipeline_transport",
+    "timestamp": "2026-12-28T16:29:36-06:00",
+    "rationale": "Migrate stream.s11_barm_suction to v1.4 first-class field_provenance (K23 p.22 Table 2.14 Stream 11).",
     "evidence": [
       {
         "kind": "document",
-        "ref": "White Rose KKD K23 p.22 (Table 2.14, Stream 11)"
+        "ref": "K23-p22"
       }
     ]
+  },
+  "field_provenance": {
+    "pressure_barg": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K23",
+          "page": 22,
+          "ref": "Table 2.14, Stream 11"
+        }
+      ]
+    },
+    "temp_c": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K23",
+          "page": 22,
+          "ref": "Table 2.14, Stream 11"
+        }
+      ]
+    },
+    "mass_flow_kgh": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K23",
+          "page": 22,
+          "ref": "Table 2.14, Stream 11"
+        }
+      ]
+    },
+    "density_kgm3": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K23",
+          "page": 22,
+          "ref": "Table 2.14, Stream 11"
+        }
+      ]
+    },
+    "co2_mol_pct": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K23",
+          "page": 22,
+          "ref": "Table 2.14, Stream 11"
+        }
+      ]
+    }
   },
   "materialized": true
 }

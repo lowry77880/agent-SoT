@@ -2,7 +2,9 @@
   "id": "requirement.offshore_pressure_regime",
   "kind": "requirement",
   "history": [
-    "evt-0046"
+    "evt-0046",
+    "evt-0095",
+    "evt-0096"
   ],
   "versions": {
     "1": {
@@ -56,10 +58,101 @@
         ]
       },
       "event_id": "evt-0046"
+    },
+    "2": {
+      "version": 2,
+      "status": "Verified",
+      "data": {
+        "target": [
+          "pipeline_section.barm_land",
+          "pipeline_section.land_plat",
+          "equipment.endurance_filters_fil32003"
+        ],
+        "layer": "policy",
+        "v1_3_limitation_note": "v1.3.0 predicates cannot express cross-entity equality (entityA.design_pressure_barg == entityB.design_pressure_barg); hardcoded to D-19 literal 235 barg.",
+        "constraints": [
+          {
+            "field": "design_pressure_barg",
+            "op": "==",
+            "value": 235,
+            "message": "Offshore pressure regime must match D-19 235 barg across Barmston->Landfall, Landfall->Endurance, and Platform Reception"
+          }
+        ],
+        "d19_integrity_note": "Policy floor enforces 235 barg design pressure per D-19 (K05 p.30). Downstream hydrotest (WR-80: K33 239.7 barg vs 293.75 barg) and wall thickness (WR-93: K33 19.05 mm) require re-verification."
+      },
+      "title": "Consistent Offshore Pressure Regime (D-19: 235 barg across Barmston->Endurance)",
+      "refs": [
+        "decision.d19_235barg_uprating",
+        "conflict.wr38_d19_propagation"
+      ],
+      "tags": [
+        "requirement",
+        "d19",
+        "pressure"
+      ],
+      "provenance": {
+        "role": "hse_controls",
+        "actor": "hse_controls.agent",
+        "timestamp": "2026-12-28T16:30:53-06:00",
+        "rationale": "Migrate requirement.offshore_pressure_regime to v1.4 field_provenance and note WR-80/WR-93 integrity follow-up",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K05-p30"
+          },
+          {
+            "kind": "document",
+            "ref": "K33-p52"
+          },
+          {
+            "kind": "decision",
+            "ref": "decision.d19_235barg_uprating"
+          }
+        ]
+      },
+      "event_id": "evt-0095",
+      "field_provenance": {
+        "layer": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.30 (D-19)"
+          ]
+        },
+        "constraints": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.30 (D-19)",
+            "K01 p.28",
+            "K02 p.55"
+          ],
+          "decision_ref": "decision.d19_235barg_uprating",
+          "competing": [
+            {
+              "value": 182,
+              "source": "K29 p.28; K38 p.117; K39 p.47 (pre-D-19)"
+            },
+            {
+              "value": 200,
+              "source": "K41 p.14; K43 p.9 (pre-D-19)"
+            }
+          ],
+          "rationale": "Policy floor enforcing D-19 235 barg offshore design pressure across Barmston->Endurance chain."
+        },
+        "d19_integrity_note": {
+          "kind": "derived",
+          "sources": [
+            "K05 p.30 (D-19)",
+            "K33 p.34",
+            "K33 p.52"
+          ],
+          "decision_ref": "decision.d19_235barg_uprating",
+          "rationale": "Links D-19 pressure floor to WR-80 hydrotest and WR-93 wall-thickness re-check."
+        }
+      }
     }
   },
-  "version": 1,
-  "status": "Preliminary",
+  "version": 2,
+  "status": "Verified",
   "data": {
     "target": [
       "pipeline_section.barm_land",
@@ -75,7 +168,8 @@
         "value": 235,
         "message": "Offshore pressure regime must match D-19 235 barg across Barmston->Landfall, Landfall->Endurance, and Platform Reception"
       }
-    ]
+    ],
+    "d19_integrity_note": "Policy floor enforces 235 barg design pressure per D-19 (K05 p.30). Downstream hydrotest (WR-80: K33 239.7 barg vs 293.75 barg) and wall thickness (WR-93: K33 19.05 mm) require re-verification."
   },
   "title": "Consistent Offshore Pressure Regime (D-19: 235 barg across Barmston->Endurance)",
   "refs": [
@@ -88,24 +182,62 @@
     "pressure"
   ],
   "provenance": {
-    "role": "admin",
-    "actor": "seed_admin",
-    "timestamp": "2026-12-28T15:57:03-06:00",
-    "rationale": "Encode D-19 consistent offshore pressure regime requirement (exposing live WR-38 violations at seed)",
+    "role": "hse_controls",
+    "actor": "hse_controls.agent",
+    "timestamp": "2026-12-28T16:30:53-06:00",
+    "rationale": "Migrate requirement.offshore_pressure_regime to v1.4 field_provenance and note WR-80/WR-93 integrity follow-up",
     "evidence": [
       {
         "kind": "document",
-        "ref": "White Rose KKD K05 p.30 (D-19)"
+        "ref": "K05-p30"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K01 p.28"
+        "ref": "K33-p52"
       },
       {
-        "kind": "document",
-        "ref": "White Rose KKD K02 p.55"
+        "kind": "decision",
+        "ref": "decision.d19_235barg_uprating"
       }
     ]
+  },
+  "field_provenance": {
+    "layer": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.30 (D-19)"
+      ]
+    },
+    "constraints": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.30 (D-19)",
+        "K01 p.28",
+        "K02 p.55"
+      ],
+      "decision_ref": "decision.d19_235barg_uprating",
+      "competing": [
+        {
+          "value": 182,
+          "source": "K29 p.28; K38 p.117; K39 p.47 (pre-D-19)"
+        },
+        {
+          "value": 200,
+          "source": "K41 p.14; K43 p.9 (pre-D-19)"
+        }
+      ],
+      "rationale": "Policy floor enforcing D-19 235 barg offshore design pressure across Barmston->Endurance chain."
+    },
+    "d19_integrity_note": {
+      "kind": "derived",
+      "sources": [
+        "K05 p.30 (D-19)",
+        "K33 p.34",
+        "K33 p.52"
+      ],
+      "decision_ref": "decision.d19_235barg_uprating",
+      "rationale": "Links D-19 pressure floor to WR-80 hydrotest and WR-93 wall-thickness re-check."
+    }
   },
   "materialized": true
 }

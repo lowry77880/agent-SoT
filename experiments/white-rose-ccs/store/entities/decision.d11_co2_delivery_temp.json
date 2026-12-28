@@ -2,7 +2,8 @@
   "id": "decision.d11_co2_delivery_temp",
   "kind": "decision",
   "history": [
-    "evt-0031"
+    "evt-0031",
+    "evt-0073"
   ],
   "versions": {
     "1": {
@@ -48,30 +49,83 @@
         ]
       },
       "event_id": "evt-0031"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "decision_id": "D-11",
+        "owner": "Both",
+        "area": "Full chain",
+        "max_delivery_temp_c": 20,
+        "summary": "CO2 delivery temperature from OPP kept at 20 C to stay within dense/liquid phase envelope across onshore transport."
+      },
+      "title": "D-11: CO2 Delivery Temperature Kept at 20 °C",
+      "refs": [],
+      "tags": [
+        "decision",
+        "d11"
+      ],
+      "provenance": {
+        "role": "process_capture",
+        "actor": "process_capture.agent",
+        "timestamp": "2026-12-28T16:29:07-06:00",
+        "rationale": "Cycle 2 Round 2: migrate decision.d11_co2_delivery_temp to v1.4 first-class field_provenance and remove legacy _provenance",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K05-p22-23"
+          },
+          {
+            "kind": "document",
+            "ref": "K23-p22"
+          }
+        ]
+      },
+      "event_id": "evt-0073",
+      "field_provenance": {
+        "decision_id": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.22-23 (D-11)"
+          ]
+        },
+        "owner": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.22-23 (D-11)"
+          ]
+        },
+        "area": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.22-23 (D-11)"
+          ]
+        },
+        "max_delivery_temp_c": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.22-23 (D-11)",
+            "K23 p.22 (Table 2.14, Stream 1)"
+          ]
+        },
+        "summary": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.22-23 (D-11)"
+          ]
+        }
+      }
     }
   },
-  "version": 1,
+  "version": 2,
   "status": "Preliminary",
   "data": {
     "decision_id": "D-11",
     "owner": "Both",
     "area": "Full chain",
-    "max_delivery_temp_c": 20.0,
-    "_provenance": {
-      "all_fields": {
-        "status": "sourced",
-        "src": [
-          {
-            "k": "K05",
-            "p": 22
-          },
-          {
-            "k": "K05",
-            "p": 23
-          }
-        ]
-      }
-    }
+    "max_delivery_temp_c": 20,
+    "summary": "CO2 delivery temperature from OPP kept at 20 C to stay within dense/liquid phase envelope across onshore transport."
   },
   "title": "D-11: CO2 Delivery Temperature Kept at 20 °C",
   "refs": [],
@@ -80,16 +134,53 @@
     "d11"
   ],
   "provenance": {
-    "role": "admin",
-    "actor": "seed_admin",
-    "timestamp": "2026-12-28T15:57:02-06:00",
-    "rationale": "Record published FEED Decision D-11 from K05 p.22-23",
+    "role": "process_capture",
+    "actor": "process_capture.agent",
+    "timestamp": "2026-12-28T16:29:07-06:00",
+    "rationale": "Cycle 2 Round 2: migrate decision.d11_co2_delivery_temp to v1.4 first-class field_provenance and remove legacy _provenance",
     "evidence": [
       {
         "kind": "document",
-        "ref": "White Rose KKD K05 p.22 (D-11)"
+        "ref": "K05-p22-23"
+      },
+      {
+        "kind": "document",
+        "ref": "K23-p22"
       }
     ]
+  },
+  "field_provenance": {
+    "decision_id": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.22-23 (D-11)"
+      ]
+    },
+    "owner": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.22-23 (D-11)"
+      ]
+    },
+    "area": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.22-23 (D-11)"
+      ]
+    },
+    "max_delivery_temp_c": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.22-23 (D-11)",
+        "K23 p.22 (Table 2.14, Stream 1)"
+      ]
+    },
+    "summary": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.22-23 (D-11)"
+      ]
+    }
   },
   "materialized": true
 }

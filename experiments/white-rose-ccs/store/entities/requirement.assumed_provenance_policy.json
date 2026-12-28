@@ -2,7 +2,8 @@
   "id": "requirement.assumed_provenance_policy",
   "kind": "requirement",
   "history": [
-    "evt-0045"
+    "evt-0045",
+    "evt-0088"
   ],
   "versions": {
     "1": {
@@ -37,9 +38,59 @@
         ]
       },
       "event_id": "evt-0045"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "target": [
+          "pipeline_section.camb_barm",
+          "equipment.barm_pumps_pu33001"
+        ],
+        "layer": "owner",
+        "policy_statement": "Every agent-added parameter not sourced from a KKD must carry v1.4 first-class field_provenance.<field>.kind == 'assumed' (with rationale) or 'derived' (with sources and derivation rationale); sourced values must never be overwritten without a decision record.",
+        "v1_3_limitation_note": "v1.3.0 constraints cannot enforce universal field-level provenance rules across arbitrary new fields (no wildcard targets, no forall/exists/non-empty-string operators, no native field-level provenance schema). Documented as declarative owner-layer policy.",
+        "constraints": [],
+        "v1_4_migration_note": "Updated from v1.3 _provenance workaround to v1.4 first-class field_provenance. Manifest provenance guards remain off during migration and will be enabled in the synthesis pass."
+      },
+      "title": "Provenance Policy: Every Agent-Added Value Must Carry 'assumed' Tag + Rationale",
+      "refs": [],
+      "tags": [
+        "requirement",
+        "provenance"
+      ],
+      "provenance": {
+        "role": "hse_controls",
+        "actor": "hse_controls.agent",
+        "timestamp": "2026-12-28T16:30:45-06:00",
+        "rationale": "Update provenance policy from v1.3 _provenance workaround to v1.4 first-class field_provenance",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "CYCLE2-BRIEF"
+          }
+        ]
+      },
+      "event_id": "evt-0088",
+      "field_provenance": {
+        "policy_statement": {
+          "kind": "sourced",
+          "sources": [
+            "CYCLE2-BRIEF.md (Agent-SoT v1.4.0 governance policy)"
+          ],
+          "rationale": "Owner-layer provenance policy governing all agent-added parameters in the White Rose CCS store."
+        },
+        "v1_4_migration_note": {
+          "kind": "derived",
+          "sources": [
+            "CYCLE2-BRIEF.md"
+          ],
+          "rationale": "Documents transition from v1.3 _provenance convention to v1.4 first-class field_provenance."
+        }
+      }
     }
   },
-  "version": 1,
+  "version": 2,
   "status": "Preliminary",
   "data": {
     "target": [
@@ -47,9 +98,10 @@
       "equipment.barm_pumps_pu33001"
     ],
     "layer": "owner",
-    "policy_statement": "Every agent-added parameter not sourced from a KKD must carry _provenance.<field>.status == 'assumed' and a non-empty rationale; sourced values must never be overwritten without a decision record.",
+    "policy_statement": "Every agent-added parameter not sourced from a KKD must carry v1.4 first-class field_provenance.<field>.kind == 'assumed' (with rationale) or 'derived' (with sources and derivation rationale); sourced values must never be overwritten without a decision record.",
     "v1_3_limitation_note": "v1.3.0 constraints cannot enforce universal field-level provenance rules across arbitrary new fields (no wildcard targets, no forall/exists/non-empty-string operators, no native field-level provenance schema). Documented as declarative owner-layer policy.",
-    "constraints": []
+    "constraints": [],
+    "v1_4_migration_note": "Updated from v1.3 _provenance workaround to v1.4 first-class field_provenance. Manifest provenance guards remain off during migration and will be enabled in the synthesis pass."
   },
   "title": "Provenance Policy: Every Agent-Added Value Must Carry 'assumed' Tag + Rationale",
   "refs": [],
@@ -58,16 +110,32 @@
     "provenance"
   ],
   "provenance": {
-    "role": "admin",
-    "actor": "seed_admin",
-    "timestamp": "2026-12-28T15:57:03-06:00",
-    "rationale": "Document provenance & assumption tagging policy (and v1.3.0 predicate limitation)",
+    "role": "hse_controls",
+    "actor": "hse_controls.agent",
+    "timestamp": "2026-12-28T16:30:45-06:00",
+    "rationale": "Update provenance policy from v1.3 _provenance workaround to v1.4 first-class field_provenance",
     "evidence": [
       {
-        "kind": "statement",
-        "ref": "White Rose CCS Testbed Provenance Governance"
+        "kind": "document",
+        "ref": "CYCLE2-BRIEF"
       }
     ]
+  },
+  "field_provenance": {
+    "policy_statement": {
+      "kind": "sourced",
+      "sources": [
+        "CYCLE2-BRIEF.md (Agent-SoT v1.4.0 governance policy)"
+      ],
+      "rationale": "Owner-layer provenance policy governing all agent-added parameters in the White Rose CCS store."
+    },
+    "v1_4_migration_note": {
+      "kind": "derived",
+      "sources": [
+        "CYCLE2-BRIEF.md"
+      ],
+      "rationale": "Documents transition from v1.3 _provenance convention to v1.4 first-class field_provenance."
+    }
   },
   "materialized": true
 }

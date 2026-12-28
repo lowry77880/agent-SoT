@@ -3,7 +3,8 @@
   "kind": "conflict",
   "history": [
     "evt-0040",
-    "evt-0061"
+    "evt-0061",
+    "evt-0070"
   ],
   "versions": {
     "1": {
@@ -147,9 +148,133 @@
         ]
       },
       "event_id": "evt-0061"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "wr_id": "WR-54",
+        "severity": "medium",
+        "resolution_status": "resolved_conditional",
+        "summary": "K12 p.22 says lower tier, K12 p.27/43 ALARP and K03 basis imply upper tier prior to LOX cut; K05 D-01 says OPP drops to lower tier only after cutting LOX back-up from 4 to 1 tank.",
+        "affected_entities": [
+          "equipment.opp_lox_storage"
+        ],
+        "competing_sources": [
+          {
+            "claim": "Lower tier (conditional on D-01 LOX reduction)",
+            "src": [
+              {
+                "k": "K12",
+                "p": 22
+              },
+              {
+                "k": "K05",
+                "p": 10,
+                "ref": "D-01"
+              }
+            ]
+          },
+          {
+            "claim": "Upper tier (pre-LOX-cut basis)",
+            "src": [
+              {
+                "k": "K12",
+                "p": 27
+              },
+              {
+                "k": "K12",
+                "p": 43
+              }
+            ]
+          }
+        ],
+        "resolved_by_decision": "decision.d01_lox_reduction",
+        "resolution_note": "Lower-tier COMAH holds conditional on D-01 LOX back-up cut to 1x300 m3 (K05 p.9-10, K12 p.22). Pre-cut K03/K12 ALARP basis was upper tier.",
+        "reversion_trigger": "Commissioning any of the 3 blanked LOX back-up tank tie-ins beyond the 1 x 300 m3 D-01 basis reverts OPP toward upper-tier COMAH.",
+        "regulatory_citation_note": "K11 p.11 cites COMAH 2015 Regulations while K11 p.12 description refers to 1999 Regulations (WR-66); UK legal basis at FEED close is COMAH 2015."
+      },
+      "title": "WR-54: OPP COMAH tier stated differently across K12, K03, and K05 D-01",
+      "refs": [
+        "equipment.opp_lox_storage",
+        "decision.d01_lox_reduction"
+      ],
+      "tags": [
+        "conflict",
+        "wr-54"
+      ],
+      "provenance": {
+        "role": "hse_controls",
+        "actor": "hse_controls.agent",
+        "timestamp": "2026-12-28T16:28:46-06:00",
+        "rationale": "Migrate WR-54 COMAH tier conflict to v1.4 field_provenance; document D-01 reversion trigger and K11 COMAH 2015 vs 1999 citation discrepancy (WR-66)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K05-p10"
+          },
+          {
+            "kind": "document",
+            "ref": "K12-p22"
+          },
+          {
+            "kind": "document",
+            "ref": "K11-p11"
+          }
+        ]
+      },
+      "event_id": "evt-0070",
+      "field_provenance": {
+        "wr_id": {
+          "kind": "sourced",
+          "sources": [
+            "K12 p.22",
+            "K12 p.27",
+            "K12 p.43",
+            "K05 p.10 (D-01)"
+          ]
+        },
+        "resolution_status": {
+          "kind": "sourced",
+          "sources": [
+            "K05 p.9-10 (D-01)",
+            "K12 p.22"
+          ],
+          "decision_ref": "decision.d01_lox_reduction",
+          "competing": [
+            {
+              "value": "lower_tier_conditional_on_d01",
+              "source": "K12 p.22; K05 p.10 (D-01)"
+            },
+            {
+              "value": "upper_tier_pre_lox_cut",
+              "source": "K12 p.27; K12 p.43; K03"
+            }
+          ],
+          "rationale": "Resolved conditional on D-01 LOX back-up tank reduction from 4x300 m3 to 1x300 m3."
+        },
+        "reversion_trigger": {
+          "kind": "derived",
+          "sources": [
+            "K05 p.9-10 (D-01)",
+            "K12 p.27",
+            "K12 p.43"
+          ],
+          "decision_ref": "decision.d01_lox_reduction",
+          "rationale": "Derived directly from D-01 condition: lower-tier COMAH depends on maintaining 1x300 m3 LOX back-up inventory."
+        },
+        "regulatory_citation_note": {
+          "kind": "sourced",
+          "sources": [
+            "K11 p.11",
+            "K11 p.12"
+          ],
+          "rationale": "Documents WR-66 citation discrepancy between COMAH 2015 and 1999 Regulations in K11."
+        }
+      }
     }
   },
-  "version": 2,
+  "version": 3,
   "status": "Preliminary",
   "data": {
     "wr_id": "WR-54",
@@ -189,7 +314,9 @@
       }
     ],
     "resolved_by_decision": "decision.d01_lox_reduction",
-    "resolution_note": "Lower-tier COMAH holds conditional on D-01 LOX back-up cut to 1x300 m3 (K05 p.9-10, K12 p.22). Pre-cut K03/K12 ALARP basis was upper tier."
+    "resolution_note": "Lower-tier COMAH holds conditional on D-01 LOX back-up cut to 1x300 m3 (K05 p.9-10, K12 p.22). Pre-cut K03/K12 ALARP basis was upper tier.",
+    "reversion_trigger": "Commissioning any of the 3 blanked LOX back-up tank tie-ins beyond the 1 x 300 m3 D-01 basis reverts OPP toward upper-tier COMAH.",
+    "regulatory_citation_note": "K11 p.11 cites COMAH 2015 Regulations while K11 p.12 description refers to 1999 Regulations (WR-66); UK legal basis at FEED close is COMAH 2015."
   },
   "title": "WR-54: OPP COMAH tier stated differently across K12, K03, and K05 D-01",
   "refs": [
@@ -202,19 +329,71 @@
   ],
   "provenance": {
     "role": "hse_controls",
-    "actor": "agent_hse_controls",
-    "timestamp": "2026-12-28T16:01:19-06:00",
-    "rationale": "Confirm WR-54 resolved conditional on D-01: OPP is lower-tier COMAH with 1x300 m3 back-up LOX tank; reverts to upper tier if blanked LOX tie-ins are commissioned",
+    "actor": "hse_controls.agent",
+    "timestamp": "2026-12-28T16:28:46-06:00",
+    "rationale": "Migrate WR-54 COMAH tier conflict to v1.4 field_provenance; document D-01 reversion trigger and K11 COMAH 2015 vs 1999 citation discrepancy (WR-66)",
     "evidence": [
       {
-        "kind": "decision",
-        "ref": "decision.d01_lox_reduction"
+        "kind": "document",
+        "ref": "K05-p10"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K05 p.10 (D-01)"
+        "ref": "K12-p22"
+      },
+      {
+        "kind": "document",
+        "ref": "K11-p11"
       }
     ]
+  },
+  "field_provenance": {
+    "wr_id": {
+      "kind": "sourced",
+      "sources": [
+        "K12 p.22",
+        "K12 p.27",
+        "K12 p.43",
+        "K05 p.10 (D-01)"
+      ]
+    },
+    "resolution_status": {
+      "kind": "sourced",
+      "sources": [
+        "K05 p.9-10 (D-01)",
+        "K12 p.22"
+      ],
+      "decision_ref": "decision.d01_lox_reduction",
+      "competing": [
+        {
+          "value": "lower_tier_conditional_on_d01",
+          "source": "K12 p.22; K05 p.10 (D-01)"
+        },
+        {
+          "value": "upper_tier_pre_lox_cut",
+          "source": "K12 p.27; K12 p.43; K03"
+        }
+      ],
+      "rationale": "Resolved conditional on D-01 LOX back-up tank reduction from 4x300 m3 to 1x300 m3."
+    },
+    "reversion_trigger": {
+      "kind": "derived",
+      "sources": [
+        "K05 p.9-10 (D-01)",
+        "K12 p.27",
+        "K12 p.43"
+      ],
+      "decision_ref": "decision.d01_lox_reduction",
+      "rationale": "Derived directly from D-01 condition: lower-tier COMAH depends on maintaining 1x300 m3 LOX back-up inventory."
+    },
+    "regulatory_citation_note": {
+      "kind": "sourced",
+      "sources": [
+        "K11 p.11",
+        "K11 p.12"
+      ],
+      "rationale": "Documents WR-66 citation discrepancy between COMAH 2015 and 1999 Regulations in K11."
+    }
   },
   "materialized": true
 }

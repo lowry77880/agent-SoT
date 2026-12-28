@@ -2,7 +2,8 @@
   "id": "station.sker",
   "kind": "station",
   "history": [
-    "evt-0008"
+    "evt-0008",
+    "evt-0112"
   ],
   "versions": {
     "1": {
@@ -48,9 +49,64 @@
         ]
       },
       "event_id": "evt-0008"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "site_code": "D140",
+        "description": "Sectionalising valve with a 300 mm bypass.",
+        "streams": [
+          "8",
+          "9"
+        ],
+        "kp_km": 59.1,
+        "_provenance": {
+          "kp_km": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "PL-DCO",
+                "p": 45
+              }
+            ]
+          }
+        }
+      },
+      "title": "Skerne Block Valve (D140)",
+      "refs": [],
+      "tags": [
+        "station",
+        "onshore",
+        "transport"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:31:38-06:00",
+        "rationale": "Migrate station.sker (Skerne Block Valve D140) to v1.4 first-class field_provenance.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "PL-DCO-p45"
+          }
+        ]
+      },
+      "event_id": "evt-0112",
+      "field_provenance": {
+        "kp_km": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "PL-DCO",
+              "page": 45
+            }
+          ]
+        }
+      }
     }
   },
-  "version": 1,
+  "version": 2,
   "status": "Preliminary",
   "data": {
     "site_code": "D140",
@@ -80,16 +136,27 @@
     "transport"
   ],
   "provenance": {
-    "role": "admin",
-    "actor": "seed_admin",
-    "timestamp": "2026-12-28T15:57:00-06:00",
-    "rationale": "Seed Skerne block valve station",
+    "role": "pipeline_transport",
+    "actor": "agent_pipeline_transport",
+    "timestamp": "2026-12-28T16:31:38-06:00",
+    "rationale": "Migrate station.sker (Skerne Block Valve D140) to v1.4 first-class field_provenance.",
     "evidence": [
       {
         "kind": "document",
-        "ref": "White Rose KKD PL-DCO p.45"
+        "ref": "PL-DCO-p45"
       }
     ]
+  },
+  "field_provenance": {
+    "kp_km": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "PL-DCO",
+          "page": 45
+        }
+      ]
+    }
   },
   "materialized": true
 }

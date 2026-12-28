@@ -2,7 +2,8 @@
   "id": "decision.d19_235barg_uprating",
   "kind": "decision",
   "history": [
-    "evt-0028"
+    "evt-0028",
+    "evt-0119"
   ],
   "versions": {
     "1": {
@@ -65,9 +66,134 @@
         ]
       },
       "event_id": "evt-0028"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "decision_id": "D-19",
+        "owner": "NGC",
+        "area": "Transport",
+        "design_pressure_before_barg": 182,
+        "design_pressure_after_barg": 235,
+        "booster_trigger_flow_mtpa": ">10",
+        "initial_capex_saving_gbp_m": 2.5,
+        "future_capex_saving_gbp_m": 125.0,
+        "summary": "Design pressure of pipeline leaving Barmston, offshore pipeline, and platform reception facilities rises from 182 barg to 235 barg, removing offshore booster pumps.",
+        "_provenance": {
+          "all_fields": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 30
+              },
+              {
+                "k": "K01",
+                "p": 28
+              },
+              {
+                "k": "K02",
+                "p": 55
+              }
+            ]
+          }
+        }
+      },
+      "title": "D-19: Offshore Booster Pumps Replaced by 235 barg Uprating",
+      "refs": [],
+      "tags": [
+        "decision",
+        "d19"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "agent_pipeline_transport",
+        "timestamp": "2026-12-28T16:32:46-06:00",
+        "rationale": "Migrate transport decision D-19 (235 barg offshore uprating) to v1.4 first-class field_provenance.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K05-p30"
+          },
+          {
+            "kind": "document",
+            "ref": "K01-p28"
+          },
+          {
+            "kind": "document",
+            "ref": "K02-p55"
+          }
+        ]
+      },
+      "event_id": "evt-0119",
+      "field_provenance": {
+        "design_pressure_before_barg": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K05",
+              "page": 30,
+              "ref": "D-19"
+            },
+            {
+              "document": "K29",
+              "page": 28
+            }
+          ]
+        },
+        "design_pressure_after_barg": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K05",
+              "page": 30,
+              "ref": "D-19"
+            },
+            {
+              "document": "K01",
+              "page": 28
+            },
+            {
+              "document": "K02",
+              "page": 55
+            }
+          ]
+        },
+        "booster_trigger_flow_mtpa": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K05",
+              "page": 30,
+              "ref": "D-19"
+            }
+          ]
+        },
+        "initial_capex_saving_gbp_m": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K05",
+              "page": 30,
+              "ref": "D-19"
+            }
+          ]
+        },
+        "future_capex_saving_gbp_m": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K05",
+              "page": 30,
+              "ref": "D-19"
+            }
+          ]
+        }
+      }
     }
   },
-  "version": 1,
+  "version": 2,
   "status": "Preliminary",
   "data": {
     "decision_id": "D-19",
@@ -106,24 +232,88 @@
     "d19"
   ],
   "provenance": {
-    "role": "admin",
-    "actor": "seed_admin",
-    "timestamp": "2026-12-28T15:57:02-06:00",
-    "rationale": "Record published FEED Decision D-19 from K05 p.30",
+    "role": "pipeline_transport",
+    "actor": "agent_pipeline_transport",
+    "timestamp": "2026-12-28T16:32:46-06:00",
+    "rationale": "Migrate transport decision D-19 (235 barg offshore uprating) to v1.4 first-class field_provenance.",
     "evidence": [
       {
         "kind": "document",
-        "ref": "White Rose KKD K05 p.30 (D-19)"
+        "ref": "K05-p30"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K01 p.28"
+        "ref": "K01-p28"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K02 p.55"
+        "ref": "K02-p55"
       }
     ]
+  },
+  "field_provenance": {
+    "design_pressure_before_barg": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K05",
+          "page": 30,
+          "ref": "D-19"
+        },
+        {
+          "document": "K29",
+          "page": 28
+        }
+      ]
+    },
+    "design_pressure_after_barg": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K05",
+          "page": 30,
+          "ref": "D-19"
+        },
+        {
+          "document": "K01",
+          "page": 28
+        },
+        {
+          "document": "K02",
+          "page": 55
+        }
+      ]
+    },
+    "booster_trigger_flow_mtpa": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K05",
+          "page": 30,
+          "ref": "D-19"
+        }
+      ]
+    },
+    "initial_capex_saving_gbp_m": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K05",
+          "page": 30,
+          "ref": "D-19"
+        }
+      ]
+    },
+    "future_capex_saving_gbp_m": {
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "K05",
+          "page": 30,
+          "ref": "D-19"
+        }
+      ]
+    }
   },
   "materialized": true
 }

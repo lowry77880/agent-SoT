@@ -2,7 +2,9 @@
   "id": "requirement.ts_design_flow",
   "kind": "requirement",
   "history": [
-    "evt-0043"
+    "evt-0043",
+    "evt-0093",
+    "evt-0094"
   ],
   "versions": {
     "1": {
@@ -49,10 +51,72 @@
         ]
       },
       "event_id": "evt-0043"
+    },
+    "2": {
+      "version": 2,
+      "status": "Verified",
+      "data": {
+        "target": [
+          "stream.s01_drax_out",
+          "stream.s03_camb_combined",
+          "stream.s11_barm_suction",
+          "stream.s12_barm_discharge",
+          "stream.s14_endurance_rx"
+        ],
+        "layer": "policy",
+        "constraints": [
+          {
+            "field": "mass_flow_kgh",
+            "op": "==",
+            "value": 305374,
+            "message": "T&S design flow must equal 305,374 kg/h (K02 p.22 / K23 Table 2.14 Note 1)"
+          }
+        ]
+      },
+      "title": "T&S Design Mass Flow == 305,374 kg/h",
+      "refs": [],
+      "tags": [
+        "requirement",
+        "flow"
+      ],
+      "provenance": {
+        "role": "hse_controls",
+        "actor": "hse_controls.agent",
+        "timestamp": "2026-12-28T16:30:50-06:00",
+        "rationale": "Migrate requirement.ts_design_flow to v1.4 field_provenance",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K02-p22"
+          },
+          {
+            "kind": "document",
+            "ref": "K23-p22"
+          }
+        ]
+      },
+      "event_id": "evt-0093",
+      "field_provenance": {
+        "layer": {
+          "kind": "sourced",
+          "sources": [
+            "K02 p.22",
+            "K23 p.22 Table 2.14 Note 1"
+          ]
+        },
+        "constraints": {
+          "kind": "sourced",
+          "sources": [
+            "K02 p.22",
+            "K23 p.22 Table 2.14 Note 1"
+          ],
+          "rationale": "Consistent T&S design mass flow floor (305,374 kg/h) across all main transport streams."
+        }
+      }
     }
   },
-  "version": 1,
-  "status": "Preliminary",
+  "version": 2,
+  "status": "Verified",
   "data": {
     "target": [
       "stream.s01_drax_out",
@@ -78,20 +142,37 @@
     "flow"
   ],
   "provenance": {
-    "role": "admin",
-    "actor": "seed_admin",
-    "timestamp": "2026-12-28T15:57:03-06:00",
-    "rationale": "Encode T&S design mass flow policy constraint from K02 p.22 & K23 Table 2.14",
+    "role": "hse_controls",
+    "actor": "hse_controls.agent",
+    "timestamp": "2026-12-28T16:30:50-06:00",
+    "rationale": "Migrate requirement.ts_design_flow to v1.4 field_provenance",
     "evidence": [
       {
         "kind": "document",
-        "ref": "White Rose KKD K02 p.22"
+        "ref": "K02-p22"
       },
       {
         "kind": "document",
-        "ref": "White Rose KKD K23 p.22 (Table 2.14, Note 1)"
+        "ref": "K23-p22"
       }
     ]
+  },
+  "field_provenance": {
+    "layer": {
+      "kind": "sourced",
+      "sources": [
+        "K02 p.22",
+        "K23 p.22 Table 2.14 Note 1"
+      ]
+    },
+    "constraints": {
+      "kind": "sourced",
+      "sources": [
+        "K02 p.22",
+        "K23 p.22 Table 2.14 Note 1"
+      ],
+      "rationale": "Consistent T&S design mass flow floor (305,374 kg/h) across all main transport streams."
+    }
   },
   "materialized": true
 }
