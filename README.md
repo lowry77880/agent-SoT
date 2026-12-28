@@ -7,7 +7,7 @@ An event-sourced, agent-optimized **Source of Truth data architecture** and nati
 - **Latest Releases:** [`v1.3.0` (O(delta) scale & disjoint `sync --rebase`)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.3.0) · [`v1.2.0` (RWLock concurrency & SSE auto-flush)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.2.0) · [`v1.1.0` (entity predicates & RBAC)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.1.0) · [`v1.0.0` (baseline + 18 video assets)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.0.0)
 - **Live Interactive Viewer:** [lowry77880.github.io/agent-SoT/viewer.html](https://lowry77880.github.io/agent-SoT/viewer.html) *(Brenham House ↔ Solar Microgrid domain switcher, event log, DAG, and contract-driven SVG drawings)*
 - **Illustrated Technical Paper (with `v1.3.0` Addendum):** [Markdown (`docs/paper.md`)](docs/paper.md) · [PDF (`docs/agent-sot-v1-paper.pdf`)](docs/agent-sot-v1-paper.pdf)
-- **18-Episode Build Series:** [Episode Index (`docs/episodes/README.md`)](docs/episodes/README.md) *(all 18 narrated HD videos hosted as [`v1.0.0` GitHub Release assets](https://github.com/lowry77880/agent-SoT/releases/tag/v1.0.0))*
+- **20-Episode Build Series:** [Episode Index (`docs/episodes/README.md`)](docs/episodes/README.md) *(all 20 narrated HD videos hosted as [`v1.0.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.0.0) & [`v1.3.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.3.0) GitHub Release assets)*
 - **Contributing & License:** [CONTRIBUTING.md](CONTRIBUTING.md) · [MIT License](LICENSE)
 
 ---
