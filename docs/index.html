@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>agent-SoT v1.0.0 — Agent-First Source of Truth</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-hover: #79c0ff;
+      --badge: #1f6feb22;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 2rem 1.25rem 4rem;
+    }
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--badge);
+      border: 1px solid #1f6feb66;
+      border-radius: 999px;
+      padding: 0.2rem 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+    h1 {
+      margin: 0 0 0.75rem;
+      font-size: clamp(1.85rem, 4vw, 2.5rem);
+      line-height: 1.2;
+    }
+    .lead {
+      color: var(--muted);
+      font-size: 1.05rem;
+      margin: 0 0 2rem;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+    }
+    .stat strong {
+      display: block;
+      font-size: 1.25rem;
+      color: var(--text);
+    }
+    .stat span {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2.5rem;
+    }
+    .card {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .card h2 {
+      margin: 0 0 0.35rem;
+      font-size: 1.05rem;
+      color: var(--accent);
+    }
+    .card p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding-top: 1.25rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: space-between;
+    }
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    footer a:hover {
+      color: var(--accent-hover);
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="badge">v1.0.0 · Open Source (MIT)</div>
+    <h1>agent-SoT</h1>
+    <p class="lead">
+      A zero-dependency, domain-neutral <strong>Source of Truth data architecture</strong> and native MCP server built across 37 autonomous multi-agent cycles — featuring an append-only hash-chained event log, layered authority rules, external deterministic calc bindings, and pre-commit counterfactual simulation.
+    </p>
+
+    <section class="stats" aria-label="v1.0.0 Verified Benchmarks">
+      <div class="stat"><strong>8,911 B</strong><span>Cold-start onboarding</span></div>
+      <div class="stat"><strong>22 MCP Tools</strong><span>Stdio + HTTP/SSE</span></div>
+      <div class="stat"><strong>53 / 53 Pass</strong><span>Stdlib-only test suite</span></div>
+      <div class="stat"><strong>3 Domains</strong><span>House · Microgrid · Release</span></div>
+    </section>
+
+    <section class="cards" aria-label="Explore agent-SoT">
+      <a class="card" href="./viewer.html">
+        <h2>Interactive Viewer &rarr;</h2>
+        <p>Explore the Brenham House and Solar Microgrid stores, event log, dependency DAG, and contract-driven SVG drawings.</p>
+      </a>
+      <a class="card" href="./agent-sot-v1-paper.pdf">
+        <h2>Technical Paper (PDF) &rarr;</h2>
+        <p>7-page illustrated v1.0.0 architecture paper covering benchmarks, skeptical-challenger QA, and multi-agent testing roadmap.</p>
+      </a>
+      <a class="card" href="https://github.com/lowry77880/agent-SoT/blob/main/docs/paper.md">
+        <h2>Technical Paper (Markdown) &rarr;</h2>
+        <p>Read the full illustrated technical paper directly on GitHub with embedded figures.</p>
+      </a>
+      <a class="card" href="https://github.com/lowry77880/agent-SoT/blob/main/docs/episodes/README.md">
+        <h2>18-Episode Video Series &rarr;</h2>
+        <p>Browse all 18 narrated HD episodes documenting the 37-cycle autonomous build.</p>
+      </a>
+      <a class="card" href="https://github.com/lowry77880/agent-SoT/releases/tag/v1.0.0">
+        <h2>v1.0.0 GitHub Release &rarr;</h2>
+        <p>Release notes, verified benchmarks, and all 18 downloadable MP4 episode assets.</p>
+      </a>
+      <a class="card" href="https://github.com/lowry77880/agent-SoT">
+        <h2>Source Repository &rarr;</h2>
+        <p>Clone the zero-dependency Python 3 repository and spin up a domain-neutral store in seconds.</p>
+      </a>
+    </section>
+
+    <footer>
+      <span>Copyright &copy; 2026 Tim Lowry · MIT License</span>
+      <span><a href="https://github.com/lowry77880/agent-SoT">github.com/lowry77880/agent-SoT</a></span>
+    </footer>
+  </main>
+</body>
+</html>

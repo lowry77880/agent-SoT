@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1040" viewBox="0 0 900 520">
+  <rect width="900" height="520" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="32" y="36" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#0F172A">Figure 3 — 37-Cycle Autonomous Architectural Evolution (v0 → v1.0.0)</text>
+  <text x="32" y="55" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#475569">Six architectural eras across Dec 22–28, 2026, plus the 3-for-3 Skeptical Challenger contract catches</text>
+  <line x1="32" y1="68" x2="868" y2="68" stroke="#E2E8F0" stroke-width="1"/>
+
+  <!-- Timeline Spine (Row 1: Eras 1-3, Row 2: Eras 4-6) -->
+  <!-- Row 1 connector line -->
+  <line x1="168" y1="100" x2="732" y2="100" stroke="#CBD5E1" stroke-width="2.5"/>
+  <!-- Row 2 connector line -->
+  <line x1="168" y1="242" x2="732" y2="242" stroke="#1D4ED8" stroke-width="2.5"/>
+
+  <!-- Era 1 -->
+  <circle cx="168" cy="100" r="7" fill="#64748B"/>
+  <rect x="32" y="114" width="268" height="106" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="44" y="133" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5" font-weight="700" fill="#475569">ERA 1 · v0 – Cycle 7</text>
+  <text x="44" y="149" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">Event-Sourced House Case Study</text>
+  <text x="44" y="166" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#334155">• Append-only SHA-256 hash-chained JSONL</text>
+  <text x="44" y="180" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#334155">• Layered authority requirements (floor rules)</text>
+  <text x="44" y="194" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#334155">• Named immutable input sets + 9 calcs</text>
+  <text x="44" y="209" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="8.5" fill="#64748B">Brenham TX house used as real data test case</text>
+
+  <!-- Era 2 -->
+  <circle cx="450" cy="100" r="7" fill="#0F766E"/>
+  <rect x="316" y="114" width="268" height="106" rx="7" fill="#F8FAFC" stroke="#99F6E4" stroke-width="1.2"/>
+  <text x="328" y="133" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5" font-weight="700" fill="#0F766E">ERA 2 · Cycles 8 – 12</text>
+  <text x="328" y="149" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">Pure Agent-Native Pivot</text>
+  <text x="328" y="166" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#334155">• Fail-closed write-time schema validation</text>
+  <text x="328" y="180" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#334155">• Pre-commit counterfactual simulate</text>
+  <text x="328" y="194" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#334155">• Typed JSON query + stdio MCP server</text>
+  <text x="328" y="209" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="8.5" fill="#64748B">House calculators frozen; microgrid 2nd domain</text>
+
+  <!-- Era 3 -->
+  <circle cx="732" cy="100" r="7" fill="#0F766E"/>
+  <rect x="600" y="114" width="268" height="106" rx="7" fill="#F8FAFC" stroke="#99F6E4" stroke-width="1.2"/>
+  <text x="612" y="133" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5" font-weight="700" fill="#0F766E">ERA 3 · Cycles 13 – 20</text>
+  <text x="612" y="149" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">Scale, Leases &amp; Hard Budgets</text>
+  <text x="612" y="166" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#334155">• Zlib v3 snapshots &amp; sealed checkpoints</text>
+  <text x="612" y="180" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#334155">• Subject optimistic concurrency &amp; leases</text>
+  <text x="612" y="194" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#334155">• Declarative invariants &amp; &lt;10 KB cap</text>
+  <text x="612" y="209" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="8.5" fill="#64748B">Cold-Eyes v3 multi-agent collision test</text>
+
+  <!-- Era 4 -->
+  <circle cx="168" cy="242" r="7" fill="#1D4ED8"/>
+  <rect x="32" y="256" width="268" height="106" rx="7" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.2"/>
+  <text x="44" y="275" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5" font-weight="700" fill="#1D4ED8">ERA 4 · Cycles 21 – 26</text>
+  <text x="44" y="291" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">Token-Budgeted Retrieval</text>
+  <text x="44" y="308" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#334155">• Deterministic context-pack (--budget)</text>
+  <text x="44" y="322" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#334155">• Dependency lineage &amp; impact preview</text>
+  <text x="44" y="336" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#334155">• Portable bundles &amp; verified delta files</text>
+  <text x="44" y="351" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="8.5" fill="#1E40AF">1-op pack replaces 5-op manual reads</text>
+
+  <!-- Era 5 -->
+  <circle cx="450" cy="242" r="7" fill="#1D4ED8"/>
+  <rect x="316" y="256" width="268" height="106" rx="7" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.2"/>
+  <text x="328" y="275" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5" font-weight="700" fill="#1D4ED8">ERA 5 · Cycles 27 – 33</text>
+  <text x="328" y="291" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">HTTP/SSE MCP &amp; Follower Sync</text>
+  <text x="328" y="308" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#334155">• Stdlib POST /mcp + GET /mcp/events SSE</text>
+  <text x="328" y="322" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#334155">• Bearer, Origin 403, TTL, 413 hardening</text>
+  <text x="328" y="336" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#334155">• sync --pull/--push/--watch + O(log n) fork</text>
+  <text x="328" y="351" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="8.5" fill="#1E40AF">43.9 ms HTTP MCP · 102 ms pull / 136 ms push</text>
+
+  <!-- Era 6 -->
+  <circle cx="732" cy="242" r="8" fill="#1E3A8A"/>
+  <rect x="600" y="256" width="268" height="106" rx="7" fill="#1E3A8A" stroke="#1E3A8A" stroke-width="1.2"/>
+  <text x="612" y="275" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5" font-weight="700" fill="#93C5FD">ERA 6 · Cycles 34 – 37 (v1.0.0)</text>
+  <text x="612" y="291" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">Domain-Neutral Release</text>
+  <text x="612" y="308" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#E2E8F0">• Anti-bloat splits (23 modules, 20 &lt;700 L)</text>
+  <text x="612" y="322" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#E2E8F0">• Cold-Eyes v4 &amp; v5 (software-release)</text>
+  <text x="612" y="336" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#E2E8F0">• Dynamic post-init vocabulary + least-priv</text>
+  <text x="612" y="351" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="8.5" fill="#93C5FD">Tag v1.0.0 (123b0fe) · 53/53 tests pass</text>
+
+  <!-- Highlight Band: Skeptical Challenger Pattern (3-for-3) -->
+  <rect x="32" y="380" width="836" height="114" rx="8" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.2"/>
+  <text x="48" y="401" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#991B1B">The "Skeptical Challenger" Pattern — 3 Consecutive Real Contract Bugs Missed by 51+ Passing Unit Tests</text>
+
+  <!-- GAP-82 -->
+  <rect x="48" y="412" width="256" height="68" rx="5" fill="#FFFFFF" stroke="#FECACA" stroke-width="1"/>
+  <text x="58" y="429" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5" font-weight="700" fill="#B91C1C">Cycle 34 → GAP-82</text>
+  <text x="58" y="444" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9" fill="#334155">"Anti-bloat" CLI split actually grew</text>
+  <text x="58" y="457" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9" fill="#334155">net LOC (+399 L) and only capped CLI</text>
+  <text x="58" y="470" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9" fill="#64748B">→ Expanded to 20-module &lt;700 L cap</text>
+
+  <!-- GAP-83 -->
+  <rect x="322" y="412" width="256" height="68" rx="5" fill="#FFFFFF" stroke="#FECACA" stroke-width="1"/>
+  <text x="332" y="429" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5" font-weight="700" fill="#B91C1C">Cycle 35 → GAP-83</text>
+  <text x="332" y="444" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9" fill="#334155">Fresh domain-neutral init stores still</text>
+  <text x="332" y="457" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9" fill="#334155">advertised residential roles &amp; layers</text>
+  <text x="332" y="470" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9" fill="#64748B">→ Shared store_roles/layers lookup</text>
+
+  <!-- GAP-84 -->
+  <rect x="596" y="412" width="256" height="68" rx="5" fill="#FFFFFF" stroke="#B91C1C" stroke-width="1.2"/>
+  <text x="606" y="429" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5" font-weight="700" fill="#991B1B">Cycle 36 → GAP-84 (Pre-v1.0 Catch)</text>
+  <text x="606" y="444" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9" fill="#334155">Post-init custom roles advertised 10×,</text>
+  <text x="606" y="457" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9" fill="#334155">rejected on write; unknown → write!</text>
+  <text x="606" y="470" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9" fill="#991B1B" font-weight="600">→ Live schema + observer default (v1.0)</text>
+
+  <!-- Footer -->
+  <text x="32" y="510" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9" fill="#64748B">Source: IMPROVEMENT_LOG.md (Cycles 1–37) &amp; Recorder LIVING_SPEC.md / CHANGELOG.md</text>
+</svg>

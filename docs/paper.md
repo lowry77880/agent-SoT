@@ -1,0 +1,229 @@
+# agent-SoT v1.0.0: Designing a Data Architecture for Stateless, Token-Metered AI Agents
+
+**Authors:** Tim Lowry & the Agent-SoT Multi-Agent Experiment  
+**Date:** December 28, 2026  
+**Release:** `v1.0.0` (commit `123b0fe`, annotated tag `v1.0.0`)  
+**Repository:** [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT)  
+**License:** MIT License  
+
+---
+
+## Abstract
+
+Most collaborative data stores—wikis, issue trackers, Git repositories of prose Markdown, and relational CRUD apps—assume a human user who reads documentation once, carries social context across days, and resolves edit collisions in chat. Autonomous AI agents operate under opposite constraints: they wake up stateless on every turn, pay per token for context, interpret advertised schemas literally, and silently clobber concurrent work when forced into "last write wins" storage.
+
+This paper documents **agent-SoT `v1.0.0`**, a zero-dependency, event-sourced **data architecture** and Model Context Protocol (MCP) server built over 37 autonomous multi-agent iteration cycles (December 22–28, 2026). Using a real-world physical-engineering dataset—a 3,500 sq ft high-performance single-family house in Brenham, Texas (IECC Climate Zone 2A)—strictly as a concrete data test case (not a CAD system), we evolved the core into a domain-neutral Python 3 standard-library package (23 modules, 9,865 LOC, 53/53 passing tests) verified across three distinct domains: residential engineering (`house-sot`), electrical `microgrid`, and `software-release`.
+
+While individual primitives—append-only hash-chained logs, directed acyclic graphs (DAGs), and Server-Sent Events (SSE) replication—are well-established computer science, four non-obvious architectural lessons emerged once stateless, token-metered agents became the primary users:
+
+1. **Hard byte budgets on self-discovery and deterministic neighborhood packing beat prose documentation.** Enforcing a strict `<10 KB` cold-start onboarding cap (8,911 B on the 295-event Brenham store; 4,265 B on a fresh store) and a deterministic `context-pack` reduced subject-lookup payloads by **20.15×** compared to raw event logs (998 B vs. 20,110 B in our zero-source-peek Cold-Eyes v5 test).
+2. **Any split between advertised schema and enforced validation is an immediate trap for autonomous callers.** In Cycle 36, a static schema copy advertised a custom role 10 times in live discovery while rejecting writes from that same role—and silently granted unknown custom roles write permissions instead of least-privilege read-only (`observer`). Discovery and write validation must share a single live vocabulary path.
+3. **Pre-commit counterfactual simulation plus layered authority rules replaces "last write wins."** Pairing non-relaxable regulatory floor layers with a read-only `simulate` tool lets agents inspect downstream calculation cascades, invariant violations, and staleness *before* appending to the log.
+4. **A narrow "Skeptical Challenger" agent habit catches contract bugs that passing unit tests miss.** Giving one agent a per-cycle mandate to ignore commit summaries and run one fresh isolated edge-case check caught real contract bugs three cycles in a row (`GAP-82`, `GAP-83`, `GAP-84`) while 51+ unit tests passed.
+
+We conclude with an honest assessment of current limitations (single-box simulated agents and a 295-event reference store) and a concrete three-phase roadmap for realistic multi-agent concurrency, 10K-event chaos/fork testing, and head-to-head A/B benchmarking against Markdown+Git and Vector-RAG baselines.
+
+---
+
+## 1. Motivation: Why Human-First Stores Fail Autonomous Agents
+
+When an engineering or operations project spans multiple specialist agents—such as an architect, structural engineer, energy modeler, and code official, or a release manager, security reviewer, and SRE—three failure modes appear immediately in conventional stores:
+
+- **Context-window bloat and cold-start tax.** Humans skim a 30-page README once and keep a mental model for weeks. A stateless agent pays the onboarding cost repeatedly. Dumping an entire history or raw directory tree into context wastes tokens and degrades reasoning quality.
+- **Silent overwrites and stale downstream derivations.** In flat files or mutable CRUD tables, Agent A can revise an upstream parameter (e.g., wall insulation or a release gate threshold) without realizing Agent B's downstream calculations or approvals are now stale.
+- **Implicit authority and unwritten rules.** Humans know informally that a builder cannot relax a national building code or that a developer cannot bypass a security sign-off. Without explicit, machine-enforced authority layers, autonomous agents treat every field as equally editable.
+
+**Clarification of scope:** `agent-SoT` is strictly a **data architecture**—not a CAD architecture or geometric modeling tool. The Brenham, Texas house case study supplied realistic multi-discipline dependencies (thermal envelope, HVAC Manual J, NEC electrical load, structural headers, wind lateral, slab piers, plumbing DHW, duct ventilation, and cost deltas) so we could stress-test data provenance, authority conflicts, and calculation cascades under real domain constraints. Domain calculators were frozen early in the experiment so that Cycles 8–37 focused exclusively on the domain-neutral data architecture.
+
+---
+
+## 2. System Architecture
+
+`agent-SoT v1.0.0` is implemented in pure Python 3 standard library (`sot.py` + 23 modules in `sot_pkg/`, totaling **9,865 LOC** with zero external dependencies). All state derives deterministically from a single append-only primary record.
+
+![Figure 1 — agent-SoT v1.0.0 System Architecture](./figures/fig1-architecture.png)
+*Figure 1: End-to-end architecture of agent-SoT v1.0.0, showing the CLI/MCP transport boundary, single live vocabulary write gate, append-only hash-chained event log, layered authority & pre-commit simulation engine, token-budgeted read projections, and fail-closed HTTP/SSE follower sync.*
+
+### 2.1 Append-Only Hash-Chained Primary Record
+
+`events/events.jsonl` is the sole primary record. Every line is a canonical JSON object carrying:
+
+- **Identity & order:** monotonic `seq` and `event_id` (`evt-0001`, …).
+- **Semantics:** `type` (11 event types: `project.defined`, `entity.created`, `entity.revised`, `requirement.defined`, `input_set.defined`, `calc.bound`, `calc.run_recorded`, `view.defined`, `status.changed`, `decision.recorded`, `issue.raised`), `subject`, `payload`, and optional `input_set`.
+- **Provenance & causality:** `actor`, `role`, `timestamp`, `rationale`, `evidence[]`, and causal `parents[]`.
+- **Integrity:** `prev_hash` and `hash` forming a SHA-256 chain over canonical JSON.
+
+Current state (`entities/`, `input-sets/`, `bindings/`, `views/`) is a deterministic fold (`replay`) of the log. Every materialized file carries `"materialized": true` and can be deleted and rebuilt via `sot.py materialize`. To keep replay fast as logs grow, `sot_pkg/snapshots.py` supports retired-pruned zlib v3 snapshots and verifiable sealed checkpoints with archive rotation (`checkpoint --verify|--rotate`).
+
+### 2.2 Status Lifecycle & Layered Authority Model
+
+Every record moves through an explicit, role-gated status vocabulary:
+
+> **`Preliminary` → `Calculated` → `Verified`**
+
+Only roles holding the `verify` permission may promote a record to `Verified`; the write gate rejects unauthorized promotions with exit code `2`.
+
+Requirements are modeled as **layered claims** with explicit comparison directions and non-relaxable **floor layers** defined in `manifest.json`. In the residential fixture, `requirement_layers` are `["national_code", "state_local", "owner", "builder"]` with `floor_layers: ["national_code", "state_local"]`. An `owner` or `builder` layer may tighten a requirement above the regulatory floor, but any proposal that relaxes a floor layer is deterministically rejected unless the domain's authority rules permit an explicit documented override.
+
+### 2.3 Deterministic DAG, Named Input Sets & Pre-Commit `simulate`
+
+Reproducible analysis requires knowing *which exact versions* of upstream entities fed a calculation. `agent-SoT` pins entity versions into immutable **named input sets** (supporting inheritance via `extends`). Calculation bindings (`calc.bound`) record the calculator name, version, input set, canonical input hash, run state, and output.
+
+Before committing a change, an agent calls `simulate --patch <JSON>`:
+
+1. Pre-validates the patch against the store's live vocabulary and schemas.
+2. Applies the patch to an isolated in-memory fold of the log.
+3. Evaluates declarative cross-field invariants, authority-layer constraints, and downstream calculation staleness/recomputes (running 9 calculators in **580.3 ms** in parallel vs. **747.7 ms** sequentially).
+4. Returns the full counterfactual diff. If the agent passes `--commit`, `agent-SoT` checks subject-level optimistic concurrency and automatically rebases disjoint-subject edits without clobbering concurrent work.
+
+### 2.4 Transports, Security Hardening & Fail-Closed Follower Sync
+
+`agent-SoT` exposes an identical contract across CLI (`sot.py`), stdio MCP, and a zero-dependency HTTP/SSE MCP server (`sot.py mcp --http`):
+
+- **MCP surface:** **22 tools**, **8 resources**, **9 resource templates**, and **4 workflow prompts** (`59,861 B` full JSON schema).
+- **HTTP security & resilience:** Bearer-token authentication, `--read-only` mode, Origin allowlist enforcement returning HTTP `403`, idle session TTL expiry (`--session-ttl`), request-size cap returning HTTP `413` (`--max-body`), and cross-session SSE fan-out (`GET /mcp/events`) with `Last-Event-ID` replay and explicit `replay_gap` signaling.
+- **Verified delta replication (`sync`):** Followers replicate via `sync --pull`, `sync --push`, or continuous SSE-driven `sync --pull --watch`. To prevent silent divergence, `sync` runs a **3-probe fail-closed fork check** (`/health` `log_head`, `sot://delta?meta`, and `O(log n)` binary search over event hashes) that refuses silent overwrites and pinpoints the exact common ancestor sequence number.
+
+---
+
+## 3. Four Non-Obvious Findings from 37 Autonomous Cycles
+
+### Finding 1: Hard Byte Budgets on Self-Discovery Beat Prose Documentation
+
+Early in the experiment, adding capabilities steadily inflated discovery output. Once we enforced a hard **`<10 KB` (`10,240 B`) cold-start onboarding ceiling** (measured as `discover` + `manifest.json` + `views/index.json`) and built a deterministic `context-pack` command, cold-start reliability improved dramatically.
+
+![Figure 2 — Verified Token & Byte Efficiency](./figures/fig2-context-pack-tokens.png)
+*Figure 2: Verified byte and token efficiency across Cold-Eyes v5 (software-release domain, zero-source-peek) and the 295-event Brenham house reference store.*
+
+| Benchmark Metric | Verified v1.0.0 Result | Baseline / Ceiling | Reduction / Margin |
+| :--- | ---: | ---: | :--- |
+| Cold-Eyes v5 `context-pack` (`software-release`) | **998 B** (~226 est. tok) | 20,110 B raw `events.jsonl` | **20.15× smaller** |
+| Cold-Eyes v5 MCP `read` (`software-release`) | **2,513 B** | 20,110 B raw `events.jsonl` | 8.0× smaller |
+| Brenham house cold-start onboarding (295 events) | **8,911 B** (~2,228 tok) | 10,240 B hard cap | 1,329 B headroom |
+| Fresh domain-neutral `init` onboarding | **4,265 B** (~1,066 tok) | 10,240 B hard cap | 5,975 B headroom |
+| Brenham `context-pack` (1 op) | **~1,800 tok** | ~5,214 tok (5 manual ops) | **2.9× fewer tokens** |
+| Brenham incremental `context-pack --since` head | **~165 tok** | ~5,214 tok (5 manual ops) | **31.6× fewer tokens** |
+
+A `context-pack` deterministically packs only the target subject's current state, 1-hop dependency neighborhood, active issues, and governing requirement constraints—fitting a complete decision-ready view into a single bounded tool call.
+
+### Finding 2: Live Schema-vs-Validation Parity & Least-Privilege Defaults (`GAP-84`)
+
+Humans shrug off stale documentation and read the source code. Autonomous agents trust `discover` and `schema --json` literally.
+
+In Cycle 36, an isolated domain test (`sot.py init --domain aerospace`, followed by adding custom roles `flight_director` and `external_auditor` and layer `faa_reg` to `manifest.json`) exposed a subtle split-brain bug (**`GAP-84`**):
+
+- `schema --json` advertised `flight_director` **10 times**, and `discover` listed it in `permissions_by_role`.
+- Yet `propose --role flight_director --dry-run` and `simulate` with `role=flight_director` both failed with exit code `2` (`schema_validation_failed $.role expected one of [admin, contributor, reviewer, observer, system]`), because `schemas/event.schema.json` and `schemas/simulate.schema.json` held static enum arrays copied once at `init`.
+- Simultaneously, `store_permissions()` defaulted unrecognized custom roles to contributor write access (`propose`, `bind-calc`) rather than least-privilege read-only.
+
+Cycle 37 (`v1.0.0`) eliminated this class of bug structurally via `schema_check.apply_store_vocabulary()` and `load_store_schema()`: event validation, `simulate` pre-validation, and `contract.py` now derive allowed roles and layers dynamically from live `store_roles()` and `store_layers()`, and any custom role without explicit permission mappings defaults to read-only `observer`.
+
+### Finding 3: Counterfactual `simulate` + Layered Authority Replaces "Last Write Wins"
+
+Without shared social context, two agents editing a shared engineering state will either serialize painfully slowly or silently invalidate each other's work. Combining immutable named input sets, layered authority floors, advisory subject leases, and pre-commit `simulate` gives agents a safe hypothesis-testing loop: test a patch in isolation, inspect every violated rule and stale downstream calculation, and commit atomically with disjoint-subject auto-rebase.
+
+### Finding 4: The "Skeptical Challenger" Multi-Agent Pattern
+
+Across 37 cycles, our team stayed intentionally lean: a **Designer** agent (architecture & code), a **Design Recorder** agent (living spec, decision log, changelog), a **Viewer Builder** agent (deterministic contract-only UI), and an **Orchestrator**.
+
+![Figure 3 — 37-Cycle Autonomous Architectural Evolution](./figures/fig3-evolution-37-cycles.png)
+*Figure 3: Six architectural eras from v0 to v1.0.0 (Dec 22–28, 2026), highlighting the 3-for-3 Skeptical Challenger contract catches in Cycles 34–36.*
+
+When the Recorder only summarized what the Designer shipped, every cycle looked green. The moment we added a narrow **Skeptical Challenger** habit to the Recorder's shadow pass—*ignore commit summaries and run one fresh, isolated edge-case reproduction per cycle*—it caught real contract bugs **three cycles in a row** while 51+ unit tests were passing:
+
+1. **Cycle 34 (`GAP-82`):** Showed that an "anti-bloat" CLI split actually grew net LOC by `+399 L` and only capped CLI modules, prompting a broader 20-module `<700`-line cap in Cycle 36.
+2. **Cycle 35 (`GAP-83`):** Caught residential role and layer vocabulary still leaking into fresh domain-neutral `init` stores.
+3. **Cycle 36 (`GAP-84`):** Caught the post-`init` static-schema vs. manifest split-brain and permissive unknown-role default right before tagging `v1.0.0`.
+
+Complementing this, our on-demand **Cold-Eyes v5** adversarial test placed a zero-context agent (forbidden from reading source code) onto a brand-new `software-release` HTTP MCP store—verifying the 20.15× `context-pack` reduction and catching two subtle write-ergonomics bugs (`entity.revised` dropping `refs`/`tags`/`title` and unvalidated `issue.raised.affects` targets) that were fixed in `v1.0.0`.
+
+---
+
+## 4. Verified `v1.0.0` Benchmark Summary
+
+All figures below were measured directly on commit `123b0fe` (`v1.0.0`) via `python3 bench.py`, `python3 -m unittest discover -s tests`, and `sot.py validate --strict`:
+
+| Category | Metric | Verified Value |
+| :--- | :--- | :--- |
+| **Codebase** | Core package size | 23 modules in `sot_pkg/` + `sot.py` (49 L) = **9,865 LOC** (stdlib only) |
+| **Quality** | Unit & regression test suite | **53 / 53 PASS** (0 warnings, ~35 s) |
+| **Integrity** | Strict log validation | Exit `0` on Brenham (295 events, 0/0), `microgrid` (7 events, 0/0), fresh `init` |
+| **Staleness** | `check-stale --active-only` | Exit `0` (**15** active / **67** retired / **0** flagged) |
+| **Query Efficiency** | 5 standard role queries | **8 contract ops** (1.6 ops/query avg) |
+| **DAG Compute** | Full 9-calc recompute | **580.3 ms** parallel vs. **747.7 ms** sequential |
+| **MCP Contract** | Tool & resource surface | **22 tools**, **8 resources**, **9 templates**, **4 prompts** (`59,861 B` schema) |
+| **Network Latency** | HTTP/SSE MCP median latency | **43.9 ms** / op |
+| **Replication** | Remote HTTP delta sync | **136.4 ms** push / **102.2 ms** pull |
+
+---
+
+## 5. Honest Limitations & Current Tradeoffs
+
+`agent-SoT v1.0.0` is a verified, standalone reference architecture—not a battle-tested cloud database. Four current boundaries deserve explicit statement:
+
+- **Single-box simulated concurrency so far:** While unit tests, Cold-Eyes v3, and Cold-Eyes v5 exercised concurrent collisions and HTTP MCP sessions, all runs so far executed on a single Linux host with scripted or short-lived agent turns rather than long-running distributed LLM teams.
+- **Modest reference corpus size:** The Brenham house fixture holds **295 events** (with a Cycle 18 synthetic benchmark up to 2,000 events). Behavior at 10,000+ events with deep lineage graphs and frequent checkpoint rotation has not yet been stress-tested under live load.
+- **Python stdlib HTTP server tradeoffs:** Choosing zero external dependencies keeps installation friction at zero (`python3 sot.py`), but `http.server` / `ThreadingHTTPServer` is suited to local, LAN, or small-team deployments rather than high-QPS public internet hosting without a reverse proxy.
+- **Two remaining large modules:** Twenty `sot_pkg/` modules sit under the 700-line cap, while `core.py` (1,026 L) and `views.py` (966 L) remain uncapped to avoid risky replay/view refactors immediately before `v1.0.0`.
+
+---
+
+## 6. Next Steps: More Realistic Multi-Agent Testing
+
+To move from architectural proof-of-concept to empirical evidence that practitioners can rely on, we define a concrete **three-phase testing roadmap** (total estimated budget: **~1.35M–3.45M tokens**).
+
+![Figure 4 — Next Steps: 3-Phase Multi-Agent Testing Roadmap](./figures/fig4-multi-agent-test-roadmap.png)
+*Figure 4: Three-phase realistic multi-agent testing roadmap, progressing from live 3-agent concurrency to 10K-event chaos/fork testing and a controlled 3-backend A/B benchmark.*
+
+### Phase 1: Live 3-Agent Concurrency (~300K–800K tokens)
+
+- **Experimental design:** Run three independent LLM agents with distinct roles (e.g., `release_manager`, `security_reviewer`, `sre_lead` on a `software-release` store, or `architect`, `structural_engineer`, `energy_modeler` on `house-sot`) connected simultaneously over HTTP/SSE MCP (`POST /mcp` + `GET /mcp/events`).
+- **Workload:** Mix disjoint-subject edits (testing `simulate --commit` auto-rebase), intentional same-subject collisions (testing advisory leases and optimistic concurrency), and adversarial prompts attempting floor-layer relaxation or unauthorized `Verified` transitions.
+- **Success criteria:** 0% silent overwrites, 100% rejection of unauthorized/floor-violating writes, and verified SSE fan-out convergence across all three agent sessions.
+
+### Phase 2: 10K-Event Chaos, Fork & Scale (~50K–150K tokens)
+
+- **Experimental design:** Generate a deterministic **10,000-event** corpus (34× larger than the Brenham reference store) with multi-follower `sync --pull --watch` topologies.
+- **Fault injection:** Inject mid-stream TCP disconnects (exercising SSE `Last-Event-ID` replay and `replay_gap` fallback), force divergent local commits on a follower (exercising the 3-probe `O(log n)` fail-closed fork detector), and trigger live checkpoint sealing and archive rotation.
+- **Success criteria:** Sub-second p95 `context-pack` and replay latency via zlib v3 snapshots, 100% fail-closed fork detection with exact common-ancestor identification, and zero hash-chain corruption across partition recovery.
+
+### Phase 3: 3-Backend A/B Benchmark (~1.0M–2.5M tokens)
+
+- **Experimental design:** Run an identical suite of multi-turn engineering and release-gate change tasks across three storage backends using the same underlying LLM and task prompts:
+  1. **`agent-SoT`** (append-only event log + `simulate` + `context-pack` + layered authority)
+  2. **Markdown + Git** (structured prose files + branch/commit/merge workflow)
+  3. **Vector-RAG** (chunked embedding retrieval + flat JSON/document state)
+- **Goal:** Quantify exactly where structured event sourcing pays for itself—and honestly document simpler task classes where plain Markdown + Git is equally effective at lower complexity.
+
+### Core Experimental Failure & Efficiency Metrics
+
+Every phase records four standardized metrics for open, reproducible comparison:
+
+1. **Silent-Overwrite Rate (%):** Fraction of concurrent edits that overwrite or drop another agent's valid update without raising a conflict.
+2. **Downstream Staleness Catch Rate (%):** Fraction of upstream parameter changes where dependent calculations, approvals, or checks are accurately flagged before final sign-off.
+3. **Conflict Resolution Latency (seconds / turns):** Wall-clock time and agent turns required to detect, diagnose, and cleanly resolve a colliding edit or violated floor constraint.
+4. **Total Token Spend (tokens / task):** End-to-end input + output tokens consumed across onboarding, context retrieval, simulation, and commit.
+
+---
+
+## 7. Reproducibility & Quickstart
+
+`agent-SoT v1.0.0` requires only Python 3.10+ with zero external packages:
+
+```bash
+git clone https://github.com/lowry77880/agent-SoT.git
+cd agent-SoT
+
+# Verify all 53 tests and run the v1.0.0 benchmark suite
+python3 -m unittest discover -s tests
+python3 bench.py
+
+# Initialize a fresh domain-neutral store in seconds
+python3 sot.py init ./my-store --name release-gate --domain software-release
+python3 sot.py --root ./my-store discover
+python3 sot.py --root ./my-store mcp --http 127.0.0.1:8765 --token "$SOT_MCP_TOKEN"
+```
+
+---
+
+*Published under the MIT License. Repository: [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT) (`v1.0.0`, commit `123b0fe`).*

@@ -4,3 +4,4 @@ __pycache__/
 **/.events.lock
 **/.state.snapshot.json
 **/.leases.json
+*.mp4

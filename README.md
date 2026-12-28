@@ -1,24 +1,35 @@
-# Agent-First Source of Truth (v1.0.0)
+# Agent-First Source of Truth (`agent-SoT` v1.0.0)
 
-An event-sourced, agent-optimized **source of truth** for engineering projects. It ships with a worked residential example (a Brenham, TX house) and a microgrid fixture, and `sot.py init` creates a domain-neutral store for any other field.
+An event-sourced, agent-optimized **Source of Truth data architecture** and native MCP server for multi-agent engineering and operations projects (not a CAD tool). It ships with a worked residential build example (Brenham, TX house) and an off-grid solar microgrid fixture, and `sot.py init` creates a clean, domain-neutral store for any other field.
+
+### Explore v1.0.0
+
+- **Live Interactive Viewer:** [lowry77880.github.io/agent-SoT/viewer.html](https://lowry77880.github.io/agent-SoT/viewer.html) *(Brenham House ↔ Solar Microgrid domain switcher, event log, DAG, and contract-driven SVG drawings)*
+- **Illustrated Technical Paper:** [Markdown (`docs/paper.md`)](docs/paper.md) · [PDF (`docs/agent-sot-v1-paper.pdf`)](docs/agent-sot-v1-paper.pdf)
+- **18-Episode Build Series:** [Episode Index (`docs/episodes/README.md`)](docs/episodes/README.md) *(all 18 narrated HD videos hosted as [`v1.0.0` GitHub Release assets](https://github.com/lowry77880/agent-SoT/releases/tag/v1.0.0))*
+- **Contributing & License:** [CONTRIBUTING.md](CONTRIBUTING.md) · [MIT License](LICENSE)
+
+---
 
 - **Zero dependencies.** Python 3 standard library only. Nothing to install with pip.
 - **One primary record.** `events/events.jsonl` is an append-only, hash-chained log. Everything in `entities/`, `input-sets/`, `bindings/`, `views/` and `projections/` is derived from it and can be regenerated.
-- **Built for agents.** Agents get cold-start discovery, a self-describing contract (`schema --json`), role-based access, leases, and token-budgeted context packs. All of it is available through a CLI or a native MCP server (stdio or HTTP + SSE).
+- **Built for agents.** Agents get cold-start discovery, a self-describing contract (`schema --json`), role-based access, leases, pre-commit counterfactual simulation, and token-budgeted context packs. All of it is available through a CLI or a native MCP server (stdio or HTTP + SSE).
 - **Calculations stay outside.** Deterministic calculators live in `calcs/`. The store records each binding: the named input set it ran on, the engine version, the input hash, its status, and whether it is stale.
 
 ## Quickstart (CLI)
 
 ```bash
-git clone <repo> && cd house-sot          # any Python 3, stdlib only
-python3 sot.py discover --json             # orient: head, input sets, entities, bindings, roles
-python3 sot.py schema --json               # full machine-readable contract (22 tools)
+git clone https://github.com/lowry77880/agent-SoT.git && cd agent-SoT   # any Python 3, stdlib only
+python3 sot.py discover --json                          # orient: head, input sets, entities, bindings, roles
+python3 sot.py schema --json                            # full machine-readable contract (22 tools)
 python3 sot.py read --input-set permit-basis-v9 --role energy_modeler --purpose "load prep"
 python3 sot.py view view.agent_brief --role energy_modeler
-python3 sot.py validate --strict           # hash chain + referential + schema checks
-python3 sot.py check-stale --active-only   # calc bindings whose inputs changed
-python3 -m unittest discover -s tests      # test suite
+python3 sot.py validate --strict --since evt-0226       # hash chain + referential + schema checks
+python3 sot.py check-stale --active-only                # calc bindings whose inputs changed
+python3 -m unittest discover -s tests -q                # test suite (53/53)
 ```
+
+> **Note on `--since evt-0226`:** On the bundled Brenham house store, 12 early bootstrap events (`evt-0051`–`evt-0061`, `evt-0073`) predate mandatory evidence recording. `--since evt-0226` validates the full hash chain while scoping strict evidence warnings to events after that cutoff. Both `fixtures/microgrid` and fresh `sot.py init` stores pass `validate --strict` from `evt-0001`.
 
 ## Start a new domain-neutral store
 
@@ -55,7 +66,7 @@ The server exposes 22 tools, 8 resources, 9 resource templates and 4 prompts. Th
 | Views and projections | Live markdown or JSON renderings such as plans, schedules and specs, generated on demand. |
 | Domain plugins | `domain_plugins/` adds kinds, renderers and role permissions without changing the core. |
 
-See `ARCHITECTURE.md` for the full design and `IMPROVEMENT_LOG.md` for the history of all 37 cycles.
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the full design, [`docs/paper.md`](docs/paper.md) for the illustrated `v1.0.0` technical paper, and [`IMPROVEMENT_LOG.md`](IMPROVEMENT_LOG.md) for the history of all 37 cycles.
 
 ## v1.0.0 benchmark highlights (`python3 bench.py`)
 
@@ -64,4 +75,4 @@ See `ARCHITECTURE.md` for the full design and `IMPROVEMENT_LOG.md` for the histo
 - Full 9-calc recompute: **580 ms** in parallel vs 748 ms sequential
 - Context pack: ~1,800 tokens in 1 op vs ~5,214 tokens across 5 ops. An incremental pack since head is ~165 tokens.
 - HTTP MCP: **43.9 ms** median per op. Remote delta sync push 136 ms / pull 102 ms.
-- 53/53 tests pass. `validate --strict` passes on the house store, the microgrid fixture and a fresh `init` store.
+- 53/53 tests pass. `validate --strict` passes on the house store (`--since evt-0226`), the microgrid fixture, and a fresh `init` store.
