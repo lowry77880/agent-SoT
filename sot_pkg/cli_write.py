@@ -150,7 +150,15 @@ def cmd_propose(a):
     elif a.type == "entity.revised":
         if a.subject not in st["entities"]:
             raise SotError(f"cannot revise unknown entity {a.subject}")
-        payload = {"data": payload.get("data", payload)}
+        opt = ("title", "refs", "tags")
+        if isinstance(payload.get("data"), dict):
+            payload = {"data": payload["data"], **{k: payload[k] for k in opt if k in payload}}
+        elif from_data_flag:
+            payload = {"data": payload}
+        else:
+            payload = {"data": {k: v for k, v in payload.items() if k not in opt}, **{k: payload[k] for k in opt if k in payload}}
+        if a.title:
+            payload["title"] = a.title
     elif a.type in ("entity.created", "requirement.defined", "decision.recorded", "project.defined"):
         if getattr(a, "expected_subject_version", None) is not None:
             check_expected_subject_versions(st, {a.subject: a.expected_subject_version})

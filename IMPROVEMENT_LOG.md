@@ -1280,3 +1280,37 @@ Pure SoT Architecture Mandate (Python 3 stdlib only, zero external dependencies,
 ### Queued for Cycle 37 (`v1.0.0`)
 1. Address any findings from the final cold-eyes third-domain HTTP MCP test.
 2. Polish README/onboarding for standalone GitHub release, re-verify all stores (house, microgrid, fresh neutral `init`), and tag/release `v1.0.0`.
+
+
+---
+
+## Cycle 37 — `v1.0.0` (2026-12-28) — Release: Cold-Eyes v5 Fixes, GAP-84 & Standalone README
+
+Pure SoT Architecture Mandate (Python 3 stdlib only, zero external dependencies, no new calculators, `import sot` 100% backward-compatible, 22 MCP tools). Final cycle of the bounded 2-cycle `v1.0.0` wrap-up.
+
+### 1. Closed Cold-Eyes v5 findings + GAP-84
+- **[P1] GAP-84 (post-`init` custom roles/layers):** added `schema_check.apply_store_vocabulary()` / `load_store_schema()` that bind `role` / `layer` enums in loaded `event.schema.json` / `simulate.schema.json` to live `store_roles()` / `store_layers()`. These are used by `validate_event_schema`, `simulate` pre-validation, and `contract` (payload schemas + MCP simulate schema). `schema --json` `store_capabilities` now advertises `roles`, `requirement_layers` and `floor_layers`. `store_permissions()` now gives undeclared custom roles least-privilege `observer` ops (`discover/read/view`).
+- **[P1] `entity.revised` payload:** `cli_write` keeps optional `title`, `refs` and `tags` alongside `data`. Flat-dict `--payload` shorthand promotes those keys, and `--data` stays a pure data wrap. `--title` is honored.
+- **[P2] `issue.raised.affects`:** referential validation rejects targets that are not existing entity/binding/input-set/view/issue ids. All legacy Brenham and microgrid issues already resolve.
+- **[P2] Residual residential strings:** the CLI description is now "Agent-First Source of Truth — agent contract CLI". On a fresh `init`, `input_set.kind` enums map `permit_basis` → `approval_basis` and `value_engineering` → `alternative`. The Brenham fixture is unchanged.
+- Tests: `test_cycle37_gap84_post_init_custom_roles_layers` and `test_cycle37_revised_payload_keeps_refs_tags_title_and_issue_affects_validated`.
+
+### 2. README rewritten for standalone GitHub release
+- Covers zero-dependency setup, a CLI quickstart, a domain-neutral `init` example (verified end to end), the stdio/HTTP MCP and sync quickstart, an architecture table, and the verified v1.0.0 benchmark highlights.
+
+### 3. Verification & Benchmark (v1.0.0)
+- `validate --strict --since evt-0226 --json`: exit 0 (295 events, 0 errors, 0 warnings).
+- `fixtures/microgrid validate --strict`: exit 0 (7 events, 0/0).
+- Fresh domain-neutral `init` `validate --strict`: exit 0.
+- `check-stale --active-only`: exit 0 (15 active / 67 retired / 0 flagged).
+- `unittest discover -s tests`: 53/53 PASS (~35 s).
+- `bench.py`:
+  - Onboarding 8,911 B (~2,228 tok).
+  - 5 queries / 8 ops.
+  - 9-calc recompute 580.3 ms parallel vs 747.7 ms sequential.
+  - Schema 59,861 B / 22 tools.
+  - MCP 8 res / 9 tpl / 4 prm.
+  - Context pack ~1,800 vs ~5,214 tok.
+  - HTTP MCP median 43.9 ms/op.
+  - Sync push 136.4 ms / pull 102.2 ms.
+- Manifest version bumped to `1.0.0`. Annotated tag `v1.0.0`.

@@ -99,7 +99,7 @@ from .cli_transport import cmd_lease, cmd_release, cmd_export_bundle, cmd_export
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="sot.py", description="House Source of Truth — agent contract CLI")
+    ap = argparse.ArgumentParser(prog="sot.py", description="Agent-First Source of Truth — agent contract CLI")
     ap.add_argument("--root", help="Store root directory (overrides SOT_ROOT / script directory)")
     sp = ap.add_subparsers(dest="cmd", required=True)
 

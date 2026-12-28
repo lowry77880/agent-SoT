@@ -698,7 +698,7 @@ def store_permissions(root=None):
         plug_rp = plugin_role_permissions(root=root)
     except Exception:
         plug_rp = {}
-    default_ops = {"discover", "read", "propose", "bind-calc", "view"}
+    default_ops = set(GENERIC_PERMISSIONS["observer"])  # least-privilege for undeclared custom roles
     perms = {}
     for r in store_roles(include_system=True, root=root):
         if r in man_rp and isinstance(man_rp[r], (list, tuple, set, frozenset)):

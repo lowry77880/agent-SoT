@@ -243,12 +243,37 @@ def validate_json_schema(instance, schema, path="$", _root=None):
 
     return violations
 
-def validate_event_schema(ev):
-    sdir = _schema_dir()
-    spath = os.path.join(sdir, "event.schema.json")
+def apply_store_vocabulary(node, roles=None, layers=None):
+    """Replace static role/layer enums in a loaded schema with the live store vocabulary (GAP-84)."""
+    roles = store_roles() if roles is None else roles
+    layers = store_layers() if layers is None else layers
+    if isinstance(node, dict):
+        props = node.get("properties")
+        if isinstance(props, dict):
+            for key, vocab in (("role", roles), ("layer", layers)):
+                spec = props.get(key)
+                if isinstance(spec, dict) and isinstance(spec.get("enum"), list):
+                    spec["enum"] = list(vocab)
+        for v in node.values():
+            apply_store_vocabulary(v, roles, layers)
+    elif isinstance(node, list):
+        for v in node:
+            apply_store_vocabulary(v, roles, layers)
+    return node
+
+
+def load_store_schema(fname):
+    """Read schemas/<fname> with role/layer enums bound to the live store vocabulary (None if absent)."""
+    spath = os.path.join(_schema_dir(), fname)
     if not os.path.isfile(spath):
+        return None
+    return apply_store_vocabulary(read_json(spath))
+
+
+def validate_event_schema(ev):
+    schema = load_store_schema("event.schema.json")
+    if schema is None:
         return
-    schema = read_json(spath)
     violations = validate_json_schema(ev, schema, "$")
     if violations:
         raise SchemaValidationError("schemas/event.schema.json", violations)
@@ -448,6 +473,12 @@ def validate(st):
             for r in e["data"].get("applies_to", []):
                 if r not in st["entities"]:
                     errors.append(f"{eid}: applies_to {r} does not exist")
+    known_ids = set(st["entities"]) | set(st["bindings"]) | set(st["input_sets"]) | set(st.get("views") or {})
+    known_ids |= {i.get("id") for i in st.get("issues") or []}
+    for iss in st.get("issues") or []:
+        for t in iss.get("affects") or []:
+            if t not in known_ids:
+                errors.append(f"{iss.get('event_id', iss.get('id'))}: issue {iss.get('id')} affects unknown target {t}")
     for sid in st["input_sets"]:
         try:
             resolve(st, sid)

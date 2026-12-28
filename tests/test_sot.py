@@ -2512,5 +2512,85 @@ class TestHouseSoT(unittest.TestCase):
             self.assertEqual(vdoc["warnings"], [])
 
 
+    def test_cycle37_gap84_post_init_custom_roles_layers(self):
+        """GAP-84: roles/layers added to manifest.json after init validate dynamically; unknown roles are least-privilege."""
+        with tempfile.TemporaryDirectory() as td:
+            d = os.path.join(td, "flight")
+            self.assertEqual(run_sot("init", d, "--domain", "aerospace", "--json").returncode, 0)
+            mp = os.path.join(d, "manifest.json")
+            m = json.loads(Path(mp).read_text(encoding="utf-8"))
+            m["roles"] = m["roles"] + ["flight_director", "external_auditor"]
+            m["requirement_layers"] = m["requirement_layers"] + ["faa_reg"]
+            m["role_permissions"] = {"flight_director": ["discover", "read", "propose", "bind-calc", "view", "verify"]}
+            Path(mp).write_text(json.dumps(m, indent=2), encoding="utf-8")
+            sch = json.loads(run_sot("--root", d, "schema", "--json").stdout)
+            caps = sch["store_capabilities"]
+            self.assertIn("faa_reg", caps["requirement_layers"])
+            self.assertIn("flight_director", caps["roles"])
+            self.assertIn("external_auditor", sch["mcp_tools"][0]["inputSchema"]["properties"]["role"]["enum"])
+            import sot as _sot
+            from sot_pkg import core as _core
+            perms = _core.store_permissions(root=d)
+            self.assertEqual(perms["external_auditor"], {"discover", "read", "view"})
+            self.assertIn("verify", perms["flight_director"])
+            self.assertIsNotNone(_sot)
+            ok = run_sot("--root", d, "propose", "--type", "entity.created", "--subject", "system.gnc",
+                         "--role", "flight_director", "--kind", "system", "--title", "GNC",
+                         "--rationale", "custom role write", "--evidence", "note:icd", "--data", json.dumps({"mass_kg": 3}))
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+            bad = run_sot("--root", d, "propose", "--type", "entity.created", "--subject", "system.x",
+                          "--role", "external_auditor", "--kind", "system", "--title", "X",
+                          "--rationale", "observer cannot propose", "--evidence", "note:x", "--data", "{}")
+            self.assertNotEqual(bad.returncode, 0)
+            req = {"applies_to": ["system.gnc"],
+                   "parameters": {"mass_kg": {"direction": "max", "unit": "kg", "description": "Max mass"}},
+                   "layers": [{"layer": "faa_reg", "status": "Preliminary", "source": "14 CFR",
+                               "claims": {"mass_kg": {"value": 5, "display": "<=5kg"}},
+                               "provenance": {"role": "flight_director", "actor": "fd.test", "timestamp": "2026-12-28T00:00:00Z",
+                                              "rationale": "FAA layer", "evidence": [{"kind": "standard", "ref": "14 CFR"}]}}]}
+            pr = run_sot("--root", d, "propose", "--type", "requirement.defined", "--subject", "requirement.gnc.mass",
+                         "--role", "flight_director", "--title", "GNC mass", "--rationale", "custom layer",
+                         "--evidence", "standard:14CFR", "--data", json.dumps(req))
+            self.assertEqual(pr.returncode, 0, pr.stderr)
+            sim = {"role": "flight_director", "rationale": "simulate custom role",
+                   "evidence": [{"kind": "document", "ref": "mass-budget"}],
+                   "revisions": [{"subject": "system.gnc", "data": {"mass_kg": 3.5}}]}
+            ps = run_sot("--root", d, "simulate", "--patch", json.dumps(sim), "--commit")
+            self.assertEqual(ps.returncode, 0, ps.stderr + ps.stdout)
+            pv = run_sot("--root", d, "validate", "--strict", "--json")
+            self.assertEqual(pv.returncode, 0, pv.stdout)
+            kinds = json.loads(Path(d, "schemas", "simulate.schema.json").read_text())["properties"]["new_input_set"]["properties"]["kind"]["enum"]
+            self.assertNotIn("permit_basis", kinds)
+            self.assertNotIn("value_engineering", kinds)
+
+    def test_cycle37_revised_payload_keeps_refs_tags_title_and_issue_affects_validated(self):
+        """entity.revised --payload preserves title/refs/tags; issue.raised affects must reference existing ids."""
+        with tempfile.TemporaryDirectory() as td:
+            d = os.path.join(td, "s")
+            self.assertEqual(run_sot("init", d, "--json").returncode, 0)
+            for sid in ("system.a", "system.b"):
+                p = run_sot("--root", d, "propose", "--type", "entity.created", "--subject", sid, "--role", "admin",
+                            "--kind", "system", "--title", sid, "--rationale", "seed", "--evidence", "note:s", "--data", "{}")
+                self.assertEqual(p.returncode, 0, p.stderr)
+            pay = {"data": {"mass_kg": 2}, "title": "System A rev", "refs": ["system.b"], "tags": ["flight"]}
+            p = run_sot("--root", d, "propose", "--type", "entity.revised", "--subject", "system.a", "--role", "admin",
+                        "--rationale", "revise", "--evidence", "note:r", "--payload", json.dumps(pay))
+            self.assertEqual(p.returncode, 0, p.stderr)
+            ent = json.loads(Path(d, "entities", "system.a.json").read_text(encoding="utf-8"))
+            self.assertEqual(ent["title"], "System A rev")
+            self.assertEqual(ent["refs"], ["system.b"])
+            self.assertEqual(ent["tags"], ["flight"])
+            self.assertEqual(ent["data"]["mass_kg"], 2)
+            bad = run_sot("--root", d, "propose", "--type", "issue.raised", "--subject", "issue.ghost", "--role", "admin",
+                          "--rationale", "ghost", "--evidence", "note:g",
+                          "--payload", json.dumps({"summary": "ghost", "severity": "warning", "affects": ["system.nope"]}))
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn("affects unknown target system.nope", bad.stderr + bad.stdout)
+            good = run_sot("--root", d, "propose", "--type", "issue.raised", "--subject", "issue.real", "--role", "admin",
+                           "--rationale", "real", "--evidence", "note:g",
+                           "--payload", json.dumps({"summary": "real", "severity": "warning", "affects": ["system.a"]}))
+            self.assertEqual(good.returncode, 0, good.stderr)
+            self.assertEqual(run_sot("--root", d, "validate", "--strict").returncode, 0)
+
 if __name__ == "__main__":
     unittest.main()

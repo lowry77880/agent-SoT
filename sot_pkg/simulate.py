@@ -31,13 +31,13 @@ def _allowed_roles():
 
 
 def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expected_head=None, expected_subject_versions=None, max_workers=None, respect_leases=False):
-    from .schema_check import _schema_dir, validate, validate_event_schema, validate_json_schema
+    from .schema_check import load_store_schema, validate, validate_event_schema, validate_json_schema
     from .views import materialize
     """Evaluate a structured JSON change-set in memory; commit atomically only if clean."""
     schema_errors = []
-    sim_schema_path = os.path.join(_schema_dir(), "simulate.schema.json")
-    if os.path.isfile(sim_schema_path):
-        vs = validate_json_schema(patch, read_json(sim_schema_path), "$")
+    sim_schema_doc = load_store_schema("simulate.schema.json")
+    if sim_schema_doc is not None:
+        vs = validate_json_schema(patch, sim_schema_doc, "$")
         if vs:
             schema_errors.extend(vs)
     pre = _simulate_shape_errors(patch)

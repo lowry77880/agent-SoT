@@ -5,7 +5,7 @@ Split out of sot_pkg/schema_check.py in Cycle 36; re-exported by sot_pkg.schema_
 import os
 
 from . import core
-from .core import EVENT_TYPES, STATUSES, SotError, manifest, read_json, store_roles
+from .core import EVENT_TYPES, STATUSES, SotError, manifest, read_json, store_code_layers, store_layers, store_roles
 from .plugins import available_entity_kinds, available_renderers, get_calcs_dir, plugin_info
 from .schema_check import _resolve_ref, _schema_dir
 
@@ -19,10 +19,10 @@ __all__ = [
 
 def build_event_payload_schemas():
     """Extract discriminated per-event payload schemas directly from schemas/event.schema.json."""
-    spath = os.path.join(_schema_dir(), "event.schema.json")
+    from .schema_check import load_store_schema
+    doc = load_store_schema("event.schema.json")
     out = {}
-    if os.path.isfile(spath):
-        doc = read_json(spath)
+    if doc is not None:
         defs = doc.get("$defs", {})
         for rule in doc.get("allOf", []):
             ev_type = (
@@ -57,7 +57,8 @@ def build_mcp_tools():
     sim_path = os.path.join(_schema_dir(), "simulate.schema.json")
     if os.path.isfile(sim_path):
         try:
-            sim_schema = read_json(sim_path)
+            from .schema_check import load_store_schema
+            sim_schema = load_store_schema("simulate.schema.json")
         except Exception:
             pass
 
@@ -476,6 +477,9 @@ def get_schema_contract(op=None, event_type=None):
         "store_capabilities": {
             "calcs_dir": calcs_dir_rel,
             "entity_kinds": available_entity_kinds(),
+            "roles": store_roles(include_system=False),
+            "requirement_layers": store_layers(),
+            "floor_layers": sorted(store_code_layers()),
             "renderers": available_renderers(),
             "plugins": plugin_info(),
         },

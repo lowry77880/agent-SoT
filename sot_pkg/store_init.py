@@ -115,6 +115,9 @@ def _neutralize_schema(node, roles=None):
                 node["enum"] = list(EVIDENCE_KINDS)
             elif {"wall", "opening", "space"} <= vals:
                 node["enum"] = list(ENTITY_KINDS)
+            elif "permit_basis" in vals or "value_engineering" in vals:
+                neutral = {"permit_basis": "approval_basis", "value_engineering": "alternative"}
+                node["enum"] = [neutral.get(x, x) for x in ev]
             elif roles and {"architect", "homeowner"} <= vals:
                 node["enum"] = list(roles)
         desc = node.get("description")
