@@ -11,7 +11,7 @@ from .core import (
     HeadConflictError, STATUSES, SchemaValidationError, SotError, canonical, _evidence, check_expected_head,
     check_expected_subject_versions, check_role, default_input_set, enforce_leases,
     filter_warnings_since, lease_diagnostics, load_events, log_write_lock, now_iso,
-    read_json, replay, resolve, respect_leases_enabled, rfc7396_merge, seal, sha,
+    read_json, replay, resolve, resolve_head, respect_leases_enabled, rfc7396_merge, seal, sha,
     snapshot_path, store_permissions, store_roles, write_snapshot,
 )
 from .calcs_dag import (
@@ -76,7 +76,7 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
         raise SotError("simulate requires 'role' in patch JSON or --role on CLI")
     if role not in _allowed_roles():
         raise SotError(f"unknown role '{role}' for this store. Known roles: {', '.join(_allowed_roles())}")
-    check_role(role, "propose")
+    check_role(role, "propose" if commit else "read")
     actor = patch.get("actor") or f"{role}.agent"
     leases_enforced = respect_leases_enabled(respect_leases or patch.get("respect_leases"))
     if leases_enforced:
@@ -87,11 +87,15 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
         schema_errors.append({"path": "$.rationale", "keyword": "required", "message": "rationale is required"})
         rationale = "(missing rationale)"
 
-    base_set_req = patch.get("base_input_set") or "default"
-    base_set_id = default_input_set(base_st) if base_set_req == "default" else base_set_req
-    if base_set_id not in base_st["input_sets"]:
-        raise SotError(f"unknown base_input_set '{base_set_id}'")
-    base_snap = resolve(base_st, base_set_id)
+    base_set_req = patch.get("base_input_set") or "@head"
+    if base_set_req == "@head":
+        base_set_id = "@head"
+        base_snap = resolve_head(base_st)
+    else:
+        base_set_id = default_input_set(base_st) if base_set_req == "default" else base_set_req
+        if base_set_id not in base_st["input_sets"]:
+            raise SotError(f"unknown base_input_set '{base_set_id}'")
+        base_snap = resolve(base_st, base_set_id)
 
     new_is_spec = patch.get("new_input_set")
     promote_default = bool(patch.get("promote_default", False))
@@ -100,7 +104,7 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
     recompute_affected = bool(patch.get("recompute_affected", True))
     recompute_all = bool(patch.get("recompute_all", False))
 
-    if promote_default:
+    if commit and promote_default:
         check_role(role, "promote")
 
     ts = now_iso()
@@ -176,8 +180,8 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
     if isinstance(new_is_spec, dict):
         target_set_id = new_is_spec["id"]
         ext = new_is_spec.get("extends", base_set_id)
-        if ext == "default":
-            ext = base_set_id
+        if ext in ("default", "@head"):
+            ext = default_input_set(base_st) if base_set_id == "@head" else base_set_id
         inherit_bindings = new_is_spec.get("inherit_bindings", bool(ext))
         retire_parent_bindings = bool(new_is_spec.get("retire_parent_bindings", False))
         members = new_is_spec.get("members")
@@ -217,7 +221,8 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
         })
         sim_st = replay(cand_events)
         if inherit_bindings and ext and ext in sim_st["input_sets"]:
-            check_role(role, "bind-calc")
+            if commit:
+                check_role(role, "bind-calc")
             inh_evs, parent_to_child = build_inherited_binding_events(
                 sim_st, ext, target_set_id, is_ev["event_id"],
                 role=role, actor=actor, rationale=rationale, timestamp=ts, status="Preliminary"
@@ -227,7 +232,7 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
             sim_st = replay(cand_events)
     else:
         target_set_id = base_set_id
-        if touched_entities:
+        if touched_entities and base_set_id != "@head":
             ephemeral_set = True
             eval_set_id = f"__sim_{base_set_id}"
             sim_eval_events = list(cand_events)
@@ -261,11 +266,12 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
         eval_set_id = target_set_id
         sim_eval_st = sim_st
 
-    target_snap = resolve(sim_eval_st, eval_set_id) if eval_set_id in sim_eval_st["input_sets"] else base_snap
+    target_snap = resolve_head(sim_eval_st) if eval_set_id == "@head" else (resolve(sim_eval_st, eval_set_id) if eval_set_id in sim_eval_st["input_sets"] else base_snap)
 
     new_binding_ids = set()
     for bspec in patch.get("bindings") or []:
-        check_role(role, "bind-calc")
+        if commit:
+            check_role(role, "bind-calc")
         bid = bspec["id"]
         b_status = bspec.get("status", "Preliminary")
         if b_status == "Verified" and "verify" not in store_permissions().get(role, set()):
@@ -318,22 +324,21 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
             sim_eval_events.append(seal(b_ev, sim_eval_events[-1]))
             sim_eval_st = replay(sim_eval_events)
         new_binding_ids.add(bid)
-    requirement_checks = []
-    req_ok = True
+    from .predicates import evaluate_requirement_predicates
+    viols_by_req = {}
+    for v in evaluate_requirement_predicates(target_snap["entities"]):
+        viols_by_req.setdefault(v["requirement_id"], []).append(v)
+    requirement_checks, req_ok = [], True
     for rid, r_after in sorted(target_snap["requirements"].items()):
         r_before = base_snap["requirements"].get(rid)
         before_c = {canonical(c) for c in (r_before["conflicts"] if r_before else [])}
         after_c = r_after["conflicts"]
         new_c = [c for c in after_c if canonical(c) not in before_c]
-        ok_r = len(after_c) == 0
+        ent_v = viols_by_req.get(rid, [])
+        ok_r = (len(after_c) == 0) and (len(ent_v) == 0)
         if not ok_r:
             req_ok = False
-        requirement_checks.append({
-            "id": rid,
-            "ok": ok_r,
-            "conflicts": after_c,
-            "new_conflicts": new_c,
-        })
+        requirement_checks.append({"id": rid, "ok": ok_r, "conflicts": after_c, "new_conflicts": new_c, "entity_violations": ent_v})
 
     child_to_parent = {v: k for k, v in parent_to_child.items()}
     base_by_engine = {}
@@ -518,7 +523,7 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
                     "rationale": rationale,
                     "evidence": base_ev_evidence,
                     "parents": [],
-                    "input_set": target_set_id,
+                    "input_set": None if target_set_id == "@head" else target_set_id,
                     "status": i_status,
                     "payload": {
                         "summary": ispec.get("summary", rationale),
@@ -542,7 +547,7 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
                     "rationale": rationale,
                     "evidence": base_ev_evidence,
                     "parents": i_parents,
-                    "input_set": target_set_id,
+                    "input_set": None if target_set_id == "@head" else target_set_id,
                     "status": i_status,
                     "payload": res_payload,
                 })
@@ -553,7 +558,7 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
     # Also enforce declarative cross-field invariants on the simulated target/ephemeral set
     # even when it has no active bindings yet (e.g. ephemeral entity edit or new scenario without bindings).
     sim_inv_st = sim_eval_st if ephemeral_set else sim_st
-    sim_inv_sets = [eval_set_id] if eval_set_id in sim_inv_st["input_sets"] else []
+    sim_inv_sets = [eval_set_id] if (eval_set_id == "@head" or eval_set_id in sim_inv_st["input_sets"]) else []
     if sim_inv_sets:
         for sev, msg in evaluate_invariants(sim_inv_st, only_input_sets=sim_inv_sets):
             if sev == "error":

@@ -225,9 +225,18 @@ def plugin_prompts(root=None):
 
 
 def available_entity_kinds(root=None):
-    """Return builtin entity kinds + manifest-declared plugin ENTITY_KINDS."""
+    """Return builtin entity kinds + manifest entity_kinds + plugin ENTITY_KINDS."""
     base, rels = _declared_plugin_paths(root)
     extras = []
+    mp = os.path.join(base, "manifest.json")
+    if os.path.isfile(mp):
+        try:
+            m = read_json(mp)
+            for k in (m.get("entity_kinds") or []):
+                if isinstance(k, str) and _SNAKE_RE.match(k) and k not in BUILTIN_ENTITY_KINDS and k not in extras:
+                    extras.append(k)
+        except Exception:
+            pass
     for rel in rels:
         abs_path = os.path.normpath(os.path.join(base, rel))
         for k in _load_plugin_file(abs_path)["entity_kinds"]:
@@ -426,7 +435,7 @@ def evaluate_invariants(st, only_input_sets=None, root=None):
 
     def _get_snap(sid):
         if sid not in snap_cache:
-            snap_cache[sid] = core.resolve(st, sid)
+            snap_cache[sid] = core.resolve_head(st) if sid == "@head" else core.resolve(st, sid)
         return snap_cache[sid]
 
     findings = []
@@ -441,7 +450,7 @@ def evaluate_invariants(st, only_input_sets=None, root=None):
             continue
         scope = rule.get("input_sets", "active")
         if only_input_sets is not None:
-            target_sets = [s for s in only_input_sets if s in st["input_sets"]]
+            target_sets = [s for s in only_input_sets if s == "@head" or s in st["input_sets"]]
         elif scope == "active":
             target_sets = active_sets
         elif scope == "all":

@@ -39,6 +39,14 @@ from .core import (
 )
 from .calcs_dag import binding_state
 from .plugins import available_entity_kinds, available_evidence_kinds, available_renderers, evaluate_invariants, get_calcs_dir, load_invariants, load_plugin_validators, plugin_info
+from .predicates import evaluate_requirement_predicates, format_violation, requirement_targets
+
+KNOWN_MANIFEST_KEYS = frozenset({
+    "name", "version", "title", "description", "domain", "primary_record",
+    "default_input_set", "live_index", "status_vocabulary", "requirement_layers",
+    "floor_layers", "roles", "role_permissions", "entity_kinds", "agent_contract",
+    "supporting_commands", "schemas", "plugins", "calcs_dir", "invariants",
+})
 
 def _schema_dir():
     local = os.path.join(core.ROOT, "schemas")
@@ -243,10 +251,11 @@ def validate_json_schema(instance, schema, path="$", _root=None):
 
     return violations
 
-def apply_store_vocabulary(node, roles=None, layers=None):
-    """Replace static role/layer enums in a loaded schema with the live store vocabulary (GAP-84)."""
+def apply_store_vocabulary(node, roles=None, layers=None, entity_kinds=None):
+    """Replace static role/layer/entity-kind enums in a loaded schema with the live store vocabulary."""
     roles = store_roles() if roles is None else roles
     layers = store_layers() if layers is None else layers
+    entity_kinds = available_entity_kinds() if entity_kinds is None else entity_kinds
     if isinstance(node, dict):
         props = node.get("properties")
         if isinstance(props, dict):
@@ -254,11 +263,15 @@ def apply_store_vocabulary(node, roles=None, layers=None):
                 spec = props.get(key)
                 if isinstance(spec, dict) and isinstance(spec.get("enum"), list):
                     spec["enum"] = list(vocab)
+            if node.get("$id", "").endswith("entity.schema.json"):
+                kspec = props.get("kind")
+                if isinstance(kspec, dict) and isinstance(kspec.get("enum"), list):
+                    kspec["enum"] = list(entity_kinds)
         for v in node.values():
-            apply_store_vocabulary(v, roles, layers)
+            apply_store_vocabulary(v, roles, layers, entity_kinds)
     elif isinstance(node, list):
         for v in node:
-            apply_store_vocabulary(v, roles, layers)
+            apply_store_vocabulary(v, roles, layers, entity_kinds)
     return node
 
 
@@ -279,9 +292,9 @@ def validate_event_schema(ev):
         raise SchemaValidationError("schemas/event.schema.json", violations)
 
 
-def _validate_candidate(events_after):
+def _validate_candidate(events_after, ignore_req_violations=None):
     st = replay(events_after)
-    errors, _ = validate(st)
+    errors, _ = validate(st, ignore_req_violations=ignore_req_violations)
     if errors:
         raise SotError("event validation failed (log unchanged):\n  " + "\n  ".join(errors))
     return st
@@ -301,7 +314,8 @@ def _append_sealed_locked(event_list, expected_head=None, expected_subject_versi
             validate_event_schema(s)
             cand.append(s)
             sealed_list.append(s)
-        st = _validate_candidate(cand)
+        ign_reqs = {s["subject"] for s in sealed_list if s.get("type") == "requirement.defined"} or None
+        st = _validate_candidate(cand, ignore_req_violations=ign_reqs)
         with open(core.LOG, "a", encoding="utf-8") as f:
             for s in sealed_list:
                 f.write(json.dumps(s, ensure_ascii=False) + "\n")
@@ -326,7 +340,8 @@ def append_event(event, dry_run=False, expected_head=None, expected_subject_vers
         check_expected_subject_versions(replay(events), expected_subject_versions)
     sealed = seal(event, events[-1] if events else None)
     validate_event_schema(sealed)
-    _validate_candidate(events + [sealed])
+    ign_reqs = {sealed["subject"]} if sealed.get("type") == "requirement.defined" else None
+    _validate_candidate(events + [sealed], ignore_req_violations=ign_reqs)
     return sealed
 
 
@@ -348,14 +363,31 @@ def append_events_batch(event_list, dry_run=False, expected_head=None, expected_
         validate_event_schema(s)
         cand.append(s)
         sealed_list.append(s)
-    _validate_candidate(cand)
+    ign_reqs = {s["subject"] for s in sealed_list if s.get("type") == "requirement.defined"} or None
+    _validate_candidate(cand, ignore_req_violations=ign_reqs)
     return sealed_list
 
 
 # ---------------------------------------------------------------- replay
 
-def validate(st):
+def validate(st, ignore_req_violations=None):
     errors, warnings = list(st["errors"]), []
+    mp = os.path.join(core.ROOT, "manifest.json")
+    if os.path.isfile(mp):
+        try:
+            mdoc = read_json(mp)
+            if isinstance(mdoc, dict):
+                for mk in sorted(mdoc.keys()):
+                    if mk not in KNOWN_MANIFEST_KEYS:
+                        if mk == "permissions_by_role":
+                            warnings.append(
+                                "manifest.json: unknown key 'permissions_by_role' — use 'role_permissions' instead "
+                                "(otherwise custom roles silently downgrade to read-only)"
+                            )
+                        else:
+                            warnings.append(f"manifest.json: unknown top-level key '{mk}'")
+        except (OSError, json.JSONDecodeError) as ex:
+            errors.append(f"manifest.json: invalid JSON: {ex}")
     schemas_dir = os.path.join(core.ROOT, "schemas")
     if os.path.isdir(schemas_dir):
         for fname in sorted(os.listdir(schemas_dir)):
@@ -473,6 +505,10 @@ def validate(st):
             for r in e["data"].get("applies_to", []):
                 if r not in st["entities"]:
                     errors.append(f"{eid}: applies_to {r} does not exist")
+            if "target" in e["data"]:
+                for t in requirement_targets(e["data"]):
+                    if t not in st["entities"]:
+                        errors.append(f"{eid}: target {t} does not exist")
     known_ids = set(st["entities"]) | set(st["bindings"]) | set(st["input_sets"]) | set(st.get("views") or {})
     known_ids |= {i.get("id") for i in st.get("issues") or []}
     for iss in st.get("issues") or []:
@@ -539,6 +575,12 @@ def validate(st):
         inv_findings = []
     for level, msg in inv_findings:
         if level == "error":
+            errors.append(msg)
+        else:
+            warnings.append(msg)
+    for v in evaluate_requirement_predicates(st["entities"], ignore_requirements=ignore_req_violations):
+        msg = f"requirement violation: {format_violation(v)}"
+        if v["is_floor"]:
             errors.append(msg)
         else:
             warnings.append(msg)

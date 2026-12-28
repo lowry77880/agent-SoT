@@ -100,7 +100,7 @@ def build_mcp_tools():
                 "required": ["role", "purpose"],
                 "properties": {
                     "target": {"type": "string", "description": "Entity/binding/view/issue/input_set/event ID, 'state', or omitted for full state."},
-                    "input_set": {"type": "string", "default": "default", "description": "Named input set, 'default', or '@head' for latest entity versions."},
+                    "input_set": {"type": "string", "default": "@head", "description": "Named input set, 'default', or '@head' (default: '@head' for latest entity versions)."},
                     "role": role_prop,
                     "purpose": {"type": "string", "minLength": 1},
                 },
@@ -333,12 +333,13 @@ def build_mcp_tools():
         {
             "name": "release",
             "description": "Release an advisory subject lease held in .leases.json.",
-            "cli_usage": "python3 sot.py release --subject <id> [--actor <a>] [--force] [--json]",
+            "cli_usage": "python3 sot.py release --subject <id> [--role <r>] [--actor <a>] [--force] [--json]",
             "inputSchema": {
                 "type": "object",
                 "required": ["subject"],
                 "properties": {
                     "subject": {"type": "string"},
+                    "role": role_prop,
                     "actor": {"type": "string", "description": "Verify holder matches actor before releasing."},
                     "force": {"type": "boolean", "default": False, "description": "Release even if held by another actor."},
                     "json": {"type": "boolean", "default": True},

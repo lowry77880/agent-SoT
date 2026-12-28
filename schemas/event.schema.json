@@ -266,7 +266,7 @@
     },
     "payload_requirement_defined": {
       "type": "object",
-      "description": "Define a layered requirement entity (national_code, state_local, owner, builder).",
+      "description": "Define a layered requirement entity with optional machine-enforced entity predicates (target + constraints).",
       "required": [
         "title",
         "data"
@@ -280,7 +280,75 @@
           "minLength": 1
         },
         "data": {
-          "type": "object"
+          "type": "object",
+          "description": "Requirement body: layered parameter claims (parameters/layers) and/or machine-enforced entity predicates (target, layer, constraints).",
+          "properties": {
+            "target": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              ],
+              "description": "Target entity id or list of entity ids to check against constraints."
+            },
+            "applies_to": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Entities this requirement applies to (fallback target list when 'target' is omitted)."
+            },
+            "layer": {
+              "type": "string",
+              "description": "Requirement layer (floor layers from manifest.floor_layers block violating entity writes)."
+            },
+            "constraints": {
+              "type": "array",
+              "description": "Machine-enforced predicates checked against target entity data in simulate, propose, and validate.",
+              "items": {
+                "type": "object",
+                "required": [
+                  "field",
+                  "op",
+                  "value"
+                ],
+                "properties": {
+                  "field": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Field or dotted path in target entity data."
+                  },
+                  "op": {
+                    "enum": [
+                      "<=",
+                      "<",
+                      ">=",
+                      ">",
+                      "==",
+                      "!=",
+                      "in",
+                      "not_in"
+                    ]
+                  },
+                  "value": {},
+                  "layer": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
         },
         "tags": {
           "type": "array",

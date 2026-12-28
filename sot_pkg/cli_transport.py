@@ -100,7 +100,10 @@ from .cli_write import _evidence, _parents_ok, cmd_propose, cmd_bind_calc, cmd_v
 
 
 def cmd_lease(a):
+    from .leases import check_lease_role
     if getattr(a, "list", False) or not getattr(a, "subject", None):
+        if getattr(a, "role", None):
+            check_role(a.role, "read")
         leases, pruned = list_leases(subject=getattr(a, "subject", None))
         if getattr(a, "json", False):
             print(json.dumps({"count": len(leases), "expired_pruned": pruned, "leases": leases}, indent=2, ensure_ascii=False))
@@ -114,6 +117,7 @@ def cmd_lease(a):
                     print(f"  - {l['subject']} held by {l['holder']} ({l['role']}) ttl={l['remaining_seconds']}s{purp}")
         return 0
     role = getattr(a, "role", None) or store_roles(include_system=False)[0]
+    check_lease_role(role)
     actor = getattr(a, "actor", None) or f"{role}.agent"
     rec = acquire_lease(
         a.subject,
@@ -132,6 +136,9 @@ def cmd_lease(a):
 
 
 def cmd_release(a):
+    from .leases import check_lease_role
+    if getattr(a, "role", None):
+        check_lease_role(a.role)
     res = release_lease(
         a.subject,
         holder=getattr(a, "actor", None),

@@ -260,11 +260,11 @@ def cmd_read(a):
     st = cached_state()
     target = a.target
     raw_set = a.input_set
-    if raw_set == "@head":
+    if raw_set in (None, "@head"):
         set_id = "@head"
         snap = resolve_head(st)
     else:
-        set_id = default_input_set(st) if raw_set in (None, "default") else raw_set
+        set_id = default_input_set(st) if raw_set == "default" else raw_set
         snap = resolve(st, set_id)
     receipt = {
         "op": "read",

@@ -291,6 +291,7 @@ def build_typed_discover_payload(st, m, index, show_all=False, role=None):
         payload["acting_role"] = role
         payload["permitted_ops"] = [o for o in OPS5 + ["verify"] if o in perms[role]]
     else:
+        payload["role_permissions"] = permissions
         payload["permissions_by_role"] = permissions
     return payload
 
@@ -877,7 +878,7 @@ def query_records(st, kind, input_set=None, status=None, id_prefix=None, active_
     resolved_set_label = eff_set
 
     if kind == "entity":
-        target_set = eff_set or def_set
+        target_set = eff_set or "@head"
         resolved_set_label = target_set
         snap = resolve_head(st) if target_set == "@head" else resolve(st, target_set)
         for eid, e in sorted(snap["entities"].items()):

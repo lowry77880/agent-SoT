@@ -141,6 +141,19 @@ def enforce_leases(subjects, actor, log_path=None):
     return checked
 
 
+def check_lease_role(role):
+    """Enforce RBAC for lease/release: role must be known and have 'propose' or 'lease' permission."""
+    perms = _core.store_permissions()
+    if role not in perms:
+        known = ", ".join(_core.store_roles(include_system=False))
+        raise _core.SotError(f"unknown role '{role}'. Known roles: {known}")
+    role_ops = perms[role]
+    if "propose" not in role_ops and "lease" not in role_ops:
+        raise _core.SotError(
+            f"role '{role}' is not permitted to acquire or release leases (requires 'propose' or 'lease' permission)"
+        )
+
+
 def acquire_lease(subject, holder, role, ttl_seconds=300, purpose="", force=False, log_path=None):
     """Acquire or renew an advisory subject lease with TTL in gitignored .leases.json."""
     if not isinstance(subject, str) or not subject.strip():

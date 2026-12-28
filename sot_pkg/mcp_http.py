@@ -144,7 +144,7 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
 
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
-        server_version = "house-sot-mcp"
+        server_version = "agent-sot-mcp"
 
         def log_message(self, *args):
             pass

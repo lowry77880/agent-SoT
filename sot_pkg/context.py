@@ -90,9 +90,16 @@ def context_pack(subject, budget=2000, depth=2, max_events=8, st=None, since=Non
     sf = _forms(st, subject, g["subject_info"])
     if changed is not None and subject not in changed:
         sf = (sf[2], sf[2], sf[2])
+    neighbor_ids = set()
+    for nid, meta in g["nodes"].items():
+        if nid == subject or meta.get("kind") == "issue" or (changed is not None and nid not in changed):
+            continue
+        neighbor_ids.add(nid)
+        cands.append(((2, meta.get("distance", 9), _KIND_RANK.get(meta.get("kind"), 2), nid), "nodes", _forms(st, nid, meta)))
+    lease_scope = {subject} | neighbor_ids
     leases, _ = list_leases()
     for ls in sorted(leases, key=lambda x: x.get("subject", "")):
-        if ls.get("subject") in node_ids:
+        if ls.get("subject") in lease_scope:
             item = {k: ls.get(k) for k in ("subject", "holder", "role", "purpose", "expires_at")}
             cands.append(((1, 0, ls["subject"]), "leases", (item, item, {"subject": ls["subject"], "holder": ls.get("holder")})))
     for i in sorted(open_issues(st), key=lambda x: x["id"]):
@@ -101,16 +108,13 @@ def context_pack(subject, budget=2000, depth=2, max_events=8, st=None, since=Non
             full = {k: i.get(k) for k in ("id", "severity", "status", "affects", "summary")}
             summ = dict(full, summary=(i.get("summary") or "")[:160])
             cands.append(((1, 1, i["id"]), "open_issues", (full, summ, {"id": i["id"], "severity": i.get("severity")})))
-    for nid, meta in g["nodes"].items():
-        if nid == subject or meta.get("kind") == "issue" or (changed is not None and nid not in changed):
-            continue
-        cands.append(((2, meta.get("distance", 9), _KIND_RANK.get(meta.get("kind"), 2), nid), "nodes", _forms(st, nid, meta)))
+    ev_subjects = {subject} if changed is None else ({subject} | changed)
     evs = [e for e in (ensure_events(st) if base_seq is None else ensure_events(st)[base_seq:])
-           if e.get("subject") == subject][-max_events:][::-1]
+           if e.get("subject") in ev_subjects][-max_events:][::-1]
     for n, e in enumerate(evs):
-        full = {k: e.get(k) for k in ("event_id", "type", "role", "actor", "timestamp", "status", "rationale")}
-        summ = {k: full[k] for k in ("event_id", "type", "role", "status")}
-        cands.append(((3, n, e["event_id"]), "events", (full, summ, {"event_id": e["event_id"]})))
+        full = {k: e.get(k) for k in ("event_id", "type", "subject", "role", "actor", "timestamp", "status", "rationale")}
+        summ = {k: full[k] for k in ("event_id", "type", "subject", "role", "status")}
+        cands.append(((3, n, e["event_id"]), "events", (full, summ, {"event_id": e["event_id"], "subject": e.get("subject")})))
     cands.sort(key=lambda c: c[0])
 
     out = {"op": "context-pack", "subject": subject, "budget_tokens": budget, "head_event": head_event,
@@ -154,6 +158,16 @@ def context_pack(subject, budget=2000, depth=2, max_events=8, st=None, since=Non
             continue
         out[section].append(forms[level[i]])
         counts[names[level[i]]] += 1
+    # Scope active leases strictly to subject + actually returned neighborhood nodes
+    returned_scope = {subject} | {n.get("id") for n in out["nodes"] if isinstance(n, dict) and n.get("id")}
+    if out["leases"]:
+        kept_leases = [ls for ls in out["leases"] if ls.get("subject") in returned_scope]
+        pruned_n = len(out["leases"]) - len(kept_leases)
+        if pruned_n:
+            out["leases"] = kept_leases
+            counts["full"] = max(0, counts["full"] - pruned_n)
+    if form_name == "unchanged_stub":
+        counts["stub"] += 1
     out["truncation"] = {
         "candidates": len(cands), "included": len(cands) - len(dropped), "subject_form": form_name,
         "forms": counts, "dropped_count": len(dropped), "dropped": dropped[:10],

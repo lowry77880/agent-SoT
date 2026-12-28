@@ -247,9 +247,25 @@ def cmd_propose(a):
             "inherited_map": id_map,
         }, indent=2, ensure_ascii=False))
         return 0
+    req_warnings = []
+    if a.type in ("entity.created", "entity.revised"):
+        from .predicates import RequirementViolationError, evaluate_requirement_predicates
+        evs_now = load_events()
+        cand_st = replay(evs_now + [seal(ev, evs_now[-1] if evs_now else None)])
+        viols = evaluate_requirement_predicates(cand_st["entities"], only_targets=[a.subject])
+        floor_v = [v for v in viols if v["is_floor"]]
+        non_floor_v = [v for v in viols if not v["is_floor"]]
+        if floor_v:
+            raise RequirementViolationError(a.subject, floor_v)
+        if non_floor_v and getattr(a, "strict", False):
+            raise RequirementViolationError(a.subject, non_floor_v)
+        req_warnings = non_floor_v
     esv = {a.subject: a.expected_subject_version} if getattr(a, "expected_subject_version", None) is not None else None
     sealed = append_event(ev, dry_run=a.dry_run, expected_head=getattr(a, "expected_head", None), expected_subject_versions=esv)
-    print(json.dumps({"dry_run": a.dry_run, "appended": not a.dry_run, "event": sealed}, indent=2, ensure_ascii=False))
+    out = {"dry_run": a.dry_run, "appended": not a.dry_run, "event": sealed}
+    if req_warnings:
+        out["requirement_warnings"] = req_warnings
+    print(json.dumps(out, indent=2, ensure_ascii=False))
     return 0
 
 

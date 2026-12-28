@@ -227,6 +227,68 @@
           }
         }
       }
+    },
+    "target": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "description": "Target entity id (or list of entity ids) whose data fields are checked against constraints."
+    },
+    "layer": {
+      "type": "string",
+      "description": "Requirement precedence layer (e.g. regulatory, policy, owner). Floor layers enforce hard rejection on entity constraint violations."
+    },
+    "constraints": {
+      "type": "array",
+      "description": "Declarative machine-enforced predicates evaluated against target entity data in simulate, propose, and validate.",
+      "items": {
+        "type": "object",
+        "required": [
+          "field",
+          "op",
+          "value"
+        ],
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Field name or dotted path into target entity data (e.g. 'rpo_seconds' or 'backup.rpo_seconds')."
+          },
+          "op": {
+            "enum": [
+              "<=",
+              "<",
+              ">=",
+              ">",
+              "==",
+              "!=",
+              "in",
+              "not_in"
+            ]
+          },
+          "value": {
+            "description": "Expected threshold or comparison value (list for 'in'/'not_in')."
+          },
+          "layer": {
+            "type": "string",
+            "description": "Optional per-constraint layer override."
+          },
+          "message": {
+            "type": "string",
+            "description": "Optional human-readable explanation on violation."
+          }
+        }
+      }
     }
   }
 }

@@ -80,6 +80,7 @@ from .calcs_dag import (
 )
 from .plugins import available_renderers, get_calcs_dir
 from .sync import DeltaConflictError, export_delta, import_delta
+from .predicates import RequirementViolationError
 from .lineage import lineage, render_lineage_md
 from .context import context_pack
 from .views import (
@@ -260,6 +261,7 @@ def main(argv=None):
 
     rl = sp.add_parser("release", help="release an advisory subject lease")
     rl.add_argument("--subject", required=True)
+    rl.add_argument("--role", default=None, help="acting role (enforced by RBAC)")
     rl.add_argument("--actor", help="verify holder matches actor before releasing")
     rl.add_argument("--force", action="store_true")
     rl.add_argument("--json", action="store_true")
@@ -401,7 +403,7 @@ def main(argv=None):
             "role": e.existing.get("role"),
             "expires_at": e.existing.get("expires_at"),
             "purpose": e.existing.get("purpose", ""),
-            "hint": "Wait for lease expiry, coordinate with holder, or pass --force to override.",
+            "hint": "Wait for lease expiry, coordinate with holder, or pass force=true (--force on CLI) to override.",
         }, indent=2, ensure_ascii=False), file=sys.stderr)
         return 3
     except SubjectConflictError as e:
@@ -419,6 +421,14 @@ def main(argv=None):
             "error": "schema_validation_failed",
             "schema": e.schema_name,
             "violations": e.violations,
+        }, indent=2, ensure_ascii=False), file=sys.stderr)
+        return 2
+    except RequirementViolationError as e:
+        print(json.dumps({
+            "error": "requirement_violation",
+            "subject": e.subject,
+            "violations": e.violations,
+            "hint": "Revise the entity data to satisfy active floor-layer requirements before proposing.",
         }, indent=2, ensure_ascii=False), file=sys.stderr)
         return 2
     except SotError as e:

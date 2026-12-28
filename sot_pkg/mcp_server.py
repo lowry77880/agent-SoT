@@ -191,6 +191,7 @@ def _tool_args_to_argv(name, args):
         _add_opt(argv, "--json", bool(a.get("json", True)))
     elif name == "release":
         _add_opt(argv, "--subject", a.get("subject"))
+        _add_opt(argv, "--role", a.get("role"))
         _add_opt(argv, "--actor", a.get("actor"))
         _add_opt(argv, "--force", bool(a.get("force", False)))
         _add_opt(argv, "--json", bool(a.get("json", True)))
@@ -259,6 +260,13 @@ def _invoke_tool(name, arguments):
                 parsed = json.loads(stdout_txt)
                 if isinstance(parsed, dict):
                     err_obj = parsed
+            except Exception:
+                pass
+        if err_obj is None and stderr_txt:
+            try:
+                parsed_err = json.loads(stderr_txt)
+                if isinstance(parsed_err, dict):
+                    err_obj = parsed_err
             except Exception:
                 pass
         if err_obj is None:
