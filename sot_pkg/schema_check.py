@@ -386,6 +386,15 @@ def validate(st, ignore_req_violations=None):
                             )
                         else:
                             warnings.append(f"manifest.json: unknown top-level key '{mk}'")
+                m_roles = mdoc.get("roles")
+                m_rperms = mdoc.get("role_permissions")
+                if isinstance(m_roles, list) and isinstance(m_rperms, dict):
+                    declared = set(m_roles)
+                    for rk in sorted(m_rperms.keys()):
+                        if rk not in declared:
+                            warnings.append(
+                                f"manifest.json: role_permissions defines '{rk}' which is not listed in manifest.roles"
+                            )
         except (OSError, json.JSONDecodeError) as ex:
             errors.append(f"manifest.json: invalid JSON: {ex}")
     schemas_dir = os.path.join(core.ROOT, "schemas")

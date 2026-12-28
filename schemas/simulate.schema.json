@@ -73,7 +73,7 @@
     },
     "base_input_set": {
       "type": "string",
-      "default": "default"
+      "default": "@head"
     },
     "new_input_set": {
       "type": "object",

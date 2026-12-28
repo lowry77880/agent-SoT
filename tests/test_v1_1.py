@@ -409,5 +409,23 @@ class TestV11Pivot(unittest.TestCase):
                 sot.set_root(orig)
 
 
+
+    def test_manifest_role_permissions_undeclared_role_warning(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = self._init_cloud_store(td)
+            mp = os.path.join(root, "manifest.json")
+            with open(mp, "r", encoding="utf-8") as fh:
+                m = json.load(fh)
+            m["role_permissions"]["ghost_role"] = ["discover", "read", "propose"]
+            with open(mp, "w", encoding="utf-8") as fh:
+                json.dump(m, fh, indent=2)
+            p = run_sot("--root", root, "validate", "--strict", "--json")
+            self.assertNotEqual(p.returncode, 0)
+            res = json.loads(p.stdout)
+            self.assertTrue(
+                any("ghost_role" in w and "manifest.roles" in w for w in res.get("warnings", [])),
+                f"Expected undeclared role warning, got: {res.get('warnings')}",
+            )
+
 if __name__ == "__main__":
     unittest.main()
