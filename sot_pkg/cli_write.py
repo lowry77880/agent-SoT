@@ -199,9 +199,15 @@ def cmd_propose(a):
         if "refs" in payload and "affects" not in payload: payload["affects"] = payload.pop("refs")
         payload.setdefault("summary", a.rationale)
         payload.setdefault("severity", "warning")
+    if getattr(a, "unset", None) and a.type == "entity.revised":
+        payload.setdefault("data", {}).update({k.strip(): None for k in a.unset.split(",") if k.strip()})
     if getattr(a, "field_provenance", None):
         fp_obj = _load_json_obj(a.field_provenance, "--field-provenance")
         payload["field_provenance"] = {**(payload.get("field_provenance") if isinstance(payload.get("field_provenance"), dict) else {}), **fp_obj}
+    prov_warnings = []
+    if isinstance(payload.get("field_provenance"), dict):
+        from .provenance import normalize_field_provenance
+        payload["field_provenance"], _, prov_warnings = normalize_field_provenance(payload["field_provenance"])
     elif a.type == "issue.resolved":
         if not any(i["id"] == a.subject for i in st["issues"]):
             raise SotError(f"cannot resolve unknown issue {a.subject}")
@@ -269,22 +275,17 @@ def cmd_propose(a):
     req_warnings = []
     if a.type in ("entity.created", "entity.revised"):
         from .predicates import RequirementViolationError, diff_requirement_violations, evaluate_requirement_predicates
-        before_viols = evaluate_requirement_predicates(st["entities"])
         cand_st = clone_and_apply(st, [seal(ev, state_head_prev(st))])
-        after_viols = evaluate_requirement_predicates(cand_st["entities"])
-        vdiff = diff_requirement_violations(before_viols, after_viols, touched_subjects={a.subject})
+        vdiff = diff_requirement_violations(evaluate_requirement_predicates(st["entities"]), evaluate_requirement_predicates(cand_st["entities"]), touched_subjects={a.subject})
         floor_v = [v for v in vdiff["blocking"] if v["is_floor"]]
-        non_floor_v = [v for v in vdiff["blocking"] if not v["is_floor"]]
-        if floor_v:
-            raise RequirementViolationError(a.subject, floor_v)
-        if non_floor_v and getattr(a, "strict", False):
-            raise RequirementViolationError(a.subject, non_floor_v)
-        req_warnings = non_floor_v
+        req_warnings = [v for v in vdiff["blocking"] if not v["is_floor"]]
+        if floor_v: raise RequirementViolationError(a.subject, floor_v)
+        if req_warnings and getattr(a, "strict", False): raise RequirementViolationError(a.subject, req_warnings)
     esv = {a.subject: a.expected_subject_version} if getattr(a, "expected_subject_version", None) is not None else None
     sealed = append_event(ev, dry_run=a.dry_run, expected_head=getattr(a, "expected_head", None), expected_subject_versions=esv)
     out = {"dry_run": a.dry_run, "appended": not a.dry_run, "event": sealed}
-    if req_warnings:
-        out["requirement_warnings"] = req_warnings
+    if req_warnings: out["requirement_warnings"] = req_warnings
+    if prov_warnings: out["provenance_warnings"] = prov_warnings
     print(json.dumps(out, indent=2, ensure_ascii=False))
     return 0
 
@@ -385,6 +386,7 @@ def cmd_view(a):
 
 
 def cmd_validate(a):
+    if getattr(a, "role", None): check_role(a.role, "discover")
     st = cached_state()
     errors, all_warnings = validate(st)
     since_id = getattr(a, "since", None)

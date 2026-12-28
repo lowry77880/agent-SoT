@@ -7,6 +7,7 @@ import os
 from . import core
 from .core import EVENT_TYPES, STATUSES, SotError, manifest, read_json, store_code_layers, store_layers, store_roles
 from .plugins import available_entity_kinds, available_renderers, get_calcs_dir, plugin_info
+from .provenance import CANONICAL_FIELD_PROVENANCE_SCHEMA
 from .schema_check import _resolve_ref, _schema_dir
 
 __all__ = [
@@ -87,6 +88,7 @@ def build_mcp_tools():
                 "properties": {
                     "since": {"type": "string", "pattern": "^evt-[0-9]{4,}$"},
                     "role": role_prop,
+                    "full_provenance": {"type": "boolean", "default": False, "description": "Include full field_provenance maps on changed entities (default: provenance_kinds only)."},
                     "json": {"type": "boolean", "default": False},
                 },
             },
@@ -150,7 +152,8 @@ def build_mcp_tools():
                     "title": {"type": "string"},
                     "data": {"type": "object", "description": "Entity data JSON object (or @file); wrapped into payload.data for entity creation/revision."},
                     "payload": {"type": "object", "description": "Full raw event payload JSON object (alternative to data)."},
-                    "field_provenance": {"type": "object", "description": "Optional per-field provenance map ({field: {kind, sources, competing, rationale, decision_ref}})."},
+                    "field_provenance": CANONICAL_FIELD_PROVENANCE_SCHEMA,
+                    "unset": {"type": "string", "description": "Comma-separated data keys to delete on entity.revised (null-tombstone; also removes orphaned field_provenance)."},
                     "evidence": {"type": "array", "items": {"type": "string"}, "description": "List of 'kind:ref' evidence strings (required non-empty when strict=true)."},
                     "parents": {"type": "array", "items": {"type": "string"}},
                     "inherit_bindings": {"type": "boolean", "default": False},

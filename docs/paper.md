@@ -288,7 +288,16 @@ To move beyond synthetic harnesses, we ran Cycle 1 of an unscripted 4-role multi
 - **Provenance-preserving `context-pack` (F-03, P1):** Retains compact inline `provenance_tags` (`[assumed]`, `[conflicted]`, `[sourced]`) under every token budget and emits explicit `truncated_fields[]` whenever subject fields are pruned (White Rose `--budget 800` packs average 2,533 B with full provenance tag visibility instead of requiring `--budget 4000` at 8,198 B).
 - **Richer predicates & compact `schema` (F-04–F-09, P1/P2):** Added `all_equal`, `eq_ref`, `target_kind`/wildcard targeting, `exists`, and `non_empty`; shrank default `sot.py schema` by 97.4% (63,566 B → 1,650 B on Brenham House; 61,168 B → 1,560 B on White Rose, with full dump behind `--full`); standardized `--json` across commands; documented `--evidence kind:ref` with JSON support; and added `issue.raised` payload aliases.
 
+### 7.5 `v1.5.0` — White Rose CCS Cycle 2 Pivot (Canonical Provenance, Compact Delta & Incremental Guards)
+
+Running 4 concurrent engineering agents on `v1.4.0` in Cycle 2 produced 56 new events with 0 collisions and surfaced 10 practical multi-agent friction items (F-10 through F-19), resolved in `v1.5.0` (84/84 tests passing, backward compatible):
+
+- **Canonical `field_provenance` item schema (F-10):** Standardized `sources[]` as `{document, page?, table?, ref?}` and `competing[]` as `{value, source}`, with read/write normalization and warnings for legacy string forms, exposed across `schema --op propose`, `schema --event entity.*`, and store `schemas/`.
+- **Compact, attributed `delta` (F-11):** Added `last_event_id`, `role`, `actor`, `rationale`, `changed_fields` (old→new scalar values), and compact `provenance_kinds` by default (`--full-provenance` opt-in), reducing Cycle 2 `delta --since evt-0066` from 90,358 B to 31,349 B (-65.3%) while eliminating N+1 `read` calls during peer review.
+- **Incremental `require_field_provenance: "on_write"` & exemptions (F-15):** Added `"on_write"` mode (enforce on writes, report legacy gaps as warnings in `validate`) plus `provenance_exempt_keys` / `provenance_exempt_kinds` with structural defaults—allowing the Cycle 2 White Rose store to pass `validate` cleanly (0 errors) with both provenance guards active.
+- **`view assumptions`, `context-pack`, `--unset` & CLI polish (F-12–F-14, F-16–F-19):** Upgraded `view assumptions` (`default_input_set`, `-s @head`, field-level `assumed`/`conflicted` aggregation), removed `context-pack`'s silent 12-key cap with an exact `truncated_fields[]` invariant, added `propose --unset` (with orphaned provenance cleanup), `--role` on `validate`/`schema`, `issues` and `leases` commands, `"issue"` evidence kind, provenance-only `entity.revised`, and `upgrade-schemas`.
+
 ---
 
-*Published under the MIT License. Repository: [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT) (`v1.0.0` baseline + `v1.1.0`–`v1.4.0` empirical addendum).*
+*Published under the MIT License. Repository: [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT) (`v1.0.0` baseline + `v1.1.0`–`v1.5.0` empirical addendum).*
 

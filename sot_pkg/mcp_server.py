@@ -52,6 +52,7 @@ def _tool_args_to_argv(name, args):
     elif name == "delta":
         _add_opt(argv, "--since", a.get("since"))
         _add_opt(argv, "--role", a.get("role"))
+        _add_opt(argv, "--full-provenance", bool(a.get("full_provenance", False)))
         _add_opt(argv, "--json", bool(a.get("json", True)))
     elif name == "read":
         if a.get("target"):
@@ -85,6 +86,7 @@ def _tool_args_to_argv(name, args):
         _add_opt(argv, "--data", a.get("data"))
         _add_opt(argv, "--payload", a.get("payload"))
         _add_opt(argv, "--field-provenance", a.get("field_provenance"))
+        _add_opt(argv, "--unset", a.get("unset"))
         _add_rep(argv, "--evidence", a.get("evidence"))
         _add_rep(argv, "--parent", a.get("parents"))
         _add_opt(argv, "--inherit-bindings", bool(a.get("inherit_bindings", False)))

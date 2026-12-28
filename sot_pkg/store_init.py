@@ -317,4 +317,50 @@ def cmd_init(a):
         )
     return 0
 
-__all__ = ['init_store', 'cmd_init']
+def upgrade_schemas(root=None, dry_run=False):
+    """Refresh a store's schemas/*.schema.json from the bundled engine schemas (v1.5)."""
+    target_root = os.path.abspath(root or core.ROOT)
+    engine_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    src_schemas = os.path.join(engine_root, "schemas")
+    dst_schemas = os.path.join(target_root, "schemas")
+    if os.path.abspath(src_schemas) == os.path.abspath(dst_schemas):
+        return {"root": target_root, "dry_run": dry_run, "updated": [], "unchanged": sorted(f for f in os.listdir(src_schemas) if f.endswith(".schema.json")), "note": "target is engine root"}
+    mp = os.path.join(target_root, "manifest.json")
+    mdoc = read_json(mp) if os.path.isfile(mp) else {}
+    m_roles = mdoc.get("roles") if isinstance(mdoc.get("roles"), list) and mdoc["roles"] else list(GENERIC_ROLES)
+    roles_with_sys = list(m_roles) + ([] if "system" in m_roles else ["system"])
+    updated, unchanged = [], []
+    if not dry_run:
+        os.makedirs(dst_schemas, exist_ok=True)
+    for fname in sorted(os.listdir(src_schemas)):
+        if not fname.endswith(".schema.json"):
+            continue
+        sdoc = _neutralize_schema(read_json(os.path.join(src_schemas, fname)), roles_with_sys)
+        if fname == "view-spec.schema.json":
+            r_prop = sdoc.get("properties", {}).get("renderer")
+            if isinstance(r_prop, dict) and "enum" in r_prop:
+                r_prop["enum"] = list(BUILTIN_RENDERERS)
+        if fname == "event.schema.json":
+            vd = sdoc.get("$defs", {}).get("payload_view_defined", {}).get("properties", {}).get("renderer")
+            if isinstance(vd, dict) and "enum" in vd:
+                vd["enum"] = list(BUILTIN_RENDERERS)
+        rendered = json.dumps(sdoc, indent=2, ensure_ascii=False) + "\n"
+        dst_p = os.path.join(dst_schemas, fname)
+        prev = open(dst_p, encoding="utf-8").read() if os.path.isfile(dst_p) else None
+        if prev == rendered:
+            unchanged.append(fname)
+        else:
+            if not dry_run:
+                with open(dst_p, "w", encoding="utf-8") as f:
+                    f.write(rendered)
+            updated.append(fname)
+    return {"root": target_root, "dry_run": dry_run, "updated": updated, "unchanged": unchanged}
+
+
+def cmd_upgrade_schemas(a):
+    res = upgrade_schemas(root=core.ROOT, dry_run=bool(getattr(a, "dry_run", False)))
+    print(json.dumps(res, indent=2, ensure_ascii=False))
+    return 0
+
+
+__all__ = ['init_store', 'cmd_init', 'upgrade_schemas', 'cmd_upgrade_schemas']

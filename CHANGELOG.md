@@ -2,6 +2,25 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [1.5.0] - 2026-12-28
+
+Driven by empirical friction findings (F-10 through F-19) from Cycle 2 of the live 4-agent UK White Rose CCS FEED testbed (`testbed/white-rose-ccs`, 56 concurrent events with 0 collisions on v1.4.0). All changes are backward compatible with existing stores and fixtures.
+
+### Added
+- **Canonical `field_provenance` item schema & normalization (F-10, P1):** Standardized `sources[]` items as `{document, page?, table?, ref?}` and `competing[]` items as `{value, source}`. Legacy string forms (and `doc` key aliases) are accepted, normalized on read and write, and emit explicit warnings. Full schema exposed in `schema --op propose`, `schema --event entity.*`, and `schemas/`.
+- **Incremental `require_field_provenance` modes & exemptions (F-15, P1):** `require_field_provenance` now accepts `true | "strict" | "on_write"`, plus manifest `provenance_exempt_keys` and `provenance_exempt_kinds` (with sensible default structural exemptions). In `"on_write"` mode, new/changed fields are strictly enforced on writes while `validate` reports legacy gaps as warnings rather than errors.
+- **Key deletion via `propose --unset k1,k2` (F-12, P1):** Documented null-tombstone deletion (`{"key": null}`) in `entity.revised` schema and added `--unset` on `propose`, automatically removing orphaned `field_provenance` entries.
+- **New CLI subcommands & ergonomics (F-16–F-19, P2):** Added `sot.py issues [--state open|resolved|all] [--affects <id>] [--severity <sev>]`, `sot.py leases` (alias for `lease --list`), `sot.py upgrade-schemas [--dry-run]`, `--role` on `validate` and `schema`, `"issue"` in `evidence[].kind`, and provenance-only `entity.revised` (omitted or empty `--data`).
+
+### Changed
+- **Compact, attributed `delta` by default (F-11, P1):** Each changed entity now reports `last_event_id`, `role`, `actor`, `rationale`, `changed_fields` (old→new scalar values), and compact `provenance_kinds` only; full `field_provenance` maps moved behind `--full-provenance` (White Rose `delta --since evt-0066` shrank 65.3%: 90,358 B → 31,349 B while adding full attribution and diffs).
+- **Upgraded `view assumptions` (F-13, P1):** Defaults to `manifest.default_input_set`, accepts `-s @head`, and aggregates field-level `assumed` and `conflicted` entries across all entities in both Markdown and JSON outputs.
+- **No silent key drops in `context-pack` (F-14, P1):** Removed the silent 12-key scalar cap in summary mode and enforced an exact `truncated_fields[]` invariant whenever any `subject_record.data` key is omitted.
+
+### Verification
+- Test suite expanded to **84/84 passing** (including `tests/test_v1_5.py` reproducing F-10 through F-19).
+- Verified on a copy of the Cycle 2 White Rose CCS store: `upgrade-schemas` refreshed all 7 schemas, and `validate` passed cleanly (`ok: true`, 0 errors) with both `require_field_provenance: "on_write"` and `protect_sourced_fields: "require_decision_ref"` enabled while rejecting new unflagged writes.
+
 ## [1.4.0] - 2026-12-28
 
 Driven by empirical friction findings (F-01 through F-09) from Cycle 1 of the unscripted UK White Rose CCS FEED multi-agent testbed (`testbed/white-rose-ccs`, 4 engineering roles + read-only reviewer, 66 events, 74 CLI calls). All changes are backward compatible with existing stores and fixtures.

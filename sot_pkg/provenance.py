@@ -1,20 +1,25 @@
-"""First-class field-level provenance and opt-in manifest guards (v1.4).
+"""First-class field-level provenance, canonical item schema & opt-in manifest guards (v1.4–v1.5).
 
-Entities may carry an optional top-level `field_provenance` map keyed by field name:
+Canonical entity `field_provenance` map keyed by field name:
   {
     "design_pressure_barg": {
       "kind": "sourced" | "assumed" | "conflicted" | "derived",
-      "sources": [{"doc": "...", "page": "...", "ref": "..."}],
-      "competing": [...],
+      "sources": [{"document": "K24", "page": "12", "table": "Table 3", "ref": "Sec 4.2"}],
+      "competing": [{"value": 182, "source": "K29 p.14"}],
       "rationale": "...",
       "decision_ref": "decision.wr17_maop_resolution"
     }
   }
 
+Legacy string forms in `sources[]` and `competing[]` (and `doc` key alias) are normalized
+on read and write with explicit warnings.
+
 Opt-in manifest.json guards:
-  - "require_field_provenance": true
-      Rejects any new or changed data field lacking a field_provenance entry
-      (and requires a non-empty rationale when kind == "assumed").
+  - "require_field_provenance": true | "strict" | "on_write"
+      - true / "strict": enforces on writes AND reports any store-wide gaps as validate errors.
+      - "on_write": enforces on new/changed fields during writes; validate reports legacy gaps as warnings.
+  - "provenance_exempt_keys": ["custom_meta_key", ...]
+  - "provenance_exempt_kinds": ["custom_meta_kind", ...]
   - "protect_sourced_fields": "require_decision_ref"
       Rejects overwriting or deleting a field whose previous provenance kind is
       "sourced" unless the write carries a non-empty decision_ref.
@@ -25,7 +30,12 @@ from .core import SotError
 
 __all__ = [
     "FIELD_PROVENANCE_KINDS",
+    "DEFAULT_PROVENANCE_EXEMPT_KEYS",
+    "DEFAULT_PROVENANCE_EXEMPT_KINDS",
+    "CANONICAL_FIELD_PROVENANCE_SCHEMA",
     "FieldProvenanceError",
+    "require_provenance_mode",
+    "normalize_field_provenance",
     "validate_field_provenance_entry",
     "merge_field_provenance",
     "check_field_provenance_events",
@@ -34,6 +44,72 @@ __all__ = [
 ]
 
 FIELD_PROVENANCE_KINDS = ("sourced", "assumed", "conflicted", "derived")
+
+DEFAULT_PROVENANCE_EXEMPT_KINDS = frozenset({
+    "project", "requirement", "decision", "conflict", "issue",
+})
+
+DEFAULT_PROVENANCE_EXEMPT_KEYS = frozenset({
+    "id", "name", "title", "description", "summary", "notes", "note", "status",
+    "domain", "wr_id", "from_station", "to_station", "severity", "category",
+    "tags", "location", "station", "section", "equipment_tag", "line_number",
+    "fluid", "phase", "owner", "role", "type", "kind", "label", "unit", "units",
+    "basis", "scope", "references", "source_docs", "open_questions",
+    "assumptions", "conflicts", "resolution", "resolved_by",
+})
+
+CANONICAL_FIELD_PROVENANCE_SCHEMA = {
+    "type": "object",
+    "description": (
+        "Optional per-field provenance map keyed by field name. "
+        "sources[] items use {document, page?, table?, ref?}; competing[] items use {value, source}."
+    ),
+    "additionalProperties": {
+        "type": ["object", "null"],
+        "required": ["kind"],
+        "properties": {
+            "kind": {"enum": list(FIELD_PROVENANCE_KINDS)},
+            "sources": {
+                "type": "array",
+                "description": "Canonical source citations: {document, page?, table?, ref?}. Legacy strings are normalized with a warning.",
+                "items": {
+                    "oneOf": [
+                        {
+                            "type": "object",
+                            "required": ["document"],
+                            "properties": {
+                                "document": {"type": "string", "minLength": 1},
+                                "page": {"type": ["string", "integer"]},
+                                "table": {"type": "string"},
+                                "ref": {"type": "string"},
+                            },
+                        },
+                        {"type": "string", "minLength": 1},
+                    ]
+                },
+            },
+            "competing": {
+                "type": "array",
+                "description": "Competing values for conflicted fields: {value, source}. Legacy strings are normalized with a warning.",
+                "items": {
+                    "oneOf": [
+                        {
+                            "type": "object",
+                            "required": ["value", "source"],
+                            "properties": {
+                                "value": {},
+                                "source": {"type": ["string", "object"]},
+                            },
+                        },
+                        {"type": "string", "minLength": 1},
+                    ]
+                },
+            },
+            "rationale": {"type": "string"},
+            "decision_ref": {"type": "string"},
+        },
+    },
+}
 
 _ENTITY_EVENT_TYPES = (
     "project.defined",
@@ -60,24 +136,128 @@ def _strict_eq(a, b):
     return a == b
 
 
+def require_provenance_mode(mdoc):
+    """Return normalized require_field_provenance mode: None | 'on_write' | 'strict'."""
+    if not isinstance(mdoc, dict):
+        return None
+    raw = mdoc.get("require_field_provenance")
+    if raw is True or raw == "strict":
+        return "strict"
+    if raw == "on_write":
+        return "on_write"
+    return None
+
+
+def _exempt_sets(mdoc):
+    extra_keys = set(mdoc.get("provenance_exempt_keys") or []) if isinstance(mdoc, dict) else set()
+    extra_kinds = set(mdoc.get("provenance_exempt_kinds") or []) if isinstance(mdoc, dict) else set()
+    return (DEFAULT_PROVENANCE_EXEMPT_KEYS | extra_keys), (DEFAULT_PROVENANCE_EXEMPT_KINDS | extra_kinds)
+
+
+def _normalize_source_item(field, idx, item):
+    """Normalize one sources[] item to canonical {document, page?, table?, ref?}."""
+    if isinstance(item, str):
+        s = item.strip()
+        if not s:
+            return item, [f"field_provenance.{field}.sources[{idx}]: empty source string"], []
+        return (
+            {"document": s},
+            [],
+            [f"field_provenance.{field}.sources[{idx}]: legacy string normalized to {{'document': {s!r}}}; use canonical {{document, page?, table?, ref?}}"],
+        )
+    if isinstance(item, dict):
+        out = copy.deepcopy(item)
+        warns = []
+        if "document" not in out and isinstance(out.get("doc"), str) and out["doc"].strip():
+            out["document"] = out.pop("doc")
+            warns.append(f"field_provenance.{field}.sources[{idx}]: legacy key 'doc' normalized to 'document'")
+        doc = out.get("document")
+        if not isinstance(doc, str) or not doc.strip():
+            return out, [f"field_provenance.{field}.sources[{idx}]: missing non-empty 'document'"], warns
+        return out, [], warns
+    return item, [f"field_provenance.{field}.sources[{idx}]: must be {{document, page?, table?, ref?}} object"], []
+
+
+def _normalize_competing_item(field, idx, item):
+    """Normalize one competing[] item to canonical {value, source}."""
+    if isinstance(item, str):
+        s = item.strip()
+        if not s:
+            return item, [f"field_provenance.{field}.competing[{idx}]: empty competing string"], []
+        return (
+            {"value": s, "source": "unspecified"},
+            [],
+            [f"field_provenance.{field}.competing[{idx}]: legacy string normalized to {{'value': {s!r}, 'source': 'unspecified'}}; use canonical {{value, source}}"],
+        )
+    if isinstance(item, dict):
+        out = copy.deepcopy(item)
+        warns = []
+        if "source" not in out:
+            for alt in ("doc", "document", "ref", "sources"):
+                if alt in out and out[alt] is not None:
+                    out["source"] = out.pop(alt)
+                    warns.append(f"field_provenance.{field}.competing[{idx}]: legacy key '{alt}' normalized to 'source'")
+                    break
+        errs = []
+        if "value" not in out:
+            errs.append(f"field_provenance.{field}.competing[{idx}]: missing required 'value'")
+        if "source" not in out or out["source"] in (None, ""):
+            errs.append(f"field_provenance.{field}.competing[{idx}]: missing required 'source'")
+        return out, errs, warns
+    return item, [f"field_provenance.{field}.competing[{idx}]: must be {{value, source}} object"], []
+
+
+def normalize_field_provenance(fp):
+    """Normalize a field_provenance dict into canonical form. Returns (normalized_fp, errors, warnings)."""
+    if not isinstance(fp, dict):
+        return {}, ["field_provenance must be an object"], []
+    out, errors, warnings = {}, [], []
+    for fk, fv in fp.items():
+        if fv is None:
+            out[fk] = None
+            continue
+        if not isinstance(fv, dict):
+            errors.append(f"field_provenance.{fk}: entry must be an object")
+            continue
+        entry = copy.deepcopy(fv)
+        kind = entry.get("kind")
+        if kind not in FIELD_PROVENANCE_KINDS:
+            errors.append(
+                f"field_provenance.{fk}.kind: must be one of {list(FIELD_PROVENANCE_KINDS)}, got {kind!r}"
+            )
+        if "sources" in entry and entry["sources"] is not None:
+            if not isinstance(entry["sources"], list):
+                errors.append(f"field_provenance.{fk}.sources: must be a list")
+            else:
+                norm_sources = []
+                for idx, item in enumerate(entry["sources"]):
+                    ni, errs, ws = _normalize_source_item(fk, idx, item)
+                    norm_sources.append(ni)
+                    errors.extend(errs)
+                    warnings.extend(ws)
+                entry["sources"] = norm_sources
+        if "competing" in entry and entry["competing"] is not None:
+            if not isinstance(entry["competing"], list):
+                errors.append(f"field_provenance.{fk}.competing: must be a list")
+            else:
+                norm_comp = []
+                for idx, item in enumerate(entry["competing"]):
+                    ni, errs, ws = _normalize_competing_item(fk, idx, item)
+                    norm_comp.append(ni)
+                    errors.extend(errs)
+                    warnings.extend(ws)
+                entry["competing"] = norm_comp
+        if "rationale" in entry and entry["rationale"] is not None and not isinstance(entry["rationale"], str):
+            errors.append(f"field_provenance.{fk}.rationale: must be a string")
+        if "decision_ref" in entry and entry["decision_ref"] is not None and not isinstance(entry["decision_ref"], str):
+            errors.append(f"field_provenance.{fk}.decision_ref: must be a string")
+        out[fk] = entry
+    return out, errors, warnings
+
+
 def validate_field_provenance_entry(field, entry):
     """Validate shape of one field_provenance entry. Returns list of error strings."""
-    errs = []
-    if not isinstance(entry, dict):
-        return [f"field_provenance.{field}: entry must be an object"]
-    kind = entry.get("kind")
-    if kind not in FIELD_PROVENANCE_KINDS:
-        errs.append(
-            f"field_provenance.{field}.kind: must be one of {list(FIELD_PROVENANCE_KINDS)}, got {kind!r}"
-        )
-    if "sources" in entry and entry["sources"] is not None and not isinstance(entry["sources"], list):
-        errs.append(f"field_provenance.{field}.sources: must be a list")
-    if "competing" in entry and entry["competing"] is not None and not isinstance(entry["competing"], list):
-        errs.append(f"field_provenance.{field}.competing: must be a list")
-    if "rationale" in entry and entry["rationale"] is not None and not isinstance(entry["rationale"], str):
-        errs.append(f"field_provenance.{field}.rationale: must be a string")
-    if "decision_ref" in entry and entry["decision_ref"] is not None and not isinstance(entry["decision_ref"], str):
-        errs.append(f"field_provenance.{field}.decision_ref: must be a string")
+    _, errs, _ = normalize_field_provenance({field: entry})
     return errs
 
 
@@ -113,17 +293,17 @@ def check_field_provenance_events(base_st, sealed_events, mdoc):
     """
     if not sealed_events:
         return []
-    require_fp = bool(isinstance(mdoc, dict) and mdoc.get("require_field_provenance"))
+    req_mode = require_provenance_mode(mdoc)
+    exempt_keys, exempt_kinds = _exempt_sets(mdoc)
     protect_sourced = (
         isinstance(mdoc, dict) and mdoc.get("protect_sourced_fields") == "require_decision_ref"
     )
 
-    # Track rolling (data, field_provenance) per entity across the batch
-    cur_data = {}
-    cur_fp = {}
+    cur_data, cur_fp, cur_kind = {}, {}, {}
     for eid, e in (base_st.get("entities") or {}).items():
         cur_data[eid] = copy.deepcopy(e.get("data") or {})
         cur_fp[eid] = copy.deepcopy(e.get("field_provenance") or {})
+        cur_kind[eid] = e.get("kind")
 
     violations = []
     for ev in sealed_events:
@@ -132,6 +312,9 @@ def check_field_provenance_events(base_st, sealed_events, mdoc):
             continue
         sid = ev.get("subject")
         p = ev.get("payload") or {}
+        ekind = cur_kind.get(sid) if t == "entity.revised" else (
+            p.get("kind") or {"project.defined": "project", "requirement.defined": "requirement"}.get(t, "decision")
+        )
         patch_fp = p.get("field_provenance")
         if patch_fp is not None:
             if not isinstance(patch_fp, dict):
@@ -141,14 +324,12 @@ def check_field_provenance_events(base_st, sealed_events, mdoc):
                 })
                 patch_fp = {}
             else:
-                for fk, fv in sorted(patch_fp.items()):
-                    if fv is None:
-                        continue
-                    for err in validate_field_provenance_entry(fk, fv):
-                        violations.append({
-                            "subject": sid, "field": fk, "guard": "schema",
-                            "message": f"{sid}: {err}",
-                        })
+                _, norm_errs, _ = normalize_field_provenance(patch_fp)
+                for err in norm_errs:
+                    violations.append({
+                        "subject": sid, "field": None, "guard": "schema",
+                        "message": f"{sid}: {err}",
+                    })
 
         pdata = p.get("data") if isinstance(p.get("data"), dict) else {}
         prev_data = cur_data.get(sid, {}) if t == "entity.revised" else {}
@@ -156,7 +337,6 @@ def check_field_provenance_events(base_st, sealed_events, mdoc):
         deleted_keys = [k for k, v in pdata.items() if v is None] if t == "entity.revised" else []
         next_fp = merge_field_provenance(prev_fp, patch_fp, deleted_data_keys=deleted_keys)
 
-        # Compute next_data
         next_data = copy.deepcopy(prev_data)
         for k, v in pdata.items():
             if v is None:
@@ -164,7 +344,6 @@ def check_field_provenance_events(base_st, sealed_events, mdoc):
             else:
                 next_data[k] = copy.deepcopy(v)
 
-        # Guard 1: protect_sourced_fields == "require_decision_ref"
         if protect_sourced and t == "entity.revised":
             for k, new_val in sorted(pdata.items()):
                 if k.startswith("_"):
@@ -190,10 +369,9 @@ def check_field_provenance_events(base_st, sealed_events, mdoc):
                             ),
                         })
 
-        # Guard 2: require_field_provenance == True
-        if require_fp:
+        if req_mode and ekind not in exempt_kinds:
             for k, new_val in sorted(pdata.items()):
-                if k.startswith("_") or new_val is None:
+                if k.startswith("_") or k in exempt_keys or new_val is None:
                     continue
                 is_new_or_changed = (
                     t != "entity.revised"
@@ -210,7 +388,7 @@ def check_field_provenance_events(base_st, sealed_events, mdoc):
                         "guard": "require_field_provenance",
                         "message": (
                             f"{sid}.{k}: missing field_provenance entry for new/changed field "
-                            f"(require_field_provenance=true)"
+                            f"(require_field_provenance={req_mode})"
                         ),
                     })
                 elif entry.get("kind") == "assumed" and not (
@@ -227,6 +405,7 @@ def check_field_provenance_events(base_st, sealed_events, mdoc):
 
         cur_data[sid] = next_data
         cur_fp[sid] = next_fp
+        cur_kind[sid] = ekind
 
     return violations
 
@@ -235,9 +414,12 @@ def validate_store_field_provenance(st, mdoc):
     """Validate field_provenance across all entities in materialized state.
 
     Returns (errors, warnings).
+    In require_field_provenance == 'on_write' mode, legacy missing-provenance gaps are
+    reported as warnings (not errors). In true/'strict' mode, they are errors.
     """
     errors, warnings = [], []
-    require_fp = bool(isinstance(mdoc, dict) and mdoc.get("require_field_provenance"))
+    req_mode = require_provenance_mode(mdoc)
+    exempt_keys, exempt_kinds = _exempt_sets(mdoc)
     protect_sourced = (
         isinstance(mdoc, dict) and mdoc.get("protect_sourced_fields") == "require_decision_ref"
     )
@@ -249,28 +431,29 @@ def validate_store_field_provenance(st, mdoc):
                 errors.append(f"{eid}: field_provenance must be an object")
                 fp = {}
             else:
-                for fk, fv in sorted(fp.items()):
-                    for err in validate_field_provenance_entry(fk, fv):
-                        errors.append(f"{eid}: {err}")
+                _, norm_errs, norm_warns = normalize_field_provenance(fp)
+                for err in norm_errs:
+                    errors.append(f"{eid}: {err}")
+                for w in norm_warns:
+                    warnings.append(f"{eid}: {w}")
         else:
             fp = {}
 
-        if require_fp:
+        if req_mode and e.get("kind") not in exempt_kinds:
             edata = e.get("data") if isinstance(e.get("data"), dict) else {}
-            if e.get("kind") == "project" and e.get("version") == 1 and set(edata.keys()) <= {"domain", "name"}:
-                edata = {}
+            target_bucket = warnings if req_mode == "on_write" else errors
             for k in sorted(edata.keys()):
-                if k.startswith("_") or edata[k] is None:
+                if k.startswith("_") or k in exempt_keys or edata[k] is None:
                     continue
                 entry = fp.get(k)
                 if not isinstance(entry, dict) or entry.get("kind") not in FIELD_PROVENANCE_KINDS:
-                    errors.append(
-                        f"{eid}.{k}: missing field_provenance entry (require_field_provenance=true)"
+                    target_bucket.append(
+                        f"{eid}.{k}: missing field_provenance entry (require_field_provenance={req_mode})"
                     )
                 elif entry.get("kind") == "assumed" and not (
                     isinstance(entry.get("rationale"), str) and entry["rationale"].strip()
                 ):
-                    errors.append(
+                    target_bucket.append(
                         f"{eid}.{k}: field_provenance kind='assumed' requires a non-empty rationale"
                     )
 
