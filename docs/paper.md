@@ -2,7 +2,7 @@
 
 **Authors:** Tim Lowry & the Agent-SoT Multi-Agent Experiment  
 **Date:** December 28, 2026  
-**Release:** `v1.0.0` (`27aff79`) with `v1.1.0`–`v1.3.0` empirical addendum (71/71 tests)  
+**Release:** `v1.0.0` (`27aff79`) with `v1.1.0`–`v1.5.0` empirical addendum (85/85 tests) · *[Archived v1.0 PDF (`agent-sot-v1-paper.pdf`, through `v1.3.0`)](./agent-sot-v1-paper.pdf)*  
 **Repository:** [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT)  
 **License:** MIT License  
 
@@ -214,7 +214,7 @@ Every phase records four standardized metrics for open, reproducible comparison:
 git clone https://github.com/lowry77880/agent-SoT.git
 cd agent-SoT
 
-# Verify all 53 tests and run the v1.0.0 benchmark suite
+# Verify the full test suite (85/85 in v1.5.0; 53/53 in v1.0.0 baseline) and run benchmarks
 python3 -m unittest discover -s tests
 python3 bench.py
 
@@ -226,7 +226,7 @@ python3 sot.py --root ./my-store mcp --http 127.0.0.1:8765 --token "$SOT_MCP_TOK
 
 ---
 
-## 8. Addendum: Live Multi-Agent Verification, Scale & Federation (`v1.1.0`–`v1.3.0`)
+## 8. Addendum: Live Multi-Agent Verification, Scale, Federation & Real-World Pivots (`v1.1.0`–`v1.5.0`)
 
 Following the `v1.0.0` release, we executed Phases 1 and 2 of the live multi-agent testing roadmap over HTTP/SSE MCP against fresh, domain-neutral stores. Both phases surfaced real failure modes that static unit tests had not caught, leading to two targeted releases: [`v1.1.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.1.0) (commit `7e4dbff`) and [`v1.2.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.2.0) (commit `b47856a`), expanding the stdlib test suite to **66/66 passing tests** (`53` v1.0 baseline + `8` v1.1 + `5` v1.2).
 
@@ -279,7 +279,7 @@ The 1,050-event benchmark exposed two O(N) scaling bottlenecks in `v1.2.0` (`cmd
 
 - **Conservative disjoint-entity federation (`sync --rebase`):** Default `sync` / `import-delta` remains strictly fail-closed (`rc=3`, `delta_conflict`). With `--rebase`, live HTTP `sync --pull --rebase` on a disjoint split-brain (`Store A` edited `facility.node_00`, `Store C` edited `service.node_03`) merged cleanly in `178.4 ms` (`status="rebased"`, exact merged state, `validate --strict` clean, and `sync --push` converged both stores to exact `state_hash` parity), while same-entity divergence (`facility.node_00` edited on both) and global/requirement/policy edits strictly failed closed (`rc=3`, `rebase_conflict`, zero mutation).
 
-### 7.4 `v1.4.0` — Live Unscripted White Rose CCS Testbed Pivot (Provenance & Monotonic Repair)
+### 8.4 `v1.4.0` — Live Unscripted White Rose CCS Testbed Pivot (Provenance & Monotonic Repair)
 
 To move beyond synthetic harnesses, we ran Cycle 1 of an unscripted 4-role multi-agent engineering testbed on the public UK White Rose Carbon Capture & Storage (CCS) FEED dataset (`testbed/white-rose-ccs`, 46 seeded entities, 66 total events, 74 CLI calls). Real agent friction surfaced two P0 blockers and seven P1/P2 gaps (F-01 through F-09), all addressed in `v1.4.0` (78/78 tests passing, backward compatible):
 
@@ -288,7 +288,7 @@ To move beyond synthetic harnesses, we ran Cycle 1 of an unscripted 4-role multi
 - **Provenance-preserving `context-pack` (F-03, P1):** Retains compact inline `provenance_tags` (`[assumed]`, `[conflicted]`, `[sourced]`) under every token budget and emits explicit `truncated_fields[]` whenever subject fields are pruned (White Rose `--budget 800` packs average 2,533 B with full provenance tag visibility instead of requiring `--budget 4000` at 8,198 B).
 - **Richer predicates & compact `schema` (F-04–F-09, P1/P2):** Added `all_equal`, `eq_ref`, `target_kind`/wildcard targeting, `exists`, and `non_empty`; shrank default `sot.py schema` by 97.4% (63,566 B → 1,650 B on Brenham House; 61,168 B → 1,560 B on White Rose, with full dump behind `--full`); standardized `--json` across commands; documented `--evidence kind:ref` with JSON support; and added `issue.raised` payload aliases.
 
-### 7.5 `v1.5.0` — White Rose CCS Cycle 2 Pivot (Canonical Provenance, Compact Delta & Incremental Guards)
+### 8.5 `v1.5.0` — White Rose CCS Cycle 2 Pivot (Canonical Provenance, Compact Delta & Incremental Guards)
 
 Running 4 concurrent engineering agents on `v1.4.0` in Cycle 2 produced 56 new events with 0 collisions and surfaced 10 practical multi-agent friction items (F-10 through F-19), resolved in `v1.5.0` (84/84 tests passing, backward compatible):
 

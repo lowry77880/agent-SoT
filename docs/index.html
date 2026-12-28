@@ -156,7 +156,7 @@
     <section class="roadmap" aria-label="Goal and Architecture Roadmap">
       <p><strong>Goal:</strong> Evolve the general-purpose Source of Truth data architecture itself; the Brenham House, Solar Microgrid, Cloud Migration, and Campus Grid stores are test fixtures and adversarial harnesses.</p>
       <ol>
-        <li><strong>Live unscripted testbed:</strong> UK White Rose CCS FEED Cycle 1 drove <code>v1.5.0</code> (field provenance &amp; monotonic repair); Cycle 2 runs next on <code>v1.5.0</code>.</li>
+        <li><strong>Live unscripted testbed:</strong> UK White Rose CCS FEED Cycle 1 drove <code>v1.4.0</code> (field provenance &amp; monotonic repair) and Cycle 2 drove <code>v1.5.0</code> (canonical provenance, compact delta &amp; <code>on_write</code> guards); Cycle 3 runs next on <a href="https://github.com/lowry77880/agent-SoT/tree/testbed/white-rose-ccs/experiments/white-rose-ccs" style="color:var(--accent)"><code>testbed/white-rose-ccs</code></a>.</li>
         <li><strong>Cross-store composition:</strong> Add verifiable cross-store references and pinned read-only dependencies across linked stores.</li>
         <li><strong>Cold-start adoption:</strong> Keep <code>sot.py init</code> and MCP setup effortless for outside builders on their own domains.</li>
       </ol>
@@ -165,7 +165,7 @@
     <section class="stats" aria-label="v1.5.0 Verified Benchmarks">
       <div class="stat"><strong>8,911 B</strong><span>Cold-start onboarding</span></div>
       <div class="stat"><strong>22 MCP Tools</strong><span>Stdio + HTTP/SSE</span></div>
-      <div class="stat"><strong>84 / 84 Pass</strong><span>Stdlib-only test suite</span></div>
+      <div class="stat"><strong>85 / 85 Pass</strong><span>Stdlib-only test suite</span></div>
       <div class="stat"><strong>1,500 Events</strong><span>O(delta) + disjoint rebase</span></div>
     </section>
 
@@ -174,13 +174,13 @@
         <h2>Interactive Viewer &rarr;</h2>
         <p>Explore the bundled Brenham House and Solar Microgrid test fixtures, event log, dependency DAG, and contract-driven SVG drawings.</p>
       </a>
-      <a class="card" href="./agent-sot-v1-paper.pdf">
-        <h2>Technical Paper (PDF) &rarr;</h2>
-        <p>Illustrated technical paper covering the v1.0.0 architecture plus the v1.1.0–v1.5.0 Phase 1–3 concurrency, scale &amp; federation addendum.</p>
-      </a>
       <a class="card" href="https://github.com/lowry77880/agent-SoT/blob/main/docs/paper.md">
-        <h2>Technical Paper (Markdown) &rarr;</h2>
-        <p>Read the full illustrated technical paper directly on GitHub with embedded figures.</p>
+        <h2>Current Technical Paper (v1.5.0) &rarr;</h2>
+        <p>Up-to-date illustrated technical paper on GitHub covering v1.0.0 through the v1.4.0–v1.5.0 White Rose CCS pivots.</p>
+      </a>
+      <a class="card" href="./agent-sot-v1-paper.pdf">
+        <h2>v1.0 Paper PDF (Archived) &rarr;</h2>
+        <p>Archived v1.0 illustrated paper PDF (includes v1.1.0–v1.3.0 addendum). See the Markdown paper for current v1.5.0 coverage.</p>
       </a>
       <a class="card" href="https://github.com/lowry77880/agent-SoT/blob/main/docs/episodes/README.md">
         <h2>21-Episode Video Series &rarr;</h2>
@@ -188,7 +188,11 @@
       </a>
       <a class="card" href="https://github.com/lowry77880/agent-SoT/releases/tag/v1.5.0">
         <h2>v1.5.0 GitHub Release &rarr;</h2>
-        <p>First-class field provenance &amp; overwrite guards, delta-violation monotonic repair, richer predicates, and 97.4% smaller default <code>schema</code>.</p>
+        <p>Canonical <code>field_provenance</code> schemas, compact attributed <code>delta</code> (&minus;65.3% bytes), incremental <code>on_write</code> provenance guards, <code>propose --unset</code>, and Episode 21.</p>
+      </a>
+      <a class="card" href="https://github.com/lowry77880/agent-SoT/tree/testbed/white-rose-ccs/experiments/white-rose-ccs">
+        <h2>White Rose CCS Testbed &rarr;</h2>
+        <p>Inspect the live 4-agent engineering testbed branch (real UK CCS FEED docs, 122 events, friction logs, and cycle journals).</p>
       </a>
       <a class="card" href="https://github.com/lowry77880/agent-SoT">
         <h2>Source Repository &rarr;</h2>

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<title>agent-SoT v1.0.0–v1.2.0 — Technical Architecture Paper</title>
+<title>agent-SoT v1.0.0 Paper (Archived HTML Source, through v1.3.0)</title>
 <style>
   @page {
     size: letter;
@@ -157,6 +157,12 @@
 </head>
 <body>
 
+<div style="background:#EFF6FF;border:1px solid #93C5FD;color:#1E3A8A;padding:10px 14px;border-radius:6px;margin-bottom:14px;font-size:9.2pt;">
+  <strong>Archived v1.0 Paper (HTML/PDF print source, covering <code>v1.0.0</code> + <code>v1.1.0</code>–<code>v1.3.0</code>):</strong>
+  For the current <code>v1.5.0</code> technical paper (including the White Rose CCS <code>v1.4.0</code>–<code>v1.5.0</code> pivots), read
+  <a href="https://github.com/lowry77880/agent-SoT/blob/main/docs/paper.md" style="color:#1D4ED8;font-weight:600;">docs/paper.md on GitHub</a>.
+</div>
+
 <div class="title-block">
   <h1>agent-SoT v1.0.0: Designing a Data Architecture for Stateless, Token-Metered AI Agents</h1>
   <div class="meta">
@@ -190,7 +196,7 @@
 <p><code>agent-SoT v1.0.0</code> is implemented in pure Python 3 standard library (<code>sot.py</code> + 23 modules in <code>sot_pkg/</code>, totaling <strong>9,865 LOC</strong> with zero external dependencies). All state derives deterministically from a single append-only primary record.</p>
 
 <figure>
-  <img src="file:///workspace/house-sot-paper/figures/fig1-architecture.png" alt="Figure 1 — agent-SoT v1.0.0 System Architecture"/>
+  <img src="./figures/fig1-architecture.png" alt="Figure 1 — agent-SoT v1.0.0 System Architecture"/>
   <figcaption><strong>Figure 1:</strong> End-to-end architecture of agent-SoT v1.0.0, showing the CLI/MCP transport boundary, single live vocabulary write gate, append-only hash-chained event log, layered authority &amp; pre-commit simulation engine, token-budgeted read projections, and fail-closed HTTP/SSE follower sync.</figcaption>
 </figure>
 
@@ -212,7 +218,7 @@
 <p>Enforcing a hard <strong><code>&lt;10 KB</code> (<code>10,240 B</code>) cold-start onboarding ceiling</strong> (<code>discover</code> + <code>manifest.json</code> + <code>views/index.json</code>) and introducing deterministic <code>context-pack</code> retrieval transformed first-turn reliability for stateless agents.</p>
 
 <figure>
-  <img src="file:///workspace/house-sot-paper/figures/fig2-context-pack-tokens.png" alt="Figure 2 — Verified Token and Byte Efficiency"/>
+  <img src="./figures/fig2-context-pack-tokens.png" alt="Figure 2 — Verified Token and Byte Efficiency"/>
   <figcaption><strong>Figure 2:</strong> Verified byte and token efficiency across Cold-Eyes v5 (software-release domain, zero-source-peek) and the 295-event Brenham house reference store.</figcaption>
 </figure>
 
@@ -240,7 +246,7 @@
 <p>When our Recorder agent only summarized commits, every cycle looked green. Adding a narrow <strong>Skeptical Challenger</strong> habit—ignore commit summaries and run one fresh isolated edge-case check per cycle—caught real contract bugs <strong>three cycles in a row</strong> while 51+ unit tests passed: <code>GAP-82</code> (Cycle 34: net LOC growth during CLI split), <code>GAP-83</code> (Cycle 35: residential vocabulary leaking into neutral stores), and <code>GAP-84</code> (Cycle 36: post-<code>init</code> static-schema split-brain &amp; permissive role default). Our zero-source-peek Cold-Eyes v5 test on <code>software-release</code> likewise caught two real write-ergonomics bugs fixed before tagging <code>v1.0.0</code>.</p>
 
 <figure>
-  <img src="file:///workspace/house-sot-paper/figures/fig3-evolution-37-cycles.png" alt="Figure 3 — 37-Cycle Architectural Evolution"/>
+  <img src="./figures/fig3-evolution-37-cycles.png" alt="Figure 3 — 37-Cycle Architectural Evolution"/>
   <figcaption><strong>Figure 3:</strong> Six architectural eras from v0 to v1.0.0 (Dec 22–28, 2026), highlighting the 3-for-3 Skeptical Challenger contract catches in Cycles 34–36.</figcaption>
 </figure>
 
@@ -274,7 +280,7 @@
 <p>To move from architectural proof-of-concept to reproducible empirical evidence, we propose a <strong>three-phase testing roadmap</strong> (total estimated budget: <strong>~1.35M–3.45M tokens</strong>).</p>
 
 <figure>
-  <img src="file:///workspace/house-sot-paper/figures/fig4-multi-agent-test-roadmap.png" alt="Figure 4 — 3-Phase Multi-Agent Testing Roadmap"/>
+  <img src="./figures/fig4-multi-agent-test-roadmap.png" alt="Figure 4 — 3-Phase Multi-Agent Testing Roadmap"/>
   <figcaption><strong>Figure 4:</strong> Three-phase realistic multi-agent testing roadmap, progressing from live 3-agent concurrency to 10K-event chaos/fork testing and a controlled 3-backend A/B benchmark.</figcaption>
 </figure>
 
