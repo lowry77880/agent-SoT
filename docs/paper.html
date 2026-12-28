@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>agent-SoT v1.0.0–v1.2.0 — Technical Architecture Paper</title>
+<style>
+  @page {
+    size: letter;
+    margin: 0.54in 0.65in 0.58in 0.65in;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #0F172A;
+    font-size: 9.8pt;
+    line-height: 1.48;
+    margin: 0;
+    padding: 0;
+    background: #FFFFFF;
+  }
+  .title-block {
+    border-bottom: 2px solid #0F172A;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-size: 20pt;
+    line-height: 1.2;
+    margin: 0 0 8px 0;
+    color: #0F172A;
+    letter-spacing: -0.3px;
+  }
+  .meta {
+    font-size: 9pt;
+    color: #475569;
+    line-height: 1.45;
+  }
+  .meta strong { color: #0F172A; }
+  .abstract {
+    background: #F8FAFC;
+    border-left: 3.5px solid #1D4ED8;
+    padding: 12px 16px;
+    margin: 14px 0 20px 0;
+    border-radius: 0 6px 6px 0;
+  }
+  .abstract h2 {
+    margin-top: 0;
+    font-size: 11pt;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #1E3A8A;
+    border: none;
+    padding: 0;
+  }
+  h2 {
+    font-size: 13.5pt;
+    color: #0F172A;
+    margin: 18px 0 7px 0;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #E2E8F0;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+  h3 {
+    font-size: 11pt;
+    color: #1E293B;
+    margin: 14px 0 6px 0;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+  p { margin: 0 0 9px 0; }
+  ul, ol { margin: 0 0 10px 0; padding-left: 20px; }
+  li { margin-bottom: 4px; }
+  code {
+    font-family: "JetBrains Mono", "SFMono-Regular", Consolas, Menlo, monospace;
+    font-size: 8.8pt;
+    background: #F1F5F9;
+    padding: 1px 4px;
+    border-radius: 3px;
+    color: #0F172A;
+  }
+  pre {
+    background: #0F172A;
+    color: #E2E8F0;
+    padding: 11px 14px;
+    border-radius: 6px;
+    font-family: "JetBrains Mono", "SFMono-Regular", Consolas, Menlo, monospace;
+    font-size: 8.5pt;
+    line-height: 1.48;
+    overflow-x: auto;
+    break-inside: avoid;
+  }
+  pre code { background: none; color: inherit; padding: 0; }
+  .callout {
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin: 12px 0;
+    break-inside: avoid;
+  }
+  .callout strong { color: #1E3A8A; }
+  figure {
+    margin: 11px 0 13px 0;
+    padding: 8px;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    background: #FFFFFF;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 3.15in;
+    object-fit: contain;
+    border-radius: 3px;
+  }
+  figcaption {
+    font-size: 8.6pt;
+    color: #475569;
+    margin-top: 7px;
+    line-height: 1.4;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 14px 0;
+    font-size: 9pt;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  th {
+    background: #F1F5F9;
+    color: #0F172A;
+    font-weight: 700;
+    text-align: left;
+    padding: 7px 9px;
+    border-bottom: 1.5px solid #CBD5E1;
+  }
+  td {
+    padding: 6px 9px;
+    border-bottom: 1px solid #E2E8F0;
+    vertical-align: top;
+  }
+  tr:nth-child(even) td { background: #F8FAFC; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .footer-note {
+    margin-top: 18px;
+    padding-top: 10px;
+    border-top: 1px solid #E2E8F0;
+    font-size: 8.5pt;
+    color: #64748B;
+  }
+</style>
+</head>
+<body>
+
+<div class="title-block">
+  <h1>agent-SoT v1.0.0: Designing a Data Architecture for Stateless, Token-Metered AI Agents</h1>
+  <div class="meta">
+    <strong>Authors:</strong> Tim Lowry &amp; the Agent-SoT Multi-Agent Experiment &nbsp;|&nbsp;
+    <strong>Date:</strong> December 28, 2026 &nbsp;|&nbsp;
+    <strong>Release:</strong> <code>v1.0.0</code> + <code>v1.1.0</code>–<code>v1.3.0</code> addendum (71/71 tests)<br/>
+    <strong>Repository:</strong> https://github.com/lowry77880/agent-SoT &nbsp;|&nbsp;
+    <strong>License:</strong> MIT License
+  </div>
+</div>
+
+<div class="abstract">
+  <h2>Abstract</h2>
+  <p>Most collaborative data stores—wikis, issue trackers, Git repositories of prose Markdown, and relational CRUD apps—assume a human user who reads documentation once, carries social context across days, and resolves edit collisions in chat. Autonomous AI agents operate under opposite constraints: they wake up stateless on every turn, pay per token for context, interpret advertised schemas literally, and silently clobber concurrent work when forced into "last write wins" storage.</p>
+  <p>This paper documents <strong>agent-SoT <code>v1.0.0</code></strong>, a zero-dependency, event-sourced <strong>data architecture</strong> and Model Context Protocol (MCP) server built over 37 autonomous multi-agent iteration cycles (December 22–28, 2026). Using a real-world physical-engineering dataset—a 3,500 sq ft high-performance single-family house in Brenham, Texas (IECC Climate Zone 2A)—strictly as a concrete data test case (not a CAD system), we evolved the core into a domain-neutral Python 3 standard-library package (23 modules, 9,865 LOC, 53/53 passing tests) verified across three distinct domains: residential engineering (<code>house-sot</code>), electrical <code>microgrid</code>, and <code>software-release</code>.</p>
+  <p>Four non-obvious architectural lessons emerged once stateless, token-metered agents became the primary users: (1) hard byte budgets on self-discovery (<code>&lt;10 KB</code>) and deterministic <code>context-pack</code> retrieval (<strong>20.15×</strong> smaller than raw logs) beat prose documentation; (2) any split between advertised schema and enforced validation traps autonomous callers (<code>GAP-84</code>), requiring one live vocabulary path and least-privilege <code>observer</code> defaults; (3) pre-commit counterfactual <code>simulate</code> plus layered authority rules replaces "last write wins"; and (4) a narrow "Skeptical Challenger" agent habit caught real contract bugs three cycles in a row (<code>GAP-82</code>, <code>GAP-83</code>, <code>GAP-84</code>) that 51+ passing unit tests missed.</p>
+</div>
+
+<h2>1. Motivation: Why Human-First Stores Fail Autonomous Agents</h2>
+<p>When an engineering or operations project spans multiple specialist agents—such as an architect, structural engineer, energy modeler, and code official, or a release manager, security reviewer, and SRE—three failure modes appear immediately in conventional stores:</p>
+<ul>
+  <li><strong>Context-window bloat and cold-start tax.</strong> Humans skim a 30-page README once and keep a mental model for weeks. A stateless agent pays the onboarding cost repeatedly. Dumping an entire history or raw directory tree into context wastes tokens and degrades reasoning quality.</li>
+  <li><strong>Silent overwrites and stale downstream derivations.</strong> In flat files or mutable CRUD tables, Agent A can revise an upstream parameter without realizing Agent B's downstream calculations or approvals are now stale.</li>
+  <li><strong>Implicit authority and unwritten rules.</strong> Humans know informally that a builder cannot relax a national building code or bypass a security sign-off. Without explicit, machine-enforced authority layers, autonomous agents treat every field as equally editable.</li>
+</ul>
+<div class="callout">
+  <strong>Scope Clarification — Data Architecture, Not CAD:</strong> <code>agent-SoT</code> is strictly a <strong>data architecture</strong>, not a CAD architecture or geometric modeling tool. The Brenham, TX house case study supplied realistic multi-discipline dependencies (9 deterministic calculators spanning envelope, HVAC, electrical, structural, plumbing, and cost deltas) to stress-test provenance, authority conflicts, and calculation cascades. Domain calculators were frozen early so Cycles 8–37 focused exclusively on the domain-neutral core.
+</div>
+
+<h2>2. System Architecture</h2>
+<p><code>agent-SoT v1.0.0</code> is implemented in pure Python 3 standard library (<code>sot.py</code> + 23 modules in <code>sot_pkg/</code>, totaling <strong>9,865 LOC</strong> with zero external dependencies). All state derives deterministically from a single append-only primary record.</p>
+
+<figure>
+  <img src="file:///workspace/house-sot-paper/figures/fig1-architecture.png" alt="Figure 1 — agent-SoT v1.0.0 System Architecture"/>
+  <figcaption><strong>Figure 1:</strong> End-to-end architecture of agent-SoT v1.0.0, showing the CLI/MCP transport boundary, single live vocabulary write gate, append-only hash-chained event log, layered authority &amp; pre-commit simulation engine, token-budgeted read projections, and fail-closed HTTP/SSE follower sync.</figcaption>
+</figure>
+
+<h3>2.1 Append-Only Hash-Chained Primary Record</h3>
+<p><code>events/events.jsonl</code> is the sole primary record. Every line is a canonical JSON object carrying monotonic <code>seq</code> and <code>event_id</code>, one of 11 event types (<code>project.defined</code>, <code>entity.created</code>, <code>entity.revised</code>, <code>requirement.defined</code>, <code>input_set.defined</code>, <code>calc.bound</code>, <code>calc.run_recorded</code>, <code>view.defined</code>, <code>status.changed</code>, <code>decision.recorded</code>, <code>issue.raised</code>), full provenance (<code>actor</code>, <code>role</code>, <code>timestamp</code>, <code>rationale</code>, <code>evidence[]</code>, causal <code>parents[]</code>), and a SHA-256 hash chain (<code>prev_hash</code> → <code>hash</code>). All materialized folders (<code>entities/</code>, <code>input-sets/</code>, <code>bindings/</code>, <code>views/</code>) can be deleted and regenerated deterministically via <code>sot.py materialize</code>. Fast replay is backed by retired-pruned zlib v3 snapshots and verifiable sealed checkpoints with archive rotation.</p>
+
+<h3>2.2 Status Lifecycle &amp; Layered Authority Model</h3>
+<p>Every record progresses through a role-gated lifecycle: <strong><code>Preliminary</code> → <code>Calculated</code> → <code>Verified</code></strong>. Only roles holding the <code>verify</code> permission may promote a record to <code>Verified</code>. Requirements are modeled as layered claims with non-relaxable <code>floor_layers</code> configured in <code>manifest.json</code> (e.g., <code>national_code</code> and <code>state_local</code> beneath <code>owner</code> and <code>builder</code>). Downstream layers may tighten a requirement above the floor, but any proposal that relaxes a floor layer is deterministically rejected.</p>
+
+<h3>2.3 Deterministic DAG, Named Input Sets &amp; Pre-Commit <code>simulate</code></h3>
+<p><code>agent-SoT</code> pins exact entity versions into immutable <strong>named input sets</strong> (supporting inheritance via <code>extends</code>). Before committing a change, an agent calls <code>simulate --patch &lt;JSON&gt;</code>, which pre-validates against live store vocabulary, folds the patch in memory, evaluates cross-field invariants and downstream calculation cascades (running 9 calculators in <strong>580.3 ms</strong> parallel vs. <strong>747.7 ms</strong> sequential), and returns the exact counterfactual diff. Passing <code>--commit</code> applies subject-level optimistic concurrency with automatic rebase for disjoint-subject edits.</p>
+
+<h3>2.4 Transports, Security Hardening &amp; Fail-Closed Follower Sync</h3>
+<p>The identical contract is exposed over CLI, stdio MCP, and a stdlib HTTP/SSE MCP server (<strong>22 tools</strong>, <strong>8 resources</strong>, <strong>9 templates</strong>, <strong>4 prompts</strong>; <code>59,861 B</code> schema). HTTP mode enforces bearer-token auth, <code>--read-only</code> mode, Origin allowlist <code>403</code> guards, session TTL expiry, <code>413</code> request-size caps, and SSE <code>Last-Event-ID</code> replay with explicit <code>replay_gap</code> signaling. Followers replicate via <code>sync --pull/--push/--watch</code> protected by a <strong>3-probe fail-closed fork check</strong> (<code>/health</code> <code>log_head</code>, <code>sot://delta?meta</code>, and <code>O(log n)</code> binary search) that refuses silent overwrites and pinpoints the exact common ancestor.</p>
+
+<h2>3. Four Non-Obvious Findings from 37 Autonomous Cycles</h2>
+
+<h3>Finding 1: Hard Byte Budgets on Self-Discovery Beat Prose Documentation</h3>
+<p>Enforcing a hard <strong><code>&lt;10 KB</code> (<code>10,240 B</code>) cold-start onboarding ceiling</strong> (<code>discover</code> + <code>manifest.json</code> + <code>views/index.json</code>) and introducing deterministic <code>context-pack</code> retrieval transformed first-turn reliability for stateless agents.</p>
+
+<figure>
+  <img src="file:///workspace/house-sot-paper/figures/fig2-context-pack-tokens.png" alt="Figure 2 — Verified Token and Byte Efficiency"/>
+  <figcaption><strong>Figure 2:</strong> Verified byte and token efficiency across Cold-Eyes v5 (software-release domain, zero-source-peek) and the 295-event Brenham house reference store.</figcaption>
+</figure>
+
+<table>
+  <thead>
+    <tr><th>Benchmark Metric</th><th class="num">Verified v1.0.0</th><th class="num">Baseline / Ceiling</th><th>Reduction / Margin</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Cold-Eyes v5 <code>context-pack</code> (<code>software-release</code>)</td><td class="num"><strong>998 B</strong> (~226 tok)</td><td class="num">20,110 B raw log</td><td><strong>20.15× smaller</strong></td></tr>
+    <tr><td>Cold-Eyes v5 MCP <code>read</code> (<code>software-release</code>)</td><td class="num"><strong>2,513 B</strong></td><td class="num">20,110 B raw log</td><td>8.0× smaller</td></tr>
+    <tr><td>Brenham house cold-start onboarding (295 events)</td><td class="num"><strong>8,911 B</strong> (~2,228 tok)</td><td class="num">10,240 B hard cap</td><td>1,329 B headroom</td></tr>
+    <tr><td>Fresh domain-neutral <code>init</code> onboarding</td><td class="num"><strong>4,265 B</strong> (~1,066 tok)</td><td class="num">10,240 B hard cap</td><td>5,975 B headroom</td></tr>
+    <tr><td>Brenham <code>context-pack</code> (1 op)</td><td class="num"><strong>~1,800 tok</strong></td><td class="num">~5,214 tok (5 ops)</td><td><strong>2.9× fewer tokens</strong></td></tr>
+    <tr><td>Brenham incremental <code>context-pack --since</code></td><td class="num"><strong>~165 tok</strong></td><td class="num">~5,214 tok (5 ops)</td><td><strong>31.6× fewer tokens</strong></td></tr>
+  </tbody>
+</table>
+
+<h3>Finding 2: Live Schema-vs-Validation Parity &amp; Least-Privilege Defaults (<code>GAP-84</code>)</h3>
+<p>Autonomous agents trust advertised contracts literally. In Cycle 36, an isolated post-<code>init</code> test (<code>init --domain aerospace</code>, adding custom roles <code>flight_director</code> and <code>external_auditor</code> and layer <code>faa_reg</code> to <code>manifest.json</code>) exposed a split-brain defect: <code>schema --json</code> advertised <code>flight_director</code> 10 times, yet <code>propose --role flight_director --dry-run</code> and <code>simulate</code> both failed with exit <code>2</code> because copied schema files still held static role enums—while <code>store_permissions()</code> silently granted unknown custom roles contributor write access instead of read-only. Cycle 37 (<code>v1.0.0</code>) unified discovery and validation through <code>schema_check.apply_store_vocabulary()</code> and <code>load_store_schema()</code>, and defaulted unmapped custom roles to least-privilege <code>observer</code>.</p>
+
+<h3>Finding 3: Counterfactual <code>simulate</code> + Layered Authority Replaces "Last Write Wins"</h3>
+<p>Pairing immutable named input sets, non-relaxable authority floors, advisory subject leases, and read-only pre-commit <code>simulate</code> gives autonomous agents a safe hypothesis-testing loop before touching shared state.</p>
+
+<h3>Finding 4: The "Skeptical Challenger" Multi-Agent Pattern</h3>
+<p>When our Recorder agent only summarized commits, every cycle looked green. Adding a narrow <strong>Skeptical Challenger</strong> habit—ignore commit summaries and run one fresh isolated edge-case check per cycle—caught real contract bugs <strong>three cycles in a row</strong> while 51+ unit tests passed: <code>GAP-82</code> (Cycle 34: net LOC growth during CLI split), <code>GAP-83</code> (Cycle 35: residential vocabulary leaking into neutral stores), and <code>GAP-84</code> (Cycle 36: post-<code>init</code> static-schema split-brain &amp; permissive role default). Our zero-source-peek Cold-Eyes v5 test on <code>software-release</code> likewise caught two real write-ergonomics bugs fixed before tagging <code>v1.0.0</code>.</p>
+
+<figure>
+  <img src="file:///workspace/house-sot-paper/figures/fig3-evolution-37-cycles.png" alt="Figure 3 — 37-Cycle Architectural Evolution"/>
+  <figcaption><strong>Figure 3:</strong> Six architectural eras from v0 to v1.0.0 (Dec 22–28, 2026), highlighting the 3-for-3 Skeptical Challenger contract catches in Cycles 34–36.</figcaption>
+</figure>
+
+<h2>4. Verified <code>v1.0.0</code> Benchmark Summary</h2>
+<table>
+  <thead>
+    <tr><th>Category</th><th>Metric</th><th>Verified Value (commit <code>123b0fe</code>)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Codebase</strong></td><td>Core package size</td><td>23 modules in <code>sot_pkg/</code> + <code>sot.py</code> (49 L) = <strong>9,865 LOC</strong> (stdlib only)</td></tr>
+    <tr><td><strong>Quality</strong></td><td>Unit &amp; regression tests</td><td><strong>53 / 53 PASS</strong> (0 warnings, ~35 s)</td></tr>
+    <tr><td><strong>Integrity</strong></td><td>Strict log validation</td><td>Exit <code>0</code> on Brenham (295 events, 0/0), <code>microgrid</code> (7 events, 0/0), fresh <code>init</code></td></tr>
+    <tr><td><strong>Staleness</strong></td><td><code>check-stale --active-only</code></td><td>Exit <code>0</code> (<strong>15</strong> active / <strong>67</strong> retired / <strong>0</strong> flagged)</td></tr>
+    <tr><td><strong>Query Efficiency</strong></td><td>5 standard role queries</td><td><strong>8 contract ops</strong> (1.6 ops/query avg)</td></tr>
+    <tr><td><strong>DAG Compute</strong></td><td>Full 9-calc recompute</td><td><strong>580.3 ms</strong> parallel vs. <strong>747.7 ms</strong> sequential</td></tr>
+    <tr><td><strong>MCP Contract</strong></td><td>Tool &amp; resource surface</td><td><strong>22 tools</strong>, <strong>8 resources</strong>, <strong>9 templates</strong>, <strong>4 prompts</strong> (<code>59,861 B</code> schema)</td></tr>
+    <tr><td><strong>Network Latency</strong></td><td>HTTP/SSE MCP median</td><td><strong>43.9 ms</strong> / op</td></tr>
+    <tr><td><strong>Replication</strong></td><td>Remote HTTP delta sync</td><td><strong>136.4 ms</strong> push / <strong>102.2 ms</strong> pull</td></tr>
+  </tbody>
+</table>
+
+<h2>5. Honest Limitations &amp; Current Tradeoffs</h2>
+<ul>
+  <li><strong>Single-box simulated concurrency so far:</strong> All runs to date executed on a single Linux host with scripted or short-lived agent turns rather than long-running distributed LLM teams.</li>
+  <li><strong>Modest reference corpus size:</strong> The Brenham house fixture holds 295 events (with a Cycle 18 synthetic check up to 2,000 events). Live 10,000+ event load with deep lineage graphs remains to be benchmarked.</li>
+  <li><strong>Python stdlib HTTP server tradeoffs:</strong> Zero external dependencies makes local and small-team adoption effortless, but stdlib <code>ThreadingHTTPServer</code> is not a substitute for a reverse-proxied production server at high internet QPS.</li>
+  <li><strong>Two uncapped modules:</strong> 20 of 22 core modules sit under the 700-line cap; <code>core.py</code> (1,026 L) and <code>views.py</code> (966 L) remain uncapped to avoid risky pre-release refactors.</li>
+</ul>
+
+<h2>6. Next Steps: More Realistic Multi-Agent Testing</h2>
+<p>To move from architectural proof-of-concept to reproducible empirical evidence, we propose a <strong>three-phase testing roadmap</strong> (total estimated budget: <strong>~1.35M–3.45M tokens</strong>).</p>
+
+<figure>
+  <img src="file:///workspace/house-sot-paper/figures/fig4-multi-agent-test-roadmap.png" alt="Figure 4 — 3-Phase Multi-Agent Testing Roadmap"/>
+  <figcaption><strong>Figure 4:</strong> Three-phase realistic multi-agent testing roadmap, progressing from live 3-agent concurrency to 10K-event chaos/fork testing and a controlled 3-backend A/B benchmark.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Phase 1 — Live 3-Agent Concurrency (~300K–800K tokens):</strong> Connect three independent LLM agents with distinct roles concurrently over HTTP/SSE MCP. Mix disjoint edits (auto-rebase), deliberate same-subject collisions (advisory leases &amp; optimistic concurrency), and adversarial floor-layer/permission tests. Target: 0% silent overwrites and verified SSE fan-out convergence.</li>
+  <li><strong>Phase 2 — 10K-Event Chaos, Fork &amp; Scale (~50K–150K tokens):</strong> Stress a 10,000-event synthetic corpus with multi-follower <code>sync --pull --watch</code> topologies, injecting mid-stream disconnects (<code>Last-Event-ID</code> replay &amp; <code>replay_gap</code>), forced divergent branches (3-probe <code>O(log n)</code> fail-closed fork detection), and live checkpoint rotation.</li>
+  <li><strong>Phase 3 — 3-Backend A/B Benchmark (~1.0M–2.5M tokens):</strong> Run identical multi-turn engineering and release-gate tasks across <strong>agent-SoT</strong>, <strong>Markdown + Git</strong>, and <strong>Vector-RAG</strong> to quantify where structured event sourcing pays off—and where simpler Markdown suffices.</li>
+</ul>
+
+<p><strong>Core experimental metrics across all phases:</strong> (1) <em>Silent-Overwrite Rate (%)</em>, (2) <em>Downstream Staleness Catch Rate (%)</em>, (3) <em>Conflict Resolution Latency (s / turns)</em>, and (4) <em>Total Token Spend (tokens / task)</em>.</p>
+
+<h2>7. Reproducibility &amp; Quickstart</h2>
+<pre><code>git clone https://github.com/lowry77880/agent-SoT.git
+cd agent-SoT
+python3 -m unittest discover -s tests   # 53/53 PASS
+python3 bench.py                        # v1.0.0 benchmarks
+python3 sot.py init ./my-store --name release-gate --domain software-release
+python3 sot.py --root ./my-store mcp --http 127.0.0.1:8765 --token "$SOT_MCP_TOKEN"</code></pre>
+
+
+<h2>8. Addendum: Live Multi-Agent Verification, Scale &amp; Federation (<code>v1.1.0</code>–<code>v1.3.0</code>)</h2>
+<p>Following the <code>v1.0.0</code> release, we executed Phases 1 and 2 of the live multi-agent testing roadmap over HTTP/SSE MCP against fresh, domain-neutral stores. Both phases surfaced real failure modes that static unit tests had not caught, leading to two targeted releases: <code>v1.1.0</code> (commit <code>7e4dbff</code>) and <code>v1.2.0</code> (commit <code>b47856a</code>), expanding the stdlib test suite to <strong>71/71 passing tests</strong> (<code>53</code> v1.0 baseline + <code>8</code> v1.1 + <code>5</code> v1.2).</p>
+
+<h3>8.1 Phase 1: Live 3-Agent Concurrency &amp; the <code>v1.1.0</code> Pivot</h3>
+<p>Three independent agents operating with zero source-code peeking connected simultaneously to a live HTTP/SSE MCP server on a fresh <code>cloud-migration</code> store. While the hash-chained event log, RFC 7396 concurrent merges, advisory lease contention, and SSE <code>Last-Event-ID</code> replay held up with zero corruption, the live run exposed <strong>seven real <code>v1.0.0</code> bugs and gaps</strong>:</p>
+<ul>
+  <li><strong>P0 lease-squatting RBAC bypass:</strong> <code>lease</code> and <code>release</code> did not enforce role permissions, allowing an undeclared read-only <code>external_observer</code> to acquire write-blocking leases.</li>
+  <li><strong>Requirement enforcement gap:</strong> The requirement resolver checked only requirement-vs-requirement conflicts, not whether target entity fields satisfied active requirements.</li>
+  <li><strong>Manifest contract trap:</strong> <code>discover</code> emitted <code>permissions_by_role</code> while <code>manifest.json</code> expected <code>role_permissions</code>, and <code>validate --strict</code> did not flag unknown manifest keys—silently downgrading custom roles to read-only.</li>
+  <li><strong>Read-only <code>simulate</code>, <code>@head</code> visibility, entity kinds &amp; lease scoping:</strong> <code>simulate(commit=false)</code> required write permission; <code>read</code>/<code>query</code>/<code>simulate</code> defaulted to <code>baseline-v1</code> instead of <code>@head</code>; <code>entity.schema.json</code> hardcoded physical-build kinds; and <code>context-pack</code> leaked store-wide leases.</li>
+</ul>
+<p><strong>The <code>v1.1.0</code> pivot</strong> fixed all seven items cleanly (machine-enforced entity-level requirement predicates in <code>sot_pkg/predicates.py</code>, <code>@head</code> defaults, P0 lease RBAC, strict manifest validation, read-only <code>simulate</code>, manifest-extensible <code>entity_kinds</code>, and scoped context-pack leases). Re-running Phase 1 live against <code>v1.1.0</code> confirmed every fix: proposing <code>rpo_seconds: 120</code> against an active <code>security_policy</code> floor (<code>rpo_seconds &lt;= 60</code>) was hard-rejected, with <code>0</code> errors, <code>0</code> warnings, and an intact hash chain.</p>
+
+<h3>8.2 Phase 2: 10-Agent Stress Test &amp; <code>v1.2.0</code> Concurrency Speedup</h3>
+<p>We then ran a synchronized <strong>10-process HTTP/SSE concurrency stress test</strong> (<code>188</code> operations across 10 agents on a fresh <code>enterprise-release-phase2</code> store). <strong>100% of invariants passed on both <code>v1.1.0</code> and <code>v1.2.0</code></strong>: <code>0</code> server errors/tracebacks, <code>validate --strict</code> clean (<code>102/102</code> events intact), <code>0</code> floor-predicate leaks (<code>11/11</code> violating <code>propose</code> + <code>3/3</code> violating <code>simulate</code> rejected), <code>0</code> RBAC bypasses (<code>35/35</code> unauthorized calls rejected), <code>14/14</code> disjoint concurrent keys merged via RFC 7396 on <code>system.primary_db</code>, and <code>8/8</code> <code>context-pack</code> reads under <code>budget=500</code>.</p>
+<p>Phase 2 exposed ~1-second p99 tail spikes from the global <code>hub.lock</code> + <code>request_queue_size=5</code> and a pre-connect SSE gap between <code>resources/subscribe</code> and initial <code>GET /mcp/events</code>. In <code>v1.2.0</code>, replacing the global lock with an RWLock, thread-local stdio capture, <code>_CACHE_LOCK</code>/<code>_MATERIALIZE_LOCK</code>, <code>request_queue_size=128</code>, initial-connect SSE auto-flush (<code>3/3</code> subscribers <code>monotonic_gapless: true</code> from <code>id: 1</code>), and <code>query --kind</code> schema clarity delivered up to <strong>16.6&times;</strong> lower p99 latency:</p>
+
+<table class="s8-compact">
+  <thead>
+    <tr>
+      <th>Operation (10-Agent Phase 2 Storm)</th>
+      <th class="num"><code>v1.1.0</code> p99 (ms)</th>
+      <th class="num"><code>v1.2.0</code> p99 (ms)</th>
+      <th class="num">p99 Speedup</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><code>lease</code></td><td class="num">1,189.1</td><td class="num">71.7</td><td class="num"><strong>16.6&times;</strong></td></tr>
+    <tr><td><code>context-pack</code> (<code>budget=500</code>)</td><td class="num">353.6</td><td class="num">81.7</td><td class="num"><strong>4.3&times;</strong></td></tr>
+    <tr><td><code>read</code> / <code>query</code> / <code>delta</code></td><td class="num">1,061.9</td><td class="num">282.6</td><td class="num"><strong>3.8&times;</strong></td></tr>
+    <tr><td><code>rbac_probe</code> (rejected)</td><td class="num">1,213.0</td><td class="num">355.2</td><td class="num"><strong>3.4&times;</strong></td></tr>
+    <tr><td><code>write</code> (<code>propose</code>)</td><td class="num">1,078.6</td><td class="num">431.4</td><td class="num"><strong>2.5&times;</strong></td></tr>
+    <tr><td><code>simulate</code> (<code>commit=false</code>)</td><td class="num">288.5</td><td class="num">175.5</td><td class="num"><strong>1.6&times;</strong> (p50 <strong>2.0&times;</strong>)</td></tr>
+  </tbody>
+</table>
+
+
+<style>.s8-compact th, .s8-compact td { padding: 4px 7px !important; font-size: 8.6pt !important; } .s8-compact { margin: 6px 0 8px 0 !important; }</style>
+<h3 style="margin-top:10px;margin-bottom:4px;">8.3 Phase 3: 1,500-Event Scale, Archive Rotation &amp; <code>v1.3.0</code> O(delta) + Disjoint <code>sync --rebase</code></h3>
+<p>We drove a fresh 66-entity, 8-role infrastructure store to <strong>1,050–1,500 events across 3 rotated archive segments</strong>. Cryptographic tamper detection (<code>3/3</code> single-byte bundle/archive attacks rejected), <code>14.4&times;</code> portable bundle compression, <code>110/110</code> gapless HTTP/SSE <code>Last-Event-ID</code> replay across mid-burst rotation (plus clean <code>event: replay_gap</code> past the 256-event buffer), and <code>validate --strict</code> at 1,500 events all passed with <strong>0 errors and 0 warnings</strong>.</p>
+<p>To eliminate the O(N) write/simulation scaling cliffs surfaced at 1,050 events, <strong><code>v1.3.0</code></strong> routes <code>propose</code>, <code>simulate</code>, and <code>materialize</code> through <code>cached_state()</code> with copy-on-write state overlays and incremental event validation, preserves <code>_STATE_CACHE</code> on unchanged <code>set_root()</code>, and adds conservative disjoint-entity <code>sync --rebase</code> / <code>import-delta --rebase</code> (<code>sot_pkg/rebase.py</code>), expanding the test suite to <strong>71/71 passing tests</strong>:</p>
+
+<table class="s8-compact">
+  <thead>
+    <tr>
+      <th>Operation at 1,050+ Events</th>
+      <th class="num"><code>v1.2.0</code> p50 / p99 (ms)</th>
+      <th class="num"><code>v1.3.0</code> p50 / p99 (ms)</th>
+      <th class="num">Speedup (p50 / p99)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><code>simulate</code> (in-process)</td><td class="num">80.6 / 161.9</td><td class="num"><strong>16.0 / 17.9</strong></td><td class="num"><strong>5.04&times; / 9.02&times;</strong></td></tr>
+    <tr><td><code>delta</code> (50 ev, in-process)</td><td class="num">18.1 / 27.0</td><td class="num"><strong>4.8 / 7.9</strong></td><td class="num"><strong>3.77&times; / 3.41&times;</strong></td></tr>
+    <tr><td><code>context-pack</code> (<code>budget=500</code>)</td><td class="num">18.7 / 19.0</td><td class="num"><strong>5.4 / 7.9</strong></td><td class="num"><strong>3.43&times; / 2.42&times;</strong></td></tr>
+    <tr><td><code>read</code> / <code>query</code> (in-process)</td><td class="num">22.9 / 29.2</td><td class="num"><strong>8.7 / 11.2</strong></td><td class="num"><strong>2.63&times; / 2.62&times;</strong></td></tr>
+    <tr><td><code>propose</code> (in-process)</td><td class="num">120.7 / 154.6</td><td class="num"><strong>49.1 / 67.9</strong></td><td class="num"><strong>2.46&times; / 2.28&times;</strong></td></tr>
+    <tr><td>6-client HTTP <code>propose</code> (1,086+ ev)</td><td class="num">186.3 / 965.4</td><td class="num"><strong>73.5 / 667.0</strong></td><td class="num"><strong>2.54&times; / 1.45&times;</strong></td></tr>
+    <tr><td>6-client HTTP <code>simulate</code> (1,086+ ev)</td><td class="num">186.7 / 273.3</td><td class="num"><strong>83.3 / 223.6</strong></td><td class="num"><strong>2.24&times; / 1.22&times;</strong></td></tr>
+    <tr><td>6-client HTTP burst (<code>72/72</code> ops, <code>0</code> err)</td><td class="num">24.88 ops/s</td><td class="num"><strong>48.49 ops/s</strong></td><td class="num"><strong>1.95&times; throughput</strong></td></tr>
+  </tbody>
+</table>
+
+<p><strong>Conservative disjoint-entity federation:</strong> Default <code>sync</code> and <code>import-delta</code> remain strictly fail-closed (<code>rc=3</code>, <code>delta_conflict</code>). With <code>--rebase</code>, live HTTP <code>sync --pull --rebase</code> cleanly merged disjoint offline edits (<code>facility.node_00</code> vs <code>service.node_03</code>) in <code>178.4 ms</code> with exact <code>state_hash</code> convergence after push and <code>validate --strict</code> clean, while same-entity and global/requirement/policy conflicts strictly failed closed (<code>rc=3</code>, <code>rebase_conflict</code>, zero mutation).</p>
+
+<div class="footer-note">
+  Published under the MIT License · Tim Lowry &amp; the Agent-SoT Multi-Agent Experiment (Dec 28, 2026) · https://github.com/lowry77880/agent-SoT (<code>v1.0.0</code> baseline + <code>v1.1.0</code>–<code>v1.3.0</code> empirical addendum)
+</div>
+
+</body>
+</html>

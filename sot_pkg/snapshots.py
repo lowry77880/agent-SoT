@@ -68,6 +68,97 @@ def _read_tail_events(log_path, byte_offset):
     return tail
 
 
+def advance_state_cache(st, log_path=None):
+    """Store an already-validated post-write state directly in _STATE_CACHE."""
+    lp = log_path or _core.LOG
+    with _CACHE_LOCK:
+        if not os.path.isfile(lp):
+            _STATE_CACHE["key"] = None
+            _STATE_CACHE["state"] = None
+            return
+        s = os.stat(lp)
+        prev_key = _STATE_CACHE["key"]
+        if prev_key is not None and prev_key[0] == lp and prev_key[1] == s.st_ino and s.st_size > prev_key[3]:
+            _STATE_CACHE["incremental_hits"] += 1
+        _STATE_CACHE["key"] = (lp, s.st_ino, s.st_mtime_ns, s.st_size)
+        _STATE_CACHE["state"] = st
+
+
+def state_head_prev(st):
+    """Return a minimal prev-event stub {'seq', 'hash'} for seal(), or None if log is empty."""
+    _, head_hash, head_seq, event_count = state_head(st)
+    if not event_count:
+        return None
+    return {"seq": head_seq, "hash": head_hash}
+
+
+def check_expected_head_state(st, expected_head):
+    """Verify optimistic concurrency head hash against a state dict without loading events."""
+    if not expected_head:
+        return
+    exp = str(expected_head).strip()
+    head_event, actual, _, _ = state_head(st)
+    if actual is None:
+        if exp in ("genesis", "null", "none"):
+            return
+        raise _core.HeadConflictError(exp, None, None)
+    if actual == exp or (len(exp) >= 8 and actual.startswith(exp)):
+        return
+    raise _core.HeadConflictError(exp, actual, head_event)
+
+
+def clone_state_shallow(base_st):
+    """Create a copy-on-write state overlay sharing immutable entries until mutated."""
+    out = {
+        "project": base_st.get("project"),
+        "entities": dict(base_st["entities"]),
+        "input_sets": dict(base_st["input_sets"]),
+        "bindings": dict(base_st["bindings"]),
+        "views": dict(base_st["views"]),
+        "issues": list(base_st.get("issues") or []),
+        "checkpoints": list(base_st.get("checkpoints") or []),
+        "events": list(base_st["events"]) if isinstance(base_st.get("events"), list) else None,
+        "event_count": base_st.get("event_count", 0),
+        "head_event_id": base_st.get("head_event_id"),
+        "head_hash": base_st.get("head_hash"),
+        "head_seq": base_st.get("head_seq", 0),
+        "errors": list(base_st.get("errors") or []),
+        "default_input_set": base_st.get("default_input_set"),
+        "default_input_set_event": base_st.get("default_input_set_event"),
+    }
+    if base_st.get("_retired_bindings_pruned"):
+        out["_retired_bindings_pruned"] = True
+    return out
+
+
+def cow_apply(st, ev, copied_subjects):
+    """Copy-on-write apply a single event onto a shallow-cloned state overlay without mutating base_st."""
+    sid = ev.get("subject")
+    if sid is not None and sid not in copied_subjects:
+        copied_subjects.add(sid)
+        for bucket in ("entities", "input_sets", "bindings", "views"):
+            if sid in st[bucket]:
+                st[bucket][sid] = copy.deepcopy(st[bucket][sid])
+        if ev.get("type") in ("issue.resolved", "status.changed"):
+            issues = st.get("issues") or []
+            for idx, iss in enumerate(issues):
+                if iss.get("id") == sid:
+                    issues[idx] = copy.deepcopy(iss)
+    _core.apply_event(st, ev)
+    if isinstance(st.get("events"), list):
+        st["events"].append(ev)
+    return st
+
+
+def clone_and_apply(base_st, new_events):
+    """Return an isolated copy-on-write state with new_events applied on top of base_st."""
+    st = clone_state_shallow(base_st)
+    copied = set()
+    for ev in new_events:
+        cow_apply(st, ev, copied)
+    return st
+
+
 def state_head(st):
     """Return (head_event_id, head_hash, head_seq, event_count) for full or slim-snapshot state."""
     if st.get("event_count") is not None and (st.get("head_hash") is not None or st.get("event_count") == 0):

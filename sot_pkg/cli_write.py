@@ -44,6 +44,8 @@ from .core import (
     filter_warnings_since,
     hydrate_binding,
     cached_state,
+    clone_and_apply,
+    state_head_prev,
     clear_snapshot,
     seal_checkpoint,
     snapshot_path,
@@ -107,8 +109,15 @@ def _evidence(items):
     return out
 
 
-def _parents_ok(parents):
-    ids = {e["event_id"] for e in load_events()}
+def _parents_ok(parents, st=None):
+    if not parents:
+        return
+    if st is not None:
+        _, _, head_seq, _ = state_head(st)
+        missing = [p for p in parents if not (isinstance(p, str) and p.startswith("evt-") and p[4:].isdigit() and 1 <= int(p[4:]) <= head_seq)]
+        if not missing:
+            return
+    ids = {e["event_id"] for e in (ensure_events(st) if st is not None else load_events())}
     for p in parents:
         if p not in ids:
             raise SotError(f"parent {p} not found in log")
@@ -121,7 +130,7 @@ def cmd_propose(a):
         raise SotError(f"status must be one of {STATUSES}")
     if status == "Verified" and "verify" not in store_permissions().get(a.role, set()):
         raise SotError(f"role '{a.role}' may not set status Verified")
-    st = replay(load_events())
+    st = cached_state()
     raw_data = getattr(a, "data", None)
     raw_payload = getattr(a, "payload", None)
     if raw_data and raw_payload:
@@ -209,7 +218,7 @@ def cmd_propose(a):
     if a.input_set and not (a.input_set == "default" and a.type in ("view.defined", "view.updated")) and a.input_set not in st["input_sets"]:
         raise SotError(f"unknown input set {a.input_set}")
     parents = a.parents or []
-    _parents_ok(parents)
+    _parents_ok(parents, st=st)
     ts = now_iso()
     actor = a.actor or f"{a.role}.agent"
     evidence = _evidence(a.evidence)
@@ -229,10 +238,9 @@ def cmd_propose(a):
         if parent_set not in st["input_sets"]:
             raise SotError(f"--inherit-bindings: unknown parent input set '{parent_set}'")
         check_role(a.role, "bind-calc")
-        events_now = load_events()
-        sealed_is = seal(ev, events_now[-1] if events_now else None)
+        sealed_is = seal(ev, state_head_prev(st))
         validate_event_schema(sealed_is)
-        st_after_is = replay(events_now + [sealed_is])
+        st_after_is = clone_and_apply(st, [sealed_is])
         inh_evs, id_map = build_inherited_binding_events(
             st_after_is, parent_set, a.subject, sealed_is["event_id"],
             role=a.role, actor=actor, rationale=a.rationale, timestamp=ts, status="Preliminary"
@@ -250,8 +258,7 @@ def cmd_propose(a):
     req_warnings = []
     if a.type in ("entity.created", "entity.revised"):
         from .predicates import RequirementViolationError, evaluate_requirement_predicates
-        evs_now = load_events()
-        cand_st = replay(evs_now + [seal(ev, evs_now[-1] if evs_now else None)])
+        cand_st = clone_and_apply(st, [seal(ev, state_head_prev(st))])
         viols = evaluate_requirement_predicates(cand_st["entities"], only_targets=[a.subject])
         floor_v = [v for v in viols if v["is_floor"]]
         non_floor_v = [v for v in viols if not v["is_floor"]]
@@ -461,7 +468,7 @@ def cmd_check_stale(a):
 
 
 def cmd_materialize(a):
-    idx = materialize(replay(load_events()))
+    idx = materialize(cached_state())
     print(json.dumps(idx["counts"]))
     return 0
 

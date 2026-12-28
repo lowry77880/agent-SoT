@@ -8,11 +8,13 @@ import os
 
 from . import calcs_dag as _calcs_dag, core
 from .core import (
-    HeadConflictError, STATUSES, SchemaValidationError, SotError, canonical, _evidence, check_expected_head,
-    check_expected_subject_versions, check_role, default_input_set, enforce_leases,
-    filter_warnings_since, lease_diagnostics, load_events, log_write_lock, now_iso,
-    read_json, replay, resolve, resolve_head, respect_leases_enabled, rfc7396_merge, seal, sha,
-    snapshot_path, store_permissions, store_roles, write_snapshot,
+    HeadConflictError, STATUSES, SchemaValidationError, SotError, advance_state_cache, cached_state,
+    canonical, _evidence, check_expected_head, check_expected_head_state,
+    check_expected_subject_versions, check_role, clone_state_shallow, cow_apply,
+    default_input_set, enforce_leases, filter_warnings_since, lease_diagnostics, load_events,
+    log_write_lock, now_iso, read_json, replay, resolve, resolve_head, respect_leases_enabled,
+    rfc7396_merge, seal, sha, snapshot_path, state_head, state_head_prev, store_permissions,
+    store_roles, write_snapshot,
 )
 from .calcs_dag import (
     _SIM_LIST_KEYS, _entity_only_inputs_hash, _extract_calc_failures,
@@ -49,12 +51,10 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
                 "error": "patch failed simulate.schema.json structural pre-validation",
                 "schema_errors": schema_errors}
 
-    base_events = load_events()
+    base_st = cached_state()
     eff_expected_head = expected_head or (patch.get("expected_head") if isinstance(patch, dict) else None)
-    check_expected_head(base_events, eff_expected_head)
-    base_head_hash = base_events[-1]["hash"] if base_events else None
-    base_head_id = base_events[-1]["event_id"] if base_events else None
-    base_st = replay(base_events)
+    check_expected_head_state(base_st, eff_expected_head)
+    base_head_id, base_head_hash, base_head_seq, base_event_count = state_head(base_st)
     eff_expected_subjects = {}
     if isinstance(patch, dict):
         if isinstance(patch.get("expected_subject_versions"), dict):
@@ -109,18 +109,22 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
 
     ts = now_iso()
     base_ev_evidence = _normalize_sim_evidence(patch.get("evidence"), f"simulate:{base_set_id}")
-    cand_events = list(base_events)
+    sim_st = clone_state_shallow(base_st)
+    sim_copied = set()
+    last_sealed = state_head_prev(base_st)
     new_sealed = []
 
     def _stage(ev_body):
-        s = seal(ev_body, cand_events[-1] if cand_events else None)
+        nonlocal last_sealed
+        s = seal(ev_body, last_sealed)
         try:
             validate_event_schema(s)
         except SchemaValidationError as ex:
             for v in ex.violations:
                 schema_errors.append(dict(v, event_id=s["event_id"], event_type=s.get("type")))
-        cand_events.append(s)
+        last_sealed = s
         new_sealed.append(s)
+        cow_apply(sim_st, s, sim_copied)
         return s
 
     touched_entities = {}
@@ -142,7 +146,6 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
         })
         touched_entities[sid] = (1, s["event_id"])
 
-    sim_st = replay(cand_events)
     for rev in patch.get("revisions") or []:
         sid = rev.get("subject")
         st_val = rev.get("status", "Preliminary")
@@ -172,7 +175,6 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
         })
         next_ver = (prev_e["version"] + 1) if prev_e else 1
         touched_entities[sid] = (next_ver, s["event_id"])
-        sim_st = replay(cand_events)
 
     ephemeral_set = False
     parent_to_child = {}
@@ -219,7 +221,6 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
                 "overrides": new_is_spec.get("overrides", {}),
             },
         })
-        sim_st = replay(cand_events)
         if inherit_bindings and ext and ext in sim_st["input_sets"]:
             if commit:
                 check_role(role, "bind-calc")
@@ -229,14 +230,21 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
             )
             for iev in inh_evs:
                 _stage(iev)
-            sim_st = replay(cand_events)
     else:
         target_set_id = base_set_id
         if touched_entities and base_set_id != "@head":
             ephemeral_set = True
             eval_set_id = f"__sim_{base_set_id}"
-            sim_eval_events = list(cand_events)
-            eph_is = seal({
+            sim_eval_st = clone_state_shallow(sim_st)
+            eval_copied = set()
+            eval_last = last_sealed
+            def _stage_eval(ev_body):
+                nonlocal eval_last
+                se = seal(ev_body, eval_last)
+                eval_last = se
+                cow_apply(sim_eval_st, se, eval_copied)
+                return se
+            eph_is = _stage_eval({
                 "type": "input_set.defined", "subject": eval_set_id,
                 "actor": actor, "role": role, "timestamp": ts,
                 "rationale": rationale, "evidence": base_ev_evidence,
@@ -248,16 +256,13 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
                     "members": {eid: ver for eid, (ver, _) in touched_entities.items()},
                     "overrides": {},
                 },
-            }, sim_eval_events[-1] if sim_eval_events else None)
-            sim_eval_events.append(eph_is)
-            sim_eval_st = replay(sim_eval_events)
+            })
             inh_evs, parent_to_child = build_inherited_binding_events(
                 sim_eval_st, base_set_id, eval_set_id, eph_is["event_id"],
                 role=role, actor=actor, rationale=rationale, timestamp=ts, status="Preliminary"
             )
             for iev in inh_evs:
-                sim_eval_events.append(seal(iev, sim_eval_events[-1]))
-            sim_eval_st = replay(sim_eval_events)
+                _stage_eval(iev)
         else:
             eval_set_id = base_set_id
             sim_eval_st = sim_st
@@ -318,11 +323,9 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
         }
         if not ephemeral_set:
             _stage(b_ev)
-            sim_st = replay(cand_events)
             sim_eval_st = sim_st
         else:
-            sim_eval_events.append(seal(b_ev, sim_eval_events[-1]))
-            sim_eval_st = replay(sim_eval_events)
+            _stage_eval(b_ev)
         new_binding_ids.add(bid)
     from .predicates import evaluate_requirement_predicates
     viols_by_req = {}
@@ -445,15 +448,10 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
             }
             if not ephemeral_set:
                 _stage(run_ev)
-            else:
-                sim_eval_events.append(seal(run_ev, sim_eval_events[-1]))
-            staged_any = True
-        if staged_any:
-            if not ephemeral_set:
-                sim_st = replay(cand_events)
                 sim_eval_st = sim_st
             else:
-                sim_eval_st = replay(sim_eval_events)
+                _stage_eval(run_ev)
+            staged_any = True
 
     levels_eval = _topo_levels_bindings(sim_eval_st, active_eval_bindings) if active_eval_bindings else []
     for lvl in levels_eval:
@@ -481,7 +479,6 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
             "status": "Preliminary",
             "payload": {"previous_default": default_input_set(base_st)},
         })
-        sim_st = replay(cand_events)
     if not ephemeral_set and retire_parent_bindings and parent_to_child:
         for pbid, cbid in sorted(parent_to_child.items()):
             pb = sim_st["bindings"].get(pbid)
@@ -497,8 +494,6 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
                     "status": pb["status"],
                     "payload": {"superseded_by": cbid},
                 })
-        sim_st = replay(cand_events)
-
     staged_issues = []
     if ephemeral_set and commit and patch.get("bindings"):
         # Cycle 35: never silently drop bindings evaluated only on the ephemeral __sim_ set.
@@ -552,9 +547,13 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
                     "payload": res_payload,
                 })
                 staged_issues.append({"id": iid, "action": "resolve"})
-            sim_st = replay(cand_events)
 
-    val_errors, val_all_warnings = validate(sim_st)
+    val_errors, val_all_warnings = validate(
+        sim_st,
+        new_events=new_sealed,
+        base_head_seq=base_head_seq,
+        base_head_hash=base_head_hash,
+    )
     # Also enforce declarative cross-field invariants on the simulated target/ephemeral set
     # even when it has no active bindings yet (e.g. ephemeral entity edit or new scenario without bindings).
     sim_inv_st = sim_eval_st if ephemeral_set else sim_st
@@ -581,12 +580,12 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
     def _try_disjoint_rebase(latest):
         latest_head_id = latest[-1]["event_id"] if latest else None
         latest_head_hash = latest[-1]["hash"] if latest else None
-        if len(latest) < len(base_events):
+        if len(latest) < base_event_count:
             raise HeadConflictError(base_head_hash, latest_head_hash, latest_head_id)
-        if base_events and latest[len(base_events) - 1]["hash"] != base_head_hash:
+        if base_event_count and latest[base_event_count - 1]["hash"] != base_head_hash:
             raise HeadConflictError(base_head_hash, latest_head_hash, latest_head_id)
 
-        concurrent_evs = latest[len(base_events):]
+        concurrent_evs = latest[base_event_count:]
         written_subjects = {s["subject"] for s in new_sealed}
         protected_subjects = set(written_subjects) | {base_set_id, target_set_id}
         for cev in concurrent_evs:
@@ -642,15 +641,16 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
     rebased_onto_head = None
     if commit and ok:
         with log_write_lock():
-            latest = load_events()
+            latest_st = cached_state()
             if eff_expected_head:
-                check_expected_head(latest, eff_expected_head)
+                check_expected_head_state(latest_st, eff_expected_head)
             if eff_expected_subjects:
-                check_expected_subject_versions(replay(latest), eff_expected_subjects)
-            latest_head_hash = latest[-1]["hash"] if latest else None
+                check_expected_subject_versions(latest_st, eff_expected_subjects)
+            _, latest_head_hash, _, _ = state_head(latest_st)
             to_write = new_sealed
             final_st = sim_st
             if latest_head_hash != base_head_hash:
+                latest = load_events()
                 if eff_expected_subjects and not eff_expected_head:
                     to_write, final_st, onto_id = _try_disjoint_rebase(latest)
                     rebased = True
@@ -663,6 +663,7 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
                     f.write(json.dumps(s, ensure_ascii=False) + "\n")
                 f.flush()
                 os.fsync(f.fileno())
+            advance_state_cache(final_st, core.LOG)
             if os.path.isfile(snapshot_path(core.LOG)):
                 write_snapshot(final_st, core.LOG)
             materialize(final_st)

@@ -211,7 +211,7 @@ def cmd_import_delta(a):
     else:
         with open(src, encoding="utf-8") as f:
             raw = f.read()
-    res = import_delta(json.loads(raw), dry_run=bool(getattr(a, "dry_run", False)))
+    res = import_delta(json.loads(raw), dry_run=bool(getattr(a, "dry_run", False)), rebase=bool(getattr(a, "rebase", False)))
     print(json.dumps(res, indent=2, ensure_ascii=False))
     return 0
 
@@ -228,7 +228,7 @@ def cmd_sync(a):
             print(json.dumps(res, ensure_ascii=False), flush=True)
         return 0
     fn, url = (remote_pull, a.pull) if a.pull else (remote_push, a.push)
-    print(json.dumps(fn(url, token=a.token, dry_run=bool(a.dry_run)), indent=2, ensure_ascii=False))
+    print(json.dumps(fn(url, token=a.token, dry_run=bool(a.dry_run), rebase=bool(getattr(a, "rebase", False))), indent=2, ensure_ascii=False))
     return 0
 
 

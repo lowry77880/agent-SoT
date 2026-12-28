@@ -19,8 +19,12 @@ LOG = os.path.join(ROOT, "events", "events.jsonl")
 
 def set_root(path):
     global ROOT, LOG
-    ROOT = os.path.abspath(path)
-    LOG = os.path.join(ROOT, "events", "events.jsonl")
+    new_root = os.path.abspath(path)
+    new_log = os.path.join(new_root, "events", "events.jsonl")
+    if new_root == ROOT and LOG == new_log:
+        return
+    ROOT = new_root
+    LOG = new_log
     invalidate_state_cache()
 STATUSES = ["Preliminary", "Calculated", "Verified"]
 DEFAULT_LAYERS = ["regulatory", "policy", "owner", "delivery"]
@@ -996,8 +1000,14 @@ from .snapshots import (  # noqa: E402,F401
     invalidate_state_cache,
     load_snapshot,
     snapshot_path,
+    advance_state_cache,
+    check_expected_head_state,
+    clone_and_apply,
+    clone_state_shallow,
+    cow_apply,
     state_cache_stats,
     state_head,
+    state_head_prev,
     seal_checkpoint,
     verify_checkpoints,
     write_snapshot,

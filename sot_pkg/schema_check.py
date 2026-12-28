@@ -6,6 +6,7 @@ import re
 
 from . import core
 from .core import (
+    advance_state_cache, cached_state, check_expected_head_state, clone_and_apply, state_head, state_head_prev,
     CODE_LAYERS,
     ENTITY_KINDS,
     EVENT_TYPES,
@@ -300,27 +301,47 @@ def _validate_candidate(events_after, ignore_req_violations=None):
     return st
 
 
+def _prepare_candidate_from_cache(event_list, expected_head=None, expected_subject_versions=None):
+    base_st = cached_state()
+    check_expected_head_state(base_st, expected_head)
+    if expected_subject_versions:
+        check_expected_subject_versions(base_st, expected_subject_versions)
+    _, base_head_hash, base_head_seq, _ = state_head(base_st)
+    prev = state_head_prev(base_st)
+    sealed_list = []
+    for ev in event_list:
+        s = seal(ev, prev)
+        validate_event_schema(s)
+        sealed_list.append(s)
+        prev = s
+    ign_reqs = {s["subject"] for s in sealed_list if s.get("type") == "requirement.defined"} or None
+    cand_st = clone_and_apply(base_st, sealed_list)
+    errors, _ = validate(
+        cand_st,
+        ignore_req_violations=ign_reqs,
+        new_events=sealed_list,
+        base_head_seq=base_head_seq,
+        base_head_hash=base_head_hash,
+    )
+    if errors:
+        raise SotError("event validation failed (log unchanged):\n  " + "\n  ".join(errors))
+    return sealed_list, cand_st
+
+
 def _append_sealed_locked(event_list, expected_head=None, expected_subject_versions=None):
     from .views import materialize
     with log_write_lock():
-        events = load_events()
-        check_expected_head(events, expected_head)
-        if expected_subject_versions:
-            check_expected_subject_versions(replay(events), expected_subject_versions)
-        cand = list(events)
-        sealed_list = []
-        for ev in event_list:
-            s = seal(ev, cand[-1] if cand else None)
-            validate_event_schema(s)
-            cand.append(s)
-            sealed_list.append(s)
-        ign_reqs = {s["subject"] for s in sealed_list if s.get("type") == "requirement.defined"} or None
-        st = _validate_candidate(cand, ignore_req_violations=ign_reqs)
+        sealed_list, st = _prepare_candidate_from_cache(
+            event_list,
+            expected_head=expected_head,
+            expected_subject_versions=expected_subject_versions,
+        )
         with open(core.LOG, "a", encoding="utf-8") as f:
             for s in sealed_list:
                 f.write(json.dumps(s, ensure_ascii=False) + "\n")
             f.flush()
             os.fsync(f.fileno())
+        advance_state_cache(st, core.LOG)
         if os.path.isfile(snapshot_path(core.LOG)):
             write_snapshot(st, core.LOG)
         materialize(st)
@@ -334,15 +355,12 @@ def append_event(event, dry_run=False, expected_head=None, expected_subject_vers
             expected_head=expected_head,
             expected_subject_versions=expected_subject_versions,
         )[0]
-    events = load_events()
-    check_expected_head(events, expected_head)
-    if expected_subject_versions:
-        check_expected_subject_versions(replay(events), expected_subject_versions)
-    sealed = seal(event, events[-1] if events else None)
-    validate_event_schema(sealed)
-    ign_reqs = {sealed["subject"]} if sealed.get("type") == "requirement.defined" else None
-    _validate_candidate(events + [sealed], ignore_req_violations=ign_reqs)
-    return sealed
+    sealed_list, _ = _prepare_candidate_from_cache(
+        [event],
+        expected_head=expected_head,
+        expected_subject_versions=expected_subject_versions,
+    )
+    return sealed_list[0]
 
 
 def append_events_batch(event_list, dry_run=False, expected_head=None, expected_subject_versions=None):
@@ -352,25 +370,17 @@ def append_events_batch(event_list, dry_run=False, expected_head=None, expected_
             expected_head=expected_head,
             expected_subject_versions=expected_subject_versions,
         )
-    events = load_events()
-    check_expected_head(events, expected_head)
-    if expected_subject_versions:
-        check_expected_subject_versions(replay(events), expected_subject_versions)
-    cand = list(events)
-    sealed_list = []
-    for ev in event_list:
-        s = seal(ev, cand[-1] if cand else None)
-        validate_event_schema(s)
-        cand.append(s)
-        sealed_list.append(s)
-    ign_reqs = {s["subject"] for s in sealed_list if s.get("type") == "requirement.defined"} or None
-    _validate_candidate(cand, ignore_req_violations=ign_reqs)
+    sealed_list, _ = _prepare_candidate_from_cache(
+        event_list,
+        expected_head=expected_head,
+        expected_subject_versions=expected_subject_versions,
+    )
     return sealed_list
 
 
 # ---------------------------------------------------------------- replay
 
-def validate(st, ignore_req_violations=None):
+def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None, base_head_hash=None):
     errors, warnings = list(st["errors"]), []
     mp = os.path.join(core.ROOT, "manifest.json")
     if os.path.isfile(mp):
@@ -454,8 +464,19 @@ def validate(st, ignore_req_violations=None):
             except (OSError, json.JSONDecodeError) as ex:
                 errors.append(f"schemas/{fname}: invalid JSON: {ex}")
     allowed_roles = set(store_roles())
-    prev, seen = None, set()
-    for i, ev in enumerate(ensure_events(st), 1):
+    if new_events is not None:
+        ev_iter = enumerate(new_events, (base_head_seq or 0) + 1)
+        prev_hash = base_head_hash
+        seen = set()
+        prior_cutoff = base_head_seq or 0
+        prior_ids = None
+    else:
+        ev_iter = enumerate(ensure_events(st), 1)
+        prev_hash = None
+        seen = set()
+        prior_cutoff = 0
+        prior_ids = None
+    for i, ev in ev_iter:
         eid = ev.get("event_id", f"line{i}")
         for f in ("seq", "event_id", "type", "subject", "actor", "role", "timestamp", "rationale",
                   "evidence", "parents", "status", "payload", "prev_hash", "hash"):
@@ -480,9 +501,18 @@ def validate(st, ignore_req_violations=None):
         except (ValueError, TypeError):
             errors.append(f"{eid}: bad timestamp {ev.get('timestamp')!r}")
         for p in ev.get("parents", []) or []:
-            if p not in seen:
-                errors.append(f"{eid}: parent {p} is not an earlier event")
-        if ev.get("prev_hash") != (prev["hash"] if prev else None):
+            if p in seen:
+                continue
+            if new_events is not None:
+                if isinstance(p, str) and p.startswith("evt-") and p[4:].isdigit() and 1 <= int(p[4:]) <= prior_cutoff:
+                    continue
+                if prior_ids is None:
+                    new_ids = {ne.get("event_id") for ne in new_events}
+                    prior_ids = {pe.get("event_id") for pe in ensure_events(st) if pe.get("event_id") not in new_ids}
+                if p in prior_ids:
+                    continue
+            errors.append(f"{eid}: parent {p} is not an earlier event")
+        if ev.get("prev_hash") != prev_hash:
             errors.append(f"{eid}: prev_hash breaks the chain")
         if sha({k: v for k, v in ev.items() if k != "hash"}) != ev.get("hash"):
             errors.append(f"{eid}: hash mismatch (event altered after append?)")
@@ -493,7 +523,7 @@ def validate(st, ignore_req_violations=None):
         if ev.get("type") in ("calc.bound", "view.defined") and not iset:
             errors.append(f"{eid}: {ev['type']} must be bound to a named input set")
         seen.add(eid)
-        prev = ev
+        prev_hash = ev.get("hash")
     avail_kinds = available_entity_kinds()
     for eid, e in st["entities"].items():
         if e["kind"] not in avail_kinds:

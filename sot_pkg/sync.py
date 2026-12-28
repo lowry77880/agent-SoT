@@ -109,8 +109,8 @@ def verify_delta(delta):
     return errs
 
 
-def import_delta(delta, dry_run=False):
-    """Fast-forward the local log with a verified delta; idempotent on overlap, fails closed on divergence."""
+def import_delta(delta, dry_run=False, rebase=False):
+    """Fast-forward the local log with a verified delta; idempotent on overlap, fails closed on divergence unless rebase=True."""
     from .schema_check import SchemaValidationError, _validate_candidate, validate_event_schema
     from .views import materialize
     errs = verify_delta(delta)
@@ -127,9 +127,14 @@ def import_delta(delta, dry_run=False):
         # Local events after the base must be a prefix of the delta (overlap) or the logs have diverged.
         local_tail = local[base_idx + 1:]
         evs = delta["events"]
-        for j, le in enumerate(local_tail):
-            if j >= len(evs) or evs[j]["hash"] != le["hash"]:
-                raise DeltaConflictError("diverged", lh["event_id"], lh["hash"], delta.get("base_event"), base_hash)
+        common_k = 0
+        while common_k < len(local_tail) and common_k < len(evs) and evs[common_k]["hash"] == local_tail[common_k]["hash"]:
+            common_k += 1
+        if common_k < len(local_tail):
+            if rebase:
+                from .rebase import rebase_delta_locked
+                return rebase_delta_locked(local, base_idx, common_k, evs, delta, dry_run=dry_run)
+            raise DeltaConflictError("diverged", lh["event_id"], lh["hash"], delta.get("base_event"), base_hash)
         new = evs[len(local_tail):]
         res = {
             "dry_run": bool(dry_run),

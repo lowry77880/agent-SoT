@@ -6,6 +6,7 @@ from .calcs_dag import *
 from .views import *
 from .mcp_server import *
 from .sync import *
+from .rebase import *
 from .lineage import *
 from .context import *
 from .mcp_http import *

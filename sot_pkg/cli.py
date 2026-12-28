@@ -80,6 +80,7 @@ from .calcs_dag import (
 )
 from .plugins import available_renderers, get_calcs_dir
 from .sync import DeltaConflictError, export_delta, import_delta
+from .rebase import RebaseConflictError
 from .predicates import RequirementViolationError
 from .lineage import lineage, render_lineage_md
 from .context import context_pack
@@ -287,16 +288,18 @@ def main(argv=None):
     ln.add_argument("--format", choices=["json", "md"], default="json")
     ln.add_argument("--role")
     ln.add_argument("--json", action="store_true", help="emit JSON (default)")
-    idl = sp.add_parser("import-delta", help="verify and fast-forward the log with an exported delta (fails closed on divergence)")
+    idl = sp.add_parser("import-delta", help="verify and fast-forward (or --rebase disjoint entity edits) with an exported delta")
     idl.add_argument("--delta", help="delta file path, inline JSON, or '-' for stdin")
     idl.add_argument("--dry-run", action="store_true")
+    idl.add_argument("--rebase", action="store_true", help="conservatively rebase provably disjoint local entity edits onto remote delta (fails closed on overlap/global edits)")
     idl.add_argument("--json", action="store_true", help="emit JSON (default)")
 
-    sy = sp.add_parser("sync", help="pull/push verified deltas from/to a remote 'mcp --http' peer (fails closed on divergence)")
+    sy = sp.add_parser("sync", help="pull/push verified deltas from/to a remote 'mcp --http' peer (fails closed on divergence unless --rebase)")
     sy.add_argument("--pull", metavar="URL", help="fast-forward local log from http://host:port/mcp")
     sy.add_argument("--push", metavar="URL", help="send local events the peer lacks via its import-delta tool")
     sy.add_argument("--token", help="bearer token (default: SOT_MCP_TOKEN)")
     sy.add_argument("--dry-run", action="store_true")
+    sy.add_argument("--rebase", action="store_true", help="conservatively rebase provably disjoint local entity edits on divergence (for --pull, or pull-rebase then push for --push)")
     sy.add_argument("--watch", action="store_true", help="with --pull: stay subscribed to sot://delta over SSE and fast-forward on every push (JSON line per pull)")
     sy.add_argument("--max-pulls", type=int, help="--watch: exit after N applied pulls")
     sy.add_argument("--idle-timeout", type=float, help="--watch: exit after this many seconds without a change")
@@ -374,6 +377,20 @@ def main(argv=None):
     }[a.cmd]
     try:
         return fn(a)
+    except RebaseConflictError as e:
+        print(json.dumps({
+            "error": "rebase_conflict",
+            "reason": e.reason,
+            "detail": e.detail,
+            "conflicts": e.conflicts,
+            "local_head_event": e.local_head_event,
+            "local_head": e.local_head,
+            "base_event": e.base_event,
+            "base_hash": e.base_hash,
+            **({"fork": e.fork} if getattr(e, "fork", None) else {}),
+            "hint": "Auto-rebase only merges provably disjoint single-entity edits; reconcile shared entities or global changes manually via simulate.",
+        }, indent=2, ensure_ascii=False), file=sys.stderr)
+        return 3
     except DeltaConflictError as e:
         print(json.dumps({
             "error": "delta_conflict",
@@ -383,7 +400,7 @@ def main(argv=None):
             "base_event": e.base_event,
             "base_hash": e.base_hash,
             **({"fork": e.fork} if getattr(e, "fork", None) else {}),
-            "hint": "Export a delta from a shared ancestor (export-delta --since <common evt>) or reconcile via simulate before re-importing.",
+            "hint": "Export a delta from a shared ancestor (export-delta --since <common evt>), retry with --rebase for disjoint entity edits, or reconcile via simulate.",
         }, indent=2, ensure_ascii=False), file=sys.stderr)
         return 3
     except HeadConflictError as e:

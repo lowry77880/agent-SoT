@@ -2,7 +2,7 @@
 
 **Authors:** Tim Lowry & the Agent-SoT Multi-Agent Experiment  
 **Date:** December 28, 2026  
-**Release:** `v1.0.0` (`27aff79`) with `v1.1.0` (`7e4dbff`) & `v1.2.0` (`b47856a`) empirical addendum (66/66 tests)  
+**Release:** `v1.0.0` (`27aff79`) with `v1.1.0`–`v1.3.0` empirical addendum (71/71 tests)  
 **Repository:** [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT)  
 **License:** MIT License  
 
@@ -226,7 +226,7 @@ python3 sot.py --root ./my-store mcp --http 127.0.0.1:8765 --token "$SOT_MCP_TOK
 
 ---
 
-## 8. Addendum: Live Multi-Agent Concurrency Verification (`v1.1.0`–`v1.2.0`)
+## 8. Addendum: Live Multi-Agent Verification, Scale & Federation (`v1.1.0`–`v1.3.0`)
 
 Following the `v1.0.0` release, we executed Phases 1 and 2 of the live multi-agent testing roadmap over HTTP/SSE MCP against fresh, domain-neutral stores. Both phases surfaced real failure modes that static unit tests had not caught, leading to two targeted releases: [`v1.1.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.1.0) (commit `7e4dbff`) and [`v1.2.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.2.0) (commit `b47856a`), expanding the stdlib test suite to **66/66 passing tests** (`53` v1.0 baseline + `8` v1.1 + `5` v1.2).
 
@@ -260,6 +260,26 @@ Next, we ran a synchronized **10-process HTTP/SSE concurrency stress test** (`18
 | `write` (`propose`) | 1,078.6 | 431.4 | **2.5×** |
 | `simulate` (`commit=false`) | 288.5 | 175.5 | **1.6×** *(p50 `50.7` → `25.6 ms`, **2.0×**)* |
 
+### 8.3 Phase 3: 1,500-Event Scale, Archive Rotation & `v1.3.0` O(delta) + Disjoint `sync --rebase`
+
+To test long-horizon durability and multi-store federation, we drove a fresh 66-entity, 8-role infrastructure store to **1,050–1,500 events across 3 rotated archive segments**. All cryptographic integrity, archive rotation, incremental delta sync, SSE catch-up (`110/110` gapless `Last-Event-ID` frames across a mid-burst `checkpoint --rotate`, plus deterministic `event: replay_gap` past the 256-event buffer), and portable bundle checks (`14.4×` compression, `3/3` single-byte tamper attacks rejected) passed with **0 errors and 0 warnings**.
+
+The 1,050-event benchmark exposed two O(N) scaling bottlenecks in `v1.2.0` (`cmd_propose` double full-log replay + full-log `validate()` re-hashing, and `simulate`/`cmd_materialize` bypassing `cached_state()`), plus unconditional `_STATE_CACHE` invalidation in `set_root()` and linear-only fast-forward sync. In **`v1.3.0`**, we routed `propose`, `simulate`, and `materialize` through `cached_state()` with copy-on-write state overlays and incremental event validation, preserved `_STATE_CACHE` on unchanged `set_root()`, and added conservative disjoint-entity `sync --rebase` / `import-delta --rebase` (`sot_pkg/rebase.py`), expanding the test suite to **71/71 passing tests**:
+
+| Operation at 1,050+ Events | `v1.2.0` p50 / p99 (ms) | `v1.3.0` p50 / p99 (ms) | Speedup (p50 / p99) |
+|---|---:|---:|---:|
+| `simulate` (in-process) | 80.6 / 161.9 | **16.0 / 17.9** | **5.04× / 9.02×** |
+| `delta` (50 ev, in-process) | 18.1 / 27.0 | **4.8 / 7.9** | **3.77× / 3.41×** |
+| `context-pack` (budget=500) | 18.7 / 19.0 | **5.4 / 7.9** | **3.43× / 2.42×** |
+| `read` / `query` (in-process) | 22.9 / 29.2 | **8.7 / 11.2** | **2.63× / 2.62×** |
+| `propose` (in-process) | 120.7 / 154.6 | **49.1 / 67.9** | **2.46× / 2.28×** |
+| 6-client HTTP `propose` (1,086+ ev) | 186.3 / 965.4 | **73.5 / 667.0** | **2.54× / 1.45×** |
+| 6-client HTTP `simulate` (1,086+ ev) | 186.7 / 273.3 | **83.3 / 223.6** | **2.24× / 1.22×** |
+| 6-client HTTP burst (`72/72` ops, `0` err) | 24.88 ops/s (2.89 s) | **48.49 ops/s (1.49 s)** | **1.95× throughput** |
+
+- **Conservative disjoint-entity federation (`sync --rebase`):** Default `sync` / `import-delta` remains strictly fail-closed (`rc=3`, `delta_conflict`). With `--rebase`, live HTTP `sync --pull --rebase` on a disjoint split-brain (`Store A` edited `facility.node_00`, `Store C` edited `service.node_03`) merged cleanly in `178.4 ms` (`status="rebased"`, exact merged state, `validate --strict` clean, and `sync --push` converged both stores to exact `state_hash` parity), while same-entity divergence (`facility.node_00` edited on both) and global/requirement/policy edits strictly failed closed (`rc=3`, `rebase_conflict`, zero mutation).
+
 ---
 
-*Published under the MIT License. Repository: [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT) (`v1.0.0` baseline + `v1.2.0` addendum, commit `b47856a`).*
+*Published under the MIT License. Repository: [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT) (`v1.0.0` baseline + `v1.1.0`–`v1.3.0` empirical addendum).*
+

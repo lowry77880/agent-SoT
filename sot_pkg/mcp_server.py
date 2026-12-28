@@ -212,6 +212,7 @@ def _tool_args_to_argv(name, args):
         d = a.get("delta")
         _add_opt(argv, "--delta", json.dumps(d) if isinstance(d, dict) else d)
         _add_opt(argv, "--dry-run", bool(a.get("dry_run", False)))
+        _add_opt(argv, "--rebase", bool(a.get("rebase", False)))
     elif name == "export-bundle":
         _add_opt(argv, "--out", a.get("out"))
         _add_opt(argv, "--no-snapshot", bool(a.get("no_snapshot", False)))

@@ -124,35 +124,46 @@ def find_fork(peer, events=None):
             "probes": len(cache) + 1}
 
 
-def remote_pull(url, token=None, dry_run=False):
-    """Fast-forward the local log from a peer; returns import_delta's result plus transfer metadata."""
+def remote_pull(url, token=None, dry_run=False, rebase=False):
+    """Fast-forward (or conservatively rebase with rebase=True) the local log from a peer."""
     peer = RemotePeer(url, token)
     try:
         he, hh = _local_head()
+        fork_info = None
         uri = "sot://delta?since=" + urllib.parse.quote(hh or "genesis", safe="")
         try:
             res = peer.rpc("resources/read", {"uri": uri})
+            expected_base = hh
         except SotError as e:
             if "unknown --since" in str(e):
-                raise DeltaConflictError("remote_missing_base", he, hh, he, hh, fork=find_fork(peer))
-            raise
+                fork_info = find_fork(peer)
+                if not rebase:
+                    raise DeltaConflictError("remote_missing_base", he, hh, he, hh, fork=fork_info)
+                anc_hash = fork_info.get("fork_hash")
+                uri = "sot://delta?since=" + urllib.parse.quote(anc_hash or "genesis", safe="")
+                res = peer.rpc("resources/read", {"uri": uri})
+                expected_base = anc_hash
+            else:
+                raise
         text = res["contents"][0]["text"]
         delta = json.loads(text)
         errs = verify_delta(delta)
         if errs:
             raise SotError("sync --pull: peer delta failed verification (log unchanged):\n  " + "\n  ".join(errs))
-        if delta.get("base_hash") != hh:
-            raise SotError(f"sync --pull: peer delta base {delta.get('base_hash')} != local head {hh}")
-        out = import_delta(delta, dry_run=dry_run)
+        if delta.get("base_hash") != expected_base:
+            raise SotError(f"sync --pull: peer delta base {delta.get('base_hash')} != expected base {expected_base}")
+        out = import_delta(delta, dry_run=dry_run, rebase=rebase)
         out.update({"direction": "pull", "peer": peer.url, "peer_head_event": delta.get("head_event"),
                     "transferred_events": delta.get("count"), "transferred_bytes": len(text.encode("utf-8"))})
+        if fork_info is not None:
+            out["fork"] = fork_info
         return out
     finally:
         peer.close()
 
 
-def remote_push(url, token=None, dry_run=False):
-    """Send the local events the peer lacks through its import-delta tool (fails closed on divergence)."""
+def remote_push(url, token=None, dry_run=False, rebase=False):
+    """Send the local events the peer lacks through its import-delta tool (fails closed on divergence unless rebase=True)."""
     peer = RemotePeer(url, token)
     try:
         h = peer.health() or {}
@@ -160,8 +171,26 @@ def remote_push(url, token=None, dry_run=False):
             raise SotError("sync --push: peer is --read-only")
         rh, rhe = h.get("log_head"), h.get("head_event")
         lhe, lhh = _local_head()
+        pull_rebase_res = None
         if rh is not None and rh not in {e["hash"] for e in load_events()}:
-            raise DeltaConflictError("remote_ahead_or_diverged", lhe, lhh, rhe, rh, fork=find_fork(peer))
+            if not rebase:
+                raise DeltaConflictError("remote_ahead_or_diverged", lhe, lhh, rhe, rh, fork=find_fork(peer))
+            pull_rebase_res = remote_pull(url, token=token, dry_run=dry_run, rebase=True)
+            if dry_run:
+                return {
+                    "direction": "push",
+                    "peer": peer.url,
+                    "peer_head_event": rhe,
+                    "dry_run": True,
+                    "status": "verified_rebase_push",
+                    "rebased_local_events": pull_rebase_res.get("rebased_local_events", 0),
+                    "would_apply": pull_rebase_res.get("rebased_local_events", 0),
+                    "applied": 0,
+                    "head_event": pull_rebase_res.get("head_event"),
+                    "log_head": pull_rebase_res.get("log_head"),
+                    "pull_rebase": pull_rebase_res,
+                }
+            lhe, lhh = _local_head()
         delta = export_delta(since=rh)
         base = {"direction": "push", "peer": peer.url, "peer_head_event": rhe, "dry_run": bool(dry_run),
                 "transferred_events": delta["count"], "head_event": lhe, "log_head": lhh}
@@ -179,8 +208,13 @@ def remote_push(url, token=None, dry_run=False):
                 raise DeltaConflictError(body.get("reason", "peer_conflict"), body.get("local_head_event"),
                                          body.get("local_head"), body.get("base_event"), body.get("base_hash"))
             raise SotError(f"sync --push: peer rejected delta: {body.get('error') if isinstance(body, dict) else text}")
-        return base | {k: body.get(k) for k in ("status", "applied", "would_apply", "skipped_existing")} | {
+        out = base | {k: body.get(k) for k in ("status", "applied", "would_apply", "skipped_existing")} | {
             "transferred_bytes": len(payload.encode("utf-8")), "peer_log_head": body.get("log_head")}
+        if pull_rebase_res is not None:
+            out["rebased_before_push"] = True
+            out["rebased_local_events"] = pull_rebase_res.get("rebased_local_events", 0)
+            out["rebased_event_map"] = pull_rebase_res.get("rebased_event_map", {})
+        return out
     finally:
         peer.close()
 

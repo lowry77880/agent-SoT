@@ -384,14 +384,15 @@ def build_mcp_tools():
         },
         {
             "name": "import-delta",
-            "description": "Verify (digest, per-event hash, seq, prev_hash continuity, strict validation) and fast-forward the log with a delta; idempotent on overlap, exit 3 delta_conflict on divergence.",
-            "cli_usage": "python3 sot.py import-delta --delta <file|JSON|-> [--dry-run]",
+            "description": "Verify (digest, per-event hash, seq, prev_hash continuity, strict validation) and fast-forward the log with a delta; idempotent on overlap, exit 3 delta_conflict on divergence (or conservatively rebase disjoint entity edits with rebase=true).",
+            "cli_usage": "python3 sot.py import-delta --delta <file|JSON|-> [--dry-run] [--rebase]",
             "inputSchema": {
                 "type": "object",
                 "required": ["delta"],
                 "properties": {
                     "delta": {"type": "string", "description": "Delta file path or inline JSON string."},
                     "dry_run": {"type": "boolean", "default": False},
+                    "rebase": {"type": "boolean", "default": False, "description": "Conservatively rebase provably disjoint local entity edits onto remote delta; fails closed (exit 3 rebase_conflict) on overlap or global edits."},
                 },
             },
         },

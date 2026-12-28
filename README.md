@@ -1,12 +1,12 @@
-# Agent-First Source of Truth (`agent-SoT` v1.2.0)
+# Agent-First Source of Truth (`agent-SoT` v1.3.0)
 
 An event-sourced, agent-optimized **Source of Truth data architecture** and native MCP server for multi-agent engineering and operations projects (not a CAD tool). It ships with a worked residential build example (Brenham, TX house) and an off-grid solar microgrid fixture, and `sot.py init` creates a clean, domain-neutral store for any other field.
 
-### Explore v1.2.0
+### Explore v1.3.0
 
-- **Latest Releases:** [`v1.2.0` (RWLock concurrency & SSE auto-flush)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.2.0) · [`v1.1.0` (entity predicates & RBAC)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.1.0) · [`v1.0.0` (baseline + 18 video assets)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.0.0)
+- **Latest Releases:** [`v1.3.0` (O(delta) scale & disjoint `sync --rebase`)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.3.0) · [`v1.2.0` (RWLock concurrency & SSE auto-flush)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.2.0) · [`v1.1.0` (entity predicates & RBAC)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.1.0) · [`v1.0.0` (baseline + 18 video assets)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.0.0)
 - **Live Interactive Viewer:** [lowry77880.github.io/agent-SoT/viewer.html](https://lowry77880.github.io/agent-SoT/viewer.html) *(Brenham House ↔ Solar Microgrid domain switcher, event log, DAG, and contract-driven SVG drawings)*
-- **Illustrated Technical Paper (with `v1.2.0` Addendum):** [Markdown (`docs/paper.md`)](docs/paper.md) · [PDF (`docs/agent-sot-v1-paper.pdf`)](docs/agent-sot-v1-paper.pdf)
+- **Illustrated Technical Paper (with `v1.3.0` Addendum):** [Markdown (`docs/paper.md`)](docs/paper.md) · [PDF (`docs/agent-sot-v1-paper.pdf`)](docs/agent-sot-v1-paper.pdf)
 - **18-Episode Build Series:** [Episode Index (`docs/episodes/README.md`)](docs/episodes/README.md) *(all 18 narrated HD videos hosted as [`v1.0.0` GitHub Release assets](https://github.com/lowry77880/agent-SoT/releases/tag/v1.0.0))*
 - **Contributing & License:** [CONTRIBUTING.md](CONTRIBUTING.md) · [MIT License](LICENSE)
 
@@ -67,11 +67,11 @@ The server exposes 22 tools, 8 resources, 9 resource templates and 4 prompts. Th
 | Views and projections | Live markdown or JSON renderings such as plans, schedules and specs, generated on demand. |
 | Domain plugins | `domain_plugins/` adds kinds, renderers and role permissions without changing the core. |
 
-See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the full design, [`docs/paper.md`](docs/paper.md) for the illustrated technical paper (including the `v1.1.0`–`v1.2.0` empirical addendum), and [`IMPROVEMENT_LOG.md`](IMPROVEMENT_LOG.md) for the history of all 37 cycles.
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the full design, [`docs/paper.md`](docs/paper.md) for the illustrated technical paper (including the `v1.1.0`–`v1.3.0` empirical addendum), and [`IMPROVEMENT_LOG.md`](IMPROVEMENT_LOG.md) for the history of all 37 cycles.
 
 ## Live Multi-Agent Verification (Phases 1 & 2)
 
-After `v1.0.0`, we ran two live multi-agent concurrency test phases over HTTP/SSE MCP and shipped targeted fixes in [`v1.1.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.1.0) and [`v1.2.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.2.0):
+After `v1.0.0`, we ran three empirical multi-agent verification phases over HTTP/SSE MCP and shipped targeted improvements in [`v1.1.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.1.0), [`v1.2.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.2.0), and [`v1.3.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.3.0):
 
 - **Phase 1 (Live 3-Agent Concurrency, `cloud-migration` domain, zero source-code peeking):** Exposed 7 real `v1.0.0` bugs/gaps (P0 lease-squatting RBAC bypass, requirement resolver checking only requirement-vs-requirement conflicts rather than entity fields, `manifest.json` `role_permissions` vs `discover` `permissions_by_role` silent downgrade, `simulate(commit=false)` requiring write permission, `baseline-v1` hiding `@head` entities, hardcoded `entity.schema.json` kinds, and `context-pack` store-wide lease leak). All 7 were fixed in [`v1.1.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.1.0) (`sot_pkg/predicates.py`, `@head` defaults, lease RBAC, strict manifest validation, read-only `simulate`, extensible `entity_kinds`, scoped leases) and re-verified live (`rpo_seconds: 120` hard-rejected against `security_policy` floor `rpo_seconds <= 60`, `0` errors, `0` warnings, intact hash chain).
 - **Phase 2 (Synchronized 10-Process HTTP/SSE Concurrency Stress Test, `188` ops across 10 agents, `enterprise-release-phase2` store):** `100%` of correctness and security invariants passed on both `v1.1.0` and `v1.2.0` (`0` server errors/tracebacks, `validate --strict` clean with `102/102` events intact, `0` floor-predicate leaks across `11/11` violating `propose` and `3/3` violating `simulate` calls, `0` RBAC bypasses across `35/35` unauthorized calls, `14/14` disjoint concurrent keys merged via RFC 7396 on `system.primary_db`, `8/8` `context-pack` reads under `budget=500`).
@@ -86,6 +86,19 @@ After `v1.0.0`, we ran two live multi-agent concurrency test phases over HTTP/SS
 | `write` (`propose`) | 1,078.6 | 431.4 | **2.5×** |
 | `simulate` (`commit=false`) | 288.5 | 175.5 | **1.6×** *(p50 50.7 → 25.6 ms, **2.0×**)* |
 
+- **Phase 3 (1,050–1,500 Event Long-Horizon Scale, Archive Rotation & Federation):** Verified cryptographic tamper resistance (`3/3` bundle/archive tamper vectors rejected), `14.4×` portable bundle compression, `110/110` gapless HTTP/SSE `Last-Event-ID` catch-up across a mid-burst `checkpoint --rotate` (and clean `event: replay_gap` past the 256-event buffer), and `0` errors at 1,500 events across 3 rotated archive segments. In [`v1.3.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.3.0), eliminating O(N) full-log replays in `propose`/`simulate`/`materialize` (via copy-on-write state overlays + incremental validation), preserving `_STATE_CACHE` on same-root `set_root()`, and adding conservative disjoint-entity `sync --rebase` / `import-delta --rebase` (`sot_pkg/rebase.py`) delivered major speedups at 1,050+ events while keeping shared-entity and global/policy divergence strictly fail-closed (`rc=3`, `rebase_conflict`, zero mutation):
+
+| Operation at 1,050+ Events | `v1.2.0` p50 / p99 (ms) | `v1.3.0` p50 / p99 (ms) | Speedup (p50 / p99) |
+|---|---:|---:|---:|
+| `simulate` (in-process) | 80.6 / 161.9 | **16.0 / 17.9** | **5.04× / 9.02×** |
+| `delta` (50 ev, in-process) | 18.1 / 27.0 | **4.8 / 7.9** | **3.77× / 3.41×** |
+| `context-pack` (budget=500, in-process) | 18.7 / 19.0 | **5.4 / 7.9** | **3.43× / 2.42×** |
+| `read` / `query` (in-process) | 22.9 / 29.2 | **8.7 / 11.2** | **2.63× / 2.62×** |
+| `propose` (in-process) | 120.7 / 154.6 | **49.1 / 67.9** | **2.46× / 2.28×** |
+| 6-client HTTP `propose` (1,086+ ev) | 186.3 / 965.4 | **73.5 / 667.0** | **2.54× / 1.45×** |
+| 6-client HTTP `simulate` (1,086+ ev) | 186.7 / 273.3 | **83.3 / 223.6** | **2.24× / 1.22×** |
+| 6-client HTTP throughput (`72/72` ops, `0` err) | 24.88 ops/s | **48.49 ops/s** | **1.95×** |
+
 ## Baseline benchmark highlights (`python3 bench.py`)
 
 - Cold-start onboarding: **8,911 B** (~2,228 tokens) for discover + manifest + live index
@@ -93,4 +106,4 @@ After `v1.0.0`, we ran two live multi-agent concurrency test phases over HTTP/SS
 - Full 9-calc recompute: **580 ms** in parallel vs 748 ms sequential
 - Context pack: ~1,800 tokens in 1 op vs ~5,214 tokens across 5 ops. An incremental pack since head is ~165 tokens.
 - HTTP MCP: **43.9 ms** median per op. Remote delta sync push 136 ms / pull 102 ms.
-- **66/66** unit tests pass (`53` v1.0 baseline + `8` v1.1 + `5` v1.2). `validate --strict` passes on the house store (`--since evt-0226`), the microgrid fixture, and a fresh `init` store.
+- **71/71** unit tests pass (`53` v1.0 baseline + `8` v1.1 + `5` v1.2 + `5` v1.3). `validate --strict` passes on the house store (`--since evt-0226`), the microgrid fixture, and a fresh `init` store.
