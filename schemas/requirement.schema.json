@@ -255,8 +255,7 @@
         "type": "object",
         "required": [
           "field",
-          "op",
-          "value"
+          "op"
         ],
         "properties": {
           "field": {
@@ -273,7 +272,11 @@
               "==",
               "!=",
               "in",
-              "not_in"
+              "not_in",
+              "exists",
+              "non_empty",
+              "eq_ref",
+              "all_equal"
             ]
           },
           "value": {
@@ -286,9 +289,31 @@
           "message": {
             "type": "string",
             "description": "Optional human-readable explanation on violation."
+          },
+          "ref_entity": {
+            "type": "string",
+            "description": "Reference entity id for eq_ref."
+          },
+          "ref_field": {
+            "type": "string",
+            "description": "Reference dotted field path for eq_ref (defaults to field)."
           }
         }
       }
+    },
+    "target_kind": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "Wildcard targeting by entity kind (string or list of kinds)."
     }
   }
 }

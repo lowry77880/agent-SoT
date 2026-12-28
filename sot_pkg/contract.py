@@ -150,6 +150,7 @@ def build_mcp_tools():
                     "title": {"type": "string"},
                     "data": {"type": "object", "description": "Entity data JSON object (or @file); wrapped into payload.data for entity creation/revision."},
                     "payload": {"type": "object", "description": "Full raw event payload JSON object (alternative to data)."},
+                    "field_provenance": {"type": "object", "description": "Optional per-field provenance map ({field: {kind, sources, competing, rationale, decision_ref}})."},
                     "evidence": {"type": "array", "items": {"type": "string"}, "description": "List of 'kind:ref' evidence strings (required non-empty when strict=true)."},
                     "parents": {"type": "array", "items": {"type": "string"}},
                     "inherit_bindings": {"type": "boolean", "default": False},
@@ -429,13 +430,14 @@ def build_mcp_tools():
         },
         {
             "name": "schema",
-            "description": "Self-describing machine/MCP tool contract and discriminated per-event payload schemas.",
-            "cli_usage": "python3 sot.py schema [--op <op> | --event <type>] [--json]",
+            "description": "Self-describing machine/MCP tool contract and discriminated per-event payload schemas (compact summary by default; pass full=true for full dump).",
+            "cli_usage": "python3 sot.py schema [--op <op> | --event <type> | --full] [--json]",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "op": {"type": "string", "description": "Return MCP tool descriptor for one operation."},
                     "event": {"type": "string", "enum": EVENT_TYPES, "description": "Return discriminated payload schema for one event type."},
+                    "full": {"type": "boolean", "default": False, "description": "Return full schema dump instead of compact summary index."},
                     "json": {"type": "boolean", "default": True},
                 },
             },
@@ -443,8 +445,8 @@ def build_mcp_tools():
     ]
 
 
-def get_schema_contract(op=None, event_type=None):
-    """Build full or filtered self-describing MCP tool + event payload schema contract."""
+def get_schema_contract(op=None, event_type=None, full=True):
+    """Build compact summary, filtered, or full self-describing MCP tool + event payload schema contract."""
     tools = build_mcp_tools()
     ev_schemas = build_event_payload_schemas()
     m = {}
@@ -477,19 +479,39 @@ def get_schema_contract(op=None, event_type=None):
         calcs_dir_rel = os.path.relpath(get_calcs_dir(), core.ROOT)
     except Exception:
         pass
+    caps = {
+        "calcs_dir": calcs_dir_rel,
+        "entity_kinds": available_entity_kinds(),
+        "roles": store_roles(include_system=False),
+        "requirement_layers": store_layers(),
+        "floor_layers": sorted(store_code_layers()),
+        "renderers": available_renderers(),
+        "plugins": plugin_info(),
+    }
+    if not full:
+        ev_index = {}
+        for et, sch in ev_schemas.items():
+            req = list(sch.get("required") or []) if isinstance(sch, dict) else []
+            ev_index[et] = req
+        return {
+            "schema_version": "mcp-tool-contract/1.0",
+            "mode": "summary",
+            "store_version": m.get("version"),
+            "store_name": m.get("name"),
+            "hint": "Use --event <type>, --op <name>, or --full.",
+            "ops": [t["name"] for t in tools],
+            "events": ev_index,
+            "store_capabilities": {
+                **caps,
+                "plugins": [{"path": pl["path"]} for pl in caps["plugins"]],
+            },
+        }
     return {
         "schema_version": "mcp-tool-contract/1.0",
+        "mode": "full",
         "store_version": m.get("version"),
         "store_name": m.get("name"),
-        "store_capabilities": {
-            "calcs_dir": calcs_dir_rel,
-            "entity_kinds": available_entity_kinds(),
-            "roles": store_roles(include_system=False),
-            "requirement_layers": store_layers(),
-            "floor_layers": sorted(store_code_layers()),
-            "renderers": available_renderers(),
-            "plugins": plugin_info(),
-        },
+        "store_capabilities": caps,
         "mcp_tools": tools,
         "mcp_surface": _mcp_surface(),
         "event_payload_schemas": ev_schemas,

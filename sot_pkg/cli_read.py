@@ -248,7 +248,7 @@ def cmd_discover(a):
     reads = []
     if os.path.exists(os.path.join(core.ROOT, "views", "index.json")):
         reads.append("views/index.json")
-    reads.append("sot.py schema --json")
+    reads.append("sot.py schema --event <type>")
     print(f"next reads: {', '.join(reads)}")
     return 0
 
@@ -348,8 +348,12 @@ def cmd_query(a):
 
 
 def cmd_schema(a):
-    contract = get_schema_contract(op=a.op, event_type=a.event)
-    print(json.dumps(contract, indent=2, ensure_ascii=False))
+    full = bool(getattr(a, "full", False))
+    contract = get_schema_contract(op=a.op, event_type=a.event, full=full)
+    if full or a.op or a.event:
+        print(json.dumps(contract, indent=2, ensure_ascii=False))
+    else:
+        print(json.dumps(contract, separators=(",", ":"), ensure_ascii=False))
     return 0
 
 
@@ -363,7 +367,7 @@ def cmd_compare(a):
         calcs=calcs,
         fields=fields,
     )
-    if a.format == "json":
+    if a.format == "json" or getattr(a, "json", False):
         print(json.dumps(cmp, indent=2, ensure_ascii=False))
         return 0
     sa, sb = cmp["set_a"], cmp["set_b"]

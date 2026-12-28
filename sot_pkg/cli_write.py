@@ -102,10 +102,19 @@ from .views import (
 def _evidence(items):
     out = []
     for it in items or []:
-        kind, _, ref = it.partition(":")
-        if not ref:
-            kind, ref = "statement", it
-        out.append({"kind": kind, "ref": ref})
+        if isinstance(it, dict) and "kind" in it and "ref" in it:
+            out.append(it); continue
+        s = str(it).strip()
+        if s[:1] in "{[":
+            try:
+                p = json.loads(s)
+                els = [p] if isinstance(p, dict) else (p if isinstance(p, list) else [])
+                out.extend(x for x in els if isinstance(x, dict) and "kind" in x and "ref" in x)
+                continue
+            except json.JSONDecodeError:
+                pass
+        kind, _, ref = s.partition(":")
+        out.append({"kind": kind if ref else "statement", "ref": ref or s})
     return out
 
 
@@ -146,12 +155,8 @@ def cmd_propose(a):
         if not isinstance(obj, dict):
             raise SotError(f"{flag_name} must be a JSON object")
         return obj
-    if raw_payload:
-        payload = _load_json_obj(raw_payload, "--payload")
-        from_data_flag = False
-    else:
-        payload = _load_json_obj(raw_data, "--data")
-        from_data_flag = bool(raw_data)
+    payload = _load_json_obj(raw_payload, "--payload") if raw_payload else _load_json_obj(raw_data, "--data")
+    from_data_flag = False if raw_payload else bool(raw_data)
     if a.type == "status.changed":
         if _find_any(st, a.subject) is None:
             raise SotError(f"unknown subject {a.subject}")
@@ -159,11 +164,12 @@ def cmd_propose(a):
     elif a.type == "entity.revised":
         if a.subject not in st["entities"]:
             raise SotError(f"cannot revise unknown entity {a.subject}")
-        opt = ("title", "refs", "tags")
+        opt = ("title", "refs", "tags", "field_provenance", "decision_ref")
         if isinstance(payload.get("data"), dict):
             payload = {"data": payload["data"], **{k: payload[k] for k in opt if k in payload}}
         elif from_data_flag:
-            payload = {"data": payload}
+            extra = {k: payload.pop(k) for k in ("field_provenance", "decision_ref") if k in payload}
+            payload = {"data": payload, **extra}
         else:
             payload = {"data": {k: v for k, v in payload.items() if k not in opt}, **{k: payload[k] for k in opt if k in payload}}
         if a.title:
@@ -174,20 +180,28 @@ def cmd_propose(a):
         if a.subject in st["entities"]:
             raise SotError(f"{a.subject} already exists; use --type entity.revised")
         # If --data was passed with raw entity fields (not an envelope with 'data' dict), wrap into payload['data']
-        if from_data_flag and not (isinstance(payload.get("data"), dict) and any(k in payload for k in ("kind", "title", "refs", "tags"))):
+        if from_data_flag and not (isinstance(payload.get("data"), dict) and any(k in payload for k in ("kind", "title", "refs", "tags", "field_provenance"))):
             if not (isinstance(payload.get("data"), dict) and len(payload) == 1):
+                fp_in = payload.pop("field_provenance", None)
                 payload = {"data": payload}
-        if a.kind:
-            payload["kind"] = a.kind
-        else:
-            payload.setdefault("kind", {"requirement.defined": "requirement", "project.defined": "project"}.get(a.type, "decision"))
-        if a.title:
-            payload["title"] = a.title
-        else:
-            payload.setdefault("title", a.subject)
+                if fp_in is not None:
+                    payload["field_provenance"] = fp_in
+        payload["kind"] = a.kind if a.kind else payload.get("kind", {"requirement.defined": "requirement", "project.defined": "project"}.get(a.type, "decision"))
+        payload["title"] = a.title if a.title else payload.get("title", a.subject)
         payload.setdefault("data", {})
     elif a.type == "issue.raised":
+        pdata = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+        for sk, dk in (("summary", "summary"), ("title", "summary"), ("affects", "affects"), ("refs", "affects"), ("severity", "severity")):
+            if sk in pdata and dk not in payload:
+                payload[dk] = pdata[sk]
+        if "title" in payload and "summary" not in payload: payload["summary"] = payload.pop("title")
+        if a.title and "summary" not in payload: payload["summary"] = a.title
+        if "refs" in payload and "affects" not in payload: payload["affects"] = payload.pop("refs")
         payload.setdefault("summary", a.rationale)
+        payload.setdefault("severity", "warning")
+    if getattr(a, "field_provenance", None):
+        fp_obj = _load_json_obj(a.field_provenance, "--field-provenance")
+        payload["field_provenance"] = {**(payload.get("field_provenance") if isinstance(payload.get("field_provenance"), dict) else {}), **fp_obj}
     elif a.type == "issue.resolved":
         if not any(i["id"] == a.subject for i in st["issues"]):
             raise SotError(f"cannot resolve unknown issue {a.subject}")
@@ -202,10 +216,7 @@ def cmd_propose(a):
         if a.subject in st["input_sets"]:
             raise SotError(f"input set {a.subject} already exists (input sets are immutable)")
         payload.setdefault("kind", "baseline")
-        if a.title:
-            payload["title"] = a.title
-        else:
-            payload.setdefault("title", a.subject)
+        payload["title"] = a.title if a.title else payload.get("title", a.subject)
         payload.setdefault("members", "*")
         payload.setdefault("overrides", {})
         if payload.get("extends") == "default":
@@ -257,11 +268,13 @@ def cmd_propose(a):
         return 0
     req_warnings = []
     if a.type in ("entity.created", "entity.revised"):
-        from .predicates import RequirementViolationError, evaluate_requirement_predicates
+        from .predicates import RequirementViolationError, diff_requirement_violations, evaluate_requirement_predicates
+        before_viols = evaluate_requirement_predicates(st["entities"])
         cand_st = clone_and_apply(st, [seal(ev, state_head_prev(st))])
-        viols = evaluate_requirement_predicates(cand_st["entities"], only_targets=[a.subject])
-        floor_v = [v for v in viols if v["is_floor"]]
-        non_floor_v = [v for v in viols if not v["is_floor"]]
+        after_viols = evaluate_requirement_predicates(cand_st["entities"])
+        vdiff = diff_requirement_violations(before_viols, after_viols, touched_subjects={a.subject})
+        floor_v = [v for v in vdiff["blocking"] if v["is_floor"]]
+        non_floor_v = [v for v in vdiff["blocking"] if not v["is_floor"]]
         if floor_v:
             raise RequirementViolationError(a.subject, floor_v)
         if non_floor_v and getattr(a, "strict", False):

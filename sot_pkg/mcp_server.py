@@ -84,6 +84,7 @@ def _tool_args_to_argv(name, args):
         _add_opt(argv, "--title", a.get("title"))
         _add_opt(argv, "--data", a.get("data"))
         _add_opt(argv, "--payload", a.get("payload"))
+        _add_opt(argv, "--field-provenance", a.get("field_provenance"))
         _add_rep(argv, "--evidence", a.get("evidence"))
         _add_rep(argv, "--parent", a.get("parents"))
         _add_opt(argv, "--inherit-bindings", bool(a.get("inherit_bindings", False)))
@@ -227,6 +228,7 @@ def _tool_args_to_argv(name, args):
     elif name == "schema":
         _add_opt(argv, "--op", a.get("op"))
         _add_opt(argv, "--event", a.get("event"))
+        _add_opt(argv, "--full", bool(a.get("full", False)))
         _add_opt(argv, "--json", bool(a.get("json", True)))
     else:
         return None

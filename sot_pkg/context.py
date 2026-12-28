@@ -12,6 +12,7 @@ import math
 
 from .core import SotError, cached_state, ensure_events, list_leases, open_issues, state_head
 from .lineage import lineage, lineage_impact
+from .provenance import compact_provenance_tags
 
 __all__ = ["context_pack", "estimate_tokens"]
 
@@ -24,16 +25,23 @@ def estimate_tokens(obj):
     return math.ceil(len(s.encode("utf-8")) / 4)
 
 
-def _scalars(d, limit=12):
+def _scalars_with_truncated(d, limit=12):
     if not isinstance(d, dict):
-        return d if isinstance(d, (int, float, str, bool)) or d is None else None
+        return (d if isinstance(d, (int, float, str, bool)) or d is None else None), []
     out = {}
+    truncated = []
     for k in sorted(d):
         v = d[k]
-        if isinstance(v, (int, float, bool)) or v is None or (isinstance(v, str) and len(v) <= 120):
+        is_scalar = isinstance(v, (int, float, bool)) or v is None or (isinstance(v, str) and len(v) <= 120)
+        if is_scalar and len(out) < limit:
             out[k] = v
-            if len(out) >= limit:
-                break
+        else:
+            truncated.append(k)
+    return out, truncated
+
+
+def _scalars(d, limit=12):
+    out, _ = _scalars_with_truncated(d, limit=limit)
     return out
 
 
@@ -46,7 +54,20 @@ def _forms(st, nid, meta):
     if nid in ents:
         e = ents[nid]
         base = dict(stub, title=e.get("title"), version=e.get("version"))
-        return dict(base, data=e.get("data"), refs=e.get("refs") or []), dict(base, data=_scalars(e.get("data"))), stub
+        ptags = compact_provenance_tags(e)
+        full_rec = dict(base, data=e.get("data"), refs=e.get("refs") or [])
+        if e.get("field_provenance"):
+            full_rec["field_provenance"] = e["field_provenance"]
+        if ptags:
+            full_rec["provenance_tags"] = ptags
+        summ_data, _trunc_fields = _scalars_with_truncated(e.get("data"))
+        summ_rec = dict(base, data=summ_data)
+        if ptags:
+            summ_rec["provenance_tags"] = ptags
+        stub_rec = dict(stub)
+        if ptags:
+            stub_rec["provenance_tags"] = ptags
+        return full_rec, summ_rec, stub_rec
     if nid in binds:
         b = binds[nid]
         try:
@@ -168,11 +189,21 @@ def context_pack(subject, budget=2000, depth=2, max_events=8, st=None, since=Non
             counts["full"] = max(0, counts["full"] - pruned_n)
     if form_name == "unchanged_stub":
         counts["stub"] += 1
+        if isinstance(out.get("subject_record"), dict):
+            out["subject_record"] = {k: v for k, v in out["subject_record"].items() if k != "truncated_fields"}
+    subj_trunc = []
+    if subject in st["entities"] and isinstance(st["entities"][subject].get("data"), dict):
+        if form_name == "summary":
+            _, subj_trunc = _scalars_with_truncated(st["entities"][subject]["data"])
+        elif form_name == "stub":
+            subj_trunc = sorted(st["entities"][subject]["data"].keys())
     out["truncation"] = {
         "candidates": len(cands), "included": len(cands) - len(dropped), "subject_form": form_name,
         "forms": counts, "dropped_count": len(dropped), "dropped": dropped[:10],
-        "truncated": bool(dropped) or counts["summary"] + counts["stub"] > 0 or form_name != "full",
+        "truncated": bool(dropped) or bool(subj_trunc) or counts["summary"] + counts["stub"] > 0 or form_name != "full",
     }
+    if subj_trunc:
+        out["truncated_fields"] = subj_trunc
     out["estimated_tokens"] = estimate_tokens(out)
     for section in ("events", "nodes", "open_issues", "leases"):  # safety net if the reserve was exceeded
         while out[section] and out["estimated_tokens"] > budget:

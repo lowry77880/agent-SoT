@@ -1,4 +1,6 @@
 """house-sot stdlib package."""
+__version__ = "1.4.0"
+
 from .core import *
 from .plugins import *
 from .schema_check import *

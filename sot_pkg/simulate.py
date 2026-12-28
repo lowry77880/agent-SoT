@@ -79,8 +79,17 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
     check_role(role, "propose" if commit else "read")
     actor = patch.get("actor") or f"{role}.agent"
     leases_enforced = respect_leases_enabled(respect_leases or patch.get("respect_leases"))
+    item_actors = {}
+    for _it in (patch.get("entities") or []) + (patch.get("revisions") or []):
+        if isinstance(_it, dict) and _it.get("subject"):
+            _ir = _it.get("role") or role
+            if _ir not in _allowed_roles(): raise SotError(f"unknown role '{_ir}' for this store. Known roles: {', '.join(_allowed_roles())}")
+            check_role(_ir, "propose" if commit else "read")
+            item_actors[_it["subject"]] = _it.get("actor") or (actor if _ir == role else f"{_ir}.agent")
     if leases_enforced:
-        enforce_leases(_simulate_subjects(patch), actor)
+        by_act = {}
+        for _s in _simulate_subjects(patch): by_act.setdefault(item_actors.get(_s, actor), []).append(_s)
+        [enforce_leases(_ss, _a) for _a, _ss in by_act.items()]
     lease_diag = lease_diagnostics(_simulate_subjects(patch), actor, leases_enforced)
     rationale = str(patch.get("rationale") or "").strip()
     if not rationale:
@@ -130,27 +139,27 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
     touched_entities = {}
     for ent in patch.get("entities") or []:
         sid = ent.get("subject")
+        e_role = ent.get("role") or role
+        e_actor = ent.get("actor") or (actor if e_role == role else f"{e_role}.agent")
         st_val = ent.get("status", "Preliminary")
-        if st_val == "Verified" and "verify" not in store_permissions().get(role, set()):
-            raise SotError(f"role '{role}' may not set status Verified")
+        if st_val == "Verified" and "verify" not in store_permissions().get(e_role, set()): raise SotError(f"role '{e_role}' may not set status Verified")
         etype = ent.get("type") or {"requirement": "requirement.defined", "project": "project.defined",
                                     "decision": "decision.recorded"}.get(ent.get("kind"), "entity.created")
         pl = {"kind": ent.get("kind"), "data": ent.get("data", {})}
-        for opt in ("title", "refs", "tags"):
-            if opt in ent and ent[opt] is not None:
-                pl[opt] = ent[opt]
+        pl.update({k: ent[k] for k in ("title", "refs", "tags", "field_provenance") if ent.get(k) is not None})
         s = _stage({
-            "type": etype, "subject": sid, "actor": actor, "role": role, "timestamp": ts,
-            "rationale": rationale, "evidence": base_ev_evidence, "parents": [],
+            "type": etype, "subject": sid, "actor": e_actor, "role": e_role, "timestamp": ts,
+            "rationale": ent.get("rationale") or rationale, "evidence": base_ev_evidence, "parents": [],
             "input_set": None, "status": st_val, "payload": pl,
         })
         touched_entities[sid] = (1, s["event_id"])
 
     for rev in patch.get("revisions") or []:
         sid = rev.get("subject")
+        r_role = rev.get("role") or role
+        r_actor = rev.get("actor") or (actor if r_role == role else f"{r_role}.agent")
         st_val = rev.get("status", "Preliminary")
-        if st_val == "Verified" and "verify" not in store_permissions().get(role, set()):
-            raise SotError(f"role '{role}' may not set status Verified")
+        if st_val == "Verified" and "verify" not in store_permissions().get(r_role, set()): raise SotError(f"role '{r_role}' may not set status Verified")
         prev_e = sim_st["entities"].get(sid)
         parents = [prev_e["history"][-1]] if prev_e and prev_e.get("history") else []
         raw_rev_data = rev.get("data", {})
@@ -165,12 +174,10 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
         else:
             merged_rev_data = copy.deepcopy(raw_rev_data)
         pl = {"data": merged_rev_data}
-        for opt in ("title", "refs", "tags"):
-            if opt in rev and rev[opt] is not None:
-                pl[opt] = rev[opt]
+        pl.update({k: rev[k] for k in ("title", "refs", "tags", "field_provenance", "decision_ref") if rev.get(k) is not None})
         s = _stage({
-            "type": "entity.revised", "subject": sid, "actor": actor, "role": role, "timestamp": ts,
-            "rationale": rationale, "evidence": base_ev_evidence, "parents": parents,
+            "type": "entity.revised", "subject": sid, "actor": r_actor, "role": r_role, "timestamp": ts,
+            "rationale": rev.get("rationale") or rationale, "evidence": base_ev_evidence, "parents": parents,
             "input_set": None, "status": st_val, "payload": pl,
         })
         next_ver = (prev_e["version"] + 1) if prev_e else 1
@@ -327,21 +334,10 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
         else:
             _stage_eval(b_ev)
         new_binding_ids.add(bid)
-    from .predicates import evaluate_requirement_predicates
-    viols_by_req = {}
-    for v in evaluate_requirement_predicates(target_snap["entities"]):
-        viols_by_req.setdefault(v["requirement_id"], []).append(v)
-    requirement_checks, req_ok = [], True
-    for rid, r_after in sorted(target_snap["requirements"].items()):
-        r_before = base_snap["requirements"].get(rid)
-        before_c = {canonical(c) for c in (r_before["conflicts"] if r_before else [])}
-        after_c = r_after["conflicts"]
-        new_c = [c for c in after_c if canonical(c) not in before_c]
-        ent_v = viols_by_req.get(rid, [])
-        ok_r = (len(after_c) == 0) and (len(ent_v) == 0)
-        if not ok_r:
-            req_ok = False
-        requirement_checks.append({"id": rid, "ok": ok_r, "conflicts": after_c, "new_conflicts": new_c, "entity_violations": ent_v})
+    from .predicates import build_simulate_requirement_checks
+    requirement_checks, req_ok, base_req_viols = build_simulate_requirement_checks(
+        base_snap, target_snap, set(touched_entities.keys()), canonical
+    )
 
     child_to_parent = {v: k for k, v in parent_to_child.items()}
     base_by_engine = {}
@@ -548,12 +544,16 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
                 })
                 staged_issues.append({"id": iid, "action": "resolve"})
 
+    from .provenance import check_field_provenance_events
+    try: mdoc = read_json(os.path.join(core.ROOT, "manifest.json"))
+    except (OSError, json.JSONDecodeError): mdoc = {}
     val_errors, val_all_warnings = validate(
-        sim_st,
-        new_events=new_sealed,
-        base_head_seq=base_head_seq,
-        base_head_hash=base_head_hash,
+        sim_st, new_events=new_sealed, base_head_seq=base_head_seq, base_head_hash=base_head_hash,
+        base_req_violations=base_req_viols, touched_subjects={s["subject"] for s in new_sealed},
     )
+    for fv in check_field_provenance_events(base_st, new_sealed, mdoc):
+        msg = f"field provenance violation: {fv['message']}"
+        if msg not in val_errors: val_errors.append(msg)
     # Also enforce declarative cross-field invariants on the simulated target/ephemeral set
     # even when it has no active bindings yet (e.g. ephemeral entity edit or new scenario without bindings).
     sim_inv_st = sim_eval_st if ephemeral_set else sim_st

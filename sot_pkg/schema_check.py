@@ -40,13 +40,15 @@ from .core import (
 )
 from .calcs_dag import binding_state
 from .plugins import available_entity_kinds, available_evidence_kinds, available_renderers, evaluate_invariants, get_calcs_dir, load_invariants, load_plugin_validators, plugin_info
-from .predicates import evaluate_requirement_predicates, format_violation, requirement_targets
+from .predicates import diff_requirement_violations, evaluate_requirement_predicates, format_violation, requirement_targets
+from .provenance import FieldProvenanceError, check_field_provenance_events, validate_store_field_provenance
 
 KNOWN_MANIFEST_KEYS = frozenset({
     "name", "version", "title", "description", "domain", "primary_record",
     "default_input_set", "live_index", "status_vocabulary", "requirement_layers",
     "floor_layers", "roles", "role_permissions", "entity_kinds", "agent_contract",
     "supporting_commands", "schemas", "plugins", "calcs_dir", "invariants",
+    "require_field_provenance", "protect_sourced_fields",
 })
 
 def _schema_dir():
@@ -315,6 +317,19 @@ def _prepare_candidate_from_cache(event_list, expected_head=None, expected_subje
         sealed_list.append(s)
         prev = s
     ign_reqs = {s["subject"] for s in sealed_list if s.get("type") == "requirement.defined"} or None
+    mdoc = {}
+    mp = os.path.join(core.ROOT, "manifest.json")
+    if os.path.isfile(mp):
+        try:
+            mdoc = read_json(mp)
+        except (OSError, json.JSONDecodeError):
+            mdoc = {}
+    fp_viols = check_field_provenance_events(base_st, sealed_list, mdoc)
+    if fp_viols:
+        subj = fp_viols[0].get("subject") or (sealed_list[0].get("subject") if sealed_list else "unknown")
+        raise FieldProvenanceError(subj, fp_viols)
+    base_req_viols = evaluate_requirement_predicates(base_st["entities"])
+    touched_subjects = {s["subject"] for s in sealed_list}
     cand_st = clone_and_apply(base_st, sealed_list)
     errors, _ = validate(
         cand_st,
@@ -322,6 +337,8 @@ def _prepare_candidate_from_cache(event_list, expected_head=None, expected_subje
         new_events=sealed_list,
         base_head_seq=base_head_seq,
         base_head_hash=base_head_hash,
+        base_req_violations=base_req_viols,
+        touched_subjects=touched_subjects,
     )
     if errors:
         raise SotError("event validation failed (log unchanged):\n  " + "\n  ".join(errors))
@@ -380,8 +397,10 @@ def append_events_batch(event_list, dry_run=False, expected_head=None, expected_
 
 # ---------------------------------------------------------------- replay
 
-def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None, base_head_hash=None):
+def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None, base_head_hash=None,
+             base_req_violations=None, touched_subjects=None):
     errors, warnings = list(st["errors"]), []
+    mdoc = {}
     mp = os.path.join(core.ROOT, "manifest.json")
     if os.path.isfile(mp):
         try:
@@ -617,12 +636,26 @@ def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None
             errors.append(msg)
         else:
             warnings.append(msg)
-    for v in evaluate_requirement_predicates(st["entities"], ignore_requirements=ignore_req_violations):
-        msg = f"requirement violation: {format_violation(v)}"
-        if v["is_floor"]:
-            errors.append(msg)
-        else:
-            warnings.append(msg)
+    if base_req_violations is None:
+        fp_errs, fp_warns = validate_store_field_provenance(st, mdoc)
+        errors.extend(fp_errs)
+        warnings.extend(fp_warns)
+    after_viols = evaluate_requirement_predicates(st["entities"], ignore_requirements=ignore_req_violations)
+    if base_req_violations is not None:
+        vdiff = diff_requirement_violations(base_req_violations, after_viols, touched_subjects=touched_subjects)
+        for v in vdiff["blocking"]:
+            msg = f"requirement violation: {format_violation(v)}"
+            if v["is_floor"]:
+                errors.append(msg)
+            else:
+                warnings.append(msg)
+    else:
+        for v in after_viols:
+            msg = f"requirement violation: {format_violation(v)}"
+            if v["is_floor"]:
+                errors.append(msg)
+            else:
+                warnings.append(msg)
     return errors, warnings
 
 

@@ -156,6 +156,38 @@
     "versions": {
       "type": "object",
       "description": "All versions keyed by version number (for pinned input sets)."
+    },
+    "field_provenance": {
+      "type": "object",
+      "description": "Optional per-field provenance map keyed by field name (v1.4).",
+      "additionalProperties": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "sourced",
+              "assumed",
+              "conflicted",
+              "derived"
+            ]
+          },
+          "sources": {
+            "type": "array"
+          },
+          "competing": {
+            "type": "array"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "decision_ref": {
+            "type": "string"
+          }
+        }
+      }
     }
   }
 }
