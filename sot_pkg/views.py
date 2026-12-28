@@ -266,7 +266,7 @@ def build_typed_discover_payload(st, m, index, show_all=False, role=None):
     next_reads = []
     if os.path.exists(os.path.join(core.ROOT, "views", "index.json")):
         next_reads.append("views/index.json")
-    next_reads.append("python3 sot.py schema --json")
+    next_reads.append("python3 sot.py schema --event <type>")
 
     manifest_view = m if show_all else {
         k: m[k] for k in ("name", "version", "title", "default_input_set", "status_vocabulary", "requirement_layers", "roles")

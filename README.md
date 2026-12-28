@@ -1,19 +1,26 @@
-# Agent-First Source of Truth (`agent-SoT` v1.3.0)
+# Agent-First Source of Truth (`agent-SoT` v1.4.0)
 
 An event-sourced, agent-optimized **Source of Truth data architecture** and native MCP server for multi-agent engineering and operations projects (not a CAD tool). It ships with bundled example fixtures (a Brenham, TX residential build and an off-grid solar microgrid), and `sot.py init` creates a clean, domain-neutral store for any field.
 
 ## Goal & Architecture Roadmap
 
-**The Source of Truth data architecture itself is the product.** The Brenham House, Solar Microgrid, Cloud Migration, and Campus Grid stores are test fixtures and adversarial harnesses used to stress-test the core design—not end products. The architecture evolves strictly through empirical multi-agent testing (Phases 1–3 drove `v1.1.0`–`v1.3.0`).
+**The Source of Truth data architecture itself is the product.** The Brenham House, Solar Microgrid, Cloud Migration, and Campus Grid stores are test fixtures and adversarial harnesses used to stress-test the core design—not end products. The architecture evolves strictly through empirical multi-agent testing (Phases 1–3 drove `v1.1.0`–`v1.3.0`; Cycle 1 of the live UK White Rose CCS FEED testbed drove `v1.4.0`).
+
+### What's New in `v1.4.0` (White Rose CCS Testbed Pivot)
+- **Delta-violation / monotonic-repair semantics (F-01):** Fixes the multi-entity floor-requirement deadlock so unrelated writes and partial repairs succeed while `validate --strict` still reports remaining violations, plus co-signed per-revision `role`/`actor` batches in `simulate`.
+- **First-class `field_provenance` & opt-in manifest guards (F-02):** Native per-field `sourced`/`assumed`/`conflicted`/`derived` metadata with `require_field_provenance: true` and `protect_sourced_fields: "require_decision_ref"` enforced in `propose`, `simulate`, and `validate`, surfaced in `read`, `query`, `delta`, and MCP.
+- **Provenance-preserving `context-pack` (F-03):** Retains compact inline `provenance_tags` (`[assumed]`, `[conflicted]`, `[sourced]`) under every token budget and emits explicit `truncated_fields[]` whenever subject fields are cut.
+- **Richer requirement predicates (F-04):** Cross-entity `all_equal` and `eq_ref`, wildcard `target_kind` targeting, and `exists` / `non_empty` operators.
+- **97.4% smaller default `schema` output & CLI polish (F-05–F-09):** Default `sot.py schema` is now a compact summary under 2 KB (1,650 B vs. 63.5 KB; full dump behind `--full`), uniform `--json` across commands, `--evidence kind:ref` help + JSON support, and `issue.raised` payload aliases. See [`CHANGELOG.md`](CHANGELOG.md).
 
 Next up on the architecture roadmap:
-1. **Live, unscripted multi-agent engineering testbed on `v1.3.0`:** Run autonomous agents (zero source-code peeking) on a messy, real-world design problem so real agent friction dictates the next pivot.
+1. **Live, unscripted multi-agent engineering testbed (Cycle 2 on `v1.4.0`):** Re-run the UK White Rose CCS FEED multi-agent testbed on `v1.4.0` (Cycle 1 surfaced F-01–F-09 and drove this release).
 2. **Cross-store composition:** Support linked stores (e.g., site constraints → design → schedule/budget) with verifiable cross-store references and pinned read-only dependencies.
 3. **Effortless cold-start adoption:** Keep `sot.py init` and MCP onboarding frictionless so outside builders can run `agent-SoT` on their own projects and surface new architectural gaps.
 
-### Explore v1.3.0
+### Explore v1.4.0
 
-- **Latest Releases:** [`v1.3.0` (O(delta) scale & disjoint `sync --rebase`)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.3.0) · [`v1.2.0` (RWLock concurrency & SSE auto-flush)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.2.0) · [`v1.1.0` (entity predicates & RBAC)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.1.0) · [`v1.0.0` (baseline + 18 video assets)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.0.0)
+- **Latest Releases:** [`v1.4.0` (field provenance & monotonic repair)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.4.0) · [`v1.3.0` (O(delta) scale & disjoint `sync --rebase`)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.3.0) · [`v1.2.0` (RWLock concurrency & SSE auto-flush)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.2.0) · [`v1.1.0` (entity predicates & RBAC)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.1.0) · [`v1.0.0` (baseline + 18 video assets)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.0.0)
 - **Live Interactive Viewer:** [lowry77880.github.io/agent-SoT/viewer.html](https://lowry77880.github.io/agent-SoT/viewer.html) *(Brenham House ↔ Solar Microgrid fixture switcher, event log, DAG, and contract-driven SVG drawings)*
 - **Illustrated Technical Paper (with `v1.3.0` Addendum):** [Markdown (`docs/paper.md`)](docs/paper.md) · [PDF (`docs/agent-sot-v1-paper.pdf`)](docs/agent-sot-v1-paper.pdf)
 - **20-Episode Build Series:** [Episode Index (`docs/episodes/README.md`)](docs/episodes/README.md) *(all 20 narrated HD videos hosted as [`v1.0.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.0.0) & [`v1.3.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.3.0) GitHub Release assets)*
@@ -35,7 +42,7 @@ git clone https://github.com/lowry77880/agent-SoT.git && cd agent-SoT   # any Py
 python3 sot.py init ./flight-sot --domain aerospace --title "Flight Systems SoT"
 S="python3 sot.py --root ./flight-sot"
 $S discover --json                                      # orient: head, input sets, entities, bindings, roles
-$S schema --json                                        # full machine-readable contract (22 tools)
+$S schema                                               # compact summary (<2 KB; pass --event <t> or --full)
 $S propose --type entity.created --subject system.avionics --role admin --kind system \
    --title "Avionics bus" --rationale "Initial ICD" --evidence note:icd-1 --data '{"voltage_v": 28}'
 $S simulate --patch '{"role":"contributor","rationale":"mass update","evidence":[{"kind":"document","ref":"mass-budget"}],
@@ -63,7 +70,7 @@ python3 sot.py read --input-set permit-basis-v9 --role energy_modeler --purpose 
 python3 sot.py view view.agent_brief --role energy_modeler
 python3 sot.py validate --strict --since evt-0226       # hash chain + referential + schema checks
 python3 sot.py check-stale --active-only                # calc bindings whose inputs changed
-python3 -m unittest discover -s tests -q                # test suite (71/71)
+python3 -m unittest discover -s tests -q                # test suite (78/78)
 ```
 
 > **Note on `--since evt-0226`:** On the bundled Brenham house fixture, 12 early bootstrap events (`evt-0051`–`evt-0061`, `evt-0073`) predate mandatory evidence recording. `--since evt-0226` validates the full hash chain while scoping strict evidence warnings to events after that cutoff. Both `fixtures/microgrid` and fresh `sot.py init` stores pass `validate --strict` from `evt-0001`.

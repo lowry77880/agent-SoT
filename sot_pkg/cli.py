@@ -82,6 +82,7 @@ from .plugins import available_renderers, get_calcs_dir
 from .sync import DeltaConflictError, export_delta, import_delta
 from .rebase import RebaseConflictError
 from .predicates import RequirementViolationError
+from .provenance import FieldProvenanceError
 from .lineage import lineage, render_lineage_md
 from .context import context_pack
 from .views import (
@@ -121,6 +122,7 @@ def main(argv=None):
     r.add_argument("--input-set", "-s")
     r.add_argument("--role", required=True)
     r.add_argument("--purpose", required=True)
+    r.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
 
     q = sp.add_parser("query")
     q.add_argument("--kind", required=True, choices=["entity", "binding", "issue", "input_set"])
@@ -137,6 +139,7 @@ def main(argv=None):
     sc = sp.add_parser("schema")
     sc.add_argument("--op", help="return MCP tool descriptor for one operation")
     sc.add_argument("--event", help="return discriminated payload schema for one event type")
+    sc.add_argument("--full", action="store_true", help="return full schema dump instead of compact summary index")
     sc.add_argument("--json", action="store_true", default=True)
 
     p = sp.add_parser("propose")
@@ -151,7 +154,8 @@ def main(argv=None):
     p.add_argument("--title")
     p.add_argument("--data", dest="data", help="entity/event data JSON string or @file (wrapped into payload.data for entity creation/revision)")
     p.add_argument("--payload", dest="payload", help="full raw event payload JSON string or @file (alternative to --data)")
-    p.add_argument("--evidence", action="append", default=[])
+    p.add_argument("--field-provenance", dest="field_provenance", help="per-field provenance JSON object or @file ({field: {kind, sources, competing, rationale, decision_ref}})")
+    p.add_argument("--evidence", action="append", default=[], help="repeatable evidence as kind:ref (e.g. document:K24-p12), or JSON object/array")
     p.add_argument("--parent", dest="parents", action="append", default=[])
     p.add_argument("--inherit-bindings", action="store_true",
                    help="for input_set.defined with extends: auto-inherit active calc bindings from parent set")
@@ -160,6 +164,7 @@ def main(argv=None):
     p.add_argument("--strict", action="store_true", help="reject empty evidence list on propose")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--respect-leases", action="store_true", help="fail closed if another actor holds an active lease on a target subject (or set SOT_RESPECT_LEASES=1)")
+    p.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
 
     b = sp.add_parser("bind-calc")
     b.add_argument("--id", required=True)
@@ -180,6 +185,7 @@ def main(argv=None):
     b.add_argument("--expected-subject-version", type=int, default=None, help="subject-level optimistic concurrency guard: expected current history version of --id (0 = new binding)")
     b.add_argument("--dry-run", action="store_true")
     b.add_argument("--respect-leases", action="store_true", help="fail closed if another actor holds an active lease on a target subject (or set SOT_RESPECT_LEASES=1)")
+    b.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
 
     for vname in ("view", "project"):
         v = sp.add_parser(vname, help="render a live projection of a named input set")
@@ -197,6 +203,7 @@ def main(argv=None):
     cm.add_argument("--calcs", help="comma-separated engine names or binding IDs to include in calculation_deltas")
     cm.add_argument("--fields", help="comma-separated section names and/or calc metric names to project")
     cm.add_argument("--format", choices=["markdown", "json"], default="markdown")
+    cm.add_argument("--json", action="store_true", help="emit JSON output (alias for --format json)")
 
     rc = sp.add_parser("recompute", help="re-run external calcs under calcs/ for an input set and record calc.run_recorded")
     rc.add_argument("--input-set", "-s", required=True)
@@ -211,6 +218,7 @@ def main(argv=None):
     rc.add_argument("--respect-leases", action="store_true", help="fail closed before any calc runs if another actor holds an active lease on a binding to be recomputed (or set SOT_RESPECT_LEASES=1)")
     rc.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash (or >=8-char prefix)")
     rc.add_argument("--dry-run", action="store_true")
+    rc.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
 
     sm = sp.add_parser("simulate", help="transactional in-memory change-set simulation (atomic --commit only if clean)")
     sm.add_argument("--patch", help="JSON file path, inline JSON string, or '-' for stdin")
@@ -230,15 +238,18 @@ def main(argv=None):
 
     rs = sp.add_parser("resolve")
     rs.add_argument("input_set")
+    rs.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
 
     cs = sp.add_parser("check-stale")
     cs.add_argument("--input-set", "-s", help="filter to one input set (or 'default')")
     cs.add_argument("--active-only", action="store_true", help="omit retired bindings")
+    cs.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
 
     sp.add_parser("materialize")
     apn = sp.add_parser("append")
     apn.add_argument("file")
     apn.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash (or >=8-char prefix)")
+    apn.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
     sn = sp.add_parser("snapshot", help="write or clear derived state snapshot checkpoint for O(delta) cold-start")
     sn.add_argument("--clear", action="store_true", help="remove existing derived snapshot checkpoint")
     sn.add_argument("--json", action="store_true", help="emit JSON metadata")
@@ -270,6 +281,7 @@ def main(argv=None):
     ed = sp.add_parser("export-delta", help="export a self-verifying hash-chained event slice after --since")
     ed.add_argument("--since", help="base event_id, >=8-char hash prefix, or 'last-checkpoint' (spans rotated archives; omit for genesis)")
     ed.add_argument("--out", help="output file path (default stdout)")
+    ed.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
     cpk = sp.add_parser("context-pack", help="token-budgeted, deterministic provenance-linked context pack for one subject")
     cpk.add_argument("subject")
     cpk.add_argument("--budget", type=int, default=2000, help="token budget (estimate = ceil(json bytes/4))")
@@ -278,6 +290,7 @@ def main(argv=None):
     cpk.add_argument("--since", help="incremental pack: only items changed after <evt|hash|last-checkpoint>")
     cpk.add_argument("--format", choices=["json"], default="json")
     cpk.add_argument("--role")
+    cpk.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
     ln = sp.add_parser("lineage", help="one-op upstream/downstream provenance lineage graph for a subject")
     ln.add_argument("subject")
     ln.add_argument("--depth", type=int, default=2)
@@ -446,6 +459,14 @@ def main(argv=None):
             "subject": e.subject,
             "violations": e.violations,
             "hint": "Revise the entity data to satisfy active floor-layer requirements before proposing.",
+        }, indent=2, ensure_ascii=False), file=sys.stderr)
+        return 2
+    except FieldProvenanceError as e:
+        print(json.dumps({
+            "error": "field_provenance_violation",
+            "subject": e.subject,
+            "violations": e.violations,
+            "hint": "Provide field_provenance entries for new/changed fields and decision_ref when overwriting sourced fields.",
         }, indent=2, ensure_ascii=False), file=sys.stderr)
         return 2
     except SotError as e:

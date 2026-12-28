@@ -186,6 +186,50 @@
               "Calculated",
               "Verified"
             ]
+          },
+          "role": {
+            "type": "string",
+            "description": "Optional per-item role override (v1.4 co-signed batches)."
+          },
+          "actor": {
+            "type": "string",
+            "description": "Optional per-item actor override."
+          },
+          "rationale": {
+            "type": "string",
+            "description": "Optional per-item rationale override."
+          },
+          "field_provenance": {
+            "type": "object",
+            "description": "Optional per-field provenance map keyed by field name (v1.4).",
+            "additionalProperties": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "sourced",
+                    "assumed",
+                    "conflicted",
+                    "derived"
+                  ]
+                },
+                "sources": {
+                  "type": "array"
+                },
+                "competing": {
+                  "type": "array"
+                },
+                "rationale": {
+                  "type": "string"
+                },
+                "decision_ref": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -233,6 +277,54 @@
             "type": "integer",
             "minimum": 0,
             "description": "Optional subject-level optimistic concurrency guard for this revision's subject."
+          },
+          "role": {
+            "type": "string",
+            "description": "Optional per-item role override (v1.4 co-signed batches)."
+          },
+          "actor": {
+            "type": "string",
+            "description": "Optional per-item actor override."
+          },
+          "rationale": {
+            "type": "string",
+            "description": "Optional per-item rationale override."
+          },
+          "field_provenance": {
+            "type": "object",
+            "description": "Optional per-field provenance map keyed by field name (v1.4).",
+            "additionalProperties": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "sourced",
+                    "assumed",
+                    "conflicted",
+                    "derived"
+                  ]
+                },
+                "sources": {
+                  "type": "array"
+                },
+                "competing": {
+                  "type": "array"
+                },
+                "rationale": {
+                  "type": "string"
+                },
+                "decision_ref": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "decision_ref": {
+            "type": "string",
+            "description": "Optional decision ref authorizing sourced field overwrite."
           }
         }
       }

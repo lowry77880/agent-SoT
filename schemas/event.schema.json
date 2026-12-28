@@ -191,6 +191,38 @@
           "items": {
             "type": "string"
           }
+        },
+        "field_provenance": {
+          "type": "object",
+          "description": "Optional per-field provenance map keyed by field name (v1.4).",
+          "additionalProperties": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "sourced",
+                  "assumed",
+                  "conflicted",
+                  "derived"
+                ]
+              },
+              "sources": {
+                "type": "array"
+              },
+              "competing": {
+                "type": "array"
+              },
+              "rationale": {
+                "type": "string"
+              },
+              "decision_ref": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },
@@ -233,6 +265,38 @@
             "Calculated",
             "Verified"
           ]
+        },
+        "field_provenance": {
+          "type": "object",
+          "description": "Optional per-field provenance map keyed by field name (v1.4).",
+          "additionalProperties": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "sourced",
+                  "assumed",
+                  "conflicted",
+                  "derived"
+                ]
+              },
+              "sources": {
+                "type": "array"
+              },
+              "competing": {
+                "type": "array"
+              },
+              "rationale": {
+                "type": "string"
+              },
+              "decision_ref": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },
@@ -261,6 +325,42 @@
           "items": {
             "type": "string"
           }
+        },
+        "field_provenance": {
+          "type": "object",
+          "description": "Optional per-field provenance map keyed by field name (v1.4).",
+          "additionalProperties": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "sourced",
+                  "assumed",
+                  "conflicted",
+                  "derived"
+                ]
+              },
+              "sources": {
+                "type": "array"
+              },
+              "competing": {
+                "type": "array"
+              },
+              "rationale": {
+                "type": "string"
+              },
+              "decision_ref": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "decision_ref": {
+          "type": "string",
+          "description": "Optional decision entity id authorizing overwrite of a sourced field."
         }
       }
     },
@@ -317,8 +417,7 @@
                 "type": "object",
                 "required": [
                   "field",
-                  "op",
-                  "value"
+                  "op"
                 ],
                 "properties": {
                   "field": {
@@ -335,7 +434,11 @@
                       "==",
                       "!=",
                       "in",
-                      "not_in"
+                      "not_in",
+                      "exists",
+                      "non_empty",
+                      "eq_ref",
+                      "all_equal"
                     ]
                   },
                   "value": {},
@@ -344,9 +447,29 @@
                   },
                   "message": {
                     "type": "string"
+                  },
+                  "ref_entity": {
+                    "type": "string"
+                  },
+                  "ref_field": {
+                    "type": "string"
                   }
                 }
               }
+            },
+            "target_kind": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Target all entities matching this kind (or list of kinds)."
             }
           }
         },
@@ -360,6 +483,38 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        },
+        "field_provenance": {
+          "type": "object",
+          "description": "Optional per-field provenance map keyed by field name (v1.4).",
+          "additionalProperties": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "sourced",
+                  "assumed",
+                  "conflicted",
+                  "derived"
+                ]
+              },
+              "sources": {
+                "type": "array"
+              },
+              "competing": {
+                "type": "array"
+              },
+              "rationale": {
+                "type": "string"
+              },
+              "decision_ref": {
+                "type": "string"
+              }
+            }
           }
         }
       }
@@ -612,6 +767,38 @@
           "items": {
             "type": "string"
           }
+        },
+        "field_provenance": {
+          "type": "object",
+          "description": "Optional per-field provenance map keyed by field name (v1.4).",
+          "additionalProperties": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "sourced",
+                  "assumed",
+                  "conflicted",
+                  "derived"
+                ]
+              },
+              "sources": {
+                "type": "array"
+              },
+              "competing": {
+                "type": "array"
+              },
+              "rationale": {
+                "type": "string"
+              },
+              "decision_ref": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },
@@ -645,13 +832,25 @@
           ]
         },
         "title": {
-          "type": "string"
+          "type": "string",
+          "description": "Alias for summary (consistent with entity.created)."
         },
         "details": {
           "type": [
             "object",
             "string"
           ]
+        },
+        "refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Alias for affects (consistent with entity.created)."
+        },
+        "data": {
+          "type": "object",
+          "description": "Optional structured payload (entity.created-compatible alias)."
         }
       }
     },

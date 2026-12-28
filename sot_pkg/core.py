@@ -316,17 +316,31 @@ def apply_event(st, ev):
             e = ents[sid]
             ver = e["version"] + 1
             data = copy.deepcopy(e["data"])
+            deleted_keys = []
             for k, v in (p.get("data") or {}).items():
                 if v is None:
                     data.pop(k, None)
+                    deleted_keys.append(k)
                 else:
                     data[k] = copy.deepcopy(v)
+            fp = copy.deepcopy(e.get("field_provenance") or {})
+            patch_fp = p.get("field_provenance") if isinstance(p.get("field_provenance"), dict) else {}
+            for dk in deleted_keys:
+                if dk not in patch_fp:
+                    fp.pop(dk, None)
+            for fk, fv in patch_fp.items():
+                if fv is None:
+                    fp.pop(fk, None)
+                else:
+                    fp[fk] = copy.deepcopy(fv)
         else:
             if sid in ents:
                 st["errors"].append(f"{ev['event_id']}: create of existing entity {sid}")
                 return st
             ver = 1
             data = copy.deepcopy(p.get("data", {}))
+            raw_fp = p.get("field_provenance") if isinstance(p.get("field_provenance"), dict) else {}
+            fp = {fk: copy.deepcopy(fv) for fk, fv in raw_fp.items() if fv is not None}
             default_kind = {"project.defined": "project", "requirement.defined": "requirement"}.get(t, "decision")
             e = {"id": sid, "kind": p.get("kind", default_kind), "history": [], "versions": {}}
             ents[sid] = e
@@ -334,12 +348,18 @@ def apply_event(st, ev):
                 "title": p.get("title", e.get("title")), "refs": p.get("refs", e.get("refs", [])),
                 "tags": p.get("tags", e.get("tags", [])), "provenance": _prov_of(ev),
                 "event_id": ev["event_id"]}
+        if fp:
+            snap["field_provenance"] = fp
         if t == "requirement.defined":
             for ly in data.get("layers", []):
                 ly.setdefault("event_id", ev["event_id"])
         e["versions"][str(ver)] = snap
         e.update({"version": ver, "status": ev["status"], "data": data, "title": snap["title"],
                   "refs": snap["refs"], "tags": snap["tags"], "provenance": snap["provenance"]})
+        if fp:
+            e["field_provenance"] = fp
+        else:
+            e.pop("field_provenance", None)
         e["history"].append(ev["event_id"])
         if t == "project.defined":
             st["project"] = sid
@@ -443,19 +463,22 @@ def apply_event(st, ev):
         tgt.setdefault("history", []).append(ev["event_id"])
     elif t == "issue.raised":
         affects = []
-        for key in ("affects", "affected_entities", "affected_bindings", "about"):
-            vals = p.get(key)
-            if isinstance(vals, list):
-                for item in vals:
-                    if isinstance(item, str) and item and item not in affects:
-                        affects.append(item)
-        raw_sev = p.get("severity")
+        p_data = p.get("data") if isinstance(p.get("data"), dict) else {}
+        for src_obj in (p, p_data):
+            for key in ("affects", "refs", "affected_entities", "affected_bindings", "about"):
+                vals = src_obj.get(key)
+                if isinstance(vals, list):
+                    for item in vals:
+                        if isinstance(item, str) and item and item not in affects:
+                            affects.append(item)
+        raw_sev = p.get("severity") or p_data.get("severity")
         sev = _LEGACY_SEVERITY_MAP.get(raw_sev, raw_sev) if isinstance(raw_sev, str) else "warning"
         if sev not in ISSUE_SEVERITIES:
             sev = "warning"
+        summary = p.get("summary") or p.get("title") or p_data.get("summary") or p_data.get("title") or ""
         st["issues"].append({"id": sid, "input_set": ev.get("input_set"), "status": ev["status"],
                              "state": "open", "severity": sev, "affects": affects,
-                             "summary": p.get("summary", ""),
+                             "summary": summary,
                              "provenance": _prov_of(ev), "event_id": ev["event_id"], "resolution": None})
     elif t == "issue.resolved":
         matches = [i for i in st["issues"] if i["id"] == sid]
@@ -601,9 +624,12 @@ def _get_path(obj, dotted):
 
 def _entity_at(e, ver):
     v = e["versions"][str(ver)]
-    return {"id": e["id"], "kind": e["kind"], "version": v["version"], "title": v["title"],
-            "status": v["status"], "data": copy.deepcopy(v["data"]), "refs": v["refs"], "tags": v["tags"],
-            "provenance": v["provenance"], "version_event": v["event_id"], "history": list(e["history"])}
+    out = {"id": e["id"], "kind": e["kind"], "version": v["version"], "title": v["title"],
+           "status": v["status"], "data": copy.deepcopy(v["data"]), "refs": v["refs"], "tags": v["tags"],
+           "provenance": v["provenance"], "version_event": v["event_id"], "history": list(e["history"])}
+    if v.get("field_provenance"):
+        out["field_provenance"] = copy.deepcopy(v["field_provenance"])
+    return out
 
 
 def resolve(st, set_id, _stack=()):
@@ -893,7 +919,10 @@ def compute_delta(st, since_id):
             if sid not in seen_ent and sid in st["entities"]:
                 seen_ent.add(sid)
                 e = st["entities"][sid]
-                changed_entities.append({"id": sid, "version": e["version"], "status": e["status"]})
+                ce = {"id": sid, "version": e["version"], "status": e["status"]}
+                if e.get("field_provenance"):
+                    ce["field_provenance"] = e["field_provenance"]
+                changed_entities.append(ce)
         elif t == "status.changed":
             if sid in st["entities"] and sid not in seen_ent:
                 seen_ent.add(sid)

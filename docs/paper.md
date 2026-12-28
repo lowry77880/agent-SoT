@@ -279,7 +279,16 @@ The 1,050-event benchmark exposed two O(N) scaling bottlenecks in `v1.2.0` (`cmd
 
 - **Conservative disjoint-entity federation (`sync --rebase`):** Default `sync` / `import-delta` remains strictly fail-closed (`rc=3`, `delta_conflict`). With `--rebase`, live HTTP `sync --pull --rebase` on a disjoint split-brain (`Store A` edited `facility.node_00`, `Store C` edited `service.node_03`) merged cleanly in `178.4 ms` (`status="rebased"`, exact merged state, `validate --strict` clean, and `sync --push` converged both stores to exact `state_hash` parity), while same-entity divergence (`facility.node_00` edited on both) and global/requirement/policy edits strictly failed closed (`rc=3`, `rebase_conflict`, zero mutation).
 
+### 7.4 `v1.4.0` — Live Unscripted White Rose CCS Testbed Pivot (Provenance & Monotonic Repair)
+
+To move beyond synthetic harnesses, we ran Cycle 1 of an unscripted 4-role multi-agent engineering testbed on the public UK White Rose Carbon Capture & Storage (CCS) FEED dataset (`testbed/white-rose-ccs`, 46 seeded entities, 66 total events, 74 CLI calls). Real agent friction surfaced two P0 blockers and seven P1/P2 gaps (F-01 through F-09), all addressed in `v1.4.0` (78/78 tests passing, backward compatible):
+
+- **Delta-violation / monotonic-repair semantics & co-signed `simulate` (F-01, P0):** Replaced global store-wide floor rejection on `propose`/`simulate` with delta-violation diffing—rejecting writes only when they introduce a new violation or modify a violating field without fixing it—while `validate --strict` continues reporting all remaining violations. Replaying the exact 46-event White Rose Round 1 deadlock state confirms unrelated writes and sequential role-isolated partial repairs now succeed and converge to `validate --strict` clean. Added optional per-revision `role`/`actor` overrides in `simulate` for co-signed atomic migrations.
+- **First-class field-level provenance & opt-in manifest guards (F-02, P0):** Added native `field_provenance` (`sourced`, `assumed`, `conflicted`, `derived`, `sources[]`, `competing[]`, `rationale`, `decision_ref`) on entity envelopes and event payloads, enforced via opt-in `require_field_provenance: true` and `protect_sourced_fields: "require_decision_ref"` across `propose`, `simulate`, and `validate`, and surfaced in `read`, `query`, `delta`, and MCP.
+- **Provenance-preserving `context-pack` (F-03, P1):** Retains compact inline `provenance_tags` (`[assumed]`, `[conflicted]`, `[sourced]`) under every token budget and emits explicit `truncated_fields[]` whenever subject fields are pruned (White Rose `--budget 800` packs average 2,533 B with full provenance tag visibility instead of requiring `--budget 4000` at 8,198 B).
+- **Richer predicates & compact `schema` (F-04–F-09, P1/P2):** Added `all_equal`, `eq_ref`, `target_kind`/wildcard targeting, `exists`, and `non_empty`; shrank default `sot.py schema` by 97.4% (63,566 B → 1,650 B on Brenham House; 61,168 B → 1,560 B on White Rose, with full dump behind `--full`); standardized `--json` across commands; documented `--evidence kind:ref` with JSON support; and added `issue.raised` payload aliases.
+
 ---
 
-*Published under the MIT License. Repository: [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT) (`v1.0.0` baseline + `v1.1.0`–`v1.3.0` empirical addendum).*
+*Published under the MIT License. Repository: [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT) (`v1.0.0` baseline + `v1.1.0`–`v1.4.0` empirical addendum).*
 

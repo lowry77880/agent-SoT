@@ -895,8 +895,8 @@ class TestHouseSoT(unittest.TestCase):
         self.assertTrue(callable(sot.lineage))
 
     def test_mcp_checkpoint_snapshot_tools_and_resource(self):
-        # 1. Verify schema --json exposes snapshot & checkpoint tools (15 total)
-        p_sc = run_sot("schema", "--json")
+        # 1. Verify schema --full --json exposes snapshot & checkpoint tools (22 total)
+        p_sc = run_sot("schema", "--full", "--json")
         self.assertEqual(p_sc.returncode, 0, p_sc.stderr)
         tool_names = [t["name"] for t in json.loads(p_sc.stdout)["mcp_tools"]]
         self.assertIn("snapshot", tool_names)
@@ -2416,8 +2416,8 @@ class TestHouseSoT(unittest.TestCase):
             p_init = run_sot("init", d, "--domain", "aerospace", "--name", "aero-sot", "--json")
             self.assertEqual(p_init.returncode, 0, p_init.stderr)
 
-            # 1. schema --json must leak zero house roles or residential requirement layers
-            p_sch = run_sot("--root", d, "schema", "--json")
+            # 1. schema --full --json must leak zero house roles or residential requirement layers
+            p_sch = run_sot("--root", d, "schema", "--full", "--json")
             self.assertEqual(p_sch.returncode, 0, p_sch.stderr)
             raw_sch = p_sch.stdout
             leaked_roles = (
@@ -2523,7 +2523,7 @@ class TestHouseSoT(unittest.TestCase):
             m["requirement_layers"] = m["requirement_layers"] + ["faa_reg"]
             m["role_permissions"] = {"flight_director": ["discover", "read", "propose", "bind-calc", "view", "verify"]}
             Path(mp).write_text(json.dumps(m, indent=2), encoding="utf-8")
-            sch = json.loads(run_sot("--root", d, "schema", "--json").stdout)
+            sch = json.loads(run_sot("--root", d, "schema", "--full", "--json").stdout)
             caps = sch["store_capabilities"]
             self.assertIn("faa_reg", caps["requirement_layers"])
             self.assertIn("flight_director", caps["roles"])
