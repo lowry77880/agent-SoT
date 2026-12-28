@@ -232,6 +232,70 @@ def _tool_args_to_argv(name, args):
     return argv
 
 
+class _ThreadLocalStream:
+    """Thread-local proxy for sys.stdout / sys.stderr so concurrent _invoke_tool calls never cross-talk."""
+
+    def __init__(self, fallback):
+        self._fallback = fallback
+        self._local = threading.local()
+
+    def _target(self):
+        return getattr(self._local, "stream", None) or self._fallback
+
+    def write(self, s):
+        return self._target().write(s)
+
+    def writelines(self, lines):
+        return self._target().writelines(lines)
+
+    def flush(self):
+        return self._target().flush()
+
+    def isatty(self):
+        return self._target().isatty()
+
+    @property
+    def encoding(self):
+        return getattr(self._target(), "encoding", "utf-8")
+
+    def __getattr__(self, name):
+        return getattr(self._target(), name)
+
+
+_STDIO_LOCK = threading.Lock()
+_STDIO_ACTIVE = 0
+_STDIO_ORIG = None
+_STDIO_PROXIES = None
+
+
+@contextlib.contextmanager
+def _capture_stdio(out_buf, err_buf):
+    """Capture stdout/stderr into thread-local buffers without global redirect_stdout contention."""
+    global _STDIO_ACTIVE, _STDIO_ORIG, _STDIO_PROXIES
+    with _STDIO_LOCK:
+        if _STDIO_ACTIVE == 0:
+            _STDIO_ORIG = (sys.stdout, sys.stderr)
+            _STDIO_PROXIES = (_ThreadLocalStream(sys.stdout), _ThreadLocalStream(sys.stderr))
+            sys.stdout, sys.stderr = _STDIO_PROXIES
+        _STDIO_ACTIVE += 1
+        out_proxy, err_proxy = _STDIO_PROXIES
+    prev_out = getattr(out_proxy._local, "stream", None)
+    prev_err = getattr(err_proxy._local, "stream", None)
+    out_proxy._local.stream = out_buf
+    err_proxy._local.stream = err_buf
+    try:
+        yield
+    finally:
+        out_proxy._local.stream = prev_out
+        err_proxy._local.stream = prev_err
+        with _STDIO_LOCK:
+            _STDIO_ACTIVE -= 1
+            if _STDIO_ACTIVE == 0 and _STDIO_ORIG is not None:
+                sys.stdout, sys.stderr = _STDIO_ORIG
+                _STDIO_ORIG = None
+                _STDIO_PROXIES = None
+
+
 def _invoke_tool(name, arguments):
     from .cli import main as cli_main
 
@@ -243,7 +307,7 @@ def _invoke_tool(name, arguments):
     err_buf = io.StringIO()
     rc = 0
     try:
-        with contextlib.redirect_stdout(out_buf), contextlib.redirect_stderr(err_buf):
+        with _capture_stdio(out_buf, err_buf):
             rc = cli_main(argv)
     except SystemExit as e:
         rc = e.code if isinstance(e.code, int) else 2

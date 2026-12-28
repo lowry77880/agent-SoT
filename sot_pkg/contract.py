@@ -108,16 +108,21 @@ def build_mcp_tools():
         },
         {
             "name": "query",
-            "description": "Structured JSON query over entities, bindings, issues, or input sets with filtering and field projection.",
-            "cli_usage": "python3 sot.py query --kind entity|binding|issue|input_set [-s <set|default|@head>] [--status <S>] [--id-prefix <P>] [--active-only] [--fields f1,f2] [--json]",
+            "description": "Structured JSON query over store object classes (entity, binding, issue, input_set) with filtering and field projection.",
+            "cli_usage": "python3 sot.py query --kind entity|binding|issue|input_set [-s <set|default|@head>] [--status <S>] [--id-prefix <P>] [--where k=v] [--active-only] [--fields f1,f2] [--json]",
             "inputSchema": {
                 "type": "object",
                 "required": ["kind"],
                 "properties": {
-                    "kind": {"type": "string", "enum": ["entity", "binding", "issue", "input_set"]},
-                    "input_set": {"type": "string", "description": "Named input set, 'default', or '@head'."},
+                    "kind": {
+                        "type": "string",
+                        "enum": ["entity", "binding", "issue", "input_set"],
+                        "description": "Store object class to query ('entity', 'binding', 'issue', or 'input_set'). To filter by a custom manifest entity_kind (e.g., 'service', 'runbook'), pass kind='entity' with where=['kind=service'] or id_prefix='service.'.",
+                    },
+                    "input_set": {"type": "string", "description": "Named input set, 'default', or '@head' (defaults to '@head' for entities)."},
                     "status": status_prop,
-                    "id_prefix": {"type": "string", "description": "Filter records whose id starts with this prefix."},
+                    "id_prefix": {"type": "string", "description": "Filter records whose id starts with this prefix (e.g., 'service.')."},
+                    "where": {"type": "array", "items": {"type": "string"}, "description": "Repeatable predicate filters (e.g., 'kind=service', 'data.rpo_seconds<=60')."},
                     "active_only": {"type": "boolean", "default": False, "description": "Exclude retired bindings, resolved issues, or historical input sets."},
                     "fields": {"type": "array", "items": {"type": "string"}, "description": "Comma-separated field names or dotted paths to project."},
                     "role": role_prop,

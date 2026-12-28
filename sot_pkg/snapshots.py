@@ -10,6 +10,7 @@ import hashlib
 import io
 import json
 import os
+import threading
 import re
 import tarfile
 import zlib
@@ -20,6 +21,7 @@ from . import core as _core
 
 
 SNAPSHOT_VERSION = 3
+_CACHE_LOCK = threading.RLock()
 _STATE_CACHE = {
     "key": None,
     "state": None,
@@ -31,18 +33,20 @@ _STATE_CACHE = {
 
 
 def invalidate_state_cache():
-    _STATE_CACHE["key"] = None
-    _STATE_CACHE["state"] = None
+    with _CACHE_LOCK:
+        _STATE_CACHE["key"] = None
+        _STATE_CACHE["state"] = None
 
 
 def state_cache_stats():
-    return {
-        "hits": _STATE_CACHE["hits"],
-        "misses": _STATE_CACHE["misses"],
-        "incremental_hits": _STATE_CACHE["incremental_hits"],
-        "snapshot_hits": _STATE_CACHE["snapshot_hits"],
-        "cached_log": _STATE_CACHE["key"][0] if _STATE_CACHE["key"] else None,
-    }
+    with _CACHE_LOCK:
+        return {
+            "hits": _STATE_CACHE["hits"],
+            "misses": _STATE_CACHE["misses"],
+            "incremental_hits": _STATE_CACHE["incremental_hits"],
+            "snapshot_hits": _STATE_CACHE["snapshot_hits"],
+            "cached_log": _STATE_CACHE["key"][0] if _STATE_CACHE["key"] else None,
+        }
 
 
 def snapshot_path(log_path=None):
@@ -81,9 +85,14 @@ def ensure_events(st, log_path=None):
     expected = st.get("event_count")
     if isinstance(evs, list) and (expected is None or len(evs) == expected):
         return evs
-    loaded = _core.load_events(log_path or _core.LOG)
-    st["events"] = loaded
-    return loaded
+    with _CACHE_LOCK:
+        evs = st.get("events")
+        expected = st.get("event_count")
+        if isinstance(evs, list) and (expected is None or len(evs) == expected):
+            return evs
+        loaded = _core.load_events(log_path or _core.LOG)
+        st["events"] = loaded
+        return loaded
 
 
 def _try_incremental_apply(st, log_path, prev_size):
@@ -131,10 +140,13 @@ def ensure_full_bindings(st, log_path=None):
     """Hydrate pruned retired binding payloads lazily from the event log when needed."""
     if not st.get("_retired_bindings_pruned"):
         return st["bindings"]
-    full = _core.replay(ensure_events(st, log_path))
-    st["bindings"] = full["bindings"]
-    st["_retired_bindings_pruned"] = False
-    return st["bindings"]
+    with _CACHE_LOCK:
+        if not st.get("_retired_bindings_pruned"):
+            return st["bindings"]
+        full = _core.replay(ensure_events(st, log_path))
+        st["bindings"] = full["bindings"]
+        st["_retired_bindings_pruned"] = False
+        return st["bindings"]
 
 
 def hydrate_binding(st, bid, log_path=None):
@@ -271,41 +283,42 @@ def cached_state():
       3. Cache miss with valid derived .state.snapshot.json -> O(1) or O(delta) snapshot load.
       4. Otherwise -> full replay from evt-0001.
     """
-    if not os.path.isfile(_core.LOG):
-        _STATE_CACHE["misses"] += 1
-        return _core.replay([])
-    s = os.stat(_core.LOG)
-    key = (_core.LOG, s.st_ino, s.st_mtime_ns, s.st_size)
-    prev_key = _STATE_CACHE["key"]
-    prev_state = _STATE_CACHE["state"]
-    if prev_key == key and prev_state is not None:
-        _STATE_CACHE["hits"] += 1
-        return prev_state
-    if (
-        prev_key is not None
-        and prev_state is not None
-        and prev_key[0] == _core.LOG
-        and prev_key[1] == s.st_ino
-        and s.st_size > prev_key[3]
-    ):
-        if _try_incremental_apply(prev_state, _core.LOG, prev_key[3]):
-            _STATE_CACHE["key"] = key
-            _STATE_CACHE["incremental_hits"] += 1
+    with _CACHE_LOCK:
+        if not os.path.isfile(_core.LOG):
+            _STATE_CACHE["misses"] += 1
+            return _core.replay([])
+        s = os.stat(_core.LOG)
+        key = (_core.LOG, s.st_ino, s.st_mtime_ns, s.st_size)
+        prev_key = _STATE_CACHE["key"]
+        prev_state = _STATE_CACHE["state"]
+        if prev_key == key and prev_state is not None:
+            _STATE_CACHE["hits"] += 1
             return prev_state
-    snap_loaded = load_snapshot(_core.LOG)
-    if snap_loaded is not None:
-        st, had_tail = snap_loaded
+        if (
+            prev_key is not None
+            and prev_state is not None
+            and prev_key[0] == _core.LOG
+            and prev_key[1] == s.st_ino
+            and s.st_size > prev_key[3]
+        ):
+            if _try_incremental_apply(prev_state, _core.LOG, prev_key[3]):
+                _STATE_CACHE["key"] = key
+                _STATE_CACHE["incremental_hits"] += 1
+                return prev_state
+        snap_loaded = load_snapshot(_core.LOG)
+        if snap_loaded is not None:
+            st, had_tail = snap_loaded
+            _STATE_CACHE["key"] = key
+            _STATE_CACHE["state"] = st
+            _STATE_CACHE["snapshot_hits"] += 1
+            if had_tail:
+                _STATE_CACHE["incremental_hits"] += 1
+            return st
+        st = _core.replay(_core.load_events())
         _STATE_CACHE["key"] = key
         _STATE_CACHE["state"] = st
-        _STATE_CACHE["snapshot_hits"] += 1
-        if had_tail:
-            _STATE_CACHE["incremental_hits"] += 1
+        _STATE_CACHE["misses"] += 1
         return st
-    st = _core.replay(_core.load_events())
-    _STATE_CACHE["key"] = key
-    _STATE_CACHE["state"] = st
-    _STATE_CACHE["misses"] += 1
-    return st
 
 
 def seal_checkpoint(role="system", actor="checkpoint", rationale="Seal verifiable checkpoint",

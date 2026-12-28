@@ -1,6 +1,7 @@
 """Materialization, live index, typed discover payload, projection renderers, compare, and query."""
 import json
 import os
+import threading
 
 from . import core
 from .core import (
@@ -32,8 +33,16 @@ from .core import (
 from .calcs_dag import _match_calc_bindings, binding_state
 from .plugins import available_renderers, get_plugin_renderer
 
+_MATERIALIZE_LOCK = threading.Lock()
+
+
 def materialize(st):
     """Write derived state. Safe to delete; regenerated from the log."""
+    with _MATERIALIZE_LOCK:
+        return _materialize_unlocked(st)
+
+
+def _materialize_unlocked(st):
     ensure_full_bindings(st)
     for sub in ("entities", "input-sets", "bindings", "views"):
         d = os.path.join(core.ROOT, sub)

@@ -19,6 +19,7 @@ Security: binds loopback by default; non-loopback binds require a bearer token. 
 endpoint requires 'Authorization: Bearer <token>' (SSE also accepts ?token=). --read-only rejects
 mutating tools (and simulate commit / recompute without dry_run / any output-path argument).
 """
+import contextlib
 import hmac
 import ipaddress
 import json
@@ -79,6 +80,76 @@ DEFAULT_SESSION_TTL = 1800.0
 DEFAULT_MAX_BODY = 1 << 20
 
 
+_PURE_READ_TOOLS = frozenset({
+    "discover", "delta", "read", "query", "compare", "validate",
+    "check-stale", "lineage", "schema", "export-delta", "export-bundle",
+})
+
+
+def _is_mutating_mcp_call(msg):
+    """Return True if this JSON-RPC message may mutate store state or leases."""
+    if not isinstance(msg, dict) or msg.get("method") != "tools/call":
+        return False
+    p = msg.get("params") or {}
+    name, a = p.get("name"), p.get("arguments") or {}
+    if name in _PURE_READ_TOOLS:
+        return False
+    if name == "view":
+        return bool(a.get("write", False))
+    if name == "simulate":
+        return bool(a.get("commit") or (isinstance(a.get("patch"), dict) and a["patch"].get("commit")))
+    if name in ("propose", "recompute", "bind-calc", "import-delta"):
+        return not bool(a.get("dry_run", False))
+    if name == "lease":
+        return not bool(a.get("list", False))
+    if name == "checkpoint":
+        return not (bool(a.get("verify", False)) and not bool(a.get("rotate", False)))
+    if name == "import-bundle":
+        return not bool(a.get("verify_only", False))
+    return True
+
+
+class _RWLock:
+    """Writer-preferring reader-writer lock: concurrent readers, exclusive mutators."""
+
+    def __init__(self):
+        self._cond = threading.Condition(threading.Lock())
+        self._readers = 0
+        self._writer = False
+        self._waiting_writers = 0
+
+    @contextlib.contextmanager
+    def read_lock(self):
+        with self._cond:
+            while self._writer:
+                self._cond.wait()
+            self._readers += 1
+        try:
+            yield
+        finally:
+            with self._cond:
+                self._readers -= 1
+                if self._readers == 0:
+                    self._cond.notify_all()
+
+    @contextlib.contextmanager
+    def write_lock(self):
+        with self._cond:
+            self._waiting_writers += 1
+            try:
+                while self._writer or self._readers > 0:
+                    self._cond.wait()
+                self._writer = True
+            finally:
+                self._waiting_writers -= 1
+        try:
+            yield
+        finally:
+            with self._cond:
+                self._writer = False
+                self._cond.notify_all()
+
+
 class _Session:
     def __init__(self):
         self.subscriptions = set()
@@ -87,6 +158,8 @@ class _Session:
         self.next_id = 0
         self.buffer = deque(maxlen=REPLAY_BUFFER)  # (event_id, notification) for Last-Event-ID replay
         self.last_seen = time.monotonic()
+        self.stream_connected_once = False
+        self.last_delivered_id = 0
 
     def emit(self, n):
         """Number, buffer and push one notification to every open stream (caller holds hub.lock)."""
@@ -110,7 +183,8 @@ class _Hub:
         self.keepalive = 15.0  # SSE keepalive interval; also bounds how fast a dropped stream is noticed
         self.expired = 0
         self.sessions = {}
-        self.lock = threading.RLock()
+        self.lock = threading.RLock()  # short-lived metadata lock (sessions, buffers, listeners, subscriptions)
+        self.rwlock = _RWLock()  # store concurrency lock (shared readers, exclusive mutators)
         self.stop = threading.Event()
 
     def expire_idle(self, now=None):
@@ -126,12 +200,13 @@ class _Hub:
     def watch(self):
         while not self.stop.wait(self.poll_interval):
             self.expire_idle()
-            with self.lock:
-                for s in self.sessions.values():
-                    if not s.subscriptions or not s.listeners:
-                        continue
-                    for n in check_external_updates(set(s.subscriptions), s.tracker):
-                        s.emit(n)
+            with self.rwlock.read_lock():
+                with self.lock:
+                    for s in self.sessions.values():
+                        if not s.subscriptions or not s.listeners:
+                            continue
+                        for n in check_external_updates(set(s.subscriptions), s.tracker):
+                            s.emit(n)
 
 
 def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll_interval=0.2, allow_origins=None,
@@ -201,10 +276,14 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
             if not self._authorized():
                 return self._send(401, {"error": "unauthorized"}, {"WWW-Authenticate": "Bearer"})
             if route == "/health":
-                he, lh = state_head(cached_state())[:2]
-                return self._send(200, {"ok": True, "version": manifest().get("version"), "head_event": he, "log_head": lh,
-                                        "sessions": len(hub.sessions), "read_only": hub.read_only, "auth": bool(hub.token),
-                                        "expired_sessions": hub.expired,
+                with hub.rwlock.read_lock():
+                    he, lh = state_head(cached_state())[:2]
+                    ver = manifest().get("version")
+                with hub.lock:
+                    n_sessions, n_expired = len(hub.sessions), hub.expired
+                return self._send(200, {"ok": True, "version": ver, "head_event": he, "log_head": lh,
+                                        "sessions": n_sessions, "read_only": hub.read_only, "auth": bool(hub.token),
+                                        "expired_sessions": n_expired,
                                         "limits": {"max_body": hub.max_body, "session_ttl": hub.session_ttl, "replay_buffer": REPLAY_BUFFER}})
             if route != "/mcp/events":
                 return self._send(404, {"error": "not found"})
@@ -218,7 +297,15 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
                 return self._send(400, {"error": "Last-Event-ID must be an integer"})
             q = queue.Queue()
             with hub.lock:
-                frames, gap = s.replay_after(last_id) if last_id is not None else ([], None)
+                if last_id is not None:
+                    frames, gap = s.replay_after(last_id)
+                elif not s.stream_connected_once:
+                    frames, gap = s.replay_after(s.last_delivered_id)
+                else:
+                    frames, gap = [], None
+                s.stream_connected_once = True
+                if frames:
+                    s.last_delivered_id = max(s.last_delivered_id, frames[-1][0])
                 s.listeners.append(q)
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -292,15 +379,30 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
                 if viol:
                     out.append(_err(m.get("id"), -32001, viol))
                     continue
-                with hub.lock:
-                    resp, notifs = handle_mcp_message_with_notifications(m, subscriptions=s.subscriptions)
-                    # Fan out to every session (writers and other agents) and resync trackers so the watcher
-                    # does not re-announce this change.
-                    if notifs or (isinstance(m, dict) and m.get("method") == "tools/call"):
-                        for other in hub.sessions.values():
-                            for x in check_external_updates(set(other.subscriptions), other.tracker) if other is not s else notifs:
-                                other.emit(x)
-                        s.tracker = _snapshot_tracker()
+                method = m.get("method") if isinstance(m, dict) else None
+                if method in ("resources/subscribe", "resources/unsubscribe"):
+                    with hub.lock:
+                        resp, _ = handle_mcp_message_with_notifications(m, subscriptions=s.subscriptions)
+                elif _is_mutating_mcp_call(m):
+                    with hub.rwlock.write_lock():
+                        with hub.lock:
+                            subs_snap = set(s.subscriptions)
+                        resp, notifs = handle_mcp_message_with_notifications(m, subscriptions=subs_snap)
+                        succeeded = isinstance(resp, dict) and "result" in resp and not resp["result"].get("isError")
+                        # Fan out only when a mutating call actually succeeded (or produced notifications)
+                        if succeeded or notifs:
+                            with hub.lock:
+                                for other in hub.sessions.values():
+                                    if other is s:
+                                        for x in notifs:
+                                            other.emit(x)
+                                    else:
+                                        for x in check_external_updates(set(other.subscriptions), other.tracker):
+                                            other.emit(x)
+                                s.tracker = _snapshot_tracker()
+                else:
+                    with hub.rwlock.read_lock():
+                        resp, _ = handle_mcp_message_with_notifications(m, subscriptions=None)
                 if resp is not None:
                     out.append(resp)
             headers = {"Mcp-Session-Id": sid}
@@ -309,6 +411,9 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
             return self._send(200, out if batch else out[0], headers)
 
     class _Server(ThreadingHTTPServer):
+        request_queue_size = 128
+        allow_reuse_address = True
+
         def handle_error(self, request, client_address):
             import sys
             if isinstance(sys.exc_info()[1], (ConnectionResetError, BrokenPipeError, TimeoutError)):
