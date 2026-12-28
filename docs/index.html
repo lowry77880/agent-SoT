@@ -49,7 +49,30 @@
     .lead {
       color: var(--muted);
       font-size: 1.05rem;
-      margin: 0 0 2rem;
+      margin: 0 0 1.25rem;
+    }
+    .roadmap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.15rem;
+      margin: 0 0 1.75rem;
+      font-size: 0.92rem;
+    }
+    .roadmap p {
+      margin: 0 0 0.6rem;
+      color: var(--text);
+    }
+    .roadmap ol {
+      margin: 0;
+      padding-left: 1.25rem;
+      color: var(--muted);
+    }
+    .roadmap li {
+      margin: 0.2rem 0;
+    }
+    .roadmap li strong {
+      color: var(--text);
     }
     .stats {
       display: grid;
@@ -130,6 +153,15 @@
       A zero-dependency, domain-neutral <strong>Source of Truth data architecture</strong> and native MCP server built across 37 autonomous multi-agent cycles — featuring an append-only hash-chained event log, layered authority rules, external deterministic calc bindings, and pre-commit counterfactual simulation.
     </p>
 
+    <section class="roadmap" aria-label="Goal and Architecture Roadmap">
+      <p><strong>Goal:</strong> Evolve the general-purpose Source of Truth data architecture itself; the Brenham House, Solar Microgrid, Cloud Migration, and Campus Grid stores are test fixtures and adversarial harnesses.</p>
+      <ol>
+        <li><strong>Live unscripted testbed:</strong> Stress-test <code>v1.3.0</code> with autonomous agents on a messy real-world design problem so real friction drives the next pivot.</li>
+        <li><strong>Cross-store composition:</strong> Add verifiable cross-store references and pinned read-only dependencies across linked stores.</li>
+        <li><strong>Cold-start adoption:</strong> Keep <code>sot.py init</code> and MCP setup effortless for outside builders on their own domains.</li>
+      </ol>
+    </section>
+
     <section class="stats" aria-label="v1.3.0 Verified Benchmarks">
       <div class="stat"><strong>8,911 B</strong><span>Cold-start onboarding</span></div>
       <div class="stat"><strong>22 MCP Tools</strong><span>Stdio + HTTP/SSE</span></div>
@@ -140,7 +172,7 @@
     <section class="cards" aria-label="Explore agent-SoT">
       <a class="card" href="./viewer.html">
         <h2>Interactive Viewer &rarr;</h2>
-        <p>Explore the Brenham House and Solar Microgrid stores, event log, dependency DAG, and contract-driven SVG drawings.</p>
+        <p>Explore the bundled Brenham House and Solar Microgrid test fixtures, event log, dependency DAG, and contract-driven SVG drawings.</p>
       </a>
       <a class="card" href="./agent-sot-v1-paper.pdf">
         <h2>Technical Paper (PDF) &rarr;</h2>

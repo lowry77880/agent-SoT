@@ -1,11 +1,20 @@
 # Agent-First Source of Truth (`agent-SoT` v1.3.0)
 
-An event-sourced, agent-optimized **Source of Truth data architecture** and native MCP server for multi-agent engineering and operations projects (not a CAD tool). It ships with a worked residential build example (Brenham, TX house) and an off-grid solar microgrid fixture, and `sot.py init` creates a clean, domain-neutral store for any other field.
+An event-sourced, agent-optimized **Source of Truth data architecture** and native MCP server for multi-agent engineering and operations projects (not a CAD tool). It ships with bundled example fixtures (a Brenham, TX residential build and an off-grid solar microgrid), and `sot.py init` creates a clean, domain-neutral store for any field.
+
+## Goal & Architecture Roadmap
+
+**The Source of Truth data architecture itself is the product.** The Brenham House, Solar Microgrid, Cloud Migration, and Campus Grid stores are test fixtures and adversarial harnesses used to stress-test the core design—not end products. The architecture evolves strictly through empirical multi-agent testing (Phases 1–3 drove `v1.1.0`–`v1.3.0`).
+
+Next up on the architecture roadmap:
+1. **Live, unscripted multi-agent engineering testbed on `v1.3.0`:** Run autonomous agents (zero source-code peeking) on a messy, real-world design problem so real agent friction dictates the next pivot.
+2. **Cross-store composition:** Support linked stores (e.g., site constraints → design → schedule/budget) with verifiable cross-store references and pinned read-only dependencies.
+3. **Effortless cold-start adoption:** Keep `sot.py init` and MCP onboarding frictionless so outside builders can run `agent-SoT` on their own projects and surface new architectural gaps.
 
 ### Explore v1.3.0
 
 - **Latest Releases:** [`v1.3.0` (O(delta) scale & disjoint `sync --rebase`)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.3.0) · [`v1.2.0` (RWLock concurrency & SSE auto-flush)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.2.0) · [`v1.1.0` (entity predicates & RBAC)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.1.0) · [`v1.0.0` (baseline + 18 video assets)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.0.0)
-- **Live Interactive Viewer:** [lowry77880.github.io/agent-SoT/viewer.html](https://lowry77880.github.io/agent-SoT/viewer.html) *(Brenham House ↔ Solar Microgrid domain switcher, event log, DAG, and contract-driven SVG drawings)*
+- **Live Interactive Viewer:** [lowry77880.github.io/agent-SoT/viewer.html](https://lowry77880.github.io/agent-SoT/viewer.html) *(Brenham House ↔ Solar Microgrid fixture switcher, event log, DAG, and contract-driven SVG drawings)*
 - **Illustrated Technical Paper (with `v1.3.0` Addendum):** [Markdown (`docs/paper.md`)](docs/paper.md) · [PDF (`docs/agent-sot-v1-paper.pdf`)](docs/agent-sot-v1-paper.pdf)
 - **20-Episode Build Series:** [Episode Index (`docs/episodes/README.md`)](docs/episodes/README.md) *(all 20 narrated HD videos hosted as [`v1.0.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.0.0) & [`v1.3.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.3.0) GitHub Release assets)*
 - **Contributing & License:** [CONTRIBUTING.md](CONTRIBUTING.md) · [MIT License](LICENSE)
@@ -17,26 +26,16 @@ An event-sourced, agent-optimized **Source of Truth data architecture** and nati
 - **Built for agents.** Agents get cold-start discovery, a self-describing contract (`schema --json`), role-based access, advisory leases, machine-enforced entity requirement predicates, pre-commit counterfactual simulation, and token-budgeted context packs. All of it is available through a CLI or a native MCP server (stdio or HTTP + SSE).
 - **Calculations stay outside.** Deterministic calculators live in `calcs/`. The store records each binding: the named input set it ran on, the engine version, the input hash, its status, and whether it is stale.
 
-## Quickstart (CLI)
+## Quickstart
+
+### 1. Initialize a clean, domain-neutral store
 
 ```bash
 git clone https://github.com/lowry77880/agent-SoT.git && cd agent-SoT   # any Python 3, stdlib only
-python3 sot.py discover --json                          # orient: head, input sets, entities, bindings, roles
-python3 sot.py schema --json                            # full machine-readable contract (22 tools)
-python3 sot.py read --input-set permit-basis-v9 --role energy_modeler --purpose "load prep"
-python3 sot.py view view.agent_brief --role energy_modeler
-python3 sot.py validate --strict --since evt-0226       # hash chain + referential + schema checks
-python3 sot.py check-stale --active-only                # calc bindings whose inputs changed
-python3 -m unittest discover -s tests -q                # test suite (66/66)
-```
-
-> **Note on `--since evt-0226`:** On the bundled Brenham house store, 12 early bootstrap events (`evt-0051`–`evt-0061`, `evt-0073`) predate mandatory evidence recording. `--since evt-0226` validates the full hash chain while scoping strict evidence warnings to events after that cutoff. Both `fixtures/microgrid` and fresh `sot.py init` stores pass `validate --strict` from `evt-0001`.
-
-## Start a new domain-neutral store
-
-```bash
 python3 sot.py init ./flight-sot --domain aerospace --title "Flight Systems SoT"
 S="python3 sot.py --root ./flight-sot"
+$S discover --json                                      # orient: head, input sets, entities, bindings, roles
+$S schema --json                                        # full machine-readable contract (22 tools)
 $S propose --type entity.created --subject system.avionics --role admin --kind system \
    --title "Avionics bus" --rationale "Initial ICD" --evidence note:icd-1 --data '{"voltage_v": 28}'
 $S simulate --patch '{"role":"contributor","rationale":"mass update","evidence":[{"kind":"document","ref":"mass-budget"}],
@@ -46,15 +45,28 @@ $S validate --strict
 
 A fresh store starts with generic roles (`admin`, `contributor`, `reviewer`, `observer`) and generic requirement layers (`regulatory`, `policy`, `owner`, `delivery`). To add your own, edit `roles`, `requirement_layers`, `entity_kinds`, and `role_permissions` in `manifest.json` at any time. Validation, `schema --json` and `simulate` read these values live. A custom role with no permissions granted to it gets read-only `observer` access.
 
-## MCP server
+### 2. Minimal MCP setup
 
 ```bash
-python3 sot.py mcp                                              # stdio JSON-RPC 2.0
-python3 sot.py mcp --http 127.0.0.1:8765 --token "$SOT_MCP_TOKEN" --read-only   # POST /mcp + GET /mcp/events (SSE)
-python3 sot.py sync --pull http://127.0.0.1:8765/mcp --token "$SOT_MCP_TOKEN"   # verified delta replication
+python3 sot.py --root ./flight-sot mcp                                              # stdio JSON-RPC 2.0
+python3 sot.py --root ./flight-sot mcp --http 127.0.0.1:8765 --token "$SOT_MCP_TOKEN" --read-only   # POST /mcp + GET /mcp/events (SSE)
+python3 sot.py --root ./flight-sot sync --pull http://127.0.0.1:8765/mcp --token "$SOT_MCP_TOKEN"   # verified delta replication
 ```
 
 The server exposes 22 tools, 8 resources, 9 resource templates and 4 prompts. The HTTP mode uses an RWLock for parallel readers with thread-local stdio capture, supports bearer tokens, an Origin allowlist, session TTLs, request-size caps, and race-free SSE `Last-Event-ID` replay with initial-connect auto-flush.
+
+### 3. Explore the bundled example fixture (Brenham House)
+
+```bash
+python3 sot.py discover --json                          # orient on the bundled fixture at repo root
+python3 sot.py read --input-set permit-basis-v9 --role energy_modeler --purpose "load prep"
+python3 sot.py view view.agent_brief --role energy_modeler
+python3 sot.py validate --strict --since evt-0226       # hash chain + referential + schema checks
+python3 sot.py check-stale --active-only                # calc bindings whose inputs changed
+python3 -m unittest discover -s tests -q                # test suite (71/71)
+```
+
+> **Note on `--since evt-0226`:** On the bundled Brenham house fixture, 12 early bootstrap events (`evt-0051`–`evt-0061`, `evt-0073`) predate mandatory evidence recording. `--since evt-0226` validates the full hash chain while scoping strict evidence warnings to events after that cutoff. Both `fixtures/microgrid` and fresh `sot.py init` stores pass `validate --strict` from `evt-0001`.
 
 ## Architecture at a glance
 
@@ -69,7 +81,7 @@ The server exposes 22 tools, 8 resources, 9 resource templates and 4 prompts. Th
 
 See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the full design, [`docs/paper.md`](docs/paper.md) for the illustrated technical paper (including the `v1.1.0`–`v1.3.0` empirical addendum), and [`IMPROVEMENT_LOG.md`](IMPROVEMENT_LOG.md) for the history of all 37 cycles.
 
-## Live Multi-Agent Verification (Phases 1 & 2)
+## Live Multi-Agent Verification (Phases 1–3)
 
 After `v1.0.0`, we ran three empirical multi-agent verification phases over HTTP/SSE MCP and shipped targeted improvements in [`v1.1.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.1.0), [`v1.2.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.2.0), and [`v1.3.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.3.0):
 
@@ -106,4 +118,4 @@ After `v1.0.0`, we ran three empirical multi-agent verification phases over HTTP
 - Full 9-calc recompute: **580 ms** in parallel vs 748 ms sequential
 - Context pack: ~1,800 tokens in 1 op vs ~5,214 tokens across 5 ops. An incremental pack since head is ~165 tokens.
 - HTTP MCP: **43.9 ms** median per op. Remote delta sync push 136 ms / pull 102 ms.
-- **71/71** unit tests pass (`53` v1.0 baseline + `8` v1.1 + `5` v1.2 + `5` v1.3). `validate --strict` passes on the house store (`--since evt-0226`), the microgrid fixture, and a fresh `init` store.
+- **71/71** unit tests pass (`53` v1.0 baseline + `8` v1.1 + `5` v1.2 + `5` v1.3). `validate --strict` passes on the house fixture (`--since evt-0226`), the microgrid fixture, and a fresh `init` store.
