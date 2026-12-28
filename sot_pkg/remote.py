@@ -25,7 +25,7 @@ __all__ = ["RemotePeer", "remote_pull", "remote_push", "remote_watch", "find_for
 
 
 class RemotePeer:
-    """Minimal JSON-RPC client for the house-sot HTTP MCP transport (one session, keep-it-simple urllib)."""
+    """Minimal JSON-RPC client for the agent-SoT HTTP MCP transport (one session, keep-it-simple urllib)."""
 
     def __init__(self, url, token=None, timeout=30):
         u = urllib.parse.urlparse(url)

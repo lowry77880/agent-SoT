@@ -1,4 +1,4 @@
-"""Zero-dependency Python stdlib JSON-RPC 2.0 stdio MCP server for house-sot.
+"""Zero-dependency Python stdlib JSON-RPC 2.0 stdio MCP server for agent-SoT.
 
 Exposes the exact tool contract returned by `sot.py schema --json` over stdio MCP.
 Usage:
@@ -402,7 +402,7 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None):
         return _ok(req_id, {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {"tools": {}, "resources": {"subscribe": True}, "prompts": {}},
-            "serverInfo": {"name": m.get("name", "house-sot"), "version": m.get("version", "0.35.0")},
+            "serverInfo": {"name": m.get("name", "agent-sot"), "version": m.get("version", "1.5.0")},
         }), []
     if method == "ping":
         return _ok(req_id, {}), []

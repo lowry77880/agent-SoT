@@ -1,4 +1,4 @@
-"""house-sot stdlib package."""
+"""agent-SoT zero-dependency Python stdlib package."""
 __version__ = "1.5.0"
 
 from .core import *

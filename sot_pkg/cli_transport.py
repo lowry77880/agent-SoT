@@ -181,9 +181,13 @@ def cmd_export_delta(a):
 
 
 def cmd_context_pack(a):
+    subject = getattr(a, "subject_opt", None) or getattr(a, "subject", None)
+    if not subject:
+        print("error: context-pack requires a subject (positional or --subject <id>)", file=sys.stderr)
+        return 2
     if getattr(a, "role", None):
         check_role(a.role, "read")
-    pack = context_pack(a.subject, budget=a.budget, depth=a.depth, max_events=a.max_events, since=getattr(a, "since", None))
+    pack = context_pack(subject, budget=a.budget, depth=a.depth, max_events=a.max_events, since=getattr(a, "since", None))
     # Compact JSON so raw stdout bytes match the budget accounting (ceil(bytes/4)) used by MCP.
     print(json.dumps(pack, separators=(",", ":"), ensure_ascii=False))
     return 0

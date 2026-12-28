@@ -1,4 +1,4 @@
-"""CLI command handlers and argparse entrypoint for house-sot."""
+"""CLI command handlers and argparse entrypoint for agent-SoT."""
 import argparse
 import json
 import os
@@ -287,7 +287,8 @@ def main(argv=None):
     ed.add_argument("--out", help="output file path (default stdout)")
     ed.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
     cpk = sp.add_parser("context-pack", help="token-budgeted, deterministic provenance-linked context pack for one subject")
-    cpk.add_argument("subject")
+    cpk.add_argument("subject", nargs="?", help="target subject id (positional or --subject)")
+    cpk.add_argument("--subject", dest="subject_opt", help="target subject id (alias for positional subject)")
     cpk.add_argument("--budget", type=int, default=2000, help="token budget (estimate = ceil(json bytes/4))")
     cpk.add_argument("--depth", type=int, default=2)
     cpk.add_argument("--max-events", type=int, default=8)

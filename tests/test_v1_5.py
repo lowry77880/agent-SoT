@@ -270,5 +270,18 @@ class TestV15Release(unittest.TestCase):
             self.assertEqual(run_sot("--root", dst, "validate", "--strict", "--json").returncode, 0)
 
 
+    def test_cold_start_context_pack_subject_flag_and_pipe_safety(self):
+        with tempfile.TemporaryDirectory() as td:
+            dst = _init_store(td)
+            p_pos = run_sot("--root", dst, "context-pack", "project.c2_test", "--budget", "500", "--json")
+            p_flag = run_sot("--root", dst, "context-pack", "--subject", "project.c2_test", "--budget", "500", "--json")
+            self.assertEqual(p_pos.returncode, 0, p_pos.stderr)
+            self.assertEqual(p_flag.returncode, 0, p_flag.stderr)
+            self.assertEqual(json.loads(p_pos.stdout)["subject"], "project.c2_test")
+            self.assertEqual(json.loads(p_flag.stdout)["subject"], "project.c2_test")
+            p_missing = run_sot("--root", dst, "context-pack", "--budget", "500", "--json")
+            self.assertEqual(p_missing.returncode, 2)
+
+
 if __name__ == "__main__":
     unittest.main()

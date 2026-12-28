@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lightweight, repeatable agent-readability & performance benchmark for house-sot.
+"""Lightweight, repeatable agent-readability & performance benchmark for agent-SoT.
 
 Measures per cycle:
   1. Cold-start onboarding footprint (bytes & est. tokens: discover + manifest.json + views/index.json)
@@ -345,7 +345,8 @@ def measure_contract_ops():
     rc_sc, out_sc, err_sc, ms_sc = run_sot(["schema", "--json"])
     if rc_sc != 0:
         raise RuntimeError(f"schema bench failed: {err_sc}")
-    tool_count = len(json.loads(out_sc).get("mcp_tools", []))
+    sc_doc = json.loads(out_sc)
+    tool_count = len(sc_doc.get("mcp_tools") or sc_doc.get("ops", []))
 
     rc_ln, out_ln, err_ln, ms_ln = run_sot(["lineage", "assembly.wall.ext.cz2a", "--depth", "2"])
     if rc_ln != 0:
@@ -612,7 +613,7 @@ def main():
         if as_json:
             print(json.dumps({"version": ver, "scale": sc}, indent=2))
             return 0
-        print(f"== house-sot synthetic scale benchmark (v{ver}, {sc['total_events']:,} events) ==")
+        print(f"== agent-SoT synthetic scale benchmark (v{ver}, {sc['total_events']:,} events) ==")
         print(
             f"  full_replay={sc['full_replay_ms']}ms | snap_load={sc['snapshot_load_ms']}ms "
             f"({sc['snapshot_speedup']}x faster, {sc['snapshot_bytes']:,}B zlib / {sc['snapshot_uncompressed_bytes']:,}B raw) | "
@@ -638,7 +639,7 @@ def main():
     qr = report["queries"]
     vl = report["validate"]
     rc = report["recompute"]
-    print(f"== house-sot benchmark (v{ver}) ==")
+    print(f"== agent-SoT benchmark (v{ver}) ==")
     print(f"1. Cold-start onboarding: {ob['total_bytes']:,} bytes (~{ob['est_tokens']:,} tokens) "
           f"[discover={ob['discover_bytes']:,}B, manifest={ob['manifest_bytes']:,}B, views/index={ob['views_index_bytes']:,}B] "
           f"({ob['discover_ms']} ms)")
