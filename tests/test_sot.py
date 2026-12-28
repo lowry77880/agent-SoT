@@ -1059,6 +1059,24 @@ class TestHouseSoT(unittest.TestCase):
         self.assertGreaterEqual(sc["incremental_hits"], 1)
         self.assertGreater(sc["snapshot_bytes"], 0)
 
+    def test_cycle34_cli_split_reexports(self):
+        """Cycle 34 anti-bloat: cli.py split into command modules; sot/sot_pkg.cli re-export identical objects."""
+        import sot
+        from pathlib import Path
+        import sot_pkg.cli as cli
+        import sot_pkg.cli_read as cr, sot_pkg.cli_write as cw, sot_pkg.cli_transport as ct, sot_pkg.store_init as si
+        for mod in (cr, cw, ct, si):
+            for name in mod.__all__:
+                if name.startswith("_"):
+                    continue
+                self.assertIs(getattr(cli, name), getattr(mod, name), name)
+                self.assertIs(getattr(sot, name), getattr(mod, name), name)
+        self.assertIs(sot.init_store, si.init_store)
+        root = Path(__file__).resolve().parent.parent / "sot_pkg"
+        for f in ("cli.py", "cli_read.py", "cli_write.py", "cli_transport.py", "store_init.py"):
+            n = len((root / f).read_text().splitlines())
+            self.assertLess(n, 700, f"{f} has {n} lines (anti-bloat cap 700)")
+
     def test_backward_compat_import_sot(self):
         import sot
         self.assertTrue(callable(sot.run_simulate))

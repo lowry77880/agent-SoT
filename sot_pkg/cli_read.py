@@ -1,0 +1,415 @@
+"""Read-side CLI handlers: delta, discover, read, query, schema, compare.
+
+Split out of cli.py in Cycle 34; re-exported by sot_pkg.cli."""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+from . import core
+from .core import (
+    BUILTIN_RENDERERS,
+    EVENT_TYPES,
+    OPS5,
+    PERMISSIONS,
+    RENDERERS,
+    GENERIC_ROLES,
+    ROLES,
+    STATUSES,
+    HeadConflictError,
+    LeaseConflictError,
+    SchemaValidationError,
+    SubjectConflictError,
+    SotError,
+    acquire_lease,
+    enforce_leases,
+    lease_diagnostics,
+    respect_leases_enabled,
+    export_bundle,
+    import_bundle,
+    list_leases,
+    release_lease,
+    _find_any,
+    check_expected_head,
+    check_expected_subject_versions,
+    check_role,
+    compute_delta,
+    default_input_set,
+    ensure_events,
+    ensure_full_bindings,
+    filter_warnings_since,
+    hydrate_binding,
+    cached_state,
+    clear_snapshot,
+    seal_checkpoint,
+    snapshot_path,
+    verify_checkpoints,
+    write_snapshot,
+    load_events,
+    manifest,
+    now_iso,
+    open_issues,
+    read_json,
+    replay,
+    resolve,
+    resolve_head,
+    resolved_issues,
+    seal,
+    set_root,
+    sha,
+    short,
+    state_head,
+)
+from .schema_check import (
+    append_event,
+    append_events_batch,
+    get_schema_contract,
+    validate,
+    validate_event_schema,
+)
+from .calcs_dag import (
+    _run_level_parallel,
+    _topo_levels_bindings,
+    _topo_sort_bindings,
+    binding_state,
+    calc_dependencies,
+    build_inherited_binding_events,
+    run_simulate,
+    select_inputs,
+)
+from .plugins import available_renderers, get_calcs_dir
+from .sync import DeltaConflictError, export_delta, import_delta
+from .lineage import lineage, render_lineage_md
+from .context import context_pack
+from .views import (
+    _fmt_val,
+    _project_summary_parts,
+    build_typed_discover_payload,
+    compare_sets,
+    materialize,
+    query_records,
+    render,
+    write_projection,
+)
+
+
+def _print_delta_text(delta, role=None):
+    print(f"== delta {delta['from_event']} -> {delta['head_event']} ({delta['new_events_count']} new events) ==")
+    if role:
+        print(f"role: {role}")
+    if delta["changed_entities"]:
+        print("changed_entities: " + ", ".join(f"{e['id']}@v{e['version']}({e['status']})" for e in delta["changed_entities"]))
+    if delta["new_input_sets"]:
+        print("new_input_sets: " + ", ".join(delta["new_input_sets"]))
+    if delta["updated_bindings"]:
+        print("updated_bindings: " + ", ".join(delta["updated_bindings"]))
+    if delta["retired_bindings"]:
+        print(f"retired_bindings ({len(delta['retired_bindings'])}): " + ", ".join(delta["retired_bindings"]))
+    if delta["updated_views"]:
+        print("updated_views: " + ", ".join(delta["updated_views"]))
+    if delta["opened_issues"]:
+        for i in delta["opened_issues"]:
+            print(f"opened_issue: {i['id']} [{i['severity']}] affects={','.join(i['affects'])} — {i['summary']}")
+    if delta["resolved_issues"]:
+        for i in delta["resolved_issues"]:
+            print(f"resolved_issue: {i['id']} — {i['summary']}")
+    print("stale_bindings: " + (", ".join(delta["stale_bindings"]) or "(none)"))
+
+
+def cmd_delta(a):
+    st = cached_state()
+    delta = compute_delta(st, a.since)
+    if getattr(a, "role", None):
+        check_role(a.role, "discover")
+    print(json.dumps(delta, indent=2, ensure_ascii=False))
+    return 0
+
+
+
+
+def cmd_discover(a):
+    st = cached_state()
+    m = manifest()
+    if getattr(a, "since", None):
+        if a.role and a.role not in PERMISSIONS:
+            raise SotError(f"unknown role '{a.role}'")
+        delta = compute_delta(st, a.since)
+        if a.json:
+            print(json.dumps(delta, indent=2, ensure_ascii=False))
+        else:
+            _print_delta_text(delta, role=a.role)
+        return 0
+    index = materialize(st)
+    if a.json:
+        typed = build_typed_discover_payload(
+            st, m, index, show_all=bool(getattr(a, "all", False)), role=a.role
+        )
+        print(json.dumps(typed, indent=2, ensure_ascii=False))
+        return 0
+    p = st["entities"].get(st["project"] or "", {})
+    pd = p.get("data", {})
+    print(f"== {m['name']} v{m['version']} — agent orientation ==")
+    if p:
+        parts = _project_summary_parts(pd)
+        suffix = (" | " + " | ".join(parts)) if parts else ""
+        print(f"project: {p.get('title')}{suffix}")
+    print(f"primary record: events/events.jsonl ({index['counts']['events']} events, head {index['head_event']}/{short(index['log_head'])})")
+    c = index["counts"]
+    print(f"counts: entities={c['entities']} input_sets={c['input_sets']} bindings={c['bindings']} "
+          f"views={c['views']} issues={c['issues']}")
+    print("status vocabulary: " + " | ".join(STATUSES) + "   counts: "
+          + ", ".join(f"{k}={v}" for k, v in index["status_counts"].items()))
+    schemas_dir = os.path.join(core.ROOT, "schemas")
+    if os.path.isdir(schemas_dir):
+        print("schemas: " + ", ".join(sorted(os.listdir(schemas_dir))))
+    def_set = default_input_set(st)
+    show_all = bool(getattr(a, "all", False))
+    print(f"default_input_set: {def_set}")
+    for label in ("entities", "input_sets", "bindings", "views", "issues"):
+        if label == "input_sets":
+            if show_all:
+                rows = [f"{k} ({v['kind']}, {v['status']})" for k, v in sorted(st["input_sets"].items())]
+                print("input_sets:")
+            else:
+                rows = index["input_sets"]
+                hidden = index.get("historical_input_sets_count", 0)
+                print(f"input_sets (active; {hidden} historical omitted, pass --all):")
+            for x in rows:
+                tag = " [default]" if x.split(" ", 1)[0] == def_set else ""
+                print("  - " + x + tag)
+            continue
+        if label == "bindings":
+            if not show_all and def_set:
+                shown = list(index["bindings"])
+                other = dict(index.get("other_set_bindings_counts") or {})
+                ret_n = index.get("retired_bindings_count", 0)
+                print(f"bindings ({def_set}):")
+                for x in shown:
+                    print("  - " + x)
+                if not shown:
+                    print("  - (none)")
+                if other or ret_n:
+                    parts = [f"{k} ({v})" for k, v in sorted(other.items())]
+                    if ret_n:
+                        parts.append(f"retired ({ret_n})")
+                    print(f"  [other sets: {', '.join(parts)}; pass --all to list]")
+                continue
+            print("bindings:")
+            all_b = []
+            for b in sorted(st["bindings"].values(), key=lambda x: x["id"]):
+                bs = binding_state(st, b)
+                ret_tag = " [retired]" if b.get("retired") else ""
+                deps = f" deps={','.join(bs['depends_on'])}" if bs.get("depends_on") else ""
+                all_b.append(f"{b['id']} -> {b['input_set']} [{b['engine'].get('name')}@{b['engine'].get('version')}] "
+                             f"{bs['run_state']}/{bs['freshness']}, {b['status']}{deps}{ret_tag}")
+            for x in all_b:
+                print("  - " + x)
+            if not all_b:
+                print("  - (none)")
+            continue
+        if label == "issues":
+            print("issues:")
+            rows = [f"{i['id']} [{i['severity']}] affects={','.join(i['affects'])}: {i['summary']} ({i['status']})"
+                    for i in index["issues"]]
+            if show_all:
+                for i in resolved_issues(st):
+                    rows.append(f"{i['id']} [{i['severity']}] -> resolved ({i['resolution']['event_id']}): {i['summary']}")
+            for x in rows:
+                print("  - " + x)
+            if not rows:
+                print(f"  - (none; {index.get('resolved_issues_count', 0)} resolved)")
+            continue
+        print(f"{label}:")
+        rows = list(index[label])
+        if label == "bindings" and show_all:
+            retired_ids = sorted(bid for bid, b in st["bindings"].items() if b.get("retired"))
+            rows += [f"{rid} [retired]" for rid in retired_ids]
+        for x in rows:
+            print("  - " + x)
+        if not rows:
+            print("  - (none)")
+    prelim = sorted(k for k, e in st["entities"].items() if e["status"] == "Preliminary")
+    print(f"open Preliminary entities: {len(prelim)} (see entities above)")
+    print(f"agent contract ({len(m['agent_contract'])} ops):")
+    for op in m["agent_contract"]:
+        print(f"  - {op['op']}: {op['usage']}")
+    manifest_roles = [r for r in (m.get("roles") or ROLES[:-1]) if r in PERMISSIONS]
+    role_tags = [f"{r}*" if "verify" in PERMISSIONS[r] else r for r in manifest_roles]
+    print("roles (*=verify): " + ", ".join(role_tags))
+    if a.role:
+        if a.role not in PERMISSIONS:
+            raise SotError(f"unknown role '{a.role}'")
+        print(f"you are acting as '{a.role}'; permitted: " + ", ".join(o for o in OPS5 + ["verify"] if o in PERMISSIONS[a.role]))
+    reads = []
+    if os.path.exists(os.path.join(core.ROOT, "views", "index.json")):
+        reads.append("views/index.json")
+    reads.append("sot.py schema --json")
+    print(f"next reads: {', '.join(reads)}")
+    return 0
+
+
+def cmd_read(a):
+    check_role(a.role, "read")
+    if not (a.purpose or "").strip():
+        raise SotError("read requires --purpose")
+    st = cached_state()
+    target = a.target
+    raw_set = a.input_set
+    if raw_set == "@head":
+        set_id = "@head"
+        snap = resolve_head(st)
+    else:
+        set_id = default_input_set(st) if raw_set in (None, "default") else raw_set
+        snap = resolve(st, set_id)
+    receipt = {
+        "op": "read",
+        "role": a.role,
+        "purpose": a.purpose,
+        "input_set": set_id,
+        "input_set_hash": snap["input_set_hash"],
+        "log_head": state_head(st)[1],
+        "permitted_ops": [o for o in OPS5 + ["verify"] if o in PERMISSIONS[a.role]],
+    }
+    issue_matches = [i for i in st["issues"] if i["id"] == target] if target else []
+    if target is None or target == "state":
+        if set_id == "@head" and st.get("_retired_bindings_pruned"):
+            ensure_full_bindings(st)
+        body = {
+            "entities": snap["entities"],
+            "requirements_resolved": snap["requirements"],
+            "bindings": [
+                dict(b, state=binding_state(st, b))
+                for b in st["bindings"].values()
+                if set_id == "@head" or b["input_set"] == set_id
+            ],
+            "views": [
+                v for v in st["views"].values()
+                if set_id == "@head" or v["input_set"] in (set_id, "default")
+            ],
+            "issues": st["issues"],
+        }
+    elif target in st["input_sets"]:
+        iset_snap = resolve(st, target)
+        body = {k: v for k, v in st["input_sets"][target].items() if not k.startswith("_")}
+        body["is_default"] = (target == default_input_set(st))
+        body["resolved_hash"] = iset_snap["input_set_hash"]
+        body["resolved_members_count"] = len(iset_snap["entities"])
+    elif issue_matches:
+        body = issue_matches[-1]
+    elif target in snap["entities"]:
+        body = snap["entities"][target]
+        if target in snap["requirements"]:
+            body = dict(body, resolved=snap["requirements"][target])
+    elif target in st["entities"]:
+        raise SotError(f"{target} exists but is not a member of input set {set_id}")
+    elif target in st["bindings"]:
+        b = hydrate_binding(st, target)
+        body = dict(b, state=binding_state(st, b))
+    elif target in st["views"]:
+        body = st["views"][target]
+    else:
+        ev = [e for e in ensure_events(st) if e["event_id"] == target]
+        if not ev:
+            raise SotError(f"unknown target '{target}'")
+        body = ev[0]
+    print(json.dumps({"read_receipt": receipt, "result": body}, indent=2, ensure_ascii=False))
+    return 0
+
+
+def cmd_query(a):
+    if a.role:
+        check_role(a.role, "read")
+    st = cached_state()
+    fields = [f.strip() for f in a.fields.split(",") if f.strip()] if a.fields else None
+    res = query_records(
+        st,
+        kind=a.kind,
+        input_set=a.input_set,
+        status=a.status,
+        id_prefix=a.id_prefix,
+        active_only=bool(a.active_only),
+        fields=fields,
+        where=getattr(a, "where", None),
+    )
+    if a.role:
+        res["read_receipt"] = {
+            "op": "query",
+            "role": a.role,
+            "purpose": a.purpose or "query",
+            "log_head": state_head(st)[1],
+        }
+    print(json.dumps(res, indent=2, ensure_ascii=False))
+    return 0
+
+
+def cmd_schema(a):
+    contract = get_schema_contract(op=a.op, event_type=a.event)
+    print(json.dumps(contract, indent=2, ensure_ascii=False))
+    return 0
+
+
+def cmd_compare(a):
+    st = cached_state()
+    calcs = [c.strip() for c in a.calcs.split(",") if c.strip()] if getattr(a, "calcs", None) else None
+    fields = [f.strip() for f in a.fields.split(",") if f.strip()] if getattr(a, "fields", None) else None
+    cmp = compare_sets(
+        st, a.set_a, a.set_b,
+        only_shared=getattr(a, "only_shared", False),
+        calcs=calcs,
+        fields=fields,
+    )
+    if a.format == "json":
+        print(json.dumps(cmp, indent=2, ensure_ascii=False))
+        return 0
+    sa, sb = cmp["set_a"], cmp["set_b"]
+    L = [
+        f"# Comparison: {sa['id']} vs {sb['id']}",
+        f"- `{sa['id']}`: {sa['members']} entities, hash `{short(sa['hash'])}`",
+        f"- `{sb['id']}`: {sb['members']} entities, hash `{short(sb['hash'])}`",
+    ]
+    if "entity_deltas" in cmp:
+        L += ["", "## Entity & override differences"]
+        ex = cmp.get("excluded_unshared_entities") or {}
+        if cmp.get("only_shared") and (ex.get("only_in_a") or ex.get("only_in_b")):
+            parts = []
+            if ex.get("only_in_a"):
+                parts.append(f"only in {sa['id']}: {', '.join(ex['only_in_a'])}")
+            if ex.get("only_in_b"):
+                parts.append(f"only in {sb['id']}: {', '.join(ex['only_in_b'])}")
+            L.append(f"- _(filtered --only-shared; excluded {'; '.join(parts)})_")
+        if not cmp["entity_deltas"]:
+            L.append("- (no entity differences)")
+        for ed in cmp["entity_deltas"]:
+            L.append(f"- `{ed['entity']}` ({ed['change']}, v{ed['version_a']} -> v{ed['version_b']})")
+            for df in ed["diffs"]:
+                L.append(f"  - `{df['path']}`: {_fmt_val(df['a'])} -> {_fmt_val(df['b'])}")
+    if "requirement_deltas" in cmp:
+        L += ["", "## Effective requirements"]
+        for rd in cmp["requirement_deltas"]:
+            L.append(f"- `{rd['requirement']}` (conflicts: {rd['conflicts_a']} vs {rd['conflicts_b']})")
+            L += [f"| parameter | {sa['id']} | {sb['id']} | changed |", "|---|---|---|---|"]
+            for pr in rd["parameters"]:
+                va = f"{_fmt_val(pr['a']['effective'])} ({pr['a']['winner']})"
+                vb = f"{_fmt_val(pr['b']['effective'])} ({pr['b']['winner']})"
+                L.append(f"| {pr['parameter']} | {va} | {vb} | {'YES' if pr['changed'] else 'no'} |")
+    if "calculation_deltas" in cmp:
+        L += ["", "## Calculation results"]
+        if not cmp["calculation_deltas"]:
+            L.append("- (no calculation bindings on either set)")
+        for cd in cmp["calculation_deltas"]:
+            L.append(f"### {cd['engine']} (`{cd['binding_a'] or '–'}` [{cd['status_a']}] vs `{cd['binding_b'] or '–'}` [{cd['status_b']}])")
+            if cd["metrics"]:
+                L += [f"| metric | {sa['id']} | {sb['id']} | delta (B-A) |", "|---|---|---|---|"]
+                for m in cd["metrics"]:
+                    d_str = f"{m['delta']:+g}" if m["delta"] is not None else "–"
+                    L.append(f"| {m['metric']} | {_fmt_val(m['a'])} | {_fmt_val(m['b'])} | {d_str} |")
+            else:
+                L.append("- (no recorded result metrics)")
+            L.append("")
+    print("\n".join(L))
+    return 0
+
+__all__ = ['_print_delta_text', 'cmd_delta', 'cmd_discover', 'cmd_read', 'cmd_query', 'cmd_schema', 'cmd_compare']

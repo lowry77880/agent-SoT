@@ -1152,3 +1152,35 @@ Adopted the **Pure SoT Architecture Mandate**: froze domain calculators (9 house
 2. Incremental pack refinement: changed items at summary fidelity by default (`--changed-form`).
 3. Reconcile assist: `sync --pull --rebase-preview` runs `simulate` over the fork's local-only events on top of the remote head, read-only.
 4. HTTP: per-token rate limiting.
+
+## Cycle 34 (v0.33.0 -> v0.34.0) — 2026-12-27 (America/Chicago)
+
+### 1. Core Architecture Upgrades: Splitting cli.py to cut bloat
+- The 1,625-line `sot_pkg/cli.py` is now split into command modules, each with an explicit `__all__`:
+  - `cli_read.py` (415 lines): delta, discover, read, query, schema, compare.
+  - `cli_write.py` (646 lines): propose, bind-calc, view, validate, resolve, check-stale, materialize, recompute, simulate, append, snapshot, checkpoint.
+  - `cli_transport.py` (253 lines): lease, release, bundles, delta export/import, sync, context-pack, lineage, mcp.
+  - `store_init.py` (282 lines): the `init_store()` library API and the init command.
+- `cli.py` (428 lines) now holds only argparse and `main()`, and re-exports every handler. `import sot`, `sot_pkg.cli.*` and `mcp_server`'s `cli.main` dispatch keep the same object identities.
+- An AST check found no undefined globals in any new module. The CLI, MCP and schema surfaces are unchanged (22 tools, schema 60,299 B).
+- Test: `test_cycle34_cli_split_reexports` checks re-export identity through both `sot` and `sot_pkg.cli`, and fails if any CLI module goes over 700 lines.
+
+### Verification & Benchmark Metrics (v0.34.0)
+- `validate --strict --since evt-0226 --json`: **exit 0**. Microgrid strict: **exit 0**. `check-stale --active-only`: **exit 0** (15 active / 67 retired / 0 flagged).
+- `unittest discover -s tests`: **49/49 PASS** (28.8 s).
+- bench.py:
+  - Exit 0.
+  - Onboarding **9,149 B** (unchanged).
+  - Schema 60,299 B / 22 tools.
+  - HTTP sync push 96.1 ms / pull 95.6 ms.
+  - sync --watch 149.5 ms.
+  - Fork report 87.7 ms (3 probes).
+  - SSE replay of 50 events 1.5 ms.
+  - Incremental pack at head ~165 tok vs full ~1,794.
+
+### Queued Architecture Items for Cycles 35+
+1. Anti-bloat continued: split `calcs_dag.py` (1,047 lines), `schema_check.py` (997) and `mcp_server.py` (965), and move bundles out of `core.py` (1,336).
+2. Incremental pack refinement: changed items at summary fidelity by default (`--changed-form`).
+3. Reconcile assist: `sync --pull --rebase-preview`, a read-only `simulate` of the fork's local-only events replayed on the remote head.
+4. HTTP: per-token rate limiting.
+

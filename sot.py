@@ -7,7 +7,11 @@ Implementation lives in stdlib modules under sot_pkg/:
   - sot_pkg/calcs_dag.py    : calc dependency DAG, binding state, inheritance, simulate
   - sot_pkg/views.py        : materialization, typed discover, renderers, compare, query
   - sot_pkg/lineage.py      : one-op provenance lineage graph
-  - sot_pkg/cli.py          : argparse & command handlers
+  - sot_pkg/cli.py          : argparse entrypoint (main); re-exports command modules
+  - sot_pkg/cli_read.py     : read-side handlers (discover, read, query, schema, compare, delta)
+  - sot_pkg/cli_write.py    : write/verify handlers (propose, bind-calc, recompute, validate, ...)
+  - sot_pkg/cli_transport.py: lease/release, bundles, delta sync, context-pack, lineage, mcp
+  - sot_pkg/store_init.py   : init_store() bootstrap + init command
 """
 import sys
 
