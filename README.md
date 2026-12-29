@@ -6,6 +6,7 @@ One authoritative, append-only record that agents can safely share, even when so
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
 [![Version](https://img.shields.io/github/v/release/lowry77880/agent-SoT)](https://github.com/lowry77880/agent-SoT/releases)
+[![Tests](https://github.com/lowry77880/agent-SoT/actions/workflows/tests.yml/badge.svg)](https://github.com/lowry77880/agent-SoT/actions/workflows/tests.yml)
 
 > **Try the architecture interactively:** [Live Interactive Viewer](https://lowry77880.github.io/agent-SoT/viewer.html) *(fixtures are examples only)*
 
