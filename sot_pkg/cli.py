@@ -99,6 +99,7 @@ from .cli_read import _print_delta_text, cmd_delta, cmd_discover, cmd_read, cmd_
 from .cli_write import _evidence, _parents_ok, cmd_propose, cmd_bind_calc, cmd_view, cmd_validate, cmd_resolve, cmd_check_stale, cmd_materialize, cmd_recompute, cmd_simulate, cmd_append, cmd_snapshot, cmd_checkpoint  # noqa: F401
 from .store_init import init_store, cmd_init, upgrade_schemas, cmd_upgrade_schemas  # noqa: F401
 from .cli_transport import cmd_lease, cmd_release, cmd_export_bundle, cmd_export_delta, cmd_context_pack, cmd_lineage, cmd_import_delta, cmd_sync, cmd_import_bundle, cmd_mcp  # noqa: F401
+from .signing import cmd_anchor, cmd_verify  # noqa: F401
 
 
 def main(argv=None):
@@ -264,7 +265,21 @@ def main(argv=None):
     cp.add_argument("--actor", help="actor id for checkpoint event")
     cp.add_argument("--rationale", help="rationale for sealing checkpoint")
     cp.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash")
+    cp.add_argument("--signing-key-file", help="path to HMAC-SHA256 signing key file held outside the store (fallback: $SOT_SIGNING_KEY_FILE or $SOT_SIGNING_KEY)")
+    cp.add_argument("--anchor", help="with --verify: external anchor JSON file to verify chain continuity against")
     cp.add_argument("--json", action="store_true", help="emit JSON output")
+
+    anc = sp.add_parser("anchor", help="export a signed external head anchor record outside the store")
+    anc_sp = anc.add_subparsers(dest="anchor_cmd", required=True)
+    anc_exp = anc_sp.add_parser("export", help="emit a compact head anchor JSON (signed when a signing key is configured)")
+    anc_exp.add_argument("--out", help="write anchor JSON to this file path outside the store (default: stdout)")
+    anc_exp.add_argument("--signing-key-file", help="path to HMAC-SHA256 signing key file (fallback: $SOT_SIGNING_KEY_FILE or $SOT_SIGNING_KEY)")
+    anc_exp.add_argument("--json", action="store_true", help="emit anchor JSON to stdout even when --out is given")
+
+    ver = sp.add_parser("verify", help="verify full hash chain, checkpoint signatures, and optional external anchor")
+    ver.add_argument("--anchor", help="path to external anchor JSON file exported via 'anchor export'")
+    ver.add_argument("--signing-key-file", help="path to HMAC-SHA256 signing key file (fallback: $SOT_SIGNING_KEY_FILE or $SOT_SIGNING_KEY)")
+    ver.add_argument("--json", action="store_true", help="emit JSON output")
     ls = sp.add_parser("lease", help="acquire, renew, or list advisory subject leases (.leases.json)")
     ls.add_argument("--subject", help="subject id to claim or renew")
     ls.add_argument("--role", default=None)
@@ -397,6 +412,8 @@ def main(argv=None):
         "append": cmd_append,
         "snapshot": cmd_snapshot,
         "checkpoint": cmd_checkpoint,
+        "anchor": cmd_anchor,
+        "verify": cmd_verify,
         "init": cmd_init,
         "issues": cmd_issues,
         "leases": lambda args: cmd_lease(argparse.Namespace(list=True, subject=None, role=getattr(args, "role", None), actor=None, purpose="", ttl=300, force=False, json=True)),

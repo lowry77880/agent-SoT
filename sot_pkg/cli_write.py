@@ -657,16 +657,14 @@ def cmd_snapshot(a):
 
 def cmd_checkpoint(a):
     if a.verify:
-        res = verify_checkpoints()
+        res = verify_checkpoints(signing_key_file=getattr(a, "signing_key_file", None), anchor_path=getattr(a, "anchor", None))
         if a.json:
             print(json.dumps(res, indent=2, ensure_ascii=False))
         else:
             status = "OK" if res["ok"] else "FAILED"
-            print(
-                f"checkpoint verify {status}: {res['total_events']} events across "
-                f"{len(res['archive_segments'])} archive segment(s), "
-                f"{len(res['checkpoints_verified'])} checkpoint(s) verified"
-            )
+            print(f"checkpoint verify {status}: {res['total_events']} events across {len(res['archive_segments'])} archive segment(s), {len(res['checkpoints_verified'])} checkpoint(s) verified")
+            for w in res.get("warnings") or []:
+                print(f"  WARN: {w}", file=sys.stderr)
             for err in res["errors"]:
                 print(f"  ERROR: {err}", file=sys.stderr)
         return 0 if res["ok"] else 1
@@ -678,6 +676,7 @@ def cmd_checkpoint(a):
         rationale=a.rationale or ("Seal checkpoint and rotate log segment" if a.rotate else "Seal verifiable checkpoint"),
         rotate=bool(a.rotate),
         expected_head=a.expected_head,
+        signing_key_file=getattr(a, "signing_key_file", None),
     )
     if a.json:
         print(json.dumps(res, indent=2, ensure_ascii=False))

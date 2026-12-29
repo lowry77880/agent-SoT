@@ -5,9 +5,11 @@
 Endpoints
 - POST   /mcp          JSON-RPC 2.0 request, notification or batch -> application/json response.
                        'initialize' returns an Mcp-Session-Id header; send it back on later requests.
+- POST   /mcp/events/ticket  issue a short-lived (60 s), single-use, session-scoped SSE ticket for clients
+                             (such as browser EventSource) that cannot set custom headers. Requires Bearer auth.
 - GET    /mcp/events   text/event-stream of notifications/resources/updated for the session's
-                       subscriptions (session via Mcp-Session-Id header or ?session=). Pushes both
-                       in-process writes and writes by any other process (shared file watcher).
+                       subscriptions (auth via 'Authorization: Bearer <token>' header or single-use ?ticket=).
+                       Pushes both in-process writes and writes by any other process (shared file watcher).
 - DELETE /mcp          end the session.
 - GET    /health       {ok, version, head_event, log_head, sessions, read_only, auth, limits, expired_sessions}.
 Reliability: every SSE event carries 'id: <n>' (per-session counter). Reconnect with 'Last-Event-ID: <n>'
@@ -16,7 +18,8 @@ buffer an 'event: replay_gap' frame tells the client to re-read its resources. S
 stream expire after --session-ttl seconds idle (default 1800). Request bodies above --max-body bytes
 (default 1 MiB) are rejected with 413 before being read.
 Security: binds loopback by default; non-loopback binds require a bearer token. With a token every
-endpoint requires 'Authorization: Bearer <token>' (SSE also accepts ?token=). --read-only rejects
+endpoint requires 'Authorization: Bearer <token>' (except GET /mcp/events which also accepts a single-use
+?ticket= from POST /mcp/events/ticket). Query parameter ?token= is always rejected. --read-only rejects
 mutating tools (and simulate commit / recompute without dry_run / any output-path argument).
 """
 import contextlib
@@ -78,6 +81,7 @@ def read_only_violation(msg):
 REPLAY_BUFFER = 256
 DEFAULT_SESSION_TTL = 1800.0
 DEFAULT_MAX_BODY = 1 << 20
+DEFAULT_TICKET_TTL = 60.0
 
 
 _PURE_READ_TOOLS = frozenset({
@@ -177,15 +181,45 @@ class _Session:
 
 
 class _Hub:
-    def __init__(self, token, read_only, poll_interval, session_ttl=DEFAULT_SESSION_TTL, max_body=DEFAULT_MAX_BODY):
+    def __init__(self, token, read_only, poll_interval, session_ttl=DEFAULT_SESSION_TTL, max_body=DEFAULT_MAX_BODY,
+                 ticket_ttl=DEFAULT_TICKET_TTL):
         self.token, self.read_only, self.poll_interval = token, read_only, poll_interval
         self.session_ttl, self.max_body = float(session_ttl), int(max_body)
+        self.ticket_ttl = float(ticket_ttl)
         self.keepalive = 15.0  # SSE keepalive interval; also bounds how fast a dropped stream is noticed
         self.expired = 0
         self.sessions = {}
-        self.lock = threading.RLock()  # short-lived metadata lock (sessions, buffers, listeners, subscriptions)
+        self.tickets = {}  # ticket_str -> (sid, expires_at_monotonic)
+        self.lock = threading.RLock()  # short-lived metadata lock (sessions, tickets, buffers, listeners, subscriptions)
         self.rwlock = _RWLock()  # store concurrency lock (shared readers, exclusive mutators)
         self.stop = threading.Event()
+
+    def _prune_tickets_locked(self, now):
+        dead_t = [t for t, (sid, exp) in self.tickets.items() if exp < now or sid not in self.sessions]
+        for t in dead_t:
+            del self.tickets[t]
+
+    def issue_ticket(self, sid, now=None):
+        """Issue a short-lived, single-use SSE ticket bound to sid."""
+        now = time.monotonic() if now is None else now
+        with self.lock:
+            self._prune_tickets_locked(now)
+            t = secrets.token_urlsafe(32)
+            self.tickets[t] = (sid, now + self.ticket_ttl)
+            return t, self.ticket_ttl
+
+    def consume_ticket(self, ticket, now=None):
+        """Atomically consume a single-use SSE ticket; returns bound sid or None."""
+        now = time.monotonic() if now is None else now
+        with self.lock:
+            self._prune_tickets_locked(now)
+            entry = self.tickets.pop(ticket, None)
+            if entry is None:
+                return None
+            sid, exp = entry
+            if exp < now or sid not in self.sessions:
+                return None
+            return sid
 
     def expire_idle(self, now=None):
         """Drop sessions with no open SSE stream idle longer than session_ttl; returns the count dropped."""
@@ -194,6 +228,7 @@ class _Hub:
             dead = [sid for sid, s in self.sessions.items() if not s.listeners and now - s.last_seen > self.session_ttl]
             for sid in dead:
                 del self.sessions[sid]
+            self._prune_tickets_locked(now)
             self.expired += len(dead)
         return len(dead)
 
@@ -210,11 +245,11 @@ class _Hub:
 
 
 def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll_interval=0.2, allow_origins=None,
-                     session_ttl=DEFAULT_SESSION_TTL, max_body=DEFAULT_MAX_BODY):
+                     session_ttl=DEFAULT_SESSION_TTL, max_body=DEFAULT_MAX_BODY, ticket_ttl=DEFAULT_TICKET_TTL):
     """Build (but do not start) the HTTP MCP server; caller runs serve_forever(). server.hub holds sessions."""
     if not _is_loopback(host) and not token:
         raise SotError("mcp --http: binding a non-loopback address requires --token (or SOT_MCP_TOKEN)")
-    hub = _Hub(token, bool(read_only), poll_interval, session_ttl, max_body)
+    hub = _Hub(token, bool(read_only), poll_interval, session_ttl, max_body, ticket_ttl=ticket_ttl)
     hub.allow_origins = {str(o).rstrip("/") for o in (allow_origins or []) if o}
 
     class Handler(BaseHTTPRequestHandler):
@@ -248,15 +283,31 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
                 return True
             return _is_loopback(urllib.parse.urlparse(origin).hostname or "")
 
+        def _has_query_token(self):
+            return "token" in self._qs()
+
+        def _reject_query_token(self):
+            return self._send(
+                401,
+                {
+                    "error": (
+                        "query parameter ?token= is not accepted (tokens in URLs can leak into proxy and access logs); "
+                        "send 'Authorization: Bearer <token>' or exchange for a single-use SSE ticket via POST /mcp/events/ticket"
+                    )
+                },
+                {"WWW-Authenticate": "Bearer"},
+            )
+
         def _authorized(self):
             if not hub.token:
                 return True
             auth = self.headers.get("Authorization", "")
-            given = auth[7:] if auth.startswith("Bearer ") else (self._qs().get("token") or [""])[0]
-            return hmac.compare_digest(given.encode(), hub.token.encode())
+            if not auth.startswith("Bearer "):
+                return False
+            return hmac.compare_digest(auth[7:].encode(), hub.token.encode())
 
-        def _session(self, create=False):
-            sid = self.headers.get("Mcp-Session-Id") or (self._qs().get("session") or [None])[0]
+        def _session(self, create=False, sid_override=None):
+            sid = sid_override or self.headers.get("Mcp-Session-Id") or (self._qs().get("session") or [None])[0]
             with hub.lock:
                 if sid and sid in hub.sessions:
                     hub.sessions[sid].last_seen = time.monotonic()
@@ -273,9 +324,11 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
             route = urllib.parse.urlparse(self.path).path
             if not self._origin_ok():
                 return self._send(403, {"error": "forbidden origin"})
-            if not self._authorized():
-                return self._send(401, {"error": "unauthorized"}, {"WWW-Authenticate": "Bearer"})
+            if self._has_query_token():
+                return self._reject_query_token()
             if route == "/health":
+                if not self._authorized():
+                    return self._send(401, {"error": "unauthorized"}, {"WWW-Authenticate": "Bearer"})
                 with hub.rwlock.read_lock():
                     he, lh = state_head(cached_state())[:2]
                     ver = manifest().get("version")
@@ -284,10 +337,29 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
                 return self._send(200, {"ok": True, "version": ver, "head_event": he, "log_head": lh,
                                         "sessions": n_sessions, "read_only": hub.read_only, "auth": bool(hub.token),
                                         "expired_sessions": n_expired,
-                                        "limits": {"max_body": hub.max_body, "session_ttl": hub.session_ttl, "replay_buffer": REPLAY_BUFFER}})
+                                        "limits": {"max_body": hub.max_body, "session_ttl": hub.session_ttl,
+                                                   "ticket_ttl": hub.ticket_ttl, "replay_buffer": REPLAY_BUFFER}})
             if route != "/mcp/events":
+                if not self._authorized():
+                    return self._send(401, {"error": "unauthorized"}, {"WWW-Authenticate": "Bearer"})
                 return self._send(404, {"error": "not found"})
-            sid, s = self._session()
+            ticket = (self._qs().get("ticket") or [""])[0]
+            if ticket:
+                ticket_sid = hub.consume_ticket(ticket)
+                if not ticket_sid:
+                    return self._send(
+                        401,
+                        {"error": "invalid, already used, or expired SSE ticket; request a new ticket via POST /mcp/events/ticket"},
+                        {"WWW-Authenticate": "Bearer"},
+                    )
+                req_sid = self.headers.get("Mcp-Session-Id") or (self._qs().get("session") or [None])[0]
+                if req_sid and req_sid != ticket_sid:
+                    return self._send(403, {"error": "SSE ticket is not valid for the requested session"})
+                sid, s = self._session(sid_override=ticket_sid)
+            else:
+                if not self._authorized():
+                    return self._send(401, {"error": "unauthorized"}, {"WWW-Authenticate": "Bearer"})
+                sid, s = self._session()
             if s is None:
                 return self._send(404, {"error": "unknown or missing session; call initialize first"})
             raw_last = self.headers.get("Last-Event-ID") or (self._qs().get("last_event_id") or [None])[0]
@@ -339,6 +411,8 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
         def do_DELETE(self):
             if not self._origin_ok():
                 return self._send(403, {"error": "forbidden origin"})
+            if self._has_query_token():
+                return self._reject_query_token()
             if not self._authorized():
                 return self._send(401, {"error": "unauthorized"}, {"WWW-Authenticate": "Bearer"})
             sid, s = self._session()
@@ -349,12 +423,47 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
             return self._send(204)
 
         def do_POST(self):
-            if urllib.parse.urlparse(self.path).path != "/mcp":
-                return self._send(404, {"error": "not found"})
+            route = urllib.parse.urlparse(self.path).path
             if not self._origin_ok():
                 return self._send(403, {"error": "forbidden origin"})
+            if self._has_query_token():
+                return self._reject_query_token()
             if not self._authorized():
                 return self._send(401, {"error": "unauthorized"}, {"WWW-Authenticate": "Bearer"})
+            if route == "/mcp/events/ticket":
+                try:
+                    n = int(self.headers.get("Content-Length") or 0)
+                except ValueError:
+                    return self._send(400, {"error": "bad Content-Length"})
+                if n < 0 or n > hub.max_body:
+                    self.close_connection = True
+                    return self._send(413, {"error": "request body exceeds --max-body"}, {"Connection": "close"})
+                body_sid = None
+                if n:
+                    try:
+                        body = json.loads(self.rfile.read(n).decode("utf-8"))
+                        if isinstance(body, dict) and body.get("session_id"):
+                            body_sid = str(body["session_id"])
+                    except (ValueError, UnicodeDecodeError):
+                        return self._send(400, {"error": "invalid JSON body"})
+                sid, s = self._session(sid_override=body_sid)
+                if s is None:
+                    return self._send(404, {"error": "unknown or missing session; call initialize first"})
+                ticket, ttl = hub.issue_ticket(sid)
+                return self._send(
+                    200,
+                    {
+                        "ticket": ticket,
+                        "expires_in": ttl,
+                        "session_id": sid,
+                        "scope": "/mcp/events",
+                        "single_use": True,
+                        "events_url": f"/mcp/events?ticket={ticket}",
+                    },
+                    {"Cache-Control": "no-store"},
+                )
+            if route != "/mcp":
+                return self._send(404, {"error": "not found"})
             try:
                 n = int(self.headers.get("Content-Length") or 0)
             except ValueError:
@@ -428,13 +537,14 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
 
 
 def serve_http(addr, token=None, read_only=False, poll_interval=0.2, session_ttl=DEFAULT_SESSION_TTL, max_body=DEFAULT_MAX_BODY,
-               allow_origins=None):
+               allow_origins=None, ticket_ttl=DEFAULT_TICKET_TTL):
     host, port = parse_http_addr(addr)
     srv = make_http_server(host, port, token=token, read_only=read_only, poll_interval=poll_interval,
-                           session_ttl=session_ttl, max_body=max_body, allow_origins=allow_origins)
+                           session_ttl=session_ttl, max_body=max_body, allow_origins=allow_origins, ticket_ttl=ticket_ttl)
     import sys
     bound = srv.server_address
     print(json.dumps({"mcp_http": f"http://{bound[0]}:{bound[1]}/mcp", "events": "/mcp/events",
+                      "events_ticket": "/mcp/events/ticket",
                       "read_only": bool(read_only), "auth": bool(token), "root": core.ROOT}), file=sys.stderr, flush=True)
     try:
         srv.serve_forever(poll_interval=0.2)

@@ -2,7 +2,7 @@
 
 **Authors:** Tim Lowry & the Agent-SoT Multi-Agent Experiment  
 **Date:** December 28, 2026  
-**Release:** `v1.0.0` (`27aff79`) with `v1.1.0`–`v1.5.0` empirical addendum (85/85 tests) · *[Archived v1.0 PDF (`agent-sot-v1-paper.pdf`, through `v1.3.0`)](./agent-sot-v1-paper.pdf)*  
+**Release:** `v1.0.0` (`27aff79`) with `v1.1.0`–`v1.6.0` empirical addendum (91/91 tests) · *[Archived v1.0 PDF (`agent-sot-v1-paper.pdf`, through `v1.3.0`)](./agent-sot-v1-paper.pdf)*  
 **Repository:** [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT)  
 **License:** MIT License  
 
@@ -214,7 +214,7 @@ Every phase records four standardized metrics for open, reproducible comparison:
 git clone https://github.com/lowry77880/agent-SoT.git
 cd agent-SoT
 
-# Verify the full test suite (85/85 in v1.5.0; 53/53 in v1.0.0 baseline) and run benchmarks
+# Verify the full test suite (91/91 in v1.6.0; 53/53 in v1.0.0 baseline) and run benchmarks
 python3 -m unittest discover -s tests
 python3 bench.py
 
@@ -226,7 +226,7 @@ python3 sot.py --root ./my-store mcp --http 127.0.0.1:8765 --token "$SOT_MCP_TOK
 
 ---
 
-## 8. Addendum: Live Multi-Agent Verification, Scale, Federation & Real-World Pivots (`v1.1.0`–`v1.5.0`)
+## 8. Addendum: Live Multi-Agent Verification, Scale, Federation & Real-World Pivots (`v1.1.0`–`v1.6.0`)
 
 Following the `v1.0.0` release, we executed Phases 1 and 2 of the live multi-agent testing roadmap over HTTP/SSE MCP against fresh, domain-neutral stores. Both phases surfaced real failure modes that static unit tests had not caught, leading to two targeted releases: [`v1.1.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.1.0) (commit `7e4dbff`) and [`v1.2.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.2.0) (commit `b47856a`), expanding the stdlib test suite to **66/66 passing tests** (`53` v1.0 baseline + `8` v1.1 + `5` v1.2).
 
@@ -297,7 +297,14 @@ Running 4 concurrent engineering agents on `v1.4.0` in Cycle 2 produced 56 new e
 - **Incremental `require_field_provenance: "on_write"` & exemptions (F-15):** Added `"on_write"` mode (enforce on writes, report legacy gaps as warnings in `validate`) plus `provenance_exempt_keys` / `provenance_exempt_kinds` with structural defaults—allowing the Cycle 2 White Rose store to pass `validate` cleanly (0 errors) with both provenance guards active.
 - **`view assumptions`, `context-pack`, `--unset` & CLI polish (F-12–F-14, F-16–F-19):** Upgraded `view assumptions` (`default_input_set`, `-s @head`, field-level `assumed`/`conflicted` aggregation), removed `context-pack`'s silent 12-key cap with an exact `truncated_fields[]` invariant, added `propose --unset` (with orphaned provenance cleanup), `--role` on `validate`/`schema`, `issues` and `leases` commands, `"issue"` evidence kind, provenance-only `entity.revised`, and `upgrade-schemas`.
 
+### 8.6 `v1.6.0` — Security Hardening: Signed Checkpoints, External Anchoring & SSE Ticket Auth
+
+Following an external security review (reported by `@alexmus_amqic` on X), `v1.6.0` closes two standalone-store and transport gaps with zero new dependencies (91/91 tests passing across Python 3.10–3.13):
+
+- **Signed checkpoints & external head anchoring (`sot_pkg/signing.py`):** A lone store's SHA-256 hash chain can be rewritten and recomputed by anyone with write access. `sot.py checkpoint` now signs `checkpoint.sealed` events with HMAC-SHA256 using an out-of-store key (`--signing-key-file`, `SOT_SIGNING_KEY_FILE`, or `SOT_SIGNING_KEY`, storing only a 16-hex-char `key_id`). `sot.py anchor export` emits a compact signed head anchor outside the store (e.g., separate repo/tag, release asset, or host), and `sot.py verify --anchor <file>` replays the chain to catch full rewrites, truncation, or forks while reporting unsigned legacy checkpoints as warnings rather than errors.
+- **Bearer-only HTTP MCP & single-use SSE tickets (`sot_pkg/mcp_http.py`):** Removed `?token=` query-string auth (now explicitly rejected with `HTTP 401`) so tokens cannot leak into proxy or access logs. Added `POST /mcp/events/ticket` to mint 60 s, single-use, session-scoped tickets valid only on `GET /mcp/events?ticket=<ticket>` for `EventSource` clients.
+
 ---
 
-*Published under the MIT License. Repository: [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT) (`v1.0.0` baseline + `v1.1.0`–`v1.5.0` empirical addendum).*
+*Published under the MIT License. Repository: [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT) (`v1.0.0` baseline + `v1.1.0`–`v1.6.0` empirical addendum).*
 

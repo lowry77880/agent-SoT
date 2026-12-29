@@ -1278,6 +1278,20 @@
             "string",
             "null"
           ]
+        },
+        "sig_alg": {
+          "type": "string",
+          "enum": [
+            "hmac-sha256"
+          ]
+        },
+        "key_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
         }
       }
     }

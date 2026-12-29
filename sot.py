@@ -31,6 +31,7 @@ from sot_pkg.lineage import *  # noqa: F401,F403
 from sot_pkg.context import *  # noqa: F401,F403
 from sot_pkg.mcp_http import *  # noqa: F401,F403
 from sot_pkg.remote import *  # noqa: F401,F403
+from sot_pkg.signing import *  # noqa: F401,F403
 from sot_pkg.cli import *  # noqa: F401,F403
 
 ROOT = _core.ROOT

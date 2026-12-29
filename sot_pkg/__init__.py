@@ -1,5 +1,5 @@
 """agent-SoT zero-dependency Python stdlib package."""
-__version__ = "1.5.0"
+__version__ = "1.6.0"
 
 from .core import *
 from .plugins import *
@@ -13,4 +13,5 @@ from .lineage import *
 from .context import *
 from .mcp_http import *
 from .remote import *
+from .signing import *
 from .cli import *

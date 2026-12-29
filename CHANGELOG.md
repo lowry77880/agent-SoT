@@ -4,6 +4,26 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [1.6.0] - 2026-12-28
+
+Security hardening release addressing two issues reported by @alexmus_amqic on X. All changes are zero-dependency (Python 3.10+ stdlib only) and backward compatible with existing stores.
+
+### Added
+- **HMAC-SHA256 signed checkpoints & external head anchoring** *(reported by @alexmus_amqic on X)*:
+  - `sot.py checkpoint [--signing-key-file <path>]` (or env `SOT_SIGNING_KEY_FILE` / `SOT_SIGNING_KEY`) signs `checkpoint.sealed` payloads with HMAC-SHA256, recording `sig_alg`, a 16-hex-char `key_id` fingerprint, and `signature` without ever storing the key inside the store.
+  - `sot.py anchor export [--out <file>] [--signing-key-file <path>] [--json]` emits a compact signed external anchor record (`head_event_id`, `head_seq`, `head_hash`, `event_count`, `state_hash`, `timestamp`, `key_id`, `signature`) to pin store history outside the store (e.g., a separate repo, git tag, release asset, or separate host).
+  - `sot.py verify [--anchor <file>] [--signing-key-file <path>] [--json]` (and `checkpoint --verify --anchor <file>`) replays the full hash chain, verifies checkpoint and anchor signatures, and fails clearly if history was rewritten, truncated, or forked. Unsigned checkpoints are reported as warnings rather than errors so existing stores keep working.
+- **Short-lived, single-use SSE ticket endpoint** *(reported by @alexmus_amqic on X)*:
+  - Added `POST /mcp/events/ticket` (requires `Authorization: Bearer <token>` and a valid `Mcp-Session-Id`) to issue a 60 s, single-use, session-scoped ticket valid only on `GET /mcp/events?ticket=<ticket>` for clients such as browser `EventSource` that cannot set custom headers.
+
+### Changed
+- **Reject `?token=` query-string auth on HTTP MCP** *(reported by @alexmus_amqic on X)*:
+  - `sot_pkg/mcp_http.py` now accepts bearer tokens strictly via the `Authorization: Bearer <token>` header and rejects `?token=` across all endpoints with `HTTP 401` pointing to the header or `POST /mcp/events/ticket`, preventing token leakage into proxy and access logs. Tokens and tickets are never logged or echoed in error responses.
+- **Threat model documentation:** Added a concise threat model to `SECURITY.md` documenting what the hash chain alone protects against vs. signed checkpoints and external anchors.
+
+### Verification
+- Test suite expanded to **91/91 passing** (added `tests/test_v1_6.py` covering signed checkpoints, external anchor tamper/truncation/wrong-key detection, Bearer-only auth, `?token=` rejection, single-use SSE tickets, and ticket expiry across Python 3.10–3.13).
+
 ## [1.5.0] - 2026-12-28
 
 Driven by empirical friction findings (F-10 through F-19) from Cycle 2 of the live 4-agent UK White Rose CCS FEED testbed (`testbed/white-rose-ccs`, 56 concurrent events with 0 collisions on v1.4.0). All changes are backward compatible with existing stores and fixtures.

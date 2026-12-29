@@ -529,6 +529,10 @@ def apply_event(st, ev):
             "state_hash": p.get("state_hash"),
             "event_count": p.get("event_count"),
             "archive_segment": p.get("archive_segment"),
+            "sig_alg": p.get("sig_alg"),
+            "key_id": p.get("key_id"),
+            "signature": p.get("signature"),
+            "signed": bool(p.get("signature")),
             "provenance": _prov_of(ev),
         })
     else:

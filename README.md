@@ -21,7 +21,7 @@ Search and RAG are great for recall, but they break down when sources disagree o
 | **Try it in 60 seconds** (Python 3 stdlib only) | [Quickstart](#quickstart) — spin up a blank store or inspect the bundled example fixtures |
 | **Connect an AI agent via MCP** (stdio or HTTP/SSE) | [Minimal MCP Setup](#2-connect-an-agent-via-mcp) — 22 tools, 8 resources, 9 templates, 4 prompts |
 | **Explore interactively in your browser** | [Live Interactive Viewer](https://lowry77880.github.io/agent-SoT/viewer.html) — architecture pillars, event log, DAG, and example projects |
-| **Read the technical architecture paper** | [**Current (`v1.5.0`): `docs/paper.md`**](docs/paper.md) · [`v1.0` Paper PDF (`docs/agent-sot-v1-paper.pdf`, archived)](docs/agent-sot-v1-paper.pdf) |
+| **Read the technical architecture paper** | [**Current (`v1.6.0`): `docs/paper.md`**](docs/paper.md) · [`v1.0` Paper PDF (`docs/agent-sot-v1-paper.pdf`, archived)](docs/agent-sot-v1-paper.pdf) |
 | **Review empirical testbeds & benchmarks** | [`docs/empirical.md`](docs/empirical.md) — White Rose CCS cycles, Phase 1–3 stress tests & latency tables |
 | **Watch the 21-episode build series** | [Episode Index (`docs/episodes/README.md`)](docs/episodes/README.md) — 21 narrated HD clips hosted on GitHub Releases |
 
@@ -57,7 +57,10 @@ A fresh store starts with generic roles (`admin`, `contributor`, `reviewer`, `ob
 
 ```bash
 python3 sot.py --root ./flight-sot mcp                                              # stdio JSON-RPC 2.0
-python3 sot.py --root ./flight-sot mcp --http 127.0.0.1:8765 --token "$SOT_MCP_TOKEN" --read-only   # POST /mcp + GET /mcp/events (SSE)
+python3 sot.py --root ./flight-sot mcp --http 127.0.0.1:8765 --token "$SOT_MCP_TOKEN" --read-only   # POST /mcp + GET /mcp/events
+# HTTP auth uses Authorization: Bearer (never ?token=); EventSource clients mint a 60s single-use ticket via POST /mcp/events/ticket
+SOT_SIGNING_KEY="$KEY" python3 sot.py --root ./flight-sot anchor export --out ../flight-anchor.json && \
+SOT_SIGNING_KEY="$KEY" python3 sot.py --root ./flight-sot verify --anchor ../flight-anchor.json (SSE)
 python3 sot.py --root ./flight-sot sync --pull http://127.0.0.1:8765/mcp --token "$SOT_MCP_TOKEN"   # verified delta replication
 ```
 

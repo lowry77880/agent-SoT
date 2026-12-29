@@ -156,3 +156,8 @@ For another engineering domain, only these change: the entity `kind` vocabulary,
 - There are no geometry entities yet, so there are no plan or section renderers.
 - Read receipts are returned to the caller but not logged.
 - Schema files are documentation. `validate` enforces equivalent checks directly in stdlib code.
+
+## Security Hardening (`v1.6.0`)
+
+- **Signed checkpoints & external head anchors (`sot_pkg/signing.py`):** Because a lone store's SHA-256 hash chain can be rewritten and recomputed by anyone with write access, `sot.py checkpoint` supports HMAC-SHA256 signing using an out-of-store key (`--signing-key-file`, `SOT_SIGNING_KEY_FILE`, or `SOT_SIGNING_KEY`, recording only a 16-hex-char `key_id` fingerprint). `sot.py anchor export` writes a signed head anchor record outside the store (e.g., a separate git repo/tag, release asset, or host), and `sot.py verify --anchor <file>` replays the chain to detect history rewrites, truncation, or forks. Unsigned checkpoints warn rather than error for backward compatibility.
+- **HTTP/SSE MCP auth (`sot_pkg/mcp_http.py`):** Bearer tokens are accepted strictly via `Authorization: Bearer <token>`; `?token=` is always rejected (`HTTP 401`) so tokens cannot leak into proxy or access logs. Browser `EventSource` clients exchange their Bearer token via `POST /mcp/events/ticket` for a 60 s, single-use, session-scoped ticket valid only on `GET /mcp/events?ticket=<ticket>`. See `SECURITY.md` for the full threat model.

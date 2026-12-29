@@ -1495,7 +1495,7 @@ class TestHouseSoT(unittest.TestCase):
 
                 def listen():
                     c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
-                    c.request("GET", f"/mcp/events?session={sid2}&token=s3cret")
+                    c.request("GET", f"/mcp/events?session={sid2}", headers={"Authorization": "Bearer s3cret"})
                     r = c.getresponse()
                     got.put(("status", r.status))
                     while True:
