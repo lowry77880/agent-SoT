@@ -1,0 +1,247 @@
+# agent-SoT v2 Design Proposal (RFC)
+
+> **Status:** Request for Comments (proposal only — no implementation yet).
+> **Baseline:** `v1.8.1` (113 passing tests, Python 3.10–3.13 stdlib only, zero external dependencies).
+> **Driven by:** [`docs/known-gaps.md`](../known-gaps.md) (69 real-world edge cases, 39 remaining partial/gap after v1.8) and empirical findings from **White Rose CCS Cycle 3** (`F-20`–`F-29`).
+
+---
+
+## Plain-English Summary
+
+`agent-SoT v1` proved that multiple AI agents can safely share one append-only, hash-chained engineering record with provenance, authority rules, change control, and scoped waivers. What remains on our [known-gaps list](../known-gaps.md) is mostly not patch work—it requires a cleaner core data model. A major version (`v2`) is the honest place for those changes.
+
+In plain English, `v2` makes six big upgrades (plus three targeted completions):
+
+1. **Numbers know their units, tolerances, and operating cases.** `2 in` and `50.8 mm` compare cleanly, `barg` vs `bara` cannot be silently confused, and a temperature *reading* (`10 °C = 50 °F`) is kept distinct from a temperature *change* (`10 °C rise = 18 °F rise`).
+2. **One field can hold design, specified, purchased, and as-built values side by side.** Entering a purchase-order pipe size or field survey no longer overwrites the design value; one declared stage governs while the others remain visible with their own sources.
+3. **Facts carry two timelines.** Every record distinguishes *when it became true in the real world* from *when it was recorded*, so backdated inspections and effective dates work properly.
+4. **Things have real identity across splits, merges, renames, and cancellations.** Splitting one pipeline into subsea and riser sections, or retiring cancelled equipment, preserves full history and references.
+5. **A project becomes a library of "books"—including clean phase-gate handovers.** Instead of cramming every vendor, standard, and project phase into one endless file (or breaking traceability by starting over), a project splits into separate hash-chained books *where ownership, access, or phase changes*, linked by a thin project ledger and formal handover registers. Disciplines stay together inside each book so cross-discipline catches remain automatic.
+6. **Proactive structural findings without guesswork.** A read-only `view observations` pass deterministically finds root blockers ("confirm X and 14 items clear"), high-fan-out chokepoints, and co-stale clusters directly from typed links—no LLM required.
+
+**Compatibility:** Every v1 store will open directly as a single-book v2 library, and existing v1 CLI commands and MCP tools will keep working.
+
+---
+
+## Guiding Principles That Stay Invariant
+
+Every v2 change must preserve six non-negotiable invariants from v1:
+
+- **Append-only, hash-chained primary record.** Nothing is silently overwritten or deleted; every derived view, projection, or index can be regenerated from the log.
+- **Zero external dependencies.** Python 3.10+ standard library only (`json`, `hashlib`, `sqlite3`, etc.).
+- **Agent-first ergonomics.** Cold-start orientation (`discover`), self-describing `schema`, machine-enforced pre-commit guards, and actionable error hints.
+- **Compact, token-budgeted reads.** Context packs and summaries stay small; new metadata must justify its byte budget.
+- **Domain-neutral core.** Engineering examples (White Rose CCS, Brenham House, microgrid) stress-test the engine, but the core schema stays general-purpose.
+- **MCP-native.** Every core read, write, and governance operation works identically over CLI and MCP (stdio and HTTP/SSE).
+
+---
+
+## Proposed v2 Pivots
+
+### Pivot 1: Typed Quantities (Units, Tolerances, Operating Cases, and Affine vs Delta)
+
+- **Problem:** Bare floats encode units only in field names (`maop_barg`, `selected_crossing_id_mm`). Requirements cannot compare `2 in` against `50.8 mm`, gauge vs absolute pressure mismatches pass silently, tolerance bands are ignored, and absolute temperature readings cannot be distinguished from temperature differences.
+- **Evidence:** `known-gaps.md` **V7** (tolerances/ranges), **V8** (units and pressure bases, P0); White Rose Cycle 3 **F-25** (`140 bar` in K39/K41/K43 vs `barg` on `station.plat`; bare-float pipe ID checks); HSE 240 vs >330 barg pressure-envelope catch.
+- **Proposed Design:**
+  1. **Value shape:** A numeric value becomes `{"v": 150, "unit": "barg", "tol"?: {"abs"?: 2, "rel"?: 0.01, "min"?: 148, "max"?: 152}, "case"?: "max"}`. Scalar non-dimensional fields (counts, strings, booleans) stay plain JSON primitives.
+  2. **Dimension-typed schemas:** Schema fields declare a **dimension** (e.g., `pressure`, `length`, `temperature`, `mass_flow`), not a single fixed unit. A write in any compatible unit is accepted; a wrong dimension (e.g., writing `mm` into a `pressure` field) is hard-rejected before commit.
+  3. **Dual storage (source fidelity + SI):** Each quantity stores the value *as written* (preserving exact document provenance) alongside a normalized canonical SI value computed at write/materialize time for requirement checks and calculations.
+  4. **Governed unit table:** A small stdlib built-in unit table covers standard SI + common engineering units (`mm`, `in`, `bar`, `barg`, `bara`, `psi`, `psig`, `psia`, `K`, `degC`, `degF`, `dK`, `ddegC`, `ddegF`, etc.). Projects can extend it via a governed `unit.defined` event (subject to authority rules), keeping the unit table inside the store as auditable data.
+  5. **Affine vs delta quantities (temperature & gauge pressure):**
+     - **Offset vs scale:** Absolute `°C`, `°F`, and `K` readings convert with an offset; a temperature difference (`ΔT`, e.g. `ddegC`, `ddegF`, `dK`) scales only (`1 K = 1 Δ°C`). Example: **`10 °C = 50 °F`, but a `10 °C` rise = an `18 °F` rise.**
+     - **Gauge vs absolute pressure (`barg`/`bara`, `psig`/`psia`):** Treated by the exact same offset mechanism. `barg` and `bara` are distinct references; converting between them requires a declared atmospheric reference (store- or project-level `atm_ref`, e.g. `1.01325 bara`), otherwise comparison fails loudly instead of silently passing (preventing ambiguities like the White Rose `240` vs `>330 barg` pressure-envelope mismatch).
+     - **Arithmetic rules:**
+       - `abs − abs → delta` (e.g. `50 °C − 10 °C = 40 Δ°C`)
+       - `abs + delta → abs` (e.g. `10 °C + 10 Δ°C = 20 °C`)
+       - `abs + abs → error` (refused loudly)
+       - Any multiplication or division involving a temperature converts to kelvin (`K`) first (e.g. ideal gas law `PV = nRT`).
+     - **Calculation input contracts:** Calculations declare each input's **dimension** and **kind** (`absolute` or `delta`). For example, heat duty `Q = m · cp · ΔT` declares `ΔT` as `temperature / delta`; passing an absolute `20 °C` is refused. The engine converts valid inputs to the calc's declared units and tags the calc output with its declared unit and kind.
+  6. **Tolerance-aware checks:** Requirement predicates compare the **worst-case band edge** of a quantity against the constraint (e.g. `pipe.id >= req.min_id` checks `id.min >= req.min_id`; `pressure <= maop` checks `pressure.max <= maop.min`).
+- **Migration from v1:** Legacy bare numbers remain readable and emit a `unitless` advisory warning in `validate`. A schema may declare a `default_unit` for legacy fields so `sot.py migrate-units` upgrades them via an explicit event with provenance `origin: "inferred"`.
+- **Open Questions:** Should `case` be an enum per store (e.g. `normal`, `max`, `min`, `upset`) or free-form strings validated against manifest `operating_cases`?
+
+---
+
+### Pivot 2: Coexisting Lifecycle Stages per Field
+
+- **Problem:** A single engineering parameter moves through `designed → specified → purchased → received → as_built`, and multiple stages must remain simultaneously visible. Today each write overwrites the previous stage or forces ad-hoc parallel keys.
+- **Evidence:** `known-gaps.md` **V2** (coexisting stages, P1), **V5** (assumption vs measurement), **V6** (field deviation), **V9** (vendor substitution); White Rose Cycle 3 **F-26** (`pipeline_section.land_plat` forced `id_mm_pre_d19` vs `selected_id_d19_mm` across 562 mm design, 552 mm spec, and 566 mm corrective design).
+- **Proposed Design:**
+  - Any field may hold a **stage map** alongside a declared `governing` stage:
+    ```json
+    "id_mm": {
+      "governing": "purchased",
+      "stages": {
+        "designed":  {"v": 562.0, "unit": "mm", "provenance": {"kind": "derived", "origin": "designed", "sources": [...]}},
+        "specified": {"v": 552.0, "unit": "mm", "provenance": {"kind": "sourced", "origin": "specified", "sources": [...]}},
+        "purchased": {"v": 566.0, "unit": "mm", "provenance": {"kind": "sourced", "origin": "purchased", "sources": [...]}}
+      }
+    }
+    ```
+  - Default reads (`read`, `context-pack`, predicates, calcs) resolve the `governing` stage automatically so existing queries stay compact; `--all-stages` or `field@designed` inspects any stage directly.
+  - Changing `governing` is a governed action (authority-checked and change-controlled under active baselines).
+  - Requirement checks can target either the governing stage or a specific stage (e.g. `as_built >= min_required`), and a mismatch between `designed` and `as_built` surfaces as a structured deviation rather than silently overwriting design intent.
+- **Migration from v1:** Plain v1 field values map cleanly to a single-stage field whose `governing` stage equals its `field_provenance.origin` (defaulting to `"designed"`).
+- **Open Questions:** Should the stage vocabulary be fixed in core or extendable in `manifest.json` (e.g., adding `commissioned` or `decommissioned`)?
+
+---
+
+### Pivot 3: Bi-Temporal Facts (Valid Time vs Recorded Time)
+
+- **Problem:** v1 events carry only `timestamp` (when the event was appended). Backdated field inspections, historical FEED decisions imported later, and future-effective change requests collapse onto ingestion time.
+- **Evidence:** `known-gaps.md` **T1** (effective date differs from recorded date, P1), **T2** (backdated fact arrives late, P1), **C8** (CR effectivity); White Rose Cycle 3 (all 72 events carry `2026-12-29`, collapsing 2015 FEED decisions like D-19 and K29 Rev0 with 2026 testbed actions).
+- **Proposed Design:**
+  - Every event retains immutable `timestamp` (**recorded time**, monotonic in log order) and gains optional `effective_at` (**valid time**, ISO-8601 timestamp or date; defaults to `timestamp` when omitted) plus optional `effective_until` for bounded validity.
+  - Materialization supports two-dimensional queries:
+    - `--as-of-recorded <seq|ts>`: what the store *knew* at that point in time (audit replay).
+    - `--as-of-effective <ts>`: what was *true in the world* at that date (engineering state).
+  - Late-arriving backdated facts (`effective_at < current_head_effective_at`) are appended cleanly without rewriting history, and trigger suspect flags on any calculations or decisions whose inputs overlapped the backdated window.
+- **Migration from v1:** Existing v1 events have `effective_at = timestamp` implicitly; zero rewrite of `events.jsonl` required.
+- **Open Questions:** How should `effective_at` interact with active baselines—does a baseline pin `recorded_seq`, `effective_at`, or both?
+
+---
+
+### Pivot 4: Entity Identity Lifecycle (Split, Merge, Renumber, Retire)
+
+- **Problem:** Real projects split one pipeline into subsea and riser segments, merge redundant headers, fix misprinted P&ID tags, and cancel equipment. Today those require manual workarounds that lose lineage or leave dangling references.
+- **Evidence:** `known-gaps.md` **I1** (entity split, P1), **I2** (entity merge, P1), **I3** (renumbered/duplicate tags, P1), **I4** (deleted/cancelled items, P1); White Rose Cycle 3 (`pipeline_section.land_plat` 90 km K29 vs 88.35 km subsea-only K33; cancelled exchanger `03-EX33002` eliminated by D-19; misprinted tag `35-HCV-012` vs `D12`).
+- **Proposed Design:**
+  - Four first-class, append-only identity events:
+    - `entity.split`: retires/marks parent `split` and creates `children[]` carrying `derived_from: [parent_id]` and inherited provenance.
+    - `entity.merged`: marks `sources[]` as `merged_into: target_id` and creates/updates `target_id`.
+    - `entity.renamed`: records canonical ID change while registering the old ID as an **alias** so historical references, citations, and `read <old_id>` resolve transparently with a redirect notice.
+    - `entity.retired`: marks an entity `cancelled` or `retired` (never deleted), flags active requirements/bindings still pointing to it, and blocks accidental edits unless reactivated via a governed event.
+  - Internal immutable `uid` (or genesis `event_id`) anchors identity even when human-readable tags change.
+- **Migration from v1:** Existing entity IDs become both initial canonical ID and genesis identity; no migration needed for stores that never rename/split.
+- **Open Questions:** When a parent entity is split, should open requirements targeting the parent automatically clone to all children or enter a `needs_allocation` suspect state?
+
+---
+
+### Pivot 5: Books and Federation (A Project as a Library of Books)
+
+- **Problem:** A single append-only log works well inside one team, but breaks down when: (a) reusable standards or vendor catalogs must be shared across projects instead of copied; (b) different organizations (owner, EPC contractor, vendor, regulator) have distinct ownership, access, or confidentiality boundaries; or (c) a multi-year mega-project outgrows one file.
+- **Evidence:** Owner architecture question on single log vs separate "books"; White Rose Cycle 3 multi-party evidence spanning Capture Power (OPP), National Grid Carbon (T&S), and UK Planning Inspectorate (DCO); `known-gaps.md` **M9** (scoped visibility), **T4** (governing standard updates).
+- **Decision & Proposed Design:** **A project is a library of books.**
+  - **Each book is a self-contained v2 store:** its own append-only, hash-chained `events.jsonl`, its own `manifest.json`, and its own `authority_policy`.
+  - **Split by ownership, access, lifecycle, or reuse—NOT by discipline.** Engineering disciplines (process, pipeline, HSE, electrical) stay together inside one book because cross-discipline catches—like the HSE agent catching the offshore `240` vs `>330 barg` pressure-envelope violation—depend on shared, immediate visibility and atomic cross-discipline commits.
+  - **Typical library layout:**
+    - `books/design-feed/` — the active project design book (all disciplines together);
+    - `books/standards/` — shared company/code standards book (reused read-only across projects);
+    - `books/vendor-valves/` — vendor-owned catalog/datasheet book;
+    - `books/client-reqs/` — client-owned requirements & basis-of-design book.
+  - **Version-pinned cross-book references:** Any field provenance, requirement source, or entity reference can cite `book:<book_id>@<baseline_or_head_hash>:<entity_id>[.<field>]`. When the referenced book advances past the pinned hash/baseline, referencing values in dependent books are automatically flagged as **suspect**—using the exact same mechanism that document revisions use today.
+  - **Thin project ledger (`ledger.jsonl`):** A small append-only, hash-chained manifest at the library root records the `(book_id, head_seq, head_hash)` tuple of every book at each project baseline and each cross-book change. This gives one auditable, tamper-evident project timeline without forcing all data into one file.
+- **Migration from v1:** A v1 store is simply a 1-book v2 library (no `ledger.jsonl` required until a second book is attached).
+- **Open Questions:** Should cross-book sync pull full referenced book snapshots locally (offline-first) or support lazy remote fetch over HTTP MCP?
+
+---
+
+### Pivot 6: Phase-Gate Handover (New Book per Phase)
+
+- **Problem:** At major project phase gates (e.g., Concept → FEED → Detailed Design → Operations), contractual ownership, access rights, and scope freeze change. Keeping one continuous log forever mixes ownership and lets open assumptions/waivers drift silently across phases; starting a brand-new unrelated store destroys traceability back to earlier decisions.
+- **Evidence:** Owner architecture question on phase-gate scope freezes and handovers; `known-gaps.md` **R5** (phase-specific requirements), **M12** (lifecycle boundaries).
+- **Decision & Proposed Design:** **A new book per phase, joined by a formal handover.**
+  1. **Seal the outgoing phase book:** Freeze its final baseline, sign and export its head anchor, and mark the book `read_only: true`. Its full history, rationales, and rejected alternatives remain permanently searchable and verifiable.
+  2. **Open the incoming phase book with a `handover.opened` genesis event:** Pins the sealed book's `(book_id, baseline_id, head_hash)` and imports governing values with inherited provenance (e.g., *"inherited from `feed@baseline.feed_final`, originally specified by `doc.k02 rev B`"*).
+  3. **Mandatory Handover Register:** Before the handover event commits, every open **issue**, **conflict**, **assumption**, and **waiver** in the outgoing book must receive an explicit disposition:
+     - `transferred` (assigned to a named owner/role in the new phase book),
+     - `closed` (with closure rationale), or
+     - `accepted_residual_risk` (signed off by an authorized approver).
+     Nothing crosses a phase gate silently.
+  4. **Cross-book traceability:** `lineage` and `read --trace` follow inherited provenance seamlessly across sealed phase books back to the original source document and decision.
+- **Migration from v1:** Existing v1 stores can seal a v1 baseline and open a v2 phase book referencing it without rewriting v1 history.
+- **Open Questions:** Should `handover.opened` copy all governing entity states into the new book (fast local reads, self-contained) or lazily reference unchanged entities from the sealed book?
+
+---
+
+### Pivot 7: Transactional CR Rollback via Compensating Events
+
+- **Problem:** In v1, if a change request is partially implemented across one or more events and then rejected, the edits remain orphaned in materialized state (flagged as `cr_partial_implementation_rejected` in v1.8.1, but requiring manual reversal).
+- **Evidence:** `known-gaps.md` **C4** (rollback, P1); White Rose Cycle 3 **F-21 / F-22** (`cr.barm_partial_reject` left `station.barm.ambient_design_min_c = -10` orphaned after `evt-0174`).
+- **Proposed Design:**
+  - Add `sot.py cr rollback <cr_id> --role <r> --rationale ...` (and optional `--rollback` flag on `cr transition --to rejected`).
+  - Computes the exact pre-CR values and provenance for every field modified by events linked to `<cr_id>`, verifies no subsequent unrelated event has superseded those fields (failing closed with a conflict report if one has), and appends an atomic batch of **compensating `entity.revised` events** tagged with `compensates_cr: <cr_id>` and `compensates_events: [...]`.
+  - Preserves the append-only invariant: both the partial edit and its formal reversal remain in the audit log, while materialized state cleanly returns to pre-CR values and clears the `cr_partial_implementation_rejected` warning.
+- **Migration from v1:** Purely additive event metadata; works on any v1 store upgraded to v2.
+- **Open Questions:** Should a rollback batch automatically re-mark dependent calculations as needing re-run, or restore the prior calc binding if inputs match the pre-CR hash?
+
+---
+
+### Pivot 8: Document Control Completion
+
+- **Problem:** Document revisions track simple linear supersession today, but real engineering projects issue partial clause revisions, place holds on specific sections, withdraw documents outright, receive revisions out of order, and carry legacy free-text citations that never trigger `view suspect`.
+- **Evidence:** `known-gaps.md` **D2** (partial hold, P1), **D3** (withdrawn document, P0), **D4** (out-of-order revisions, P1), **D5** (per-clause revisions, P1), **D7** (untracked citations, P0); White Rose Cycle 3 **F-24** (revising `doc.k29` flagged 5 governed fields but missed ~20 legacy fields citing free-text `"K29 p.24"`).
+- **Proposed Design:**
+  - **Document lifecycle states:** `draft`, `issued`, `on_hold` (whole doc or specific `clauses[]`), `superseded`, `withdrawn`. Withdrawing a document or placing a clause on hold flags every dependent field and requirement as suspect/blocked under `validate --strict`.
+  - **Per-clause revision tracking:** A document revision can declare `changed_clauses: ["4.2", "Table 3"]` so only fields citing affected clauses (or citing the whole document without a clause) become suspect—preventing suspect-queue flooding (**M7**).
+  - **Typed citations & migration tool:** `sot.py migrate-provenance` scans free-text citations (e.g., `"K29 p.24"`), matches them against registered document aliases/IDs, and proposes a reviewable batch of provenance-linking events so legacy fields join automated suspect tracking.
+- **Migration from v1:** Existing `document` entities remain valid; `migrate-provenance` is opt-in and non-destructive.
+- **Open Questions:** How should `on_hold` clauses behave during `simulate`—hard block or configurable warning?
+
+---
+
+### Pivot 9: Scale (Optional SQLite Index)
+
+- **Problem:** Replaying `events.jsonl` in memory is fast for hundreds of events, but very large multi-year books (tens or hundreds of thousands of events) will eventually hit startup and query latency limits.
+- **Evidence:** Honest empirical check from **White Rose Cycle 3**: at **194 events / 75 entities (309 KB log)**, `validate --strict` and all `view` renderers run in **< 0.5 s**. There is **no empirical scale bottleneck yet**.
+- **Proposed Design:**
+  - Defer mandatory indexing; offer an **optional, derived SQLite index** (`projections/index.sqlite`) built purely with Python's stdlib `sqlite3`.
+  - `events.jsonl` remains the sole canonical source of truth; the SQLite file is strictly a disposable cache keyed by `head_hash` (deleted and rebuilt automatically if out of sync or corrupt).
+  - **Trigger threshold:** Activate by default only when a book exceeds **10,000 events** or **1,000 entities** (or via `--use-sqlite-index`), keeping small stores simple and zero-overhead.
+- **Migration from v1:** Transparent; no log format change.
+- **Open Questions:** Should full-text search (`FTS5`) over rationales and document summaries be included in the optional index?
+
+---
+
+## Derived Observations (Proactive Structural Findings)
+
+Beyond answering point queries, a multi-agent project store contains structural patterns that are expensive for each stateless agent to rediscover on every turn. v2 adds a deterministic, read-only **observations** layer:
+
+- **Deterministic topology—no LLM required:** Observations are computed purely from explicit typed links already in the store (`depends_on`, `field_provenance.sources`, `cr_links`, `waivers`, `assumptions`, `requirements`, and cross-book refs). Topology clustering decides what groups together; no probabilistic inference is used to generate findings.
+- **Concrete finding classes:**
+  1. **Root blockers:** The single open issue, unverified assumption, unapproved CR, or expired waiver upstream of the largest number of suspect or blocked items—e.g., *"Confirm `doc.k29` Rev1 on `pipeline_section.land_plat` and 14 downstream suspect items clear."*
+  2. **Chokepoint values:** Entities or fields with high dependency fan-out (many downstream calculations, requirements, or cross-book references) where a single edit carries outsized blast radius.
+  3. **Co-stale clusters:** Groups of bindings, requirements, and fields that went stale from the same root cause, collapsed into one actionable cluster instead of flooding the suspect queue (**M7**).
+  4. **Recurring conflict sources:** Documents, roles, or interfaces that repeatedly generate competing values across revisions.
+- **Surface & pinning:** Exposed as `sot.py view observations [--json]` and an MCP read (`sot://views/observations` / `view_observations` tool). Every observation payload is **pinned to the `head_hash`** it was computed at.
+- **Never stored as facts:** Observations are strictly derived, ephemeral projections—never appended to `events.jsonl`. As soon as the log advances and underlying evidence changes, stale observations are regenerated or retired automatically.
+- **Optional narration:** A human-facing or coordinator agent may optionally narrate the deterministic JSON findings in plain English, while the underlying grouping and counts remain 100% reproducible.
+
+---
+
+## Compatibility and Migration Strategy
+
+1. **Zero-effort v1 open:** Any v1 store (`v1.0`–`v1.8.x`) opens in v2 as a single-book library with `effective_at = timestamp`, single-stage fields, and unitless numeric advisory notices.
+2. **CLI & MCP backward compatibility:** All v1 CLI subcommands and all 28 v1 MCP tools remain supported in v2. New v2 capabilities extend payloads with optional fields and add new subcommands (`book`, `handover`, `cr rollback`, `migrate-provenance`, `view observations`).
+3. **Opt-in strictness:** Unit enforcement, multi-stage requirements, and document-hold blocking default to `warn` on upgraded v1 stores and `enforce` on freshly initialized v2 stores, controlled in `manifest.json`.
+4. **Upgrade tooling:** `sot.py upgrade-store --to v2` performs non-destructive schema/manifest upgrades, while `migrate-units` and `migrate-provenance` generate reviewable event batches rather than mutating history.
+
+---
+
+## Phasing and Test Plan
+
+v2 will ship in three incremental phases, each validated against **White Rose CCS Cycle 4+** (real multi-agent runs on authentic engineering data) before moving to the next:
+
+| Phase | Scope | Primary Validation |
+|---|---|---|
+| **`v2.0-alpha`** | Pivot 1 (Quantities + affine/delta), Pivot 2 (Coexisting lifecycle stages), Pivot 3 (Bi-temporal facts) | Unit + integration suite + **White Rose Cycle 4a**: multi-unit pressure/ID checks, pre/post-D-19 multi-stage pipe IDs, 2015 vs 2026 bi-temporal replay. |
+| **`v2.0-beta`** | Pivot 5 (Books & federation + project ledger), Pivot 6 (Phase-gate handover + register), Pivot 4 (Entity identity lifecycle) | **White Rose Cycle 4b**: split into OPP / NGC / Standards books, FEED → Detailed Design sealed handover with mandatory register, `land_plat` subsea/riser split and `03-EX33002` retirement. |
+| **`v2.0`** | Pivot 7 (CR rollback), Pivot 8 (Document control + `migrate-provenance`), Derived observations (`view observations`), Pivot 9 (optional SQLite index) | **White Rose Cycle 4c**: partial CR rejection + compensating rollback, K29 clause hold + legacy citation migration, deterministic root-blocker observation verification, and 10k-event SQLite benchmark. |
+
+### Dedicated Quantities & Affine/Delta Test Plan (Design)
+
+`v2.0-alpha` will include unit and CLI/MCP tests covering:
+- **Compatible unit conversion & source fidelity:** writing `2 in` and comparing against `>= 50.8 mm` passes while preserving `"v": 2, "unit": "in"` as written.
+- **Wrong dimension hard-reject:** writing `mm` into a `pressure` field fails pre-commit validation.
+- **Affine vs delta temperature conversion:** `10 °C == 50 °F` (absolute), while `10 Δ°C == 18 Δ°F` (delta); `1 K == 1 Δ°C`.
+- **Affine arithmetic guards:** `50 °C − 10 °C → 40 Δ°C` (valid); `10 °C + 10 Δ°C → 20 °C` (valid); `10 °C + 20 °C → error` (refused); multiplication/division in ideal-gas calc converts `°C`/`°F` to `K` first.
+- **Calc input kind enforcement:** `Q = m · cp · ΔT` declares `ΔT` as `temperature/delta`; passing absolute `20 °C` is refused, passing `20 Δ°C` succeeds and tags output unit/kind.
+- **Gauge vs absolute pressure (`barg`/`bara`):** comparing `240 barg` vs `330 bara` fails loudly without a declared `atm_ref`; with `atm_ref = 1.01325 bara`, converts accurately using the same offset mechanism.
+- **Tolerance worst-case edge checks:** `{v: 2.00, unit: "in", tol: {abs: 0.05}}` against `>= 1.98 in` fails because worst-case low edge `1.95 in < 1.98 in`.
+- **Legacy migration:** bare float emits `unitless` warning; `migrate-units` using schema `default_unit` records `origin: "inferred"`.
+
+---
+
+## How to Comment
+
+This RFC is open for feedback before `v2.0-alpha` implementation begins. Please share questions, counter-examples, or alternative designs in **[GitHub Discussions](https://github.com/lowry77880/agent-SoT/discussions)** (under the *"agent-SoT v2 design proposal (RFC): feedback welcome"* thread) or open an issue referencing the relevant Pivot number.

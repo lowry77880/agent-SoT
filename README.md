@@ -25,7 +25,8 @@ Search and RAG are great for recall, but they break down when sources disagree o
 | **Read the technical architecture paper** | [**Current (`v1.8.0`): `docs/paper.md`**](docs/paper.md) · [`v1.0` Paper PDF (`docs/agent-sot-v1-paper.pdf`, archived)](docs/agent-sot-v1-paper.pdf) |
 | **Review empirical testbeds & benchmarks** | [`docs/empirical.md`](docs/empirical.md) — White Rose CCS cycles, Phase 1–3 stress tests & latency tables |
 | **Review SOC 2 controls mapping** | [`docs/soc2-mapping.md`](docs/soc2-mapping.md) — Trust Services Criteria mapping (agent-SoT vs host responsibilities & gaps) |
-| **See known gaps & roadmap** | [`docs/known-gaps.md`](docs/known-gaps.md) — 69 real-world engineering edge cases (30 handled / 23 partial / 16 gap as of v1.8.0) and the v1.9 roadmap |
+| **See known gaps & roadmap** | [`docs/known-gaps.md`](docs/known-gaps.md) — 69 real-world engineering edge cases (30 handled / 23 partial / 16 gap as of v1.8.0) and the v2 roadmap |
+| **Read the v2 design proposal (RFC)** | [`docs/design/v2-proposal.md`](docs/design/v2-proposal.md) — quantities, coexisting stages, bi-temporal facts, project books, phase-gate handovers & derived observations (open for comment) |
 | **Watch the 21-episode build series** | [Episode Index (`docs/episodes/README.md`)](docs/episodes/README.md) — 21 narrated HD clips hosted on GitHub Releases |
 
 ---

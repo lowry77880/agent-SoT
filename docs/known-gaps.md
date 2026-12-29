@@ -1,6 +1,6 @@
 # Known gaps and edge cases (v1.8 status & v1.9 roadmap)
 
-> **Status:** updated 2026-12-29 for **v1.8.0**. This is an honest, agent-run red-team of 69 real-world engineering edge cases across a project lifecycle. **v1.7.1** closed V1 (calc-bound requirements), and **v1.8.0** closed 25 additional P0/P1 governance, change-control, waiver, provenance, and calc-staleness cases. Remaining items are prioritized under *Next (v1.9)*.
+> **Status:** updated 2026-12-29 for **v1.8.0**. This is an honest, agent-run red-team of 69 real-world engineering edge cases across a project lifecycle. **v1.7.1** closed V1 (calc-bound requirements), and **v1.8.0** closed 25 additional P0/P1 governance, change-control, waiver, provenance, and calc-staleness cases. Remaining model-level items are addressed in the [**v2 design proposal (RFC)**](design/v2-proposal.md) (open for comment), alongside the v1.8.1 White Rose Cycle 3 hotfix.
 
 Reviewed v1.7.0 (commit `09a9916`) from a clean export, reading the architecture, governance design, paper, security policy, changelog and code. Rows marked **Reproduced** were tested through the CLI on temporary copies of the fixtures. v1.7.1 was still in progress and is treated as a planned prerequisite, not as existing behavior.
 
