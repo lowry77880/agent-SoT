@@ -440,41 +440,48 @@ def cmd_resolve(a):
 def cmd_check_stale(a):
     st = cached_state()
     filter_set = getattr(a, "input_set", None)
-    if filter_set == "default":
-        filter_set = default_input_set(st)
-    if filter_set and filter_set not in st["input_sets"]:
-        raise SotError(f"unknown input set {filter_set}")
-    active_only = getattr(a, "active_only", False)
-    flagged, active, retired, shown = 0, 0, 0, 0
+    filter_set = default_input_set(st) if filter_set == "default" else filter_set
+    if filter_set and filter_set not in st["input_sets"]: raise SotError(f"unknown input set {filter_set}")
+    active_only, as_json = getattr(a, "active_only", False), bool(getattr(a, "json", False))
+    flagged, not_current, active, retired, shown = 0, 0, 0, 0, 0
+    rows = []
     for b in st["bindings"].values():
         if filter_set and b["input_set"] != filter_set:
             continue
         s = binding_state(st, b)
         if s["retired"]:
             retired += 1
-            if active_only:
-                continue
-            shown += 1
-            sup = f" -> {s['superseded_by']}" if s.get("superseded_by") else ""
-            print(f"RET  {b['id']} [{b['input_set']}] engine={b['engine'].get('name')}@{b['engine'].get('version')} "
-                  f"retired{sup}")
+            if active_only: continue
+            shown += 1; rows.append(s)
+            if not as_json:
+                sup = f" -> {s['superseded_by']}" if s.get("superseded_by") else ""
+                print(f"RET  {b['id']} [{b['input_set']}] engine={b['engine'].get('name')}@{b['engine'].get('version')} retired{sup}")
             continue
         active += 1
         shown += 1
+        rows.append(s)
         flag = s["freshness"] != "fresh"
         flagged += flag
-        deps = f" deps={','.join(s['depends_on'])}" if s.get("depends_on") else ""
-        up = f" stale_upstream={','.join(s['stale_upstream'])}" if s.get("stale_upstream") else ""
-        print(f"{'FLAG' if flag else 'OK  '} {b['id']} [{b['input_set']}] engine={b['engine'].get('name')}@{b['engine'].get('version')} "
-              f"run_state={s['run_state']} freshness={s['freshness']} status={b['status']} "
-              f"input_hash={short(s['current_input_hash'])}{deps}{up}")
-        for m in s["missing_expected_inputs"]:
-            print(f"       missing expected input: {m}")
+        if s.get("live_freshness") == "not_current":
+            not_current += 1
+        if not as_json:
+            deps = f" deps={','.join(s['depends_on'])}" if s.get("depends_on") else ""
+            up = f" stale_upstream={','.join(s['stale_upstream'])}" if s.get("stale_upstream") else ""
+            live_str = f" live={s.get('live_freshness', 'current')}"
+            print(f"{'FLAG' if flag else 'OK  '} {b['id']} [{b['input_set']}] engine={b['engine'].get('name')}@{b['engine'].get('version')} "
+                  f"run_state={s['run_state']} freshness={s['freshness']}{live_str} status={b['status']} "
+                  f"input_hash={short(s['current_input_hash'])}{deps}{up}")
+            for m in s["missing_expected_inputs"]:
+                print(f"       missing expected input: {m}")
+    if as_json:
+        print(json.dumps({"bindings": rows, "active": active, "retired": retired, "flagged": flagged, "not_current": not_current}, indent=2, ensure_ascii=False))
+        return 0
     if shown == 0:
         print("no matching calculation bindings")
     ret_str = f" ({retired} retired)" if retired else ""
     scope = f" [{filter_set}]" if filter_set else ""
-    print(f"check-stale{scope}: {active} active bindings{ret_str}, {flagged} flagged (stale or unrun)")
+    nc_str = f", {not_current} not current" if not_current else ""
+    print(f"check-stale{scope}: {active} active bindings{ret_str}, {flagged} flagged (stale or unrun){nc_str}")
     return 0
 
 def cmd_materialize(a):

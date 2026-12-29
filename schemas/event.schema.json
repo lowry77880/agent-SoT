@@ -48,7 +48,9 @@
         "checkpoint.sealed",
         "baseline.created",
         "approval.recorded",
-        "suspect.confirmed"
+        "suspect.confirmed",
+        "waiver.granted",
+        "waiver.closed"
       ]
     },
     "subject": {
@@ -112,7 +114,8 @@
               "issue",
               "baseline",
               "change_request",
-              "approval"
+              "approval",
+              "waiver"
             ]
           },
           "ref": {
@@ -165,6 +168,13 @@
     "hash": {
       "type": "string",
       "description": "sha256 of canonical JSON of this event without the hash field."
+    },
+    "actor_assurance": {
+      "enum": [
+        "self_asserted",
+        "token_bound"
+      ],
+      "description": "Whether actor/role was self-asserted (CLI/stdio) or bound to an authenticated server principal (HTTP MCP)."
     }
   },
   "$defs": {

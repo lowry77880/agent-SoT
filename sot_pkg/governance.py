@@ -9,6 +9,15 @@ import os
 
 from . import core
 from .core import SotError, short
+from .waivers import (
+    _iso_gt,
+    evaluate_all_waivers,
+    evaluate_waiver_state,
+    is_violation_waived,
+    render_waivers_data,
+    render_waivers_md,
+    waiver_matches_violation,
+)
 
 AUTHORITY_ACTIONS = (
     "assert",
@@ -103,35 +112,83 @@ def _match_any(value, patterns):
     return False
 
 
+def _normalize_sod(val):
+    if val is True:
+        return {"conflict_resolution": True, "change_approval": True, "waiver_approval": True}
+    if isinstance(val, dict):
+        return {
+            "conflict_resolution": bool(val.get("conflict_resolution", False)),
+            "change_approval": bool(val.get("change_approval", False)),
+            "waiver_approval": bool(val.get("waiver_approval", False)),
+        }
+    return {"conflict_resolution": False, "change_approval": False, "waiver_approval": False}
+
+
 def load_authority_policy(mdoc=None, root=None):
-    """Load and normalize authority_policy from manifest.json or authority_policy_file."""
+    """Load and normalize authority_policy from manifest.json or authority_policy_file.
+
+    Fails closed (raises AuthorityError) if a policy or policy file is configured in
+    manifest.json but missing, unreadable, malformed, or declares an invalid mode.
+    """
     base_root = root or core.ROOT
     if mdoc is None:
         mp = os.path.join(base_root, "manifest.json")
         if os.path.isfile(mp):
             try:
                 mdoc = core.read_json(mp)
-            except (OSError, json.JSONDecodeError):
-                mdoc = {}
+            except (OSError, json.JSONDecodeError) as exc:
+                raise AuthorityError("manifest", [{
+                    "guard": "authority_policy",
+                    "message": f"failed to read manifest.json: {exc}",
+                }])
         else:
             mdoc = {}
+    configured = False
     raw = None
     if isinstance(mdoc, dict):
-        if isinstance(mdoc.get("authority_policy"), dict):
+        if "authority_policy" in mdoc and mdoc["authority_policy"] is not None:
+            configured = True
+            if not isinstance(mdoc["authority_policy"], dict):
+                raise AuthorityError("manifest", [{
+                    "guard": "authority_policy",
+                    "message": "authority_policy in manifest.json must be a JSON object (fail-closed)",
+                }])
             raw = mdoc["authority_policy"]
-        elif isinstance(mdoc.get("authority_policy_file"), str):
+        elif "authority_policy_file" in mdoc and mdoc["authority_policy_file"] is not None:
+            configured = True
             p = mdoc["authority_policy_file"]
+            if not isinstance(p, str) or not p.strip():
+                raise AuthorityError("manifest", [{
+                    "guard": "authority_policy",
+                    "message": "authority_policy_file in manifest.json must be a non-empty path (fail-closed)",
+                }])
             fpath = p if os.path.isabs(p) else os.path.join(base_root, p)
-            if os.path.isfile(fpath):
-                try:
-                    raw = core.read_json(fpath)
-                except (OSError, json.JSONDecodeError):
-                    raw = {}
-    if not isinstance(raw, dict):
+            if not os.path.isfile(fpath):
+                raise AuthorityError("manifest", [{
+                    "guard": "authority_policy",
+                    "message": f"configured authority_policy_file '{p}' does not exist (fail-closed)",
+                }])
+            try:
+                raw = core.read_json(fpath)
+            except (OSError, json.JSONDecodeError) as exc:
+                raise AuthorityError("manifest", [{
+                    "guard": "authority_policy",
+                    "message": f"configured authority_policy_file '{p}' is unreadable or invalid JSON: {exc} (fail-closed)",
+                }])
+            if not isinstance(raw, dict):
+                raise AuthorityError("manifest", [{
+                    "guard": "authority_policy",
+                    "message": f"configured authority_policy_file '{p}' must contain a JSON object (fail-closed)",
+                }])
+    if not configured:
         raw = {}
-    mode = str(raw.get("mode", "off")).lower()
+    raw_mode = raw.get("mode", "off")
+    mode = str(raw_mode).lower()
     if mode not in ("off", "warn", "enforce"):
-        mode = "off"
+        raise AuthorityError("manifest", [{
+            "guard": "authority_policy",
+            "message": f"invalid authority_policy mode '{raw_mode}' (must be off, warn, or enforce; fail-closed)",
+        }])
     tiers_raw = raw.get("source_trust_tiers")
     if isinstance(tiers_raw, list) and tiers_raw:
         tiers = []
@@ -149,6 +206,8 @@ def load_authority_policy(mdoc=None, root=None):
         "rules": rules,
         "read_scopes": read_scopes,
         "source_trust_tiers": tiers,
+        "separation_of_duties": _normalize_sod(raw.get("separation_of_duties")),
+        "allow_floor_waivers": bool(raw.get("allow_floor_waivers", False)),
     }
 
 
@@ -196,46 +255,133 @@ def check_action_allowed(policy, role, action, kind="*", subject="*", field="*")
     return False, f"role '{role}' is not authorized for '{action}' on {target}"
 
 
+def _constraints_relaxed(prev_data, new_data):
+    """Return True if new_data removes or numerically relaxes constraints vs prev_data."""
+    if "constraints" not in new_data and "cases" not in new_data:
+        return False
+    old_cs = [c for c in (prev_data.get("constraints") or []) if isinstance(c, dict)]
+    new_cs = [c for c in (new_data.get("constraints") or prev_data.get("constraints") or []) if isinstance(c, dict)]
+    if len(new_cs) < len(old_cs):
+        return True
+    old_by_key = {(c.get("field"), c.get("op"), c.get("case")): c for c in old_cs}
+    new_by_key = {(c.get("field"), c.get("op"), c.get("case")): c for c in new_cs}
+    for key, oc in old_by_key.items():
+        if key not in new_by_key:
+            return True
+        nc = new_by_key[key]
+        op = oc.get("op")
+        ov, nv = oc.get("value"), nc.get("value")
+        if isinstance(ov, (int, float)) and isinstance(nv, (int, float)) and not isinstance(ov, bool) and not isinstance(nv, bool):
+            if op in (">=", ">", "gte", "gt") and nv < ov:
+                return True
+            if op in ("<=", "<", "lte", "lt") and nv > ov:
+                return True
+    return False
+
+
+def _entity_creator(e):
+    vers = e.get("versions") if isinstance(e, dict) else None
+    if isinstance(vers, dict) and "1" in vers:
+        prov = vers["1"].get("provenance")
+        if isinstance(prov, dict) and prov.get("actor"):
+            return prov["actor"]
+    prov = (e.get("provenance") or {}) if isinstance(e, dict) else {}
+    return prov.get("actor")
+
+
+def _conflict_actors_map(base_st):
+    """Map (entity_id, field) -> actor who most recently marked that field conflicted."""
+    out = {}
+    for eid, e in (base_st.get("entities") or {}).items():
+        vers = e.get("versions") or {}
+        for vkey in sorted((int(k) for k in vers if str(k).isdigit())):
+            vsnap = vers[str(vkey)]
+            fp = vsnap.get("field_provenance") or {}
+            act = (vsnap.get("provenance") or {}).get("actor")
+            for fk, entry in fp.items():
+                if isinstance(entry, dict) and entry.get("kind") == "conflicted" and act:
+                    out[(eid, fk)] = act
+    return out
+
+
 def check_authority_events(base_st, sealed_events, mdoc=None, root=None):
     """Check a batch of events against authority_policy. Returns (errors, warnings)."""
     policy = load_authority_policy(mdoc=mdoc, root=root)
     mode = policy["mode"]
-    if mode == "off" or not policy["rules"] or not sealed_events:
+    if mode == "off" or not sealed_events:
         return [], []
+    sod = policy.get("separation_of_duties") or {}
+    has_rules = bool(policy["rules"])
 
-    # Track entity kinds and field_provenance as events in the batch apply.
     ent_kinds = {eid: e.get("kind", "entity") for eid, e in base_st.get("entities", {}).items()}
     ent_fp = {eid: copy.deepcopy(e.get("field_provenance") or {}) for eid, e in base_st.get("entities", {}).items()}
     ent_data = {eid: copy.deepcopy(e.get("data") or {}) for eid, e in base_st.get("entities", {}).items()}
+    ent_creators = {eid: _entity_creator(e) for eid, e in base_st.get("entities", {}).items()}
+    conflict_actors = _conflict_actors_map(base_st)
+    floors = set(core.store_code_layers())
 
     viols = []
 
+    def _add_viol(ev, action, subject, message, field=None, guard="authority_policy"):
+        viols.append({
+            "event_id": ev.get("event_id"),
+            "subject": subject,
+            "field": None if field == "*" else field,
+            "role": ev.get("role"),
+            "action": action,
+            "guard": guard,
+            "message": message,
+        })
+
     def _check(ev, action, kind, subject, field="*"):
+        if not has_rules:
+            return
         ok, reason = check_action_allowed(policy, ev.get("role", ""), action, kind=kind, subject=subject, field=field)
         if not ok:
-            viols.append({
-                "event_id": ev.get("event_id"),
-                "subject": subject,
-                "field": None if field == "*" else field,
-                "role": ev.get("role"),
-                "action": action,
-                "guard": "authority_policy",
-                "message": reason,
-            })
+            _add_viol(ev, action, subject, reason, field=field)
 
     for ev in sealed_events:
         t = ev.get("type")
         sid = ev.get("subject", "")
         p = ev.get("payload") or {}
+        actor = ev.get("actor")
+
         if t in ("project.defined", "entity.created", "requirement.defined", "decision.recorded"):
             default_kind = {"project.defined": "project", "requirement.defined": "requirement"}.get(t, "decision")
             kind = p.get("kind", default_kind)
+            pdata = p.get("data") if isinstance(p.get("data"), dict) else {}
+            pfp = p.get("field_provenance") if isinstance(p.get("field_provenance"), dict) else {}
             _check(ev, "assert", kind, sid, "*")
             if t == "decision.recorded" or p.get("resolves_conflict"):
                 _check(ev, "resolve_conflict", kind, sid, "*")
+
+            # Close M3 bypass: creating a CR already in approved/post-approval status
+            if kind == "change_request":
+                init_cr_status = pdata.get("cr_status")
+                if init_cr_status in ("approved", "implemented", "verified", "closed"):
+                    _check(ev, "approve_change", kind, sid, "cr_status")
+                    if sod.get("change_approval"):
+                        _add_viol(
+                            ev, "approve_change", sid,
+                            f"separation of duties: actor '{actor}' cannot create change_request '{sid}' already in status '{init_cr_status}'",
+                            field="cr_status", guard="separation_of_duties",
+                        )
+            # Close W4 bypass: creating an already-waived requirement or waived verification
+            if kind == "requirement":
+                if str(pdata.get("req_status", "")).lower() == "waived":
+                    _check(ev, "waive_requirement", kind, sid, "req_status")
+                verif = pdata.get("verification")
+                if isinstance(verif, dict) and str(verif.get("status", "")).lower() == "waived":
+                    _check(ev, "waive_requirement", kind, sid, "verification")
+
             ent_kinds[sid] = kind
-            ent_data[sid] = copy.deepcopy(p.get("data") or {})
-            ent_fp[sid] = copy.deepcopy(p.get("field_provenance") or {})
+            ent_data[sid] = copy.deepcopy(pdata)
+            ent_fp[sid] = copy.deepcopy(pfp)
+            ent_creators[sid] = actor
+            for fk, fv in pfp.items():
+                if isinstance(fv, dict) and fv.get("kind") == "conflicted" and actor:
+                    conflict_actors[(sid, fk)] = actor
+
         elif t == "entity.revised":
             kind = ent_kinds.get(sid, p.get("kind", "entity"))
             pdata = p.get("data") if isinstance(p.get("data"), dict) else {}
@@ -243,20 +389,57 @@ def check_authority_events(base_st, sealed_events, mdoc=None, root=None):
             prev_data = ent_data.get(sid) or {}
             prev_fp = ent_fp.get(sid) or {}
 
-            # Governance-specific status transitions
-            if kind == "change_request" and pdata.get("cr_status") == "approved" and prev_data.get("cr_status") != "approved":
-                _check(ev, "approve_change", kind, sid, "cr_status")
-            if kind == "requirement" and pdata.get("req_status") == "waived" and prev_data.get("req_status") != "waived":
-                _check(ev, "waive_requirement", kind, sid, "req_status")
+            # Governance-specific CR transitions & widening protection (M3, C1, C7, M5)
+            if kind == "change_request":
+                old_s = prev_data.get("cr_status", "proposed")
+                new_s = pdata.get("cr_status")
+                if new_s is not None and new_s != old_s:
+                    allowed_next = CR_TRANSITIONS.get(old_s, set())
+                    if new_s not in allowed_next:
+                        _add_viol(
+                            ev, "approve_change", sid,
+                            f"invalid CR status transition on {sid}: '{old_s}' -> '{new_s}' (allowed: {sorted(allowed_next)})",
+                            field="cr_status", guard="cr_workflow",
+                        )
+                    if new_s == "approved":
+                        _check(ev, "approve_change", kind, sid, "cr_status")
+                        creator = ent_creators.get(sid) or prev_data.get("requester")
+                        if sod.get("change_approval") and actor and creator and actor == creator:
+                            _add_viol(
+                                ev, "approve_change", sid,
+                                f"separation of duties: actor '{actor}' cannot approve their own change request '{sid}'",
+                                field="cr_status", guard="separation_of_duties",
+                            )
+                if old_s in ("approved", "implemented", "verified", "closed"):
+                    if "affected_targets" in pdata or "approved_fields" in pdata:
+                        _check(ev, "approve_change", kind, sid, "affected_targets")
 
-            checked_fields = list(pdata.keys()) or list(pfp.keys()) or ["*"]
+            # Governance-specific requirement waiver paths (W4)
+            if kind == "requirement":
+                if str(pdata.get("req_status", "")).lower() == "waived" and str(prev_data.get("req_status", "")).lower() != "waived":
+                    _check(ev, "waive_requirement", kind, sid, "req_status")
+                old_verif = prev_data.get("verification") if isinstance(prev_data.get("verification"), dict) else {}
+                new_verif = pdata.get("verification") if isinstance(pdata.get("verification"), dict) else {}
+                if str(new_verif.get("status", "")).lower() == "waived" and str(old_verif.get("status", "")).lower() != "waived":
+                    _check(ev, "waive_requirement", kind, sid, "verification")
+                if str(prev_data.get("req_status", "")).lower() == "approved" and _constraints_relaxed(prev_data, pdata):
+                    _check(ev, "waive_requirement", kind, sid, "constraints")
+
+            # Close M3 bypass: check union of data keys AND field_provenance keys!
+            checked_fields = sorted(set(pdata.keys()) | set(pfp.keys())) or ["*"]
             for fk in checked_fields:
                 _check(ev, "supersede", kind, sid, fk)
                 old_entry = prev_fp.get(fk) if isinstance(prev_fp.get(fk), dict) else {}
                 new_entry = pfp.get(fk) if isinstance(pfp.get(fk), dict) else {}
                 if old_entry.get("kind") == "conflicted" and new_entry.get("kind") and new_entry.get("kind") != "conflicted":
                     _check(ev, "resolve_conflict", kind, sid, fk)
-            # Update shadow state
+                    if sod.get("conflict_resolution") and actor and conflict_actors.get((sid, fk)) == actor:
+                        _add_viol(
+                            ev, "resolve_conflict", sid,
+                            f"separation of duties: actor '{actor}' cannot resolve conflict they introduced on {sid}.{fk}",
+                            field=fk, guard="separation_of_duties",
+                        )
+
             merged_d = dict(prev_data)
             for k, v in pdata.items():
                 if v is None:
@@ -270,26 +453,70 @@ def check_authority_events(base_st, sealed_events, mdoc=None, root=None):
                     merged_fp.pop(k, None)
                 else:
                     merged_fp[k] = v
+                    if isinstance(v, dict) and v.get("kind") == "conflicted" and actor:
+                        conflict_actors[(sid, k)] = actor
             ent_fp[sid] = merged_fp
+
         elif t == "issue.resolved":
             _check(ev, "resolve_conflict", "issue", sid, "*")
+
         elif t == "approval.recorded":
             target_kind = ent_kinds.get(sid, "entity")
             decision = str(p.get("decision", "approved")).lower()
             _check(ev, "approve", target_kind, sid, "*")
             if target_kind == "change_request" and decision == "approved":
                 _check(ev, "approve_change", target_kind, sid, "*")
+                creator = ent_creators.get(sid) or (ent_data.get(sid) or {}).get("requester")
+                if sod.get("change_approval") and actor and creator and actor == creator:
+                    _add_viol(
+                        ev, "approve_change", sid,
+                        f"separation of duties: actor '{actor}' cannot approve their own change request '{sid}'",
+                        guard="separation_of_duties",
+                    )
             if target_kind == "requirement" and decision == "waived":
                 _check(ev, "waive_requirement", target_kind, sid, "*")
+
+        elif t == "waiver.granted":
+            req_id = p.get("requirement") or sid
+            _check(ev, "waive_requirement", "requirement", req_id, "*")
+            req_d = ent_data.get(req_id) or {}
+            # Floor-layer protection unless explicitly allowed by policy
+            from .predicates import _layer_info
+            _, is_floor = _layer_info(req_d, floors)
+            if is_floor and not policy.get("allow_floor_waivers"):
+                _add_viol(
+                    ev, "waive_requirement", req_id,
+                    f"requirement '{req_id}' is on a mandatory floor layer; waivers require allow_floor_waivers=true in authority_policy",
+                    guard="floor_waiver_policy",
+                )
+            req_by = p.get("requested_by")
+            if sod.get("waiver_approval") and actor and req_by and actor == req_by:
+                _add_viol(
+                    ev, "waive_requirement", req_id,
+                    f"separation of duties: actor '{actor}' cannot approve a waiver they requested ('{sid}')",
+                    guard="separation_of_duties",
+                )
+
+        elif t == "waiver.closed":
+            req_id = ((base_st.get("waivers") or {}).get(sid) or {}).get("requirement") or sid
+            if has_rules:
+                ok_w, _ = check_action_allowed(policy, ev.get("role", ""), "waive_requirement", kind="requirement", subject=req_id, field="*")
+                ok_a, _ = check_action_allowed(policy, ev.get("role", ""), "approve", kind="requirement", subject=req_id, field="*")
+                ok_c, _ = check_action_allowed(policy, ev.get("role", ""), "approve_change", kind="change_request", subject="*", field="*")
+                if not (ok_w or ok_a or ok_c):
+                    _check(ev, "waive_requirement", "requirement", req_id, "*")
+
         elif t == "baseline.created":
             _check(ev, "baseline", "baseline", sid, "*")
+
         elif t == "suspect.confirmed":
             target_kind = ent_kinds.get(sid, "entity")
             fld = p.get("field") or "*"
-            ok_s, _ = check_action_allowed(policy, ev.get("role", ""), "supersede", kind=target_kind, subject=sid, field=fld)
-            ok_a, _ = check_action_allowed(policy, ev.get("role", ""), "approve", kind=target_kind, subject=sid, field=fld)
-            if not (ok_s or ok_a):
-                _check(ev, "approve", target_kind, sid, fld)
+            if has_rules:
+                ok_s, _ = check_action_allowed(policy, ev.get("role", ""), "supersede", kind=target_kind, subject=sid, field=fld)
+                ok_a, _ = check_action_allowed(policy, ev.get("role", ""), "approve", kind=target_kind, subject=sid, field=fld)
+                if not (ok_s or ok_a):
+                    _check(ev, "approve", target_kind, sid, fld)
 
     if mode == "enforce":
         return viols, []
@@ -438,161 +665,440 @@ def latest_baseline(st):
     return max(bmap.values(), key=lambda b: (b.get("seq", 0), b.get("id", "")))
 
 
+def load_active_baselines(st, mdoc=None):
+    """Return all active baselines with effective change_control scopes (composable across disciplines)."""
+    bmap = st.get("baselines") or {}
+    if not bmap:
+        return []
+    manifest_cc = mdoc.get("change_control") if (isinstance(mdoc, dict) and isinstance(mdoc.get("change_control"), dict)) else {}
+    active = []
+    for bl in sorted(bmap.values(), key=lambda b: (b.get("seq", 0), b.get("id", ""))):
+        if bl.get("retired"):
+            continue
+        bl_cc = bl.get("change_control") if isinstance(bl.get("change_control"), dict) else {}
+        merged = dict(manifest_cc)
+        if bl_cc.get("mode"):
+            merged.update(bl_cc)
+        mode = str(merged.get("mode", "off")).lower()
+        if mode not in ("off", "warn", "enforce"):
+            mode = "off"
+        if mode == "off":
+            continue
+        active.append({
+            "baseline_id": bl["id"],
+            "baseline_seq": bl.get("seq"),
+            "mode": mode,
+            "kinds": _as_list(merged.get("kinds"), ("*",)),
+            "fields": _as_list(merged.get("fields"), ("*",)),
+            "subjects": _as_list(merged.get("subjects"), ("*",)),
+            "discipline": merged.get("discipline") or bl.get("discipline"),
+            "block_overlapping_crs": bool(merged.get("block_overlapping_crs", False)),
+        })
+    return active
+
+
 def load_change_control(st, mdoc=None):
-    """Resolve effective post-baseline change control config."""
-    lb = latest_baseline(st)
-    if lb is None:
-        return {"mode": "off", "kinds": ["*"], "fields": ["*"], "baseline_id": None, "baseline_seq": None}
-    cc = {}
-    if isinstance(mdoc, dict) and isinstance(mdoc.get("change_control"), dict):
-        cc = dict(mdoc["change_control"])
-    if isinstance(lb.get("change_control"), dict) and lb["change_control"].get("mode"):
-        cc = dict(lb["change_control"])
-    mode = str(cc.get("mode", "off")).lower()
-    if mode not in ("off", "warn", "enforce"):
-        mode = "off"
+    """Resolve effective post-baseline change control summary (backward-compatible single dict + active_baselines)."""
+    active = load_active_baselines(st, mdoc=mdoc)
+    if not active:
+        lb = latest_baseline(st)
+        return {
+            "mode": "off",
+            "kinds": ["*"],
+            "fields": ["*"],
+            "subjects": ["*"],
+            "baseline_id": lb["id"] if lb else None,
+            "baseline_seq": lb.get("seq") if lb else None,
+            "active_baselines": [],
+        }
+    modes = [a["mode"] for a in active]
+    eff_mode = "enforce" if "enforce" in modes else "warn"
+    last = active[-1]
     return {
-        "mode": mode,
-        "kinds": _as_list(cc.get("kinds"), ("*",)),
-        "fields": _as_list(cc.get("fields"), ("*",)),
-        "baseline_id": lb["id"],
-        "baseline_seq": lb.get("seq"),
+        "mode": eff_mode,
+        "kinds": last["kinds"],
+        "fields": last["fields"],
+        "subjects": last["subjects"],
+        "baseline_id": last["baseline_id"],
+        "baseline_seq": last["baseline_seq"],
+        "active_baselines": active,
     }
 
 
-def _cr_covers_subject(cr_entity, subject):
-    targets = (cr_entity.get("data") or {}).get("affected_targets") or []
-    if not targets:
-        return True
+def _cr_target_entries(cr_entity):
+    """Return normalized list of (subject_pattern, field_patterns_or_none) for a CR."""
+    data = (cr_entity.get("data") or {}) if isinstance(cr_entity, dict) else {}
+    targets = data.get("affected_targets") or []
+    approved_fields = data.get("approved_fields")
+    entries = []
     for t in targets:
-        if isinstance(t, str) and (t == subject or fnmatch.fnmatchcase(subject, t)):
+        if isinstance(t, str):
+            f_pats = None
+            if isinstance(approved_fields, dict) and t in approved_fields:
+                f_pats = _as_list(approved_fields[t], ("*",))
+            elif isinstance(approved_fields, list) and approved_fields:
+                f_pats = [str(x) for x in approved_fields]
+            entries.append((t, f_pats))
+        elif isinstance(t, dict) and t.get("subject"):
+            sub = str(t["subject"])
+            tf = t.get("fields") if t.get("fields") is not None else t.get("field")
+            f_pats = _as_list(tf, ("*",)) if tf is not None else None
+            if f_pats is None:
+                if isinstance(approved_fields, dict) and sub in approved_fields:
+                    f_pats = _as_list(approved_fields[sub], ("*",))
+                elif isinstance(approved_fields, list) and approved_fields:
+                    f_pats = [str(x) for x in approved_fields]
+            entries.append((sub, f_pats))
+    return entries
+
+
+def _cr_covers_subject(cr_entity, subject):
+    entries = _cr_target_entries(cr_entity)
+    if not entries:
+        return True
+    for pat, _ in entries:
+        if pat == subject or fnmatch.fnmatchcase(subject, pat):
             return True
-        if isinstance(t, dict):
-            ts = t.get("subject")
-            if ts and (ts == subject or fnmatch.fnmatchcase(subject, str(ts))):
-                return True
     return False
 
 
+def _cr_covers_change(cr_entity, subject, changed_fields):
+    """Return (ok, reason) verifying that cr_entity covers both subject and all changed_fields."""
+    entries = _cr_target_entries(cr_entity)
+    if not entries:
+        return True, ""
+    matching = [(pat, fpats) for (pat, fpats) in entries if pat == subject or fnmatch.fnmatchcase(subject, pat)]
+    if not matching:
+        return False, f"affected_targets does not include '{subject}'"
+    if not changed_fields:
+        return True, ""
+    # If any matching target entry has explicit field restrictions, every changed field must be allowed
+    if any(fpats is not None for _, fpats in matching):
+        allowed_pats = []
+        for _, fpats in matching:
+            if fpats is None:
+                return True, ""
+            allowed_pats.extend(fpats)
+        disallowed = [fk for fk in changed_fields if not _match_any(fk, allowed_pats)]
+        if disallowed:
+            return False, f"approved fields {allowed_pats} do not authorize modifying {disallowed} on '{subject}'"
+    return True, ""
+
+
+def _scopes_overlap(entries_a, entries_b):
+    """Return list of overlapping (subject, field_desc) between two CR target entry lists."""
+    overlaps = []
+    for sa, fa in entries_a:
+        for sb, fb in entries_b:
+            sub_hit = (
+                sa == sb
+                or sa == "*"
+                or sb == "*"
+                or fnmatch.fnmatchcase(sa, sb)
+                or fnmatch.fnmatchcase(sb, sa)
+            )
+            if not sub_hit:
+                continue
+            if fa is None or fb is None or "*" in fa or "*" in fb:
+                overlaps.append({"subject": sa if sa != "*" else sb, "fields": fa or fb or ["*"]})
+            else:
+                shared = [x for x in fa if any(x == y or fnmatch.fnmatchcase(x, y) or fnmatch.fnmatchcase(y, x) for y in fb)]
+                if shared:
+                    overlaps.append({"subject": sa if sa != "*" else sb, "fields": sorted(set(shared))})
+    return overlaps
+
+
+def detect_overlapping_crs(st, candidate_cr=None):
+    """Detect overlapping open change requests on the same target/field."""
+    open_statuses = {"proposed", "assessed", "approved", "implemented"}
+    ents = st.get("entities") or {}
+    open_crs = []
+    for eid, e in sorted(ents.items()):
+        if e.get("kind") != "change_request":
+            continue
+        cstatus = (e.get("data") or {}).get("cr_status", "proposed")
+        if cstatus in open_statuses:
+            open_crs.append((eid, cstatus, _cr_target_entries(e)))
+    if candidate_cr is not None:
+        cid, cstatus, centries = candidate_cr
+        if cstatus in open_statuses:
+            open_crs = [x for x in open_crs if x[0] != cid]
+            open_crs.append((cid, cstatus, centries))
+            open_crs.sort(key=lambda x: x[0])
+
+    overlaps = []
+    for i in range(len(open_crs)):
+        id_a, st_a, ent_a = open_crs[i]
+        if not ent_a:
+            continue
+        for j in range(i + 1, len(open_crs)):
+            id_b, st_b, ent_b = open_crs[j]
+            if not ent_b:
+                continue
+            hits = _scopes_overlap(ent_a, ent_b)
+            if hits:
+                overlaps.append({
+                    "cr_a": id_a,
+                    "cr_a_status": st_a,
+                    "cr_b": id_b,
+                    "cr_b_status": st_b,
+                    "overlaps": hits,
+                })
+    return overlaps
+
+
 def check_change_control_events(base_st, sealed_events, mdoc=None):
-    """Enforce approved CR references on post-baseline supersessions."""
-    cc = load_change_control(base_st, mdoc=mdoc)
-    if cc["mode"] == "off" or not sealed_events:
+    """Enforce approved CR references across all active composable baselines."""
+    active_bls = load_active_baselines(base_st, mdoc=mdoc)
+    if not active_bls or not sealed_events:
         return [], []
-    viols = []
+    errs = []
+    warns = []
     ents = base_st.get("entities") or {}
-    # Also allow a CR approved earlier in the same batch (rare, but clean)
     cr_states = {
         eid: (e.get("data") or {}).get("cr_status")
         for eid, e in ents.items()
         if e.get("kind") == "change_request"
     }
+    cr_ents = {
+        eid: copy.deepcopy(e)
+        for eid, e in ents.items()
+        if e.get("kind") == "change_request"
+    }
+    block_overlap = any(bl.get("block_overlapping_crs") for bl in active_bls)
+
     for ev in sealed_events:
         t = ev.get("type")
         sid = ev.get("subject", "")
         p = ev.get("payload") or {}
+
+        # Track CR creations / revisions and detect overlapping open CRs (C2)
+        if t == "entity.created" and p.get("kind") == "change_request":
+            pdata = p.get("data") or {}
+            cstatus = pdata.get("cr_status", "proposed")
+            cr_states[sid] = cstatus
+            cand_ent = {"id": sid, "kind": "change_request", "data": pdata}
+            cr_ents[sid] = cand_ent
+            ov = [
+                o for o in detect_overlapping_crs(base_st, candidate_cr=(sid, cstatus, _cr_target_entries(cand_ent)))
+                if o["cr_a"] == sid or o["cr_b"] == sid
+            ]
+            for o in ov:
+                other = o["cr_b"] if o["cr_a"] == sid else o["cr_a"]
+                msg = f"overlapping open change request: '{sid}' overlaps with '{other}' on {o['overlaps']}"
+                rec = {"event_id": ev.get("event_id"), "subject": sid, "guard": "overlapping_cr", "message": msg}
+                (errs if block_overlap else warns).append(rec)
+            continue
+
         if t == "entity.revised" and sid in cr_states:
             pdata = p.get("data") or {}
             if "cr_status" in pdata:
                 cr_states[sid] = pdata["cr_status"]
+            if sid in cr_ents:
+                merged_d = dict(cr_ents[sid].get("data") or {})
+                merged_d.update(pdata)
+                cr_ents[sid]["data"] = merged_d
             continue
+
         if t != "entity.revised":
             continue
         ent = ents.get(sid)
         if not ent:
             continue
         kind = ent.get("kind", "entity")
-        # Never block editing a change_request itself
         if kind == "change_request":
             continue
-        if not _match_any(kind, cc["kinds"]):
+        changed_fields = sorted(set((p.get("data") or {}).keys()) | set((p.get("field_provenance") or {}).keys()))
+
+        # Check against EVERY active baseline whose scope matches (composable discipline baselines, C6)
+        matching_bls = []
+        for bl in active_bls:
+            if not _match_any(kind, bl["kinds"]):
+                continue
+            if not _match_any(sid, bl["subjects"]):
+                continue
+            if changed_fields and not any(_match_any(fk, bl["fields"]) for fk in changed_fields):
+                continue
+            matching_bls.append(bl)
+        if not matching_bls:
             continue
-        changed_fields = list((p.get("data") or {}).keys()) or list((p.get("field_provenance") or {}).keys())
-        if changed_fields and not any(_match_any(fk, cc["fields"]) for fk in changed_fields):
-            continue
+
+        # Use strictest matching baseline mode
+        enforcing_bls = [b for b in matching_bls if b["mode"] == "enforce"]
+        gov_bl = enforcing_bls[0] if enforcing_bls else matching_bls[0]
+        target_bucket = errs if gov_bl["mode"] == "enforce" else warns
+
         cr_ref = p.get("change_request_ref")
         if not cr_ref:
-            viols.append({
+            target_bucket.append({
                 "event_id": ev.get("event_id"),
                 "subject": sid,
                 "guard": "change_control",
-                "baseline_id": cc["baseline_id"],
+                "baseline_id": gov_bl["baseline_id"],
                 "message": (
-                    f"{sid} ({kind}) is under change control since baseline '{cc['baseline_id']}'; "
+                    f"{sid} ({kind}) is under change control since baseline '{gov_bl['baseline_id']}'; "
                     f"revision requires an approved change_request_ref"
                 ),
             })
             continue
-        cr_ent = ents.get(cr_ref)
+        cr_ent = cr_ents.get(cr_ref)
         if not cr_ent or cr_ent.get("kind") != "change_request":
-            viols.append({
+            target_bucket.append({
                 "event_id": ev.get("event_id"),
                 "subject": sid,
                 "guard": "change_control",
-                "baseline_id": cc["baseline_id"],
+                "baseline_id": gov_bl["baseline_id"],
                 "message": f"{sid}: change_request_ref '{cr_ref}' does not reference a change_request entity",
             })
             continue
         cr_status = cr_states.get(cr_ref)
         if cr_status not in ("approved", "implemented"):
-            viols.append({
+            target_bucket.append({
                 "event_id": ev.get("event_id"),
                 "subject": sid,
                 "guard": "change_control",
-                "baseline_id": cc["baseline_id"],
+                "baseline_id": gov_bl["baseline_id"],
                 "message": f"{sid}: change request '{cr_ref}' has status '{cr_status}' (must be 'approved' or 'implemented')",
             })
             continue
-        if not _cr_covers_subject(cr_ent, sid):
-            viols.append({
+        ok_cov, cov_reason = _cr_covers_change(cr_ent, sid, changed_fields)
+        if not ok_cov:
+            target_bucket.append({
                 "event_id": ev.get("event_id"),
                 "subject": sid,
                 "guard": "change_control",
-                "baseline_id": cc["baseline_id"],
-                "message": f"{sid}: change request '{cr_ref}' affected_targets does not include '{sid}'",
+                "baseline_id": gov_bl["baseline_id"],
+                "message": f"{sid}: change request '{cr_ref}' {cov_reason}",
             })
-    if cc["mode"] == "enforce":
-        return viols, []
-    return [], viols
+    return errs, warns
 
 
 def compute_impact_analysis(st, targets, fields=None):
-    """Compute downstream dependencies of one or more target subjects (entities or calc bindings)."""
-    from .predicates import REF_OPS, parse_constraint_ref, requirement_targets
+    """Compute transitive downstream dependencies of one or more target subjects (entities or calc bindings)."""
+    from .predicates import REF_OPS, parse_constraint_ref, requirement_constraints_with_cases, requirement_targets
 
     target_list = [t for t in (targets if isinstance(targets, (list, tuple, set)) else [targets]) if t]
-    target_set = set(target_list)
+    direct_set = set(target_list)
     ents = st.get("entities") or {}
+    all_bindings = st.get("bindings") or {}
+
+    # Transitive BFS expansion across bindings, requirements, child reqs, refs, and document citations
+    visited_targets = set(direct_set)
+    affected_binding_ids = {t for t in direct_set if t in all_bindings}
+    depth_map = {t: 0 for t in direct_set}
+    frontier = set(direct_set)
+    max_depth = 0
+    depth = 0
+
+    while frontier and depth < 12:
+        depth += 1
+        next_frontier = set()
+        # 1. Bindings depending on frontier (entities or calc: upstream bindings)
+        for bid, b in sorted(all_bindings.items()):
+            if b.get("retired") or bid in affected_binding_ids:
+                continue
+            hit = False
+            for inp in b.get("inputs") or []:
+                if not isinstance(inp, dict):
+                    continue
+                eid = inp.get("entity") or inp.get("subject")
+                if eid in frontier:
+                    hit = True
+                    break
+                sel = str(inp.get("selector") or "")
+                if any(
+                    sel == t or sel.startswith(t + ".")
+                    or sel == f"id:{t}" or sel.startswith(f"id:{t}.")
+                    or sel == f"calc:{t}" or sel.startswith(f"calc:{t}.")
+                    for t in frontier
+                ):
+                    hit = True
+                    break
+            if hit:
+                affected_binding_ids.add(bid)
+                if bid not in visited_targets:
+                    visited_targets.add(bid)
+                    depth_map[bid] = depth
+                    next_frontier.add(bid)
+
+        # 2. Entities & requirements referencing frontier or affected bindings
+        for eid, e in sorted(ents.items()):
+            if eid in visited_targets:
+                continue
+            d = e.get("data") or {}
+            linked = False
+            refs = [r.get("id") if isinstance(r, dict) else r for r in (e.get("refs") or [])]
+            if any(r in frontier for r in refs):
+                linked = True
+            if not linked and e.get("kind") == "requirement":
+                if d.get("parent_id") in frontier:
+                    linked = True
+                if not linked and any(isinstance(a, dict) and a.get("subject") in frontier for a in (d.get("allocations") or [])):
+                    linked = True
+                if not linked:
+                    ptargets = requirement_targets(d, entities=ents, self_id=eid)
+                    if set(ptargets) & frontier:
+                        linked = True
+                    else:
+                        for c, _ in requirement_constraints_with_cases(d):
+                            if c.get("op") in REF_OPS:
+                                rkind, rid_ref, _ = parse_constraint_ref(c, c.get("field") or "", ents)
+                                if rkind == "calc" and rid_ref in frontier:
+                                    linked = True
+                                    break
+            if not linked:
+                fp = e.get("field_provenance") or {}
+                if isinstance(fp, dict):
+                    for entry in fp.values():
+                        if not isinstance(entry, dict):
+                            continue
+                        for s in entry.get("sources") or []:
+                            sdoc = s.get("document") if isinstance(s, dict) else s
+                            if sdoc in frontier:
+                                linked = True
+                                break
+                        basis = entry.get("basis")
+                        if not linked and isinstance(basis, dict) and basis.get("binding") in frontier:
+                            linked = True
+                        if linked:
+                            break
+            if linked:
+                visited_targets.add(eid)
+                depth_map[eid] = depth
+                next_frontier.add(eid)
+
+        # 3. Entities targeted by calc-bound requirements whose binding is in frontier
+        for eid, e in sorted(ents.items()):
+            if e.get("kind") != "requirement":
+                continue
+            d = e.get("data") or {}
+            ptargets = requirement_targets(d, entities=ents, self_id=eid)
+            for c, _ in requirement_constraints_with_cases(d):
+                if c.get("op") in REF_OPS:
+                    rkind, rid_ref, _ = parse_constraint_ref(c, c.get("field") or "", ents)
+                    if rkind == "calc" and rid_ref in frontier:
+                        for pt in ptargets:
+                            if pt not in visited_targets and pt in ents:
+                                visited_targets.add(pt)
+                                depth_map[pt] = depth
+                                next_frontier.add(pt)
+
+        if next_frontier:
+            max_depth = depth
+        frontier = next_frontier
+
+    target_set = visited_targets
 
     bindings = []
-    affected_binding_ids = set(t for t in target_set if t in (st.get("bindings") or {}))
-    for bid, b in sorted((st.get("bindings") or {}).items()):
-        if b.get("retired"):
-            continue
-        hit = False
-        for inp in b.get("inputs") or []:
-            if not isinstance(inp, dict):
-                continue
-            eid = inp.get("entity") or inp.get("subject")
-            if eid in target_set:
-                hit = True
-                break
-            sel = str(inp.get("selector") or "")
-            if any(
-                sel == t or sel.startswith(t + ".")
-                or sel == f"id:{t}" or sel.startswith(f"id:{t}.")
-                or sel == f"calc:{t}" or sel.startswith(f"calc:{t}.")
-                for t in target_set
-            ):
-                hit = True
-                break
-        if hit:
-            affected_binding_ids.add(bid)
+    for bid in sorted(affected_binding_ids):
+        b = all_bindings.get(bid)
+        if b and not b.get("retired"):
             bindings.append({
                 "id": bid,
                 "input_set": b.get("input_set"),
                 "run_state": b.get("run_state"),
                 "purpose": b.get("purpose", ""),
+                "hop": depth_map.get(bid, 1),
             })
 
     reqs = []
@@ -603,31 +1109,29 @@ def compute_impact_analysis(st, targets, fields=None):
             continue
         d = e.get("data") or {}
         rels = []
-        # 1. Explicit allocations
+        if d.get("parent_id") in target_set:
+            rels.append(f"child_of:{d['parent_id']}")
         for alloc in d.get("allocations") or []:
             if isinstance(alloc, dict) and alloc.get("subject") in target_set:
                 if not fields or not alloc.get("field") or alloc.get("field") in fields:
                     rels.append(f"allocated:{alloc.get('subject')}" + (f".{alloc['field']}" if alloc.get("field") else ""))
-        # 2. Predicate targets
         ptargets = requirement_targets(d, entities=ents, self_id=eid)
         for pt in sorted(set(ptargets) & target_set):
             rels.append(f"predicate:{pt}")
-        # 3. Calc-bound constraints referencing a target or affected binding
-        for c in d.get("constraints") or []:
+        for c, _ in requirement_constraints_with_cases(d):
             if not isinstance(c, dict) or c.get("op") not in REF_OPS:
                 continue
             rkind, rid_ref, rkey = parse_constraint_ref(c, c.get("field") or "", ents)
             if rkind == "calc" and rid_ref in affected_binding_ids:
                 rels.append(f"calc_ref:{rid_ref}.{rkey}")
                 for pt in ptargets:
-                    if pt not in target_set:
+                    if pt not in direct_set:
                         calc_req_affected_fields.append({
                             "subject": pt,
                             "field": c.get("field"),
                             "via_binding": rid_ref,
                             "via_requirement": eid,
                         })
-        # 4. Refs
         for r in e.get("refs") or []:
             rid = r.get("id") if isinstance(r, dict) else r
             if rid in target_set or rid in affected_binding_ids:
@@ -640,6 +1144,7 @@ def compute_impact_analysis(st, targets, fields=None):
                 "version": e.get("version", 1),
                 "req_status": d.get("req_status", e.get("status")),
                 "relations": sorted(set(rels)),
+                "hop": depth_map.get(eid, 1),
             })
 
     ref_ents = []
@@ -648,8 +1153,8 @@ def compute_impact_analysis(st, targets, fields=None):
     for eid, e in sorted(ents.items()):
         refs = [r.get("id") if isinstance(r, dict) else r for r in (e.get("refs") or [])]
         links_target = any(r in target_set for r in refs)
-        if eid not in target_set and links_target:
-            ref_ents.append({"id": eid, "kind": e.get("kind"), "title": e.get("title") or eid})
+        if eid not in direct_set and (links_target or (eid in visited_targets and e.get("kind") != "requirement")):
+            ref_ents.append({"id": eid, "kind": e.get("kind"), "title": e.get("title") or eid, "hop": depth_map.get(eid, 1)})
         fp = e.get("field_provenance") or {}
         if isinstance(fp, dict):
             for fk, entry in sorted(fp.items()):
@@ -664,14 +1169,12 @@ def compute_impact_analysis(st, targets, fields=None):
                         })
                 if links_target and (entry.get("kind") == "derived" or entry.get("origin") == "calculated"):
                     derived_fields.append({"subject": eid, "field": fk})
-                # Also catch fields whose sources cite a target document
                 for s in entry.get("sources") or []:
                     sdoc = s.get("document") if isinstance(s, dict) else s
-                    if sdoc in target_set and eid not in target_set:
+                    if sdoc in target_set and eid not in direct_set:
                         derived_fields.append({"subject": eid, "field": fk, "via_document": sdoc})
-                # Also catch fields whose calc basis references a target or affected binding
                 basis = entry.get("basis")
-                if isinstance(basis, dict) and basis.get("binding") in affected_binding_ids and eid not in target_set:
+                if isinstance(basis, dict) and basis.get("binding") in affected_binding_ids and eid not in direct_set:
                     derived_fields.append({
                         "subject": eid,
                         "field": fk,
@@ -687,9 +1190,9 @@ def compute_impact_analysis(st, targets, fields=None):
             seen_df.add(key)
             derived_fields.append(cdf)
         sub = cdf["subject"]
-        if sub in ents and sub not in seen_re and sub not in target_set:
+        if sub in ents and sub not in seen_re and sub not in direct_set:
             seen_re.add(sub)
-            ref_ents.append({"id": sub, "kind": ents[sub].get("kind"), "title": ents[sub].get("title") or sub})
+            ref_ents.append({"id": sub, "kind": ents[sub].get("kind"), "title": ents[sub].get("title") or sub, "hop": depth_map.get(sub, 1)})
 
     open_issues = []
     for iss in core.open_issues(st):
@@ -713,6 +1216,8 @@ def compute_impact_analysis(st, targets, fields=None):
 
     return {
         "targets": target_list,
+        "transitive_targets": sorted(visited_targets - direct_set),
+        "max_depth": max_depth,
         "requirements": reqs,
         "bindings": bindings,
         "derived_fields": derived_fields,
@@ -728,6 +1233,8 @@ def compute_impact_analysis(st, targets, fields=None):
             "open_conflicts": len(open_conflicts),
             "open_issues": len(open_issues),
             "baselines": len(affected_baselines),
+            "transitive_targets": len(visited_targets - direct_set),
+            "max_depth": max_depth,
         },
     }
 
@@ -780,8 +1287,62 @@ def _is_confirmed(st, subject, field, source_id, revision):
     return False
 
 
-def compute_suspect_items(st):
-    """Deterministically compute all suspect values, allocations, and verifications."""
+def check_requirement_parent_cycles(st):
+    """Return list of error strings for any parent_id cycles among requirement entities (R3)."""
+    ents = st.get("entities") or {}
+    errors = []
+    reported = set()
+    for eid in sorted(ents):
+        e = ents[eid]
+        if e.get("kind") != "requirement":
+            continue
+        seen = []
+        cur = eid
+        while cur:
+            if cur in seen:
+                cyc = tuple(sorted(seen[seen.index(cur):]))
+                if cyc not in reported:
+                    reported.add(cyc)
+                    errors.append(f"requirement parent_id cycle detected: {' -> '.join(seen[seen.index(cur):] + [cur])}")
+                break
+            seen.append(cur)
+            ce = ents.get(cur)
+            if not ce or ce.get("kind") != "requirement":
+                break
+            cur = (ce.get("data") or {}).get("parent_id")
+    return errors
+
+
+def _entity_last_seq(ent):
+    hist = ent.get("history") or []
+    if not hist:
+        return 0
+    try:
+        return core._eseq(hist[-1])
+    except (ValueError, IndexError, TypeError):
+        return 0
+
+
+def _verification_passed_seq(req_ent):
+    """Return the event seq when verification.status was most recently set to 'passed'."""
+    vers = req_ent.get("versions") or {}
+    passed_seq = 0
+    for vnum in sorted((int(k) for k in vers if str(k).isdigit())):
+        vsnap = vers[str(vnum)]
+        verif = (vsnap.get("data") or {}).get("verification")
+        if isinstance(verif, dict) and str(verif.get("status", "")).lower() == "passed":
+            ev_id = vsnap.get("event_id")
+            if ev_id:
+                try:
+                    passed_seq = core._eseq(ev_id)
+                except (ValueError, IndexError, TypeError):
+                    pass
+    return passed_seq
+
+
+def compute_suspect_items(st, eval_time=None):
+    """Deterministically compute all suspect values, allocations, verifications, waivers, and CR flags."""
+    now_s = eval_time or core.now_iso()
     ents = st.get("entities") or {}
     docs = {
         eid: str((e.get("data") or {}).get("revision"))
@@ -1034,13 +1595,295 @@ def compute_suspect_items(st):
                         "confirm_cmd": f"sot.py confirm-suspect {tid} --field {fld} --source {bid} --revision {run_rev}",
                     })
 
+    # E. R4: Verification flagged when allocated/targeted design values change after verification passed
+    for eid in sorted(ents):
+        e = ents[eid]
+        if e.get("kind") != "requirement":
+            continue
+        d = e.get("data") or {}
+        verif = d.get("verification")
+        if not (isinstance(verif, dict) and str(verif.get("status", "")).lower() == "passed"):
+            continue
+        v_seq = _verification_passed_seq(e)
+        if not v_seq:
+            continue
+        alloc_subs = []
+        for alloc in d.get("allocations") or []:
+            if isinstance(alloc, dict) and alloc.get("subject"):
+                alloc_subs.append((alloc["subject"], alloc.get("field")))
+        if not alloc_subs:
+            for tid in requirement_targets(d, entities=ents, self_id=eid):
+                alloc_subs.append((tid, None))
+        seen_r4 = set()
+        for asub, afld in alloc_subs:
+            if (asub, afld) in seen_r4 or asub not in ents:
+                continue
+            seen_r4.add((asub, afld))
+            tent = ents[asub]
+            t_seq = _entity_last_seq(tent)
+            if t_seq > v_seq:
+                t_ver = tent.get("version", 1)
+                rev_token = f"{asub}@v{t_ver}"
+                if not _is_confirmed(st, eid, "verification", asub, rev_token):
+                    items.append({
+                        "kind": "requirement_verification",
+                        "subject": eid,
+                        "field": "verification",
+                        "source_id": asub,
+                        "cited_revision": f"seq:{v_seq}",
+                        "current_revision": rev_token,
+                        "reason": f"allocated design entity {asub} revised to v{t_ver} after {eid} verification passed",
+                        "confirm_cmd": f"sot.py confirm-suspect {eid} --field verification --source {asub} --revision {rev_token}",
+                    })
+
+    # F. R3: Parent requirement changes propagate to child requirements
+    for eid in sorted(ents):
+        e = ents[eid]
+        if e.get("kind") != "requirement":
+            continue
+        d = e.get("data") or {}
+        pid = d.get("parent_id")
+        if not pid or pid not in ents:
+            continue
+        pent = ents[pid]
+        if pent.get("kind") != "requirement":
+            continue
+        p_ver = int(pent.get("version", 1))
+        p_status = str((pent.get("data") or {}).get("req_status", "")).lower()
+        c_seq = _entity_last_seq(e)
+        p_seq = _entity_last_seq(pent)
+        if p_status == "superseded" or p_seq > c_seq:
+            rev_token = f"superseded:v{p_ver}" if p_status == "superseded" else f"v{p_ver}"
+            if not _is_confirmed(st, eid, "parent_id", pid, rev_token):
+                items.append({
+                    "kind": "parent_requirement_changed",
+                    "subject": eid,
+                    "field": "parent_id",
+                    "source_id": pid,
+                    "cited_revision": f"seq:{c_seq}",
+                    "current_revision": rev_token,
+                    "reason": f"parent requirement {pid} changed ({rev_token}) after child {eid} was last updated",
+                    "confirm_cmd": f"sot.py confirm-suspect {eid} --field parent_id --source {pid} --revision {rev_token}",
+                })
+
+    # G. V3: Stale retained provenance (field value changed without refreshing field_provenance)
+    from .provenance import DEFAULT_PROVENANCE_EXEMPT_KEYS, DEFAULT_PROVENANCE_EXEMPT_KINDS
+    for eid in sorted(ents):
+        e = ents[eid]
+        if e.get("kind") in DEFAULT_PROVENANCE_EXEMPT_KINDS:
+            continue
+        vers = e.get("versions") or {}
+        vnums = sorted((int(k) for k in vers if str(k).isdigit()))
+        if len(vnums) < 2:
+            continue
+        prev_v = vers[str(vnums[-2])]
+        cur_v = vers[str(vnums[-1])]
+        prev_d = prev_v.get("data") or {}
+        cur_d = cur_v.get("data") or {}
+        prev_fp = prev_v.get("field_provenance") or {}
+        cur_fp = cur_v.get("field_provenance") or {}
+        for fk in sorted(cur_d.keys()):
+            if fk.startswith("_") or fk in DEFAULT_PROVENANCE_EXEMPT_KEYS or cur_d[fk] is None:
+                continue
+            if fk in prev_d and not _strict_eq(cur_d[fk], prev_d[fk]):
+                old_e = prev_fp.get(fk)
+                cur_e = cur_fp.get(fk)
+                if isinstance(old_e, dict) and cur_e == old_e:
+                    rev_token = f"v{vnums[-1]}"
+                    if not _is_confirmed(st, eid, fk, "stale_provenance", rev_token):
+                        items.append({
+                            "kind": "stale_provenance",
+                            "subject": eid,
+                            "field": fk,
+                            "source_id": "stale_provenance",
+                            "cited_revision": f"v{vnums[-2]}",
+                            "current_revision": rev_token,
+                            "reason": f"{eid}.{fk} changed from {prev_d[fk]!r} to {cur_d[fk]!r} at v{vnums[-1]} without refreshing field_provenance",
+                            "confirm_cmd": f"sot.py confirm-suspect {eid} --field {fk} --source stale_provenance --revision {rev_token}",
+                        })
+
+    # H. C2, C3, C5: Overlapping open CRs, rejected CRs with partial implementation, expired temporary CRs
+    for ov in detect_overlapping_crs(st):
+        rev_token = f"{ov['cr_a']}:{ov['cr_b']}"
+        if not _is_confirmed(st, ov["cr_a"], "affected_targets", ov["cr_b"], rev_token):
+            items.append({
+                "kind": "overlapping_change_request",
+                "subject": ov["cr_a"],
+                "field": "affected_targets",
+                "source_id": ov["cr_b"],
+                "cited_revision": ov["cr_a_status"],
+                "current_revision": rev_token,
+                "reason": f"open CR {ov['cr_a']} overlaps with open CR {ov['cr_b']} on {ov['overlaps']}",
+                "confirm_cmd": f"sot.py confirm-suspect {ov['cr_a']} --field affected_targets --source {ov['cr_b']} --revision {rev_token}",
+            })
+    cr_links = st.get("cr_links") or {}
+    for eid in sorted(ents):
+        e = ents[eid]
+        if e.get("kind") != "change_request":
+            continue
+        d = e.get("data") or {}
+        cstatus = d.get("cr_status", "proposed")
+        linked = sorted(set(list(d.get("linked_events") or []) + list(cr_links.get(eid) or [])))
+        if cstatus == "rejected" and linked:
+            rev_token = f"rejected:{len(linked)}"
+            if not _is_confirmed(st, eid, "cr_status", eid, rev_token):
+                items.append({
+                    "kind": "cr_partial_implementation_rejected",
+                    "subject": eid,
+                    "field": "cr_status",
+                    "source_id": eid,
+                    "linked_events": linked,
+                    "cited_revision": "implemented",
+                    "current_revision": rev_token,
+                    "reason": f"rejected CR {eid} has {len(linked)} partially implemented event(s) requiring reversal or review: {', '.join(linked)}",
+                    "confirm_cmd": f"sot.py confirm-suspect {eid} --field cr_status --source {eid} --revision {rev_token}",
+                })
+        cr_exp = d.get("expires_at")
+        if cr_exp and cstatus not in ("closed", "rejected") and _iso_gt(now_s, cr_exp):
+            rev_token = f"expired:{cr_exp}"
+            if not _is_confirmed(st, eid, "expires_at", eid, rev_token):
+                items.append({
+                    "kind": "cr_expired",
+                    "subject": eid,
+                    "field": "expires_at",
+                    "source_id": eid,
+                    "cited_revision": cr_exp,
+                    "current_revision": rev_token,
+                    "reason": f"temporary CR {eid} expired at {cr_exp} (status: {cstatus})",
+                    "confirm_cmd": f"sot.py confirm-suspect {eid} --field expires_at --source {eid} --revision {rev_token}",
+                })
+
+    # I. W2-W8: Scoped waiver suspect items & parent/child waiver hierarchy mismatches
+    raw_viols = evaluate_requirement_predicates(ents, st=st, apply_waivers=False, eval_time=now_s)
+    eval_waivers = evaluate_all_waivers(st, eval_time=now_s, raw_violations=raw_viols)
+    active_waived_reqs = {w["requirement"] for w in eval_waivers.values() if w["state"] == "active"}
+    for wid, w in eval_waivers.items():
+        wstate = w["state"]
+        req_id = w.get("requirement") or wid
+        if wstate == "expired":
+            items.append({
+                "kind": "waiver_expired",
+                "subject": req_id,
+                "field": "waiver",
+                "waiver_id": wid,
+                "source_id": wid,
+                "cited_revision": str(w.get("expires_at") or ""),
+                "current_revision": "expired",
+                "reason": f"waiver {wid} on {req_id} expired at {w.get('expires_at')}; original violation is active again",
+                "confirm_cmd": f"sot.py waiver close {wid} --role safety_reviewer --rationale 'Close or re-grant expired waiver'",
+            })
+        elif wstate == "needs_reapproval":
+            if w.get("condition_violations"):
+                items.append({
+                    "kind": "waiver_condition_violated",
+                    "subject": req_id,
+                    "field": "waiver",
+                    "waiver_id": wid,
+                    "source_id": wid,
+                    "cited_revision": "active",
+                    "current_revision": "condition_violated",
+                    "reason": f"waiver {wid} on {req_id} condition violated: {w['condition_violations'][0]['reason']}",
+                    "confirm_cmd": f"sot.py waiver grant --id {wid}.v2 --requirement {req_id} ...",
+                })
+            if w.get("basis_reasons"):
+                items.append({
+                    "kind": "waiver_basis_changed",
+                    "subject": req_id,
+                    "field": "waiver",
+                    "waiver_id": wid,
+                    "source_id": wid,
+                    "cited_revision": "pinned_basis",
+                    "current_revision": "needs_reapproval",
+                    "reason": f"waiver {wid} on {req_id} needs reapproval: {'; '.join(w['basis_reasons'])}",
+                    "confirm_cmd": f"sot.py waiver grant --id {wid}.v2 --requirement {req_id} ...",
+                })
+        elif wstate == "ready_to_close":
+            items.append({
+                "kind": "waiver_ready_to_close",
+                "subject": req_id,
+                "field": "waiver",
+                "waiver_id": wid,
+                "source_id": wid,
+                "cited_revision": "active",
+                "current_revision": "ready_to_close",
+                "reason": f"waiver {wid} on {req_id} is ready to close (underlying requirement now passes)",
+                "confirm_cmd": f"sot.py waiver close {wid} --role safety_reviewer --rationale 'Root cause resolved'",
+            })
+        elif wstate == "active" and w.get("review_due"):
+            rev_token = f"review_due:{w.get('review_by')}"
+            if not _is_confirmed(st, req_id, "waiver_review", wid, rev_token):
+                items.append({
+                    "kind": "waiver_review_due",
+                    "subject": req_id,
+                    "field": "waiver_review",
+                    "waiver_id": wid,
+                    "source_id": wid,
+                    "cited_revision": str(w.get("review_by") or ""),
+                    "current_revision": rev_token,
+                    "reason": f"waiver {wid} on {req_id} passed review_by date {w.get('review_by')}",
+                    "confirm_cmd": f"sot.py confirm-suspect {req_id} --field waiver_review --source {wid} --revision {rev_token}",
+                })
+
+    # W6: Parent/child waiver hierarchy mismatch
+    for eid in sorted(ents):
+        e = ents[eid]
+        if e.get("kind") != "requirement":
+            continue
+        pid = (e.get("data") or {}).get("parent_id")
+        if not pid or pid not in ents:
+            continue
+        p_waived = pid in active_waived_reqs
+        c_waived = eid in active_waived_reqs
+        if p_waived != c_waived:
+            rev_token = f"parent={p_waived}:child={c_waived}"
+            if not _is_confirmed(st, eid, "waiver_hierarchy", pid, rev_token):
+                items.append({
+                    "kind": "waiver_hierarchy_mismatch",
+                    "subject": eid,
+                    "field": "waiver_hierarchy",
+                    "source_id": pid,
+                    "cited_revision": "aligned",
+                    "current_revision": rev_token,
+                    "reason": f"waiver hierarchy mismatch between parent {pid} (waived={p_waived}) and child {eid} (waived={c_waived}); explicit disposition required",
+                    "confirm_cmd": f"sot.py confirm-suspect {eid} --field waiver_hierarchy --source {pid} --revision {rev_token}",
+                })
+
+    # J. Legacy waiver review flag (req_status=='waived' or verification.status=='waived' without scoped waiver)
+    all_waived_reqs = {w["requirement"] for w in eval_waivers.values()}
+    for eid in sorted(ents):
+        e = ents[eid]
+        if e.get("kind") != "requirement":
+            continue
+        d = e.get("data") or {}
+        is_leg = str(d.get("req_status", "")).lower() == "waived" or (
+            isinstance(d.get("verification"), dict) and str(d["verification"].get("status", "")).lower() == "waived"
+        )
+        if is_leg and eid not in all_waived_reqs:
+            rev_token = f"legacy_v{e.get('version', 1)}"
+            if not _is_confirmed(st, eid, "legacy_waiver", eid, rev_token):
+                items.append({
+                    "kind": "legacy_waiver",
+                    "subject": eid,
+                    "field": "legacy_waiver",
+                    "source_id": eid,
+                    "cited_revision": "v1.7",
+                    "current_revision": rev_token,
+                    "reason": f"requirement {eid} uses legacy waiver status without a scoped waiver record (review required)",
+                    "confirm_cmd": f"sot.py confirm-suspect {eid} --field legacy_waiver --source {eid} --revision {rev_token}",
+                })
+
     return items
 
 
-def build_traceability_matrix(st, snap=None):
+def build_traceability_matrix(st, snap=None, eval_time=None):
     """Build source doc -> requirement -> allocated design values -> verification matrix."""
+    now_s = eval_time or core.now_iso()
     ents = (snap or st).get("entities") or {}
-    suspects = compute_suspect_items(st)
+    suspects = compute_suspect_items(st, eval_time=now_s)
+    eval_waivers = evaluate_all_waivers(st, eval_time=now_s)
+    waivers_by_req = {}
+    for w in eval_waivers.values():
+        waivers_by_req.setdefault(w.get("requirement"), []).append(w)
     suspect_allocs = {
         (s["subject"], s.get("field") or "*", s["source_id"])
         for s in suspects
@@ -1133,10 +1976,18 @@ def build_traceability_matrix(st, snap=None):
         verif = d.get("verification") if isinstance(d.get("verification"), dict) else {}
         v_status = verif.get("status", "unverified")
         v_susp = eid in suspect_verifs
-        if v_status == "passed" and not v_susp:
+        req_waivers = waivers_by_req.get(eid, [])
+        has_open_waiver = any(w["state"] in ("active", "needs_reapproval", "expired", "ready_to_close") for w in req_waivers)
+        is_legacy_waived = str(d.get("req_status", "")).lower() == "waived" or v_status == "waived"
+        # Never count a waived requirement as verified_clean
+        if v_status == "passed" and not v_susp and not has_open_waiver and not is_legacy_waived:
             verified_count += 1
 
-        row_susp = (eid in suspect_req_src) or (eid in suspect_calc_reqs) or v_susp or any(a["suspect"] for a in alloc_rows)
+        waiver_susp = any(
+            s.get("subject") == eid and str(s.get("kind", "")).startswith("waiver_")
+            for s in suspects
+        )
+        row_susp = (eid in suspect_req_src) or (eid in suspect_calc_reqs) or v_susp or waiver_susp or any(a["suspect"] for a in alloc_rows)
         if row_susp:
             suspect_rows += 1
 
@@ -1157,6 +2008,17 @@ def build_traceability_matrix(st, snap=None):
                 "evidence": verif.get("evidence") or [],
                 "suspect": v_susp,
             },
+            "waivers": [
+                {
+                    "id": w["id"],
+                    "state": w["state"],
+                    "approver": w.get("actor"),
+                    "conditions": w.get("conditions") or [],
+                    "expires_at": w.get("expires_at"),
+                    "residual_risk": w.get("residual_risk", ""),
+                }
+                for w in req_waivers
+            ],
             "suspect": row_susp,
         })
 
@@ -1169,6 +2031,11 @@ def build_traceability_matrix(st, snap=None):
             "verified_clean": verified_count,
             "suspect_requirements": suspect_rows,
             "total_suspect_items": len(suspects),
+            "waivers_open": sum(1 for w in eval_waivers.values() if w["state"] in ("active", "needs_reapproval", "expired", "ready_to_close")),
+            "waivers_active": sum(1 for w in eval_waivers.values() if w["state"] == "active"),
+            "waivers_expired": sum(1 for w in eval_waivers.values() if w["state"] == "expired"),
+            "waivers_needs_reapproval": sum(1 for w in eval_waivers.values() if w["state"] == "needs_reapproval"),
+            "waivers_ready_to_close": sum(1 for w in eval_waivers.values() if w["state"] == "ready_to_close"),
         },
     }
 
@@ -1275,8 +2142,10 @@ def render_changes_data(st, snap):
             "impact_summary": (d.get("impact_analysis") or {}).get("summary"),
             "approvals": cr_apps,
             "linked_events": linked,
+            "needs_cleanup": bool(st_val == "rejected" and linked),
         })
-    return {"count": len(crs), "by_status": by_status, "change_requests": crs}
+    overlaps = detect_overlapping_crs(st)
+    return {"count": len(crs), "by_status": by_status, "overlapping_crs": overlaps, "change_requests": crs}
 
 
 def render_changes_md(st, snap, vs=None):

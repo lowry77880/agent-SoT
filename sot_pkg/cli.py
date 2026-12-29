@@ -99,7 +99,7 @@ from .views import (
 from .cli_read import _print_delta_text, cmd_delta, cmd_discover, cmd_read, cmd_query, cmd_schema, cmd_compare, cmd_issues  # noqa: F401
 from .cli_write import _evidence, _parents_ok, cmd_propose, cmd_bind_calc, cmd_view, cmd_validate, cmd_resolve, cmd_check_stale, cmd_materialize, cmd_recompute, cmd_simulate, cmd_append, cmd_snapshot, cmd_checkpoint  # noqa: F401
 from .store_init import init_store, cmd_init, upgrade_schemas, cmd_upgrade_schemas  # noqa: F401
-from .cli_governance import cmd_baseline, cmd_cr, cmd_approve, cmd_impact, cmd_confirm_suspect  # noqa: F401
+from .cli_governance import cmd_baseline, cmd_cr, cmd_approve, cmd_impact, cmd_confirm_suspect, cmd_waiver  # noqa: F401
 from .cli_transport import cmd_lease, cmd_release, cmd_export_bundle, cmd_export_delta, cmd_context_pack, cmd_lineage, cmd_import_delta, cmd_sync, cmd_import_bundle, cmd_mcp  # noqa: F401
 from .signing import cmd_anchor, cmd_verify  # noqa: F401
 
@@ -169,7 +169,7 @@ def main(argv=None):
     p.add_argument("--inherit-bindings", action="store_true",
                    help="for input_set.defined with extends: auto-inherit active calc bindings from parent set")
     p.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash (or >=8-char prefix)")
-    p.add_argument("--expected-subject-version", type=int, default=None, help="single-subject CAS guard: expected current version of --subject (0 = must not exist); see simulate --expected-subject-version <subject>=<ver> for multi-subject guards")
+    p.add_argument("--expected-subject-version", "--expected-version", "--if-match", dest="expected_subject_version", type=int, default=None, help="single-subject CAS guard: expected current version of --subject (0 = must not exist); see simulate --expected-subject-version <subject>=<ver> for multi-subject guards")
     p.add_argument("--strict", action="store_true", help="reject empty evidence list on propose")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--respect-leases", action="store_true", help="fail closed if another actor holds an active lease on a target subject (or set SOT_RESPECT_LEASES=1)")
@@ -238,7 +238,7 @@ def main(argv=None):
     sm.add_argument("--allow-warnings", action="store_true", help="allow commit even if warnings are present")
     sm.add_argument("--jobs", "-j", type=int, default=0, help="parallel calc workers per DAG level (0=auto, 1=sequential)")
     sm.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash (or >=8-char prefix)")
-    sm.add_argument("--expected-subject-version", dest="expected_subject_versions", action="append", default=[], help="subject-level optimistic concurrency guard '<subject>=<version>' (repeatable)")
+    sm.add_argument("--expected-subject-version", "--expected-version", "--if-match", dest="expected_subject_versions", action="append", default=[], help="subject-level optimistic concurrency guard '<subject>=<version>' (repeatable)")
     sm.add_argument("--json", action="store_true", help="emit JSON (default)")
     sm.add_argument("--respect-leases", action="store_true", help="fail closed if another actor holds an active lease on a target subject (or set SOT_RESPECT_LEASES=1)")
 
@@ -255,7 +255,7 @@ def main(argv=None):
     cs = sp.add_parser("check-stale")
     cs.add_argument("--input-set", "-s", help="filter to one input set (or 'default')")
     cs.add_argument("--active-only", action="store_true", help="omit retired bindings")
-    cs.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
+    cs.add_argument("--json", action="store_true", default=False, help="emit JSON output with pinned_freshness and live_freshness")
 
     sp.add_parser("materialize")
     apn = sp.add_parser("append")
@@ -366,6 +366,8 @@ def main(argv=None):
                       help="allowlist a non-loopback browser Origin (repeatable); others get HTTP 403")
     mcpp.add_argument("--session-ttl", type=float, default=1800.0, help="expire HTTP sessions idle this many seconds with no SSE stream")
     mcpp.add_argument("--max-body", type=int, default=1 << 20, help="reject HTTP request bodies above this many bytes (413)")
+    mcpp.add_argument("--principals-file", help="server-side JSON file mapping bearer tokens to {actor, role} principals (default: $SOT_MCP_PRINCIPALS_FILE)")
+    mcpp.add_argument("--audit-log", help="optional JSONL file path for HTTP read/write access audit logging (default: $SOT_MCP_AUDIT_LOG)")
     ini = sp.add_parser("init", help="scaffold a clean zero-domain event-sourced store in <dir>")
     ini.add_argument("dir", help="target directory for the new store")
     ini.add_argument("--name", help="store name (default: directory basename)")
@@ -403,6 +405,8 @@ def main(argv=None):
     blc.add_argument("--change-control", choices=["off", "warn", "enforce"], help="enable post-baseline change control")
     blc.add_argument("--kinds", help="comma-separated controlled entity kinds (default: *)")
     blc.add_argument("--fields", help="comma-separated controlled field patterns (default: *)")
+    blc.add_argument("--subjects", help="comma-separated controlled subject glob patterns (default: *)")
+    blc.add_argument("--discipline", help="optional discipline label for composable baselines")
     blc.add_argument("--expected-head")
     blc.add_argument("--dry-run", action="store_true")
     bll = blsp.add_parser("list", help="list frozen baselines")
@@ -420,6 +424,8 @@ def main(argv=None):
     crc.add_argument("--rationale", required=True)
     crc.add_argument("--title")
     crc.add_argument("--targets", required=True, help="comma-separated affected subject IDs")
+    crc.add_argument("--fields", help="comma-separated authorized field names/patterns on targets")
+    crc.add_argument("--expires-at", help="optional ISO expiry date/timestamp for temporary CRs")
     crc.add_argument("--dry-run", action="store_true")
     cra = crsp.add_parser("assess", help="compute and attach impact analysis to a CR")
     cra.add_argument("id")
@@ -463,6 +469,39 @@ def main(argv=None):
     cs_p.add_argument("--actor")
     cs_p.add_argument("--rationale", required=True)
     cs_p.add_argument("--dry-run", action="store_true")
+
+
+    wv_p = sp.add_parser("waiver", help="manage scoped requirement waivers: grant, close, list")
+    wv_sp = wv_p.add_subparsers(dest="waiver_cmd", required=True)
+    wvg = wv_sp.add_parser("grant", help="grant a scoped requirement waiver with pinned basis and expiry")
+    wvg.add_argument("id", help="waiver ID (e.g. waiver.pipe_max_flow)")
+    wvg.add_argument("--requirement", required=True, help="target requirement entity ID")
+    wvg.add_argument("--targets", help="JSON array of {subject, field?, cases?} or comma-separated subject IDs")
+    wvg.add_argument("--subject", help="shorthand target subject ID")
+    wvg.add_argument("--field", help="shorthand target field name")
+    wvg.add_argument("--cases", help="shorthand comma-separated operating cases (e.g. max)")
+    wvg.add_argument("--basis", help="JSON object pinning requirement_version, calc_binding, output, required, actual, sources")
+    wvg.add_argument("--conditions", help="comma-separated linked condition requirement IDs")
+    wvg.add_argument("--text-conditions", help="comma-separated procedural text conditions")
+    wvg.add_argument("--residual-risk", required=True, help="explicit residual-risk statement")
+    wvg.add_argument("--expires-at", help="ISO expiry date/timestamp (required unless --review-by)")
+    wvg.add_argument("--review-by", help="ISO revisit/review date/timestamp")
+    wvg.add_argument("--requested-by", help="actor who requested the waiver (checked for separation of duties)")
+    wvg.add_argument("--approval-ref", help="optional approval event/reference ID")
+    wvg.add_argument("--role", required=True)
+    wvg.add_argument("--actor")
+    wvg.add_argument("--rationale", required=True)
+    wvg.add_argument("--dry-run", action="store_true")
+    wvc = wv_sp.add_parser("close", help="close a scoped waiver once root cause is resolved")
+    wvc.add_argument("id", help="waiver ID")
+    wvc.add_argument("--fixing-cr", help="optional CR ID that fixed the root cause")
+    wvc.add_argument("--role", required=True)
+    wvc.add_argument("--actor")
+    wvc.add_argument("--rationale", required=True)
+    wvc.add_argument("--dry-run", action="store_true")
+    wvl = wv_sp.add_parser("list", help="list scoped waivers and derived coverage states")
+    wvl.add_argument("--eval-time", help="explicit ISO evaluation time")
+    wvl.add_argument("--json", action="store_true", default=True)
 
     ugs = sp.add_parser("upgrade-schemas", help="refresh store schemas/*.schema.json from bundled engine schemas")
     ugs.add_argument("--dry-run", action="store_true", help="preview which schema files would be updated")
@@ -515,6 +554,7 @@ def main(argv=None):
         "approve": cmd_approve,
         "impact": cmd_impact,
         "confirm-suspect": cmd_confirm_suspect,
+        "waiver": cmd_waiver,
     }[a.cmd]
     try:
         return fn(a)

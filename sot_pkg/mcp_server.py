@@ -92,8 +92,9 @@ def _tool_args_to_argv(name, args):
         _add_rep(argv, "--parent", a.get("parents"))
         _add_opt(argv, "--inherit-bindings", bool(a.get("inherit_bindings", False)))
         _add_opt(argv, "--expected-head", a.get("expected_head"))
-        if a.get("expected_subject_version") is not None:
-            _add_opt(argv, "--expected-subject-version", int(a["expected_subject_version"]))
+        esv_val = a.get("expected_subject_version") if a.get("expected_subject_version") is not None else (a.get("expected_version") if a.get("expected_version") is not None else a.get("if_match"))
+        if esv_val is not None:
+            _add_opt(argv, "--expected-subject-version", int(esv_val))
         _add_opt(argv, "--strict", bool(a.get("strict", False)))
         _add_opt(argv, "--dry-run", bool(a.get("dry_run", False)))
         _add_opt(argv, "--respect-leases", bool(a.get("respect_leases", False)))
@@ -288,6 +289,44 @@ def _tool_args_to_argv(name, args):
         _add_opt(argv, "--actor", a.get("actor"))
         _add_opt(argv, "--rationale", a.get("rationale"))
         _add_opt(argv, "--dry-run", bool(a.get("dry_run", False)))
+    elif name == "waiver":
+        action = str(a.get("action", "list"))
+        argv.append(action)
+        if action in ("grant", "close") and a.get("id"):
+            argv.append(str(a["id"]))
+        if action == "grant":
+            _add_opt(argv, "--requirement", a.get("requirement"))
+            if a.get("targets") is not None:
+                tval = json.dumps(a["targets"]) if isinstance(a["targets"], (list, dict)) else str(a["targets"])
+                _add_opt(argv, "--targets", tval)
+            _add_opt(argv, "--subject", a.get("subject"))
+            _add_opt(argv, "--field", a.get("field"))
+            if a.get("cases") is not None:
+                _add_opt(argv, "--cases", ",".join(a["cases"]) if isinstance(a["cases"], list) else str(a["cases"]))
+            if a.get("basis") is not None:
+                _add_opt(argv, "--basis", json.dumps(a["basis"]) if isinstance(a["basis"], dict) else str(a["basis"]))
+            if a.get("conditions") is not None:
+                _add_opt(argv, "--conditions", ",".join(a["conditions"]) if isinstance(a["conditions"], list) else str(a["conditions"]))
+            if a.get("text_conditions") is not None:
+                _add_opt(argv, "--text-conditions", ",".join(a["text_conditions"]) if isinstance(a["text_conditions"], list) else str(a["text_conditions"]))
+            _add_opt(argv, "--residual-risk", a.get("residual_risk"))
+            _add_opt(argv, "--expires-at", a.get("expires_at"))
+            _add_opt(argv, "--review-by", a.get("review_by"))
+            _add_opt(argv, "--requested-by", a.get("requested_by"))
+            _add_opt(argv, "--approval-ref", a.get("approval_ref"))
+            _add_opt(argv, "--role", a.get("role"))
+            _add_opt(argv, "--actor", a.get("actor"))
+            _add_opt(argv, "--rationale", a.get("rationale"))
+            _add_opt(argv, "--dry-run", bool(a.get("dry_run", False)))
+        elif action == "close":
+            _add_opt(argv, "--fixing-cr", a.get("fixing_cr"))
+            _add_opt(argv, "--role", a.get("role"))
+            _add_opt(argv, "--actor", a.get("actor"))
+            _add_opt(argv, "--rationale", a.get("rationale"))
+            _add_opt(argv, "--dry-run", bool(a.get("dry_run", False)))
+        elif action == "list":
+            _add_opt(argv, "--eval-time", a.get("eval_time"))
+            _add_opt(argv, "--json", True)
     elif name == "schema":
         _add_opt(argv, "--op", a.get("op"))
         _add_opt(argv, "--event", a.get("event"))

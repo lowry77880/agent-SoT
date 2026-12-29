@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "governance-demo/schemas/event.schema.json",
+  "$id": "house-sot/schemas/event.schema.json",
   "title": "Event (the only primary record)",
   "type": "object",
   "required": [
@@ -48,7 +48,9 @@
         "checkpoint.sealed",
         "baseline.created",
         "approval.recorded",
-        "suspect.confirmed"
+        "suspect.confirmed",
+        "waiver.granted",
+        "waiver.closed"
       ]
     },
     "subject": {
@@ -61,10 +63,13 @@
     },
     "role": {
       "enum": [
-        "admin",
-        "contributor",
-        "reviewer",
-        "observer",
+        "architect",
+        "structural_engineer",
+        "energy_modeler",
+        "homeowner",
+        "general_contractor",
+        "inspector",
+        "code_official",
         "system"
       ]
     },
@@ -87,6 +92,9 @@
         "properties": {
           "kind": {
             "enum": [
+              "code_citation",
+              "statute",
+              "ordinance",
               "web_source",
               "document",
               "drawing",
@@ -102,11 +110,12 @@
               "calc_spec",
               "binding",
               "decision",
-              "issue",
               "note",
+              "issue",
               "baseline",
               "change_request",
-              "approval"
+              "approval",
+              "waiver"
             ]
           },
           "ref": {
@@ -159,6 +168,13 @@
     "hash": {
       "type": "string",
       "description": "sha256 of canonical JSON of this event without the hash field."
+    },
+    "actor_assurance": {
+      "enum": [
+        "self_asserted",
+        "token_bound"
+      ],
+      "description": "Whether actor/role was self-asserted (CLI/stdio) or bound to an authenticated server principal (HTTP MCP)."
     }
   },
   "$defs": {
@@ -791,7 +807,7 @@
           "enum": [
             "baseline",
             "scenario",
-            "approval_basis",
+            "permit_basis",
             "as_built"
           ]
         },

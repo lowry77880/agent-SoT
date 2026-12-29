@@ -391,7 +391,27 @@ def diff_requirement_violations(before_viols, after_viols, touched_subjects=None
     }
 
 
-def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ignore_requirements=None, bindings=None, st=None, binding_aliases=None):
+def requirement_constraints_with_cases(rdata):
+    """Yield (constraint_dict, case_name_or_none) from data.constraints and optional data.cases."""
+    if not isinstance(rdata, dict):
+        return []
+    out = []
+    for c in rdata.get("constraints") or []:
+        if isinstance(c, dict):
+            cname = c.get("case")
+            out.append((c, str(cname) if cname else None))
+    for case_obj in rdata.get("cases") or []:
+        if not isinstance(case_obj, dict):
+            continue
+        cname = case_obj.get("name") or case_obj.get("case")
+        cname_s = str(cname) if cname else None
+        for c in case_obj.get("constraints") or []:
+            if isinstance(c, dict):
+                out.append((c, str(c.get("case")) if c.get("case") else cname_s))
+    return out
+
+
+def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ignore_requirements=None, bindings=None, st=None, binding_aliases=None, apply_waivers=True, eval_time=None):
     """Evaluate active requirement constraints against target entity data (and calc bindings).
 
     Returns a deterministic list of violation dicts sorted by (requirement_id, target, field).
@@ -415,12 +435,13 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
         if isinstance(st, dict) and st.get("input_sets") and b.get("input_set") in st["input_sets"]:
             from .calcs_dag import binding_state, select_inputs
             from .core import sha
-            fr = binding_state(st, b)["freshness"]
+            bs = binding_state(st, b)
+            fr = bs["freshness"]
             if fr == "fresh" and b.get("input_hash") and b.get("inputs"):
                 eval_snap = {"entities": entities, "requirements": {}}
                 cur_eval_hash = sha(select_inputs(eval_snap, b["inputs"], st=st, exclude_binding_id=bid))
-                if cur_eval_hash != b["input_hash"]:
-                    fr = "stale"
+                if cur_eval_hash != b["input_hash"] or (entities is st.get("entities") and bs.get("live_freshness") == "not_current"):
+                    fr = "not_current"
         else:
             fr = "fresh" if (b.get("run_state") == "complete" and b.get("result") is not None) else "unrun"
         freshness_cache[bid] = fr
@@ -436,8 +457,8 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
         rdata = req.get("data")
         if not isinstance(rdata, dict):
             continue
-        constraints = rdata.get("constraints")
-        if not isinstance(constraints, list) or not constraints:
+        constraints_with_cases = requirement_constraints_with_cases(rdata)
+        if not constraints_with_cases:
             continue
         targets = requirement_targets(rdata, entities=entities, self_id=rid)
         if not targets:
@@ -446,7 +467,7 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
         if not existing_targets:
             continue
 
-        for c in constraints:
+        for c, case_name in constraints_with_cases:
             if not isinstance(c, dict):
                 continue
             field = c.get("field")
@@ -508,6 +529,8 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
                         "missing": not found,
                         "reason": reason,
                     }
+                    if case_name:
+                        v["case"] = case_name
                     if c.get("message"):
                         v["message"] = str(c["message"])
                     violations.append(v)
@@ -528,7 +551,9 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
                                 continue
                             edata = entities[tid].get("data") if isinstance(entities[tid].get("data"), dict) else {}
                             found, actual = get_dotted(edata, field)
-                            if freshness == "stale":
+                            if freshness == "not_current":
+                                reason = f"unverified (calc not current): binding {ref_id} is valid for its pinned input set but not current against live state; recompute to verify {sym} {ref_label}"
+                            elif freshness == "stale":
                                 reason = f"unverified (calc stale): binding {ref_id} is stale; recompute to verify {sym} {ref_label}"
                             elif freshness == "unrun":
                                 reason = f"unverified (calc unrun): binding {ref_id} has not been run yet"
@@ -552,6 +577,8 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
                                 "missing": not found,
                                 "reason": reason,
                             }
+                            if case_name:
+                                v["case"] = case_name
                             if c.get("message"):
                                 v["message"] = str(c["message"])
                             violations.append(v)
@@ -585,6 +612,8 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
                                 "missing": not found,
                                 "reason": reason,
                             }
+                            if case_name:
+                                v["case"] = case_name
                             if c.get("message"):
                                 v["message"] = str(c["message"])
                             violations.append(v)
@@ -626,6 +655,8 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
                             "missing": not found,
                             "reason": reason,
                         }
+                        if case_name:
+                            v["case"] = case_name
                         if c.get("message"):
                             v["message"] = str(c["message"])
                         violations.append(v)
@@ -651,11 +682,16 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
                         "missing": not found,
                         "reason": reason,
                     }
+                    if case_name:
+                        v["case"] = case_name
                     if c.get("message"):
                         v["message"] = str(c["message"])
                     violations.append(v)
 
-    violations.sort(key=lambda v: (v["requirement_id"], v["target"], v["field"], v["op"]))
+    if apply_waivers and isinstance(st, dict) and st.get("waivers"):
+        from .governance import is_violation_waived
+        violations = [v for v in violations if not is_violation_waived(st, v, eval_time=eval_time)]
+    violations.sort(key=lambda v: (v["requirement_id"], v["target"], v["field"], v["op"], v.get("case") or ""))
     return violations
 
 

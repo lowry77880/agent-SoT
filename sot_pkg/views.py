@@ -391,13 +391,14 @@ def render_json(st, view_id, renderer, snap, vs, full=False):
         base["requirements"] = snap["requirements"]
         return base
 
-    if renderer in ("traceability", "suspect", "changes", "baselines", "authority"):
+    if renderer in ("traceability", "suspect", "changes", "baselines", "authority", "waivers"):
         from .governance import (
             render_authority_data,
             render_baselines_data,
             render_changes_data,
             render_suspect_data,
             render_traceability_data,
+            render_waivers_data,
         )
         _gmap = {
             "traceability": render_traceability_data,
@@ -405,6 +406,7 @@ def render_json(st, view_id, renderer, snap, vs, full=False):
             "changes": render_changes_data,
             "baselines": render_baselines_data,
             "authority": render_authority_data,
+            "waivers": render_waivers_data,
         }
         base.update(_gmap[renderer](st, snap))
         return base
@@ -433,7 +435,7 @@ def render(st, view_id, set_id=None, fmt=None, full=False):
         raise SotError(f"unknown view '{view_id}'. Defined: {', '.join(sorted(st['views'])) or '(none)'}; "
                        f"available renderers: {', '.join(avail)}")
     if not set_id or set_id == "default":
-        if renderer in ("traceability", "suspect", "changes", "baselines", "authority"):
+        if renderer in ("traceability", "suspect", "changes", "baselines", "authority", "waivers"):
             set_id = "@head"
         else:
             set_id = default_input_set(st) or "@head"
@@ -707,6 +709,11 @@ def render_baselines(st, snap, vs):
 def render_authority(st, snap, vs):
     from .governance import render_authority_md
     return render_authority_md(st, snap, vs)
+
+
+def render_waivers(st, snap, vs):
+    from .governance import render_waivers_md
+    return render_waivers_md(st, snap, vs)
 
 
 def render_staleness(st, snap, vs):

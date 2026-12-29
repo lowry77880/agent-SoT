@@ -26,6 +26,7 @@ import contextlib
 import hmac
 import ipaddress
 import json
+import os
 import queue
 import secrets
 import threading
@@ -244,12 +245,88 @@ class _Hub:
                             s.emit(n)
 
 
+
+def load_principals(principals_file):
+    """Load server-side token -> {actor, role} principal map from JSON file (fail-closed)."""
+    if not principals_file:
+        return {}
+    if not os.path.isfile(principals_file):
+        raise SotError(f"mcp --http: --principals-file '{principals_file}' does not exist (fail-closed)")
+    try:
+        with open(principals_file, encoding="utf-8") as f:
+            raw = json.load(f)
+    except (OSError, ValueError) as exc:
+        raise SotError(f"mcp --http: failed to parse --principals-file '{principals_file}': {exc}")
+    out = {}
+    if isinstance(raw, dict) and isinstance(raw.get("tokens"), dict):
+        src = raw["tokens"]
+    elif isinstance(raw, dict):
+        src = raw
+    elif isinstance(raw, list):
+        src = {item["token"]: item for item in raw if isinstance(item, dict) and item.get("token")}
+    else:
+        raise SotError("mcp --http: --principals-file must be a JSON object or list")
+    for tok, info in src.items():
+        if not isinstance(tok, str) or not tok.strip() or not isinstance(info, dict):
+            raise SotError("mcp --http: invalid principal entry in --principals-file")
+        role = info.get("role")
+        actor = info.get("actor")
+        if not isinstance(role, str) or not role.strip() or not isinstance(actor, str) or not actor.strip():
+            raise SotError(f"mcp --http: principal entry must include non-empty 'actor' and 'role'")
+        out[tok] = {"actor": actor.strip(), "role": role.strip()}
+    if not out:
+        raise SotError("mcp --http: --principals-file contains no token principals (fail-closed)")
+    return out
+
+
+def _apply_principal_to_msg(msg, principal):
+    """Bind authenticated HTTP principal to MCP tool call; reject role/actor spoofing."""
+    if not principal or not isinstance(msg, dict) or msg.get("method") != "tools/call":
+        return msg, None
+    params = msg.get("params")
+    if not isinstance(params, dict):
+        return msg, None
+    args = params.get("arguments")
+    if args is None:
+        args = {}
+    if not isinstance(args, dict):
+        return msg, None
+    claimed_role = args.get("role")
+    claimed_actor = args.get("actor")
+    if claimed_role is not None and str(claimed_role) != principal["role"]:
+        return None, (
+            f"identity binding violation: claimed role '{claimed_role}' does not match "
+            f"token-bound principal role '{principal['role']}'"
+        )
+    if claimed_actor is not None and str(claimed_actor) != principal["actor"]:
+        return None, (
+            f"identity binding violation: claimed actor '{claimed_actor}' does not match "
+            f"token-bound principal actor '{principal['actor']}'"
+        )
+    bound_args = dict(args)
+    tool_name = params.get("name")
+    # Inject bound role/actor on tools that accept them (all mutating + role-scoped read tools)
+    bound_args.setdefault("role", principal["role"])
+    if tool_name in ("propose", "bind-calc", "recompute", "simulate", "baseline", "cr", "approve", "confirm-suspect", "waiver", "lease", "release"):
+        bound_args.setdefault("actor", principal["actor"])
+    out_msg = dict(msg)
+    out_params = dict(params)
+    out_params["arguments"] = bound_args
+    out_msg["params"] = out_params
+    return out_msg, None
+
+
 def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll_interval=0.2, allow_origins=None,
-                     session_ttl=DEFAULT_SESSION_TTL, max_body=DEFAULT_MAX_BODY, ticket_ttl=DEFAULT_TICKET_TTL):
+                     session_ttl=DEFAULT_SESSION_TTL, max_body=DEFAULT_MAX_BODY, ticket_ttl=DEFAULT_TICKET_TTL,
+                     principals_file=None, audit_log=None):
     """Build (but do not start) the HTTP MCP server; caller runs serve_forever(). server.hub holds sessions."""
-    if not _is_loopback(host) and not token:
-        raise SotError("mcp --http: binding a non-loopback address requires --token (or SOT_MCP_TOKEN)")
+    principals = load_principals(principals_file) if principals_file else {}
+    if not _is_loopback(host) and not token and not principals:
+        raise SotError("mcp --http: binding a non-loopback address requires --token or --principals-file")
     hub = _Hub(token, bool(read_only), poll_interval, session_ttl, max_body, ticket_ttl=ticket_ttl)
+    hub.principals = principals
+    hub.audit_log = audit_log
+    hub.audit_lock = threading.Lock()
     hub.allow_origins = {str(o).rstrip("/") for o in (allow_origins or []) if o}
 
     class Handler(BaseHTTPRequestHandler):
@@ -298,7 +375,42 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
                 {"WWW-Authenticate": "Bearer"},
             )
 
+        def _audit(self, status, tool=None, route=None):
+            if not hub.audit_log:
+                return
+            pr = getattr(self, "_principal", None)
+            rec = {
+                "timestamp": core.now_iso(),
+                "method": self.command,
+                "route": route or urllib.parse.urlparse(self.path).path,
+                "tool": tool,
+                "actor": pr["actor"] if pr else None,
+                "role": pr["role"] if pr else None,
+                "actor_assurance": "token_bound" if pr else "self_asserted",
+                "status": status,
+            }
+            try:
+                with hub.audit_lock:
+                    with open(hub.audit_log, "a", encoding="utf-8") as af:
+                        af.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            except OSError:
+                pass
+
         def _authorized(self):
+            self._principal = None
+            if hub.principals:
+                auth = self.headers.get("Authorization", "")
+                if not auth.startswith("Bearer "):
+                    return False
+                cand = auth[7:].encode()
+                matched = None
+                for tok, pr in hub.principals.items():
+                    if hmac.compare_digest(cand, tok.encode()):
+                        matched = pr
+                if matched is None:
+                    return False
+                self._principal = matched
+                return True
             if not hub.token:
                 return True
             auth = self.headers.get("Authorization", "")
@@ -483,35 +595,48 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
             if s is None:
                 return self._send(400, _err(None, -32000, "missing or unknown Mcp-Session-Id; call initialize first"))
             out = []
+            pr = getattr(self, "_principal", None)
             for m in msgs:
+                tool_name = (m.get("params") or {}).get("name") if isinstance(m, dict) and m.get("method") == "tools/call" else (m.get("method") if isinstance(m, dict) else None)
+                if pr:
+                    m, bind_err = _apply_principal_to_msg(m, pr)
+                    if bind_err:
+                        self._audit(403, tool=tool_name, route=route)
+                        out.append(_err((msgs[0] if isinstance(msgs[0], dict) else {}).get("id") if m is None else m.get("id"), -32003, bind_err))
+                        continue
                 viol = read_only_violation(m) if hub.read_only else None
                 if viol:
+                    self._audit(403, tool=tool_name, route=route)
                     out.append(_err(m.get("id"), -32001, viol))
                     continue
                 method = m.get("method") if isinstance(m, dict) else None
-                if method in ("resources/subscribe", "resources/unsubscribe"):
-                    with hub.lock:
-                        resp, _ = handle_mcp_message_with_notifications(m, subscriptions=s.subscriptions)
-                elif _is_mutating_mcp_call(m):
-                    with hub.rwlock.write_lock():
+                core.set_actor_assurance("token_bound" if pr else "self_asserted")
+                try:
+                    if method in ("resources/subscribe", "resources/unsubscribe"):
                         with hub.lock:
-                            subs_snap = set(s.subscriptions)
-                        resp, notifs = handle_mcp_message_with_notifications(m, subscriptions=subs_snap)
-                        succeeded = isinstance(resp, dict) and "result" in resp and not resp["result"].get("isError")
-                        # Fan out only when a mutating call actually succeeded (or produced notifications)
-                        if succeeded or notifs:
+                            resp, _ = handle_mcp_message_with_notifications(m, subscriptions=s.subscriptions)
+                    elif _is_mutating_mcp_call(m):
+                        with hub.rwlock.write_lock():
                             with hub.lock:
-                                for other in hub.sessions.values():
-                                    if other is s:
-                                        for x in notifs:
-                                            other.emit(x)
-                                    else:
-                                        for x in check_external_updates(set(other.subscriptions), other.tracker):
-                                            other.emit(x)
-                                s.tracker = _snapshot_tracker()
-                else:
-                    with hub.rwlock.read_lock():
-                        resp, _ = handle_mcp_message_with_notifications(m, subscriptions=None)
+                                subs_snap = set(s.subscriptions)
+                            resp, notifs = handle_mcp_message_with_notifications(m, subscriptions=subs_snap)
+                            succeeded = isinstance(resp, dict) and "result" in resp and not resp["result"].get("isError")
+                            if succeeded or notifs:
+                                with hub.lock:
+                                    for other in hub.sessions.values():
+                                        if other is s:
+                                            for x in notifs:
+                                                other.emit(x)
+                                        else:
+                                            for x in check_external_updates(set(other.subscriptions), other.tracker):
+                                                other.emit(x)
+                                    s.tracker = _snapshot_tracker()
+                    else:
+                        with hub.rwlock.read_lock():
+                            resp, _ = handle_mcp_message_with_notifications(m, subscriptions=None)
+                finally:
+                    core.set_actor_assurance("self_asserted")
+                self._audit(200, tool=tool_name, route=route)
                 if resp is not None:
                     out.append(resp)
             headers = {"Mcp-Session-Id": sid}
@@ -537,10 +662,11 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
 
 
 def serve_http(addr, token=None, read_only=False, poll_interval=0.2, session_ttl=DEFAULT_SESSION_TTL, max_body=DEFAULT_MAX_BODY,
-               allow_origins=None, ticket_ttl=DEFAULT_TICKET_TTL):
+               allow_origins=None, ticket_ttl=DEFAULT_TICKET_TTL, principals_file=None, audit_log=None):
     host, port = parse_http_addr(addr)
     srv = make_http_server(host, port, token=token, read_only=read_only, poll_interval=poll_interval,
-                           session_ttl=session_ttl, max_body=max_body, allow_origins=allow_origins, ticket_ttl=ticket_ttl)
+                           session_ttl=session_ttl, max_body=max_body, allow_origins=allow_origins, ticket_ttl=ticket_ttl,
+                           principals_file=principals_file, audit_log=audit_log)
     import sys
     bound = srv.server_address
     print(json.dumps({"mcp_http": f"http://{bound[0]}:{bound[1]}/mcp", "events": "/mcp/events",

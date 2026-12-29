@@ -326,6 +326,9 @@ def _prepare_candidate_from_cache(event_list, expected_head=None, expected_subje
             mdoc = read_json(mp)
         except (OSError, json.JSONDecodeError):
             mdoc = {}
+    if isinstance(mdoc, dict) and str(mdoc.get("require_expected_version", "off")).lower() == "enforce" and not expected_subject_versions and not expected_head:
+        unguarded = [s["subject"] for s in sealed_list if s.get("type") == "entity.revised"]
+        if unguarded: raise SotError(f"stale-read protection: revision of {unguarded[0]} requires --expected-version/--if-match or --expected-head")
     fp_viols = check_field_provenance_events(base_st, sealed_list, mdoc)
     if fp_viols:
         subj = fp_viols[0].get("subject") or (sealed_list[0].get("subject") if sealed_list else "unknown")
@@ -647,6 +650,10 @@ def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None
             errors.append(msg)
         else:
             warnings.append(msg)
+    from .governance import AuthorityError, check_requirement_parent_cycles, load_authority_policy
+    try: load_authority_policy(mdoc=mdoc)
+    except AuthorityError as aex: errors.append(str(aex))
+    errors.extend(check_requirement_parent_cycles(st))
     if base_req_violations is None:
         fp_errs, fp_warns = validate_store_field_provenance(st, mdoc)
         errors.extend(fp_errs)

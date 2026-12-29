@@ -225,7 +225,7 @@ class TestV171CalcBoundRequirements(unittest.TestCase):
         val_stale = json.loads(run_sot(self.root, "validate", "--json", check=False).stdout)
         self.assertFalse(val_stale["ok"])
         self.assertTrue(
-            any("unverified (calc stale)" in e for e in val_stale["errors"]),
+            any(("unverified (calc stale)" in e or "unverified (calc not current)" in e) for e in val_stale["errors"]),
             f"expected unverified (calc stale) in errors, got: {val_stale['errors']}",
         )
 
