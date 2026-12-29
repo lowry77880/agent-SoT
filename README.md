@@ -21,6 +21,7 @@ Search and RAG are great for recall, but they break down when sources disagree o
 | **Try it in 60 seconds** (Python 3 stdlib only) | [Quickstart](#quickstart) — spin up a blank store or inspect the bundled example fixtures |
 | **Connect an AI agent via MCP** (stdio or HTTP/SSE) | [Minimal MCP Setup](#2-connect-an-agent-via-mcp) — 28 tools, 8 resources, 9 templates, 4 prompts |
 | **Understand the architecture in 5 minutes** | [Live Interactive Viewer](https://lowry77880.github.io/agent-SoT/viewer.html) — plain-English human guide, interactive 8-step walkthrough, glossary, and live example stores |
+| **Step through the evolution** | [Interactive Evolution Page](https://lowry77880.github.io/agent-SoT/viewer.html#page=evolution&step=1) — 26 milestones from Cycle 1 to `v1.8.0` with original episode slides and release cards |
 | **Read the technical architecture paper** | [**Current (`v1.8.0`): `docs/paper.md`**](docs/paper.md) · [`v1.0` Paper PDF (`docs/agent-sot-v1-paper.pdf`, archived)](docs/agent-sot-v1-paper.pdf) |
 | **Review empirical testbeds & benchmarks** | [`docs/empirical.md`](docs/empirical.md) — White Rose CCS cycles, Phase 1–3 stress tests & latency tables |
 | **Review SOC 2 controls mapping** | [`docs/soc2-mapping.md`](docs/soc2-mapping.md) — Trust Services Criteria mapping (agent-SoT vs host responsibilities & gaps) |
