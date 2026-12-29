@@ -65,7 +65,7 @@ SOT_SIGNING_KEY="$KEY" python3 sot.py --root ./flight-sot verify --anchor ../fli
 python3 sot.py --root ./flight-sot sync --pull http://127.0.0.1:8765/mcp --token "$SOT_MCP_TOKEN"   # verified delta replication
 ```
 
-The MCP server exposes **22 tools**, **8 resources**, **9 resource templates** (including `sot://context-pack/{subject}`), and **4 prompts**. HTTP mode uses an RWLock for parallel readers, bearer-token auth, an Origin allowlist, session TTLs, request-size caps, and race-free SSE `Last-Event-ID` replay with initial-connect auto-flush.
+The MCP server exposes **27 tools**, **8 resources**, **9 resource templates** (including `sot://context-pack/{subject}`), and **4 prompts**. HTTP mode uses an RWLock for parallel readers, bearer-token auth, an Origin allowlist, session TTLs, request-size caps, and race-free SSE `Last-Event-ID` replay with initial-connect auto-flush.
 
 ### 3. Explore the bundled example fixtures & run tests
 
