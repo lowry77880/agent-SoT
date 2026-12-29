@@ -133,15 +133,14 @@ def validate_json_schema(instance, schema, path="$", _root=None):
             })
             return violations
 
-    if "enum" in schema:
-        if instance not in schema["enum"]:
-            violations.append({
-                "path": path,
-                "expected": f"one of {schema['enum']}",
-                "got": repr(instance),
-                "hint": f"Use one of: {', '.join(str(x) for x in schema['enum'])}",
-            })
-            return violations
+    if "enum" in schema and instance not in schema["enum"]:
+        hint = f"Use one of: {', '.join(str(x) for x in schema['enum'])}"
+        if "field_provenance" in path and path.endswith(".kind"):
+            from .provenance import VALUE_ORIGINS
+            if instance == "calculated": hint = 'Use kind="derived", origin="calculated" ("calculated" belongs in origin, not kind)'
+            elif instance in VALUE_ORIGINS: hint = f'{instance!r} belongs in origin, not kind; use kind="sourced" or "derived" with origin={instance!r}'
+        violations.append({"path": path, "expected": f"one of {schema['enum']}", "got": repr(instance), "hint": hint})
+        return violations
 
     if "type" in schema:
         allowed = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
@@ -461,7 +460,7 @@ def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None
                             extra = sorted(set(schema_renderers) - set(avail_r))
                             errors.append(
                                 f"schemas/view-spec.schema.json: renderer enum drift vs available_renderers() "
-                                f"(missing={missing}, extra={extra})"
+                                f"(missing={missing}, extra={extra}); hint: run 'sot.py upgrade-schemas'"
                             )
                 # Guard evidence[].kind enum drift across every schema file
                 if isinstance(doc, dict):
@@ -486,7 +485,7 @@ def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None
                                             ext = sorted(set(enum_vals) - set(available_evidence_kinds()))
                                             errors.append(
                                                 f"schemas/{fname}: evidence[].kind enum drift vs sot.EVIDENCE_KINDS "
-                                                f"(missing={miss}, extra={ext})"
+                                                f"(missing={miss}, extra={ext}); hint: run 'sot.py upgrade-schemas'"
                                             )
                             for k, v in node.items():
                                 _check_evidence_enums(v, f"{spath}.{k}")
@@ -658,6 +657,8 @@ def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None
         fp_errs, fp_warns = validate_store_field_provenance(st, mdoc)
         errors.extend(fp_errs)
         warnings.extend(fp_warns)
+        from .governance import compute_suspect_items
+        warnings.extend(f"suspect [{x['kind']}]: {x['reason']}" for x in compute_suspect_items(st) if x.get("kind") in ("cr_partial_implementation_rejected", "overlapping_change_request"))
     after_viols = evaluate_requirement_predicates(st["entities"], ignore_requirements=ignore_req_violations, st=st)
     if base_req_violations is not None:
         is_calc_run_only = bool(new_events) and all(e.get("type") == "calc.run_recorded" for e in new_events)

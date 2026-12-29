@@ -4,6 +4,24 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [1.8.1] - 2026-12-29
+
+### Fixed — White Rose Cycle 3 Hotfix (F-20..F-23, F-27..F-29)
+- **Cold-start governance orientation (F-20):**
+  - Added compact `governance` block (`authority_policy`, `change_control`, `active_baselines`, `require_field_provenance`, optional `separation_of_duties`) to `discover --json`, text `discover`, and `schema` (`store_capabilities.governance`).
+  - Added `under_change_control` (and `baselines` when active) to `context-pack`'s `subject_record` so cold-start agents know before writing that a CR is required (+29–63 B per context-pack; +149–449 B on `discover --json`).
+- **Rejected partial CR warnings & strict validation (F-21, F-22):**
+  - `cr transition --to rejected` now emits a stderr `WARN:` and structured `warnings` / `linked_events` fields in JSON when rejecting a CR with linked implemented events.
+  - `validate` (and `validate --strict`) now surfaces open `cr_partial_implementation_rejected` and `overlapping_change_request` suspect items as warnings so CI gates catch orphaned edits and CR collisions.
+- **Legacy provenance under `on_write` (F-23):**
+  - `require_field_provenance: "on_write"` no longer fails `validate --strict` on untouched legacy entities: legacy missing-provenance notices are reported as advisory `INFO` (and optionally gated by `manifest.provenance_cutoff_seq`), while new unflagged writes remain rejected at write time.
+- **Implemented CR overlap flow (F-28):**
+  - `propose --change-request` now emits a `cr_hint` reminding agents to transition applied CRs to `implemented`; overlapping-CR suspect warnings include the same transition hint, and `implemented` CRs no longer trigger false-positive overlap warnings.
+- **Actionable error hints (F-27, F-29):**
+  - Invalid `field_provenance.<field>.kind` values such as `"calculated"` now suggest `kind="derived", origin="calculated"` (and clarify `kind` vs `origin` in schema docs).
+  - Schema enum-drift errors in `validate` now include `hint: run 'sot.py upgrade-schemas'`.
+- **Tests:** 5 new regression tests in `tests/test_v1_8_1.py` (113 tests total, verified on Python 3.10 and 3.13). Thanks to **White Rose Cycle 3** for surfacing every item in this hotfix.
+
 ## [1.8.0] - 2026-12-29
 
 ### Added & Hardened — Governance Hardening (25 `known-gaps.md` cases closed, zero new dependencies)

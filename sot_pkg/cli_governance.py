@@ -1,6 +1,7 @@
 """Governance CLI handlers: baseline, cr, approve, impact, confirm-suspect."""
 
 import json
+import sys
 
 from .core import (
     SotError,
@@ -209,7 +210,19 @@ def cmd_cr(a):
         }
         esv = {cid: ent.get("version", 1)} if (ev.get("type") == "entity.revised" and "cid" in locals() and "ent" in locals() and isinstance(ent, dict)) else None
         sealed = append_event(ev, dry_run=getattr(a, "dry_run", False), expected_subject_versions=esv)
-        print(json.dumps({"appended": not getattr(a, "dry_run", False), "cr_id": cid, "from": cur_status, "to": to_status, "event": sealed}, indent=2, ensure_ascii=False))
+        out = {"appended": not getattr(a, "dry_run", False), "cr_id": cid, "from": cur_status, "to": to_status, "event": sealed}
+        if to_status == "rejected":
+            cr_links = st.get("cr_links") or {}
+            linked = sorted(set(list(d.get("linked_events") or []) + list(cr_links.get(cid) or [])))
+            if linked:
+                warn_msg = (
+                    f"CR '{cid}' has {len(linked)} linked implemented event(s) ({', '.join(linked)}) "
+                    f"that remain in materialized state and require reversal or review"
+                )
+                out["warnings"] = [warn_msg]
+                out["linked_events"] = linked
+                print(f"WARN: {warn_msg}", file=sys.stderr)
+        print(json.dumps(out, indent=2, ensure_ascii=False))
         return 0
     raise SotError(f"unknown cr action '{action}'")
 

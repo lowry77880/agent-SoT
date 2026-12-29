@@ -177,6 +177,14 @@ def context_pack(subject, budget=2000, depth=2, max_events=8, st=None, since=Non
         raise SotError(f"context-pack: budget {budget} too small for subject stub")
     if changed is not None and subject not in changed:
         form_name = "unchanged_stub"
+    if isinstance(out.get("subject_record"), dict) and subject in st.get("entities", {}):
+        from .governance import subject_change_control
+        scc = subject_change_control(st, subject)
+        sr = dict(out["subject_record"])
+        sr["under_change_control"] = scc["under_change_control"]
+        if scc["baselines"]:
+            sr["baselines"] = scc["baselines"]
+        out["subject_record"] = sr
     used += estimate_tokens(out["subject_record"])
     # Breadth first: stub every candidate in priority order, then upgrade to summary, then full.
     level = [None] * len(cands)  # index into forms: 2 stub, 1 summary, 0 full

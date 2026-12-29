@@ -69,8 +69,14 @@ CANONICAL_FIELD_PROVENANCE_SCHEMA = {
         "type": ["object", "null"],
         "required": ["kind"],
         "properties": {
-            "kind": {"enum": list(FIELD_PROVENANCE_KINDS)},
-            "origin": {"enum": list(VALUE_ORIGINS)},
+            "kind": {
+                "enum": list(FIELD_PROVENANCE_KINDS),
+                "description": "Provenance category (sourced|assumed|conflicted|derived). For calculated values use kind='derived', origin='calculated'.",
+            },
+            "origin": {
+                "enum": list(VALUE_ORIGINS),
+                "description": "Engineering value origin (specified|designed|calculated|measured|assumed).",
+            },
             "specifier": {"type": "string"},
             "approver": {"type": "string"},
             "sources": {
@@ -239,8 +245,13 @@ def normalize_field_provenance(fp):
         entry = copy.deepcopy(fv)
         kind = entry.get("kind")
         if kind not in FIELD_PROVENANCE_KINDS:
+            hint = ""
+            if kind == "calculated":
+                hint = ' (hint: use kind="derived", origin="calculated")'
+            elif kind in VALUE_ORIGINS:
+                hint = f' (hint: {kind!r} belongs in origin, not kind; use kind="sourced" or "derived" with origin={kind!r})'
             errors.append(
-                f"field_provenance.{fk}.kind: must be one of {list(FIELD_PROVENANCE_KINDS)}, got {kind!r}"
+                f"field_provenance.{fk}.kind: must be one of {list(FIELD_PROVENANCE_KINDS)}, got {kind!r}{hint}"
             )
         if "sources" in entry and entry["sources"] is not None:
             if not isinstance(entry["sources"], list):
@@ -563,20 +574,36 @@ def validate_store_field_provenance(st, mdoc):
 
         if req_mode and e.get("kind") not in exempt_kinds:
             edata = e.get("data") if isinstance(e.get("data"), dict) else {}
+            cutoff_seq = mdoc.get("provenance_cutoff_seq") if isinstance(mdoc, dict) else None
+            is_legacy_ent = False
+            if req_mode == "on_write":
+                if isinstance(cutoff_seq, int):
+                    hist = e.get("history") or []
+                    last_ev_id = hist[-1] if hist else None
+                    ev_seq = None
+                    if last_ev_id:
+                        for ev_item in (st.get("events") or []):
+                            if ev_item.get("event_id") == last_ev_id:
+                                ev_seq = ev_item.get("seq")
+                                break
+                    is_legacy_ent = (ev_seq is not None and ev_seq <= cutoff_seq)
+                else:
+                    is_legacy_ent = True
             target_bucket = warnings if req_mode == "on_write" else errors
+            prefix = "[info:legacy-provenance] " if is_legacy_ent else ""
             for k in sorted(edata.keys()):
                 if k.startswith("_") or k in exempt_keys or edata[k] is None:
                     continue
                 entry = fp.get(k)
                 if not isinstance(entry, dict) or entry.get("kind") not in FIELD_PROVENANCE_KINDS:
                     target_bucket.append(
-                        f"{eid}.{k}: missing field_provenance entry (require_field_provenance={req_mode})"
+                        f"{prefix}{eid}.{k}: missing field_provenance entry (require_field_provenance={req_mode})"
                     )
                 elif entry.get("kind") == "assumed" and not (
                     isinstance(entry.get("rationale"), str) and entry["rationale"].strip()
                 ):
                     target_bucket.append(
-                        f"{eid}.{k}: field_provenance kind='assumed' requires a non-empty rationale"
+                        f"{prefix}{eid}.{k}: field_provenance kind='assumed' requires a non-empty rationale"
                     )
 
         versions = e.get("versions") or {}

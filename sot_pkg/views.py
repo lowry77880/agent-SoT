@@ -272,8 +272,10 @@ def build_typed_discover_payload(st, m, index, show_all=False, role=None):
         k: m[k] for k in ("name", "version", "title", "default_input_set", "status_vocabulary", "requirement_layers", "roles")
         if k in m
     }
+    from .governance import governance_summary
     payload = {
         "manifest": manifest_view,
+        "governance": governance_summary(st, m),
         "head_event": index["head_event"],
         "log_head": index["log_head"],
         "default_input_set": def_set,

@@ -287,6 +287,9 @@ def cmd_propose(a):
     out = {"dry_run": a.dry_run, "appended": not a.dry_run, "event": sealed}
     if req_warnings: out["requirement_warnings"] = req_warnings
     if prov_warnings: out["provenance_warnings"] = prov_warnings
+    cr_ref_id = (not a.dry_run and a.type == "entity.revised" and isinstance(payload, dict) and payload.get("change_request_ref")) or None
+    if cr_ref_id and (st.get("entities", {}).get(cr_ref_id) or {}).get("data", {}).get("cr_status") == "approved":
+        out["cr_hint"] = f"CR '{cr_ref_id}' applied; run 'sot.py cr transition {cr_ref_id} --to implemented --role {a.role} --rationale ...' when complete"
     print(json.dumps(out, indent=2, ensure_ascii=False))
     return 0
 
@@ -395,39 +398,28 @@ def cmd_validate(a):
     if not errors:
         materialize(st)
         materialized = True
-    ok = (not errors) and (not strict or not warnings)
+    _pfx = "[info:legacy-provenance] "
+    info_notices, blocking_warnings = [w for w in warnings if w.startswith(_pfx)], [w for w in warnings if not w.startswith(_pfx)]
+    ok = (not errors) and (not strict or not blocking_warnings)
     if as_json:
         active_b = sum(1 for b in st["bindings"].values() if not b.get("retired"))
-        retired_b = sum(1 for b in st["bindings"].values() if b.get("retired"))
-        out = {
-            "ok": ok,
-            "strict": strict,
-            "since": since_id,
-            "events": state_head(st)[3],
-            "entities": len(st["entities"]),
-            "input_sets": len(st["input_sets"]),
-            "bindings_active": active_b,
-            "bindings_retired": retired_b,
-            "views": len(st["views"]),
-            "issues_open": len(open_issues(st)),
-            "issues_resolved": len(resolved_issues(st)),
-            "errors": errors,
-            "warnings": warnings,
-            "legacy_warnings_count": len(legacy_warnings),
-            "hash_chain_intact": not any("hash" in e or "prev_hash" in e for e in errors),
-            "materialized": materialized,
-        }
+        out = {"ok": ok, "strict": strict, "since": since_id, "events": state_head(st)[3], "entities": len(st["entities"]),
+               "input_sets": len(st["input_sets"]), "bindings_active": active_b, "bindings_retired": len(st["bindings"]) - active_b,
+               "views": len(st["views"]), "issues_open": len(open_issues(st)), "issues_resolved": len(resolved_issues(st)),
+               "errors": errors, "warnings": warnings, "info": [w[len(_pfx):] for w in info_notices],
+               "blocking_warnings_count": len(blocking_warnings), "legacy_warnings_count": len(legacy_warnings),
+               "hash_chain_intact": not any("hash" in e or "prev_hash" in e for e in errors), "materialized": materialized}
         print(json.dumps(out, indent=2, ensure_ascii=False))
         return 0 if ok else 1
-    for w in warnings:
-        print("WARN  " + w)
-    for e in errors:
-        print("ERROR " + e)
+    for w in blocking_warnings: print("WARN  " + w)
+    for iw in info_notices: print("INFO  " + iw[len(_pfx):])
+    for e in errors: print("ERROR " + e)
     leg_note = f" ({len(legacy_warnings)} legacy <= {since_id} omitted)" if since_id else ""
+    info_note = f" ({len(info_notices)} legacy provenance info)" if info_notices else ""
     print(f"validate: {len(st['events'])} events, {len(st['entities'])} entities, {len(st['input_sets'])} input sets, "
           f"{len(st['bindings'])} bindings, {len(st['views'])} views, "
           f"{len(open_issues(st))} open / {len(resolved_issues(st))} resolved issues — "
-          f"{len(errors)} errors, {len(warnings)} warnings{leg_note}")
+          f"{len(errors)} errors, {len(blocking_warnings)} warnings{info_note}{leg_note}")
     if materialized:
         print("hash chain: intact; materialized state regenerated")
     return 0 if ok else 1

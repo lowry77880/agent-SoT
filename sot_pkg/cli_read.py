@@ -167,6 +167,12 @@ def cmd_discover(a):
     print(f"counts: entities={c['entities']} input_sets={c['input_sets']} bindings={c['bindings']} "
           f"views={c['views']} issues={c['issues']}")
     print("status: " + ", ".join(f"{k}={v}" for k, v in index["status_counts"].items()))
+    from .governance import governance_summary
+    gov = governance_summary(st, m)
+    bl_ids = [b["id"] for b in gov.get("active_baselines") or []]
+    cc_str = f"{gov['change_control']} (baselines: {', '.join(bl_ids)})" if bl_ids else gov["change_control"]
+    sod_str = " | sod=on" if gov.get("separation_of_duties") else ""
+    print(f"governance: authority={gov['authority_policy']} | change_control={cc_str} | provenance={gov['require_field_provenance']}{sod_str}")
     schemas_dir = os.path.join(core.ROOT, "schemas")
     if os.path.isdir(schemas_dir):
         n_sch = len([f for f in os.listdir(schemas_dir) if f.endswith(".json")])

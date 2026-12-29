@@ -614,6 +614,13 @@ def get_schema_contract(op=None, event_type=None, full=True):
         calcs_dir_rel = os.path.relpath(get_calcs_dir(), core.ROOT)
     except Exception:
         pass
+    gov_cap = None
+    try:
+        from .core import cached_state
+        from .governance import governance_summary
+        gov_cap = governance_summary(cached_state(), m)
+    except Exception:
+        gov_cap = None
     caps = {
         "calcs_dir": calcs_dir_rel,
         "entity_kinds": available_entity_kinds(),
@@ -623,6 +630,8 @@ def get_schema_contract(op=None, event_type=None, full=True):
         "renderers": available_renderers(),
         "plugins": plugin_info(),
     }
+    if gov_cap is not None:
+        caps["governance"] = gov_cap
     if not full:
         ev_index = {}
         for et, sch in ev_schemas.items():

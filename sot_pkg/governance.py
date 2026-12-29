@@ -808,9 +808,77 @@ def _scopes_overlap(entries_a, entries_b):
     return overlaps
 
 
+def governance_summary(st, mdoc=None):
+    """Return a compact governance summary for discover/schema orientation (F-20)."""
+    if mdoc is None:
+        try:
+            mdoc = core.manifest()
+        except Exception:
+            mdoc = {}
+    auth_mode = "off"
+    sod_on = False
+    try:
+        pol = load_authority_policy(mdoc=mdoc)
+        auth_mode = pol.get("mode", "off")
+        sod = pol.get("separation_of_duties") or {}
+        sod_on = any(bool(v) for v in sod.values())
+    except AuthorityError:
+        auth_mode = "error"
+    cc = load_change_control(st, mdoc=mdoc)
+    bls = []
+    for bl in cc.get("active_baselines") or []:
+        item = {"id": bl["baseline_id"], "mode": bl["mode"]}
+        if bl.get("discipline"):
+            item["discipline"] = bl["discipline"]
+        if bl.get("subjects") and bl["subjects"] != ["*"]:
+            item["subjects"] = bl["subjects"]
+        if bl.get("kinds") and bl["kinds"] != ["*"]:
+            item["kinds"] = bl["kinds"]
+        bls.append(item)
+    from .provenance import require_provenance_mode
+    prov_mode = require_provenance_mode(mdoc) or "off"
+    out = {
+        "authority_policy": auth_mode,
+        "change_control": cc.get("mode", "off"),
+        "active_baselines": bls,
+        "require_field_provenance": prov_mode,
+    }
+    if sod_on:
+        out["separation_of_duties"] = True
+    return out
+
+
+def subject_change_control(st, subject, mdoc=None):
+    """Return whether a subject is covered by one or more active change-control baselines (F-20)."""
+    active_bls = load_active_baselines(st, mdoc=mdoc)
+    if not active_bls:
+        return {"under_change_control": False, "mode": "off", "baselines": []}
+    ent = (st.get("entities") or {}).get(subject)
+    if not ent:
+        return {"under_change_control": False, "mode": "off", "baselines": []}
+    kind = ent.get("kind", "entity")
+    if kind == "change_request":
+        return {"under_change_control": False, "mode": "off", "baselines": []}
+    matched = []
+    for bl in active_bls:
+        if not _match_any(kind, bl["kinds"]):
+            continue
+        if not _match_any(subject, bl["subjects"]):
+            continue
+        matched.append(bl)
+    if not matched:
+        return {"under_change_control": False, "mode": "off", "baselines": []}
+    mode = "enforce" if any(b["mode"] == "enforce" for b in matched) else "warn"
+    return {
+        "under_change_control": True,
+        "mode": mode,
+        "baselines": [b["baseline_id"] for b in matched],
+    }
+
+
 def detect_overlapping_crs(st, candidate_cr=None):
     """Detect overlapping open change requests on the same target/field."""
-    open_statuses = {"proposed", "assessed", "approved", "implemented"}
+    open_statuses = {"proposed", "assessed", "approved"}
     ents = st.get("entities") or {}
     open_crs = []
     for eid, e in sorted(ents.items()):
@@ -1703,9 +1771,19 @@ def compute_suspect_items(st, eval_time=None):
                         })
 
     # H. C2, C3, C5: Overlapping open CRs, rejected CRs with partial implementation, expired temporary CRs
+    cr_links = st.get("cr_links") or {}
     for ov in detect_overlapping_crs(st):
         rev_token = f"{ov['cr_a']}:{ov['cr_b']}"
         if not _is_confirmed(st, ov["cr_a"], "affected_targets", ov["cr_b"], rev_token):
+            impl_ids = []
+            for cid_chk in (ov["cr_a"], ov["cr_b"]):
+                cent = ents.get(cid_chk) or {}
+                cd = cent.get("data") or {}
+                if cd.get("linked_events") or cr_links.get(cid_chk):
+                    impl_ids.append(cid_chk)
+            hint = ""
+            if impl_ids:
+                hint = f" (hint: {impl_ids[0]} already has linked events; run 'sot.py cr transition {impl_ids[0]} --to implemented' or '--to closed' if complete)"
             items.append({
                 "kind": "overlapping_change_request",
                 "subject": ov["cr_a"],
@@ -1713,10 +1791,9 @@ def compute_suspect_items(st, eval_time=None):
                 "source_id": ov["cr_b"],
                 "cited_revision": ov["cr_a_status"],
                 "current_revision": rev_token,
-                "reason": f"open CR {ov['cr_a']} overlaps with open CR {ov['cr_b']} on {ov['overlaps']}",
+                "reason": f"open CR {ov['cr_a']} overlaps with open CR {ov['cr_b']} on {ov['overlaps']}{hint}",
                 "confirm_cmd": f"sot.py confirm-suspect {ov['cr_a']} --field affected_targets --source {ov['cr_b']} --revision {rev_token}",
             })
-    cr_links = st.get("cr_links") or {}
     for eid in sorted(ents):
         e = ents[eid]
         if e.get("kind") != "change_request":
