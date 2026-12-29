@@ -210,5 +210,121 @@
       "resolved_conditional": 1,
       "left_open_with_issues": 2
     }
+  },
+  "cycle_03": {
+    "date": "2026-12-29",
+    "sot_version": "1.8.0",
+    "execution_mode": "sequential_role_personas",
+    "events_before": 122,
+    "events_after": 194,
+    "events_added": 72,
+    "event_range": "evt-0123..evt-0194",
+    "entities_before": 47,
+    "entities_after": 75,
+    "events_by_type": {
+      "entity.revised": 31,
+      "entity.created": 24,
+      "suspect.confirmed": 6,
+      "requirement.defined": 4,
+      "baseline.created": 2,
+      "waiver.granted": 2,
+      "waiver.closed": 2,
+      "approval.recorded": 1
+    },
+    "events_by_role": {
+      "lead_eng": 42,
+      "pipeline_transport": 17,
+      "hse_controls": 7,
+      "process_capture": 4,
+      "offshore_storage": 1,
+      "admin": 1
+    },
+    "governance_checks": {
+      "passed_writes": 72,
+      "rejected_writes": 9,
+      "rejection_breakdown": {
+        "change_control_violation": 1,
+        "subject_conflict_stale_read": 1,
+        "authority_policy_deny": 2,
+        "separation_of_duties": 2,
+        "floor_waiver_policy": 2,
+        "schema_validation_kind_vs_origin": 1,
+        "cli_missing_waiver_expiry": 1
+      },
+      "note": "c2 triggered both authority_policy and separation_of_duties; c4b triggered both authority_policy and floor_waiver_policy"
+    },
+    "suspect_queue": {
+      "raised_total": 10,
+      "cleared_via_confirm_suspect": 6,
+      "cleared_via_cr_closure": 2,
+      "remaining_intentional_scenario_e": 2,
+      "remaining_kinds": [
+        "overlapping_change_request",
+        "cr_partial_implementation_rejected"
+      ]
+    },
+    "waivers": {
+      "total": 2,
+      "active": 0,
+      "needs_reapproval": 0,
+      "expired": 0,
+      "ready_to_close": 0,
+      "closed": 2,
+      "observed_transitions": [
+        "waiver.drax_camb_crossing_max: active -> closed",
+        "waiver.land_plat_max_flow: active -> needs_reapproval -> ready_to_close -> closed"
+      ]
+    },
+    "cold_start_orientation": {
+      "commands": [
+        "discover --role process_capture --json",
+        "schema --role process_capture",
+        "context-pack station.drax --role process_capture"
+      ],
+      "command_count": 3,
+      "bytes": {
+        "discover": 18964,
+        "schema": 1857,
+        "context_pack": 7283,
+        "total": 28104
+      },
+      "estimated_tokens": 7026,
+      "first_write_outcome": "rejected (change_control_violation: discover/schema/context-pack did not surface active baselines or change control)"
+    },
+    "key_read_bytes": {
+      "discover_json": 18964,
+      "schema": 1857,
+      "context_pack_station_drax": 7283,
+      "delta_since_evt_0122": 17489,
+      "view_authority_json": 10547,
+      "view_baselines_json": 3845,
+      "view_changes_json": 9830,
+      "view_suspect_json": 1395,
+      "view_traceability_json": 7744,
+      "view_waivers_json": 2781,
+      "events_jsonl_total": 309889
+    },
+    "upgrade_friction": {
+      "pre_upgrade_schema_errors": 8,
+      "strict_provenance_legacy_errors": 24,
+      "on_write_legacy_warnings_initial": 24,
+      "on_write_legacy_warnings_after_structural_exempt": 9
+    },
+    "validate_strict": {
+      "exit_code": 1,
+      "errors": 0,
+      "warnings": 9,
+      "hash_chain_intact": true,
+      "note": "0 errors; exit 1 solely due to 9 untouched Cycle 1/2 legacy fields lacking field_provenance under require_field_provenance=on_write (8 on kpi.white_rose_feed, 1 on equipment.barm_pumps_pu33001). Note that 2 open suspect items (overlapping CR + rejected CR with orphaned partial edit evt-0174) emitted 0 warnings in validate --strict."
+    },
+    "scenarios": {
+      "a_cold_start_governed_write": "pass_with_friction",
+      "b_stale_read_version_check": "pass",
+      "c_authority_and_sod_blocks": "pass",
+      "d_pipeline_sizing_waiver_lifecycle": "pass",
+      "e_overlapping_and_partial_rejected_crs": "pass_with_friction",
+      "f_doc_revision_suspect_and_confirm": "pass_with_friction",
+      "g_wr27_and_bhp_under_governance": "pass"
+    }
   }
 }

@@ -1,0 +1,119 @@
+{
+  "id": "requirement.drax_camb_sizing",
+  "kind": "requirement",
+  "history": [
+    "evt-0152"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "Crossing spool ID must meet normal-flow (>=280.0 mm, illustrative) and max-flow (>=295.0 mm, illustrative) minimums against K29 Table 4.11 geometry",
+        "req_status": "approved",
+        "layer": "delivery",
+        "source": {
+          "document": "doc.k29",
+          "revision": "FEED-Rev0",
+          "clause": "Sec 4.3.6 Table 4.11"
+        },
+        "target": [
+          "pipeline_section.drax_camb"
+        ],
+        "allocations": [
+          {
+            "subject": "pipeline_section.drax_camb",
+            "field": "selected_crossing_id_mm",
+            "confirmed_req_version": 1
+          }
+        ],
+        "constraints": [
+          {
+            "field": "selected_crossing_id_mm",
+            "op": ">=",
+            "value": 280.0,
+            "case": "normal",
+            "message": "Normal flow (2.68 MTPA) min ID 280.0 mm"
+          },
+          {
+            "field": "selected_crossing_id_mm",
+            "op": ">=",
+            "value": 295.0,
+            "case": "max",
+            "message": "Max flow peak case min ID 295.0 mm"
+          }
+        ]
+      },
+      "title": "Drax-Camblesforth Crossing ID Operating Cases (Illustrative Thresholds)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T08:40:51-06:00",
+        "rationale": "Define Drax-Camblesforth crossing ID sizing cases (real K29 crossing ID 289.8 mm; illustrative testbed hydraulic min-ID thresholds: normal 280.0 mm for 2.68 MTPA, max 295.0 mm for peak/upset case)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K29@FEED-Rev0"
+          }
+        ]
+      },
+      "event_id": "evt-0152"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "Crossing spool ID must meet normal-flow (>=280.0 mm, illustrative) and max-flow (>=295.0 mm, illustrative) minimums against K29 Table 4.11 geometry",
+    "req_status": "approved",
+    "layer": "delivery",
+    "source": {
+      "document": "doc.k29",
+      "revision": "FEED-Rev0",
+      "clause": "Sec 4.3.6 Table 4.11"
+    },
+    "target": [
+      "pipeline_section.drax_camb"
+    ],
+    "allocations": [
+      {
+        "subject": "pipeline_section.drax_camb",
+        "field": "selected_crossing_id_mm",
+        "confirmed_req_version": 1
+      }
+    ],
+    "constraints": [
+      {
+        "field": "selected_crossing_id_mm",
+        "op": ">=",
+        "value": 280.0,
+        "case": "normal",
+        "message": "Normal flow (2.68 MTPA) min ID 280.0 mm"
+      },
+      {
+        "field": "selected_crossing_id_mm",
+        "op": ">=",
+        "value": 295.0,
+        "case": "max",
+        "message": "Max flow peak case min ID 295.0 mm"
+      }
+    ]
+  },
+  "title": "Drax-Camblesforth Crossing ID Operating Cases (Illustrative Thresholds)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "lead_eng",
+    "actor": "lead_eng.agent",
+    "timestamp": "2026-12-29T08:40:51-06:00",
+    "rationale": "Define Drax-Camblesforth crossing ID sizing cases (real K29 crossing ID 289.8 mm; illustrative testbed hydraulic min-ID thresholds: normal 280.0 mm for 2.68 MTPA, max 295.0 mm for peak/upset case)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "K29@FEED-Rev0"
+      }
+    ]
+  },
+  "materialized": true
+}

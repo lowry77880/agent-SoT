@@ -266,24 +266,37 @@
         "tags": {
           "kind": "sourced",
           "sources": [
-            "K24 p.23 (Table 2.16)"
+            {
+              "document": "K24 p.23 (Table 2.16)"
+            }
           ]
         },
         "site": {
           "kind": "sourced",
           "sources": [
-            "K24 p.23 (Table 2.16)"
+            {
+              "document": "K24 p.23 (Table 2.16)"
+            }
           ]
         },
         "scope_status": {
           "kind": "sourced",
           "sources": [
-            "K05 p.30 (D-19)",
-            "K01 p.28",
-            "K02 p.55"
+            {
+              "document": "K05 p.30 (D-19)"
+            },
+            {
+              "document": "K01 p.28"
+            },
+            {
+              "document": "K02 p.55"
+            }
           ],
           "competing": [
-            "retained_future (K24 p.23; K30 p.19; K37 p.42)"
+            {
+              "value": "retained_future (K24 p.23; K30 p.19; K37 p.42)",
+              "source": "unspecified"
+            }
           ],
           "rationale": "Offshore future booster pump & recycle cooler scope eliminated by D-19 uprating of Barmston->Endurance to 235 barg.",
           "decision_ref": "decision.d19_235barg_uprating"
@@ -291,12 +304,22 @@
         "cooler_duty_kw": {
           "kind": "conflicted",
           "sources": [
-            "K24 p.23 (Table 2.16)",
-            "K36 p.24 (Cellar deck equipment list)"
+            {
+              "document": "K24 p.23 (Table 2.16)"
+            },
+            {
+              "document": "K36 p.24 (Cellar deck equipment list)"
+            }
           ],
           "competing": [
-            "3,820 kW thermal process duty (K24 p.23 Table 2.16)",
-            "3,820 kW listed in power load column (K36 p.24); absorbed power unstated (WR-5)"
+            {
+              "value": "3,820 kW thermal process duty (K24 p.23 Table 2.16)",
+              "source": "unspecified"
+            },
+            {
+              "value": "3,820 kW listed in power load column (K36 p.24); absorbed power unstated (WR-5)",
+              "source": "unspecified"
+            }
           ],
           "rationale": "WR-5 document conflict between thermal duty and electrical load column; practically mooted by D-19 scope elimination.",
           "decision_ref": "decision.d19_235barg_uprating"
@@ -304,31 +327,41 @@
         "design_pressure_barg": {
           "kind": "sourced",
           "sources": [
-            "K24 p.23 (Table 2.16)"
+            {
+              "document": "K24 p.23 (Table 2.16)"
+            }
           ]
         },
         "design_temp_c": {
           "kind": "sourced",
           "sources": [
-            "K24 p.23 (Table 2.16)"
+            {
+              "document": "K24 p.23 (Table 2.16)"
+            }
           ]
         },
         "material": {
           "kind": "sourced",
           "sources": [
-            "K24 p.23 (Table 2.16)"
+            {
+              "document": "K24 p.23 (Table 2.16)"
+            }
           ]
         },
         "weight_dry_te": {
           "kind": "sourced",
           "sources": [
-            "K24 p.23 (Table 2.16)"
+            {
+              "document": "K24 p.23 (Table 2.16)"
+            }
           ]
         },
         "weight_operating_te": {
           "kind": "sourced",
           "sources": [
-            "K24 p.23 (Table 2.16)"
+            {
+              "document": "K24 p.23 (Table 2.16)"
+            }
           ]
         }
       }
@@ -424,24 +457,37 @@
     "tags": {
       "kind": "sourced",
       "sources": [
-        "K24 p.23 (Table 2.16)"
+        {
+          "document": "K24 p.23 (Table 2.16)"
+        }
       ]
     },
     "site": {
       "kind": "sourced",
       "sources": [
-        "K24 p.23 (Table 2.16)"
+        {
+          "document": "K24 p.23 (Table 2.16)"
+        }
       ]
     },
     "scope_status": {
       "kind": "sourced",
       "sources": [
-        "K05 p.30 (D-19)",
-        "K01 p.28",
-        "K02 p.55"
+        {
+          "document": "K05 p.30 (D-19)"
+        },
+        {
+          "document": "K01 p.28"
+        },
+        {
+          "document": "K02 p.55"
+        }
       ],
       "competing": [
-        "retained_future (K24 p.23; K30 p.19; K37 p.42)"
+        {
+          "value": "retained_future (K24 p.23; K30 p.19; K37 p.42)",
+          "source": "unspecified"
+        }
       ],
       "rationale": "Offshore future booster pump & recycle cooler scope eliminated by D-19 uprating of Barmston->Endurance to 235 barg.",
       "decision_ref": "decision.d19_235barg_uprating"
@@ -449,12 +495,22 @@
     "cooler_duty_kw": {
       "kind": "conflicted",
       "sources": [
-        "K24 p.23 (Table 2.16)",
-        "K36 p.24 (Cellar deck equipment list)"
+        {
+          "document": "K24 p.23 (Table 2.16)"
+        },
+        {
+          "document": "K36 p.24 (Cellar deck equipment list)"
+        }
       ],
       "competing": [
-        "3,820 kW thermal process duty (K24 p.23 Table 2.16)",
-        "3,820 kW listed in power load column (K36 p.24); absorbed power unstated (WR-5)"
+        {
+          "value": "3,820 kW thermal process duty (K24 p.23 Table 2.16)",
+          "source": "unspecified"
+        },
+        {
+          "value": "3,820 kW listed in power load column (K36 p.24); absorbed power unstated (WR-5)",
+          "source": "unspecified"
+        }
       ],
       "rationale": "WR-5 document conflict between thermal duty and electrical load column; practically mooted by D-19 scope elimination.",
       "decision_ref": "decision.d19_235barg_uprating"
@@ -462,31 +518,41 @@
     "design_pressure_barg": {
       "kind": "sourced",
       "sources": [
-        "K24 p.23 (Table 2.16)"
+        {
+          "document": "K24 p.23 (Table 2.16)"
+        }
       ]
     },
     "design_temp_c": {
       "kind": "sourced",
       "sources": [
-        "K24 p.23 (Table 2.16)"
+        {
+          "document": "K24 p.23 (Table 2.16)"
+        }
       ]
     },
     "material": {
       "kind": "sourced",
       "sources": [
-        "K24 p.23 (Table 2.16)"
+        {
+          "document": "K24 p.23 (Table 2.16)"
+        }
       ]
     },
     "weight_dry_te": {
       "kind": "sourced",
       "sources": [
-        "K24 p.23 (Table 2.16)"
+        {
+          "document": "K24 p.23 (Table 2.16)"
+        }
       ]
     },
     "weight_operating_te": {
       "kind": "sourced",
       "sources": [
-        "K24 p.23 (Table 2.16)"
+        {
+          "document": "K24 p.23 (Table 2.16)"
+        }
       ]
     }
   },

@@ -1,0 +1,79 @@
+{
+  "id": "requirement.drax_camb_flow_cap",
+  "kind": "requirement",
+  "history": [
+    "evt-0153"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "Limit Drax-Camblesforth operating flow <= 305,374 kg/h (2.68 MTPA base) while crossing ID max-flow waiver is active",
+        "req_status": "approved",
+        "layer": "policy",
+        "target": [
+          "pipeline_section.drax_camb"
+        ],
+        "constraints": [
+          {
+            "field": "operating_flow_kgh",
+            "op": "<=",
+            "value": 305374,
+            "message": "Flow cap <= 305,374 kg/h during waiver"
+          }
+        ]
+      },
+      "title": "Drax-Camblesforth Max Flow Cap Condition",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "hse_controls",
+        "actor": "hse_controls.agent",
+        "timestamp": "2026-12-29T08:40:52-06:00",
+        "rationale": "Operating flow cap condition while max-flow crossing ID waiver is active",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K02@FEED-Rev0"
+          }
+        ]
+      },
+      "event_id": "evt-0153"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "Limit Drax-Camblesforth operating flow <= 305,374 kg/h (2.68 MTPA base) while crossing ID max-flow waiver is active",
+    "req_status": "approved",
+    "layer": "policy",
+    "target": [
+      "pipeline_section.drax_camb"
+    ],
+    "constraints": [
+      {
+        "field": "operating_flow_kgh",
+        "op": "<=",
+        "value": 305374,
+        "message": "Flow cap <= 305,374 kg/h during waiver"
+      }
+    ]
+  },
+  "title": "Drax-Camblesforth Max Flow Cap Condition",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "hse_controls",
+    "actor": "hse_controls.agent",
+    "timestamp": "2026-12-29T08:40:52-06:00",
+    "rationale": "Operating flow cap condition while max-flow crossing ID waiver is active",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "K02@FEED-Rev0"
+      }
+    ]
+  },
+  "materialized": true
+}

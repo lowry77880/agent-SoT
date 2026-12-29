@@ -1,0 +1,59 @@
+{
+  "id": "doc.k05",
+  "kind": "document",
+  "history": [
+    "evt-0125"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "doc_number": "K05",
+        "revision": "FEED-Rev0",
+        "doc_type": "client_spec",
+        "issued_by": "Capture Power / NGC"
+      },
+      "title": "K05 — Key Decisions Register (incl. D-19)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T08:39:15-06:00",
+        "rationale": "Register White Rose KKD K05 at FEED-Rev0 for governed provenance",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K05@FEED-Rev0"
+          }
+        ]
+      },
+      "event_id": "evt-0125"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "doc_number": "K05",
+    "revision": "FEED-Rev0",
+    "doc_type": "client_spec",
+    "issued_by": "Capture Power / NGC"
+  },
+  "title": "K05 — Key Decisions Register (incl. D-19)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "lead_eng",
+    "actor": "lead_eng.agent",
+    "timestamp": "2026-12-29T08:39:15-06:00",
+    "rationale": "Register White Rose KKD K05 at FEED-Rev0 for governed provenance",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "K05@FEED-Rev0"
+      }
+    ]
+  },
+  "materialized": true
+}

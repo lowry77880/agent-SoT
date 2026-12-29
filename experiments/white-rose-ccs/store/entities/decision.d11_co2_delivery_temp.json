@@ -87,32 +87,44 @@
         "decision_id": {
           "kind": "sourced",
           "sources": [
-            "K05 p.22-23 (D-11)"
+            {
+              "document": "K05 p.22-23 (D-11)"
+            }
           ]
         },
         "owner": {
           "kind": "sourced",
           "sources": [
-            "K05 p.22-23 (D-11)"
+            {
+              "document": "K05 p.22-23 (D-11)"
+            }
           ]
         },
         "area": {
           "kind": "sourced",
           "sources": [
-            "K05 p.22-23 (D-11)"
+            {
+              "document": "K05 p.22-23 (D-11)"
+            }
           ]
         },
         "max_delivery_temp_c": {
           "kind": "sourced",
           "sources": [
-            "K05 p.22-23 (D-11)",
-            "K23 p.22 (Table 2.14, Stream 1)"
+            {
+              "document": "K05 p.22-23 (D-11)"
+            },
+            {
+              "document": "K23 p.22 (Table 2.14, Stream 1)"
+            }
           ]
         },
         "summary": {
           "kind": "sourced",
           "sources": [
-            "K05 p.22-23 (D-11)"
+            {
+              "document": "K05 p.22-23 (D-11)"
+            }
           ]
         }
       }
@@ -153,32 +165,44 @@
     "decision_id": {
       "kind": "sourced",
       "sources": [
-        "K05 p.22-23 (D-11)"
+        {
+          "document": "K05 p.22-23 (D-11)"
+        }
       ]
     },
     "owner": {
       "kind": "sourced",
       "sources": [
-        "K05 p.22-23 (D-11)"
+        {
+          "document": "K05 p.22-23 (D-11)"
+        }
       ]
     },
     "area": {
       "kind": "sourced",
       "sources": [
-        "K05 p.22-23 (D-11)"
+        {
+          "document": "K05 p.22-23 (D-11)"
+        }
       ]
     },
     "max_delivery_temp_c": {
       "kind": "sourced",
       "sources": [
-        "K05 p.22-23 (D-11)",
-        "K23 p.22 (Table 2.14, Stream 1)"
+        {
+          "document": "K05 p.22-23 (D-11)"
+        },
+        {
+          "document": "K23 p.22 (Table 2.14, Stream 1)"
+        }
       ]
     },
     "summary": {
       "kind": "sourced",
       "sources": [
-        "K05 p.22-23 (D-11)"
+        {
+          "document": "K05 p.22-23 (D-11)"
+        }
       ]
     }
   },

@@ -3,7 +3,8 @@
   "kind": "station",
   "history": [
     "evt-0009",
-    "evt-0109"
+    "evt-0109",
+    "evt-0174"
   ],
   "versions": {
     "1": {
@@ -200,9 +201,125 @@
           "decision_ref": "decision.d22_eu_ets_metering"
         }
       }
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "site_code": "D150",
+        "description": "PIG traps, fine filters, booster pumps, EU ETS metering (D-22), HIPPS.",
+        "streams": [
+          "10",
+          "11",
+          "12",
+          "13"
+        ],
+        "kp_km": 72.3,
+        "retaining_wall_height_m": 5,
+        "eu_ets_metering_location": true,
+        "_provenance": {
+          "kp_km": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "PL-DCO",
+                "p": 47
+              }
+            ]
+          },
+          "retaining_wall_height_m": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 34,
+                "ref": "D-24"
+              }
+            ]
+          },
+          "eu_ets_metering_location": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K05",
+                "p": 32,
+                "ref": "D-22"
+              },
+              {
+                "k": "K05",
+                "p": 33,
+                "ref": "D-22"
+              }
+            ]
+          }
+        },
+        "ambient_design_min_c": -10
+      },
+      "title": "Barmston Pumping Station (D150)",
+      "refs": [],
+      "tags": [
+        "station",
+        "onshore",
+        "transport"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "pipeline_transport.agent",
+        "timestamp": "2026-12-29T08:41:46-06:00",
+        "rationale": "Implement field 1 of 2 (ambient_design_min_c) before CR rejection",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K24@FEED-Rev0"
+          }
+        ]
+      },
+      "event_id": "evt-0174",
+      "field_provenance": {
+        "kp_km": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "PL-DCO",
+              "page": 47
+            }
+          ]
+        },
+        "retaining_wall_height_m": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K05",
+              "page": 34,
+              "ref": "D-24"
+            }
+          ]
+        },
+        "eu_ets_metering_location": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K05",
+              "page": 32,
+              "ref": "D-22"
+            },
+            {
+              "document": "K05",
+              "page": 33,
+              "ref": "D-22"
+            }
+          ],
+          "decision_ref": "decision.d22_eu_ets_metering"
+        },
+        "ambient_design_min_c": {
+          "kind": "assumed",
+          "rationale": "Illustrative partial CR test value"
+        }
+      },
+      "change_request_ref": "cr.barm_partial_reject"
     }
   },
-  "version": 2,
+  "version": 3,
   "status": "Preliminary",
   "data": {
     "site_code": "D150",
@@ -251,7 +368,8 @@
           }
         ]
       }
-    }
+    },
+    "ambient_design_min_c": -10
   },
   "title": "Barmston Pumping Station (D150)",
   "refs": [],
@@ -262,21 +380,13 @@
   ],
   "provenance": {
     "role": "pipeline_transport",
-    "actor": "agent_pipeline_transport",
-    "timestamp": "2026-12-28T16:31:35-06:00",
-    "rationale": "Migrate station.barm (Barmston Pumping Station D150) to v1.4 first-class field_provenance.",
+    "actor": "pipeline_transport.agent",
+    "timestamp": "2026-12-29T08:41:46-06:00",
+    "rationale": "Implement field 1 of 2 (ambient_design_min_c) before CR rejection",
     "evidence": [
       {
         "kind": "document",
-        "ref": "PL-DCO-p47"
-      },
-      {
-        "kind": "document",
-        "ref": "K05-p32"
-      },
-      {
-        "kind": "document",
-        "ref": "K05-p34"
+        "ref": "K24@FEED-Rev0"
       }
     ]
   },
@@ -315,6 +425,10 @@
         }
       ],
       "decision_ref": "decision.d22_eu_ets_metering"
+    },
+    "ambient_design_min_c": {
+      "kind": "assumed",
+      "rationale": "Illustrative partial CR test value"
     }
   },
   "materialized": true

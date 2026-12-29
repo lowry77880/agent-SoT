@@ -4,7 +4,8 @@
   "history": [
     "evt-0004",
     "evt-0067",
-    "evt-0083"
+    "evt-0083",
+    "evt-0141"
   ],
   "versions": {
     "1": {
@@ -121,19 +122,25 @@
         "site_code": {
           "kind": "sourced",
           "sources": [
-            "K29 p.23 (Section 4.3.6)"
+            {
+              "document": "K29 p.23 (Section 4.3.6)"
+            }
           ]
         },
         "description": {
           "kind": "sourced",
           "sources": [
-            "K29 p.23 (Section 4.3.6)"
+            {
+              "document": "K29 p.23 (Section 4.3.6)"
+            }
           ]
         },
         "streams": {
           "kind": "sourced",
           "sources": [
-            "K23 p.22 (Table 2.14, Stream 1)"
+            {
+              "document": "K23 p.22 (Table 2.14, Stream 1)"
+            }
           ]
         },
         "kp_km": {
@@ -143,19 +150,25 @@
         "pid_drawing": {
           "kind": "sourced",
           "sources": [
-            "K31 p.22 (Figure 5.7)"
+            {
+              "document": "K31 p.22 (Figure 5.7)"
+            }
           ]
         },
         "net_export_power_mw": {
           "kind": "sourced",
           "sources": [
-            "K22 p.8 (Figure 2.1)"
+            {
+              "document": "K22 p.8 (Figure 2.1)"
+            }
           ]
         },
         "gpu_export_max_pressure_barg": {
           "kind": "sourced",
           "sources": [
-            "K23 p.19 (Table 2.11, Stream 21-D)"
+            {
+              "document": "K23 p.19 (Table 2.11, Stream 21-D)"
+            }
           ]
         },
         "gpu_export_cooler_approach_c": {
@@ -204,19 +217,25 @@
         "site_code": {
           "kind": "sourced",
           "sources": [
-            "K29 p.23 (Section 4.3.6)"
+            {
+              "document": "K29 p.23 (Section 4.3.6)"
+            }
           ]
         },
         "description": {
           "kind": "sourced",
           "sources": [
-            "K29 p.23 (Section 4.3.6)"
+            {
+              "document": "K29 p.23 (Section 4.3.6)"
+            }
           ]
         },
         "streams": {
           "kind": "sourced",
           "sources": [
-            "K23 p.22 (Table 2.14, Stream 1)"
+            {
+              "document": "K23 p.22 (Table 2.14, Stream 1)"
+            }
           ]
         },
         "kp_km": {
@@ -226,19 +245,25 @@
         "pid_drawing": {
           "kind": "sourced",
           "sources": [
-            "K31 p.22 (Figure 5.7)"
+            {
+              "document": "K31 p.22 (Figure 5.7)"
+            }
           ]
         },
         "net_export_power_mw": {
           "kind": "sourced",
           "sources": [
-            "K22 p.8 (Figure 2.1)"
+            {
+              "document": "K22 p.8 (Figure 2.1)"
+            }
           ]
         },
         "gpu_export_max_pressure_barg": {
           "kind": "sourced",
           "sources": [
-            "K23 p.19 (Table 2.11, Stream 21-D)"
+            {
+              "document": "K23 p.19 (Table 2.11, Stream 21-D)"
+            }
           ]
         },
         "gpu_export_cooler_approach_c": {
@@ -251,9 +276,127 @@
           "rationale": "Local dashboard KP=0 was flagged X-class demo content; omitted pending primary KKD chainage citation."
         }
       }
+    },
+    "4": {
+      "version": 4,
+      "status": "Preliminary",
+      "data": {
+        "site_code": "D100",
+        "description": "Start of the onshore system next to the OPP. 300 mm PIG launcher.",
+        "streams": [
+          "1"
+        ],
+        "pid_drawing": "C001/15/28/99/GD100/0001",
+        "net_export_power_mw": 300,
+        "gpu_export_max_pressure_barg": 135,
+        "gpu_export_cooler_approach_c": 5,
+        "kp_km_status": "omitted_pending_kkd_citation",
+        "co2_delivery_design_flow_kgh": 305374
+      },
+      "title": "Drax AGI (D100)",
+      "refs": [],
+      "tags": [
+        "station",
+        "onshore",
+        "capture"
+      ],
+      "provenance": {
+        "role": "process_capture",
+        "actor": "cold_start.agent",
+        "timestamp": "2026-12-29T08:40:15-06:00",
+        "rationale": "Record Drax AGI CO2 design flow basis from K02 p.22 under cr.drax_delivery_flow",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K02@FEED-Rev0"
+          },
+          {
+            "kind": "change_request",
+            "ref": "cr.drax_delivery_flow"
+          }
+        ]
+      },
+      "event_id": "evt-0141",
+      "field_provenance": {
+        "site_code": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29 p.23 (Section 4.3.6)"
+            }
+          ]
+        },
+        "description": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29 p.23 (Section 4.3.6)"
+            }
+          ]
+        },
+        "streams": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K23 p.22 (Table 2.14, Stream 1)"
+            }
+          ]
+        },
+        "kp_km": {
+          "kind": "assumed",
+          "rationale": "Intentionally null: local dashboard KP=0 was flagged X-class demo content; omitted pending primary KKD chainage citation."
+        },
+        "pid_drawing": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K31 p.22 (Figure 5.7)"
+            }
+          ]
+        },
+        "net_export_power_mw": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K22 p.8 (Figure 2.1)"
+            }
+          ]
+        },
+        "gpu_export_max_pressure_barg": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K23 p.19 (Table 2.11, Stream 21-D)"
+            }
+          ]
+        },
+        "gpu_export_cooler_approach_c": {
+          "kind": "assumed",
+          "rationale": "Typical cooling-water approach for GPU CO2 export cooler A-2109 to hold 20 C D-11 delivery target; K24 Table 2.11 p.18 marks A-2109 as RESERVED LIST.",
+          "decision_ref": "decision.d11_co2_delivery_temp"
+        },
+        "kp_km_status": {
+          "kind": "assumed",
+          "rationale": "Local dashboard KP=0 was flagged X-class demo content; omitted pending primary KKD chainage citation."
+        },
+        "co2_delivery_design_flow_kgh": {
+          "kind": "sourced",
+          "origin": "specified",
+          "specifier": "capture_power",
+          "approver": "lead_eng.agent",
+          "sources": [
+            {
+              "document": "doc.k02",
+              "revision": "FEED-Rev0",
+              "clause": "p.22 R-CO2-025"
+            }
+          ]
+        }
+      },
+      "change_request_ref": "cr.drax_delivery_flow"
     }
   },
-  "version": 3,
+  "version": 4,
   "status": "Preliminary",
   "data": {
     "site_code": "D100",
@@ -265,7 +408,8 @@
     "net_export_power_mw": 300,
     "gpu_export_max_pressure_barg": 135,
     "gpu_export_cooler_approach_c": 5,
-    "kp_km_status": "omitted_pending_kkd_citation"
+    "kp_km_status": "omitted_pending_kkd_citation",
+    "co2_delivery_design_flow_kgh": 305374
   },
   "title": "Drax AGI (D100)",
   "refs": [],
@@ -276,13 +420,17 @@
   ],
   "provenance": {
     "role": "process_capture",
-    "actor": "process_capture.agent",
-    "timestamp": "2026-12-28T16:29:42-06:00",
-    "rationale": "Cycle 2 Round 3: strip legacy v1.3 _provenance from station.drax and record explicit kp_km_status instead of null-deleted kp_km",
+    "actor": "cold_start.agent",
+    "timestamp": "2026-12-29T08:40:15-06:00",
+    "rationale": "Record Drax AGI CO2 design flow basis from K02 p.22 under cr.drax_delivery_flow",
     "evidence": [
       {
         "kind": "document",
-        "ref": "K29-p23"
+        "ref": "K02@FEED-Rev0"
+      },
+      {
+        "kind": "change_request",
+        "ref": "cr.drax_delivery_flow"
       }
     ]
   },
@@ -290,19 +438,25 @@
     "site_code": {
       "kind": "sourced",
       "sources": [
-        "K29 p.23 (Section 4.3.6)"
+        {
+          "document": "K29 p.23 (Section 4.3.6)"
+        }
       ]
     },
     "description": {
       "kind": "sourced",
       "sources": [
-        "K29 p.23 (Section 4.3.6)"
+        {
+          "document": "K29 p.23 (Section 4.3.6)"
+        }
       ]
     },
     "streams": {
       "kind": "sourced",
       "sources": [
-        "K23 p.22 (Table 2.14, Stream 1)"
+        {
+          "document": "K23 p.22 (Table 2.14, Stream 1)"
+        }
       ]
     },
     "kp_km": {
@@ -312,19 +466,25 @@
     "pid_drawing": {
       "kind": "sourced",
       "sources": [
-        "K31 p.22 (Figure 5.7)"
+        {
+          "document": "K31 p.22 (Figure 5.7)"
+        }
       ]
     },
     "net_export_power_mw": {
       "kind": "sourced",
       "sources": [
-        "K22 p.8 (Figure 2.1)"
+        {
+          "document": "K22 p.8 (Figure 2.1)"
+        }
       ]
     },
     "gpu_export_max_pressure_barg": {
       "kind": "sourced",
       "sources": [
-        "K23 p.19 (Table 2.11, Stream 21-D)"
+        {
+          "document": "K23 p.19 (Table 2.11, Stream 21-D)"
+        }
       ]
     },
     "gpu_export_cooler_approach_c": {
@@ -335,6 +495,19 @@
     "kp_km_status": {
       "kind": "assumed",
       "rationale": "Local dashboard KP=0 was flagged X-class demo content; omitted pending primary KKD chainage citation."
+    },
+    "co2_delivery_design_flow_kgh": {
+      "kind": "sourced",
+      "origin": "specified",
+      "specifier": "capture_power",
+      "approver": "lead_eng.agent",
+      "sources": [
+        {
+          "document": "doc.k02",
+          "revision": "FEED-Rev0",
+          "clause": "p.22 R-CO2-025"
+        }
+      ]
     }
   },
   "materialized": true

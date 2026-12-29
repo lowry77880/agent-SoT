@@ -264,44 +264,60 @@
         "tag": {
           "kind": "sourced",
           "sources": [
-            "K24 p.22 Table 2.15"
+            {
+              "document": "K24 p.22 Table 2.15"
+            }
           ]
         },
         "site": {
           "kind": "sourced",
           "sources": [
-            "K24 p.22 Table 2.15"
+            {
+              "document": "K24 p.22 Table 2.15"
+            }
           ]
         },
         "qty": {
           "kind": "sourced",
           "sources": [
-            "K24 p.22 Table 2.15"
+            {
+              "document": "K24 p.22 Table 2.15"
+            }
           ]
         },
         "function": {
           "kind": "sourced",
           "sources": [
-            "K24 p.22 Table 2.15",
-            "K29 p.22"
+            {
+              "document": "K24 p.22 Table 2.15"
+            },
+            {
+              "document": "K29 p.22"
+            }
           ]
         },
         "piping_flange_rating_class": {
           "kind": "sourced",
           "sources": [
-            "K29 p.22"
+            {
+              "document": "K29 p.22"
+            }
           ]
         },
         "piping_max_rating_barg": {
           "kind": "sourced",
           "sources": [
-            "K24 p.23 Table 2.16 (2500# rating basis)"
+            {
+              "document": "K24 p.23 Table 2.16 (2500# rating basis)"
+            }
           ]
         },
         "protected_pipeline_design_pressure_barg": {
           "kind": "sourced",
           "sources": [
-            "K05 p.30 (D-19)"
+            {
+              "document": "K05 p.30 (D-19)"
+            }
           ],
           "decision_ref": "decision.d19_235barg_uprating",
           "rationale": "Uprated from 182 barg (K29 p.22) to 235 barg per K05 decision D-19."
@@ -309,16 +325,24 @@
         "pre_d19_pid_setpoint_barg": {
           "kind": "sourced",
           "sources": [
-            "K31 p.34 (P&ID 5.19)",
-            "K02 p.54",
-            "K29 p.36"
+            {
+              "document": "K31 p.34 (P&ID 5.19)"
+            },
+            {
+              "document": "K02 p.54"
+            },
+            {
+              "document": "K29 p.36"
+            }
           ],
           "rationale": "Pre-D-19 P&ID setpoint equal to old 200 barg MIP; not yet updated to D-19 235 barg basis (WR-79)."
         },
         "derived_mip_barg": {
           "kind": "derived",
           "sources": [
-            "K05 p.30 (D-19: 235 barg MAOP)"
+            {
+              "document": "K05 p.30 (D-19: 235 barg MAOP)"
+            }
           ],
           "decision_ref": "decision.d19_235barg_uprating",
           "rationale": "Derived as 1.10 * MAOP = 1.10 * 235 barg = 258.5 barg (standard PD 8010-2 10% incidental overpressure allowance); remains below 2500# piping rating (281.5 barg)."
@@ -341,9 +365,15 @@
         "hipps_architecture_basis": {
           "kind": "conflicted",
           "sources": [
-            "K12 p.176",
-            "K29 p.36",
-            "K02 p.45"
+            {
+              "document": "K12 p.176"
+            },
+            {
+              "document": "K29 p.36"
+            },
+            {
+              "document": "K02 p.45"
+            }
           ],
           "competing": [
             {
@@ -360,10 +390,18 @@
         "hipps_setpoint_action": {
           "kind": "derived",
           "sources": [
-            "K05 p.30 (D-19)",
-            "K31 p.34",
-            "K12 p.176",
-            "K29 p.36"
+            {
+              "document": "K05 p.30 (D-19)"
+            },
+            {
+              "document": "K31 p.34"
+            },
+            {
+              "document": "K12 p.176"
+            },
+            {
+              "document": "K29 p.36"
+            }
           ],
           "decision_ref": "decision.d19_235barg_uprating",
           "rationale": "Synthesizes D-19 uprating with unresolved WR-79 (200 barg P&ID setpoint) and WR-81 (architecture discrepancy)."
@@ -416,44 +454,60 @@
         "tag": {
           "kind": "sourced",
           "sources": [
-            "K24 p.22 Table 2.15"
+            {
+              "document": "K24 p.22 Table 2.15"
+            }
           ]
         },
         "site": {
           "kind": "sourced",
           "sources": [
-            "K24 p.22 Table 2.15"
+            {
+              "document": "K24 p.22 Table 2.15"
+            }
           ]
         },
         "qty": {
           "kind": "sourced",
           "sources": [
-            "K24 p.22 Table 2.15"
+            {
+              "document": "K24 p.22 Table 2.15"
+            }
           ]
         },
         "function": {
           "kind": "sourced",
           "sources": [
-            "K24 p.22 Table 2.15",
-            "K29 p.22"
+            {
+              "document": "K24 p.22 Table 2.15"
+            },
+            {
+              "document": "K29 p.22"
+            }
           ]
         },
         "piping_flange_rating_class": {
           "kind": "sourced",
           "sources": [
-            "K29 p.22"
+            {
+              "document": "K29 p.22"
+            }
           ]
         },
         "piping_max_rating_barg": {
           "kind": "sourced",
           "sources": [
-            "K24 p.23 Table 2.16 (2500# rating basis)"
+            {
+              "document": "K24 p.23 Table 2.16 (2500# rating basis)"
+            }
           ]
         },
         "protected_pipeline_design_pressure_barg": {
           "kind": "sourced",
           "sources": [
-            "K05 p.30 (D-19)"
+            {
+              "document": "K05 p.30 (D-19)"
+            }
           ],
           "decision_ref": "decision.d19_235barg_uprating",
           "rationale": "Uprated from 182 barg (K29 p.22) to 235 barg per K05 decision D-19."
@@ -461,16 +515,24 @@
         "pre_d19_pid_setpoint_barg": {
           "kind": "sourced",
           "sources": [
-            "K31 p.34 (P&ID 5.19)",
-            "K02 p.54",
-            "K29 p.36"
+            {
+              "document": "K31 p.34 (P&ID 5.19)"
+            },
+            {
+              "document": "K02 p.54"
+            },
+            {
+              "document": "K29 p.36"
+            }
           ],
           "rationale": "Pre-D-19 P&ID setpoint equal to old 200 barg MIP; not yet updated to D-19 235 barg basis (WR-79)."
         },
         "derived_mip_barg": {
           "kind": "derived",
           "sources": [
-            "K05 p.30 (D-19: 235 barg MAOP)"
+            {
+              "document": "K05 p.30 (D-19: 235 barg MAOP)"
+            }
           ],
           "decision_ref": "decision.d19_235barg_uprating",
           "rationale": "Derived as 1.10 * MAOP = 1.10 * 235 barg = 258.5 barg (standard PD 8010-2 10% incidental overpressure allowance); remains below 2500# piping rating (281.5 barg)."
@@ -493,9 +555,15 @@
         "hipps_architecture_basis": {
           "kind": "conflicted",
           "sources": [
-            "K12 p.176",
-            "K29 p.36",
-            "K02 p.45"
+            {
+              "document": "K12 p.176"
+            },
+            {
+              "document": "K29 p.36"
+            },
+            {
+              "document": "K02 p.45"
+            }
           ],
           "competing": [
             {
@@ -512,10 +580,18 @@
         "hipps_setpoint_action": {
           "kind": "derived",
           "sources": [
-            "K05 p.30 (D-19)",
-            "K31 p.34",
-            "K12 p.176",
-            "K29 p.36"
+            {
+              "document": "K05 p.30 (D-19)"
+            },
+            {
+              "document": "K31 p.34"
+            },
+            {
+              "document": "K12 p.176"
+            },
+            {
+              "document": "K29 p.36"
+            }
           ],
           "decision_ref": "decision.d19_235barg_uprating",
           "rationale": "Synthesizes D-19 uprating with unresolved WR-79 (200 barg P&ID setpoint) and WR-81 (architecture discrepancy)."
@@ -567,44 +643,60 @@
     "tag": {
       "kind": "sourced",
       "sources": [
-        "K24 p.22 Table 2.15"
+        {
+          "document": "K24 p.22 Table 2.15"
+        }
       ]
     },
     "site": {
       "kind": "sourced",
       "sources": [
-        "K24 p.22 Table 2.15"
+        {
+          "document": "K24 p.22 Table 2.15"
+        }
       ]
     },
     "qty": {
       "kind": "sourced",
       "sources": [
-        "K24 p.22 Table 2.15"
+        {
+          "document": "K24 p.22 Table 2.15"
+        }
       ]
     },
     "function": {
       "kind": "sourced",
       "sources": [
-        "K24 p.22 Table 2.15",
-        "K29 p.22"
+        {
+          "document": "K24 p.22 Table 2.15"
+        },
+        {
+          "document": "K29 p.22"
+        }
       ]
     },
     "piping_flange_rating_class": {
       "kind": "sourced",
       "sources": [
-        "K29 p.22"
+        {
+          "document": "K29 p.22"
+        }
       ]
     },
     "piping_max_rating_barg": {
       "kind": "sourced",
       "sources": [
-        "K24 p.23 Table 2.16 (2500# rating basis)"
+        {
+          "document": "K24 p.23 Table 2.16 (2500# rating basis)"
+        }
       ]
     },
     "protected_pipeline_design_pressure_barg": {
       "kind": "sourced",
       "sources": [
-        "K05 p.30 (D-19)"
+        {
+          "document": "K05 p.30 (D-19)"
+        }
       ],
       "decision_ref": "decision.d19_235barg_uprating",
       "rationale": "Uprated from 182 barg (K29 p.22) to 235 barg per K05 decision D-19."
@@ -612,16 +704,24 @@
     "pre_d19_pid_setpoint_barg": {
       "kind": "sourced",
       "sources": [
-        "K31 p.34 (P&ID 5.19)",
-        "K02 p.54",
-        "K29 p.36"
+        {
+          "document": "K31 p.34 (P&ID 5.19)"
+        },
+        {
+          "document": "K02 p.54"
+        },
+        {
+          "document": "K29 p.36"
+        }
       ],
       "rationale": "Pre-D-19 P&ID setpoint equal to old 200 barg MIP; not yet updated to D-19 235 barg basis (WR-79)."
     },
     "derived_mip_barg": {
       "kind": "derived",
       "sources": [
-        "K05 p.30 (D-19: 235 barg MAOP)"
+        {
+          "document": "K05 p.30 (D-19: 235 barg MAOP)"
+        }
       ],
       "decision_ref": "decision.d19_235barg_uprating",
       "rationale": "Derived as 1.10 * MAOP = 1.10 * 235 barg = 258.5 barg (standard PD 8010-2 10% incidental overpressure allowance); remains below 2500# piping rating (281.5 barg)."
@@ -644,9 +744,15 @@
     "hipps_architecture_basis": {
       "kind": "conflicted",
       "sources": [
-        "K12 p.176",
-        "K29 p.36",
-        "K02 p.45"
+        {
+          "document": "K12 p.176"
+        },
+        {
+          "document": "K29 p.36"
+        },
+        {
+          "document": "K02 p.45"
+        }
       ],
       "competing": [
         {
@@ -663,10 +769,18 @@
     "hipps_setpoint_action": {
       "kind": "derived",
       "sources": [
-        "K05 p.30 (D-19)",
-        "K31 p.34",
-        "K12 p.176",
-        "K29 p.36"
+        {
+          "document": "K05 p.30 (D-19)"
+        },
+        {
+          "document": "K31 p.34"
+        },
+        {
+          "document": "K12 p.176"
+        },
+        {
+          "document": "K29 p.36"
+        }
       ],
       "decision_ref": "decision.d19_235barg_uprating",
       "rationale": "Synthesizes D-19 uprating with unresolved WR-79 (200 barg P&ID setpoint) and WR-81 (architecture discrepancy)."

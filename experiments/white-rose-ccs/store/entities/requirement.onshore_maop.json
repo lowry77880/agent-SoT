@@ -104,16 +104,26 @@
         "layer": {
           "kind": "sourced",
           "sources": [
-            "PL-ExA p.75 (DCO)",
-            "K29 Table 4.12"
+            {
+              "document": "PL-ExA p.75 (DCO)"
+            },
+            {
+              "document": "K29 Table 4.12"
+            }
           ]
         },
         "constraints": {
           "kind": "sourced",
           "sources": [
-            "K29 Table 4.12",
-            "K02 p.53",
-            "PL-ExA p.75"
+            {
+              "document": "K29 Table 4.12"
+            },
+            {
+              "document": "K02 p.53"
+            },
+            {
+              "document": "PL-ExA p.75"
+            }
           ],
           "decision_ref": "decision.wr17_maop_resolution",
           "competing": [
@@ -177,16 +187,26 @@
     "layer": {
       "kind": "sourced",
       "sources": [
-        "PL-ExA p.75 (DCO)",
-        "K29 Table 4.12"
+        {
+          "document": "PL-ExA p.75 (DCO)"
+        },
+        {
+          "document": "K29 Table 4.12"
+        }
       ]
     },
     "constraints": {
       "kind": "sourced",
       "sources": [
-        "K29 Table 4.12",
-        "K02 p.53",
-        "PL-ExA p.75"
+        {
+          "document": "K29 Table 4.12"
+        },
+        {
+          "document": "K02 p.53"
+        },
+        {
+          "document": "PL-ExA p.75"
+        }
       ],
       "decision_ref": "decision.wr17_maop_resolution",
       "competing": [

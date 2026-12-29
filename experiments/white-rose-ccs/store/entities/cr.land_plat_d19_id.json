@@ -1,0 +1,609 @@
+{
+  "id": "cr.land_plat_d19_id",
+  "kind": "change_request",
+  "history": [
+    "evt-0159",
+    "evt-0160",
+    "evt-0188"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "cr_status": "proposed",
+        "requester": "pipeline_transport.agent",
+        "rationale": "K05 p.30 D-19 thicker wall reduces ID from pre-D-19 562.0 mm to illustrative 552.0 mm",
+        "affected_targets": [
+          {
+            "subject": "pipeline_section.land_plat",
+            "fields": [
+              "selected_id_d19_mm"
+            ]
+          }
+        ],
+        "impact_analysis": {
+          "targets": [
+            "pipeline_section.land_plat"
+          ],
+          "transitive_targets": [
+            "conflict.wr17_maop",
+            "conflict.wr38_d19_propagation",
+            "decision.wr17_maop_resolution",
+            "kpi.white_rose_feed",
+            "requirement.offshore_pressure_regime"
+          ],
+          "max_depth": 2,
+          "requirements": [
+            {
+              "id": "requirement.offshore_pressure_regime",
+              "title": "Consistent Offshore Pressure Regime (D-19: 235 barg across Barmston->Endurance)",
+              "version": 2,
+              "req_status": "Verified",
+              "relations": [
+                "predicate:pipeline_section.land_plat",
+                "ref:conflict.wr38_d19_propagation"
+              ],
+              "hop": 1
+            }
+          ],
+          "bindings": [],
+          "derived_fields": [
+            {
+              "subject": "requirement.offshore_pressure_regime",
+              "field": "d19_integrity_note"
+            }
+          ],
+          "referencing_entities": [
+            {
+              "id": "conflict.wr17_maop",
+              "kind": "conflict",
+              "title": "WR-17: K43 quotes different pipeline MAOPs (150/200 vs 135/182)",
+              "hop": 1
+            },
+            {
+              "id": "conflict.wr38_d19_propagation",
+              "kind": "conflict",
+              "title": "WR-38: Decision D-19 (235 barg uprating) not propagated to downstream KKDs",
+              "hop": 1
+            },
+            {
+              "id": "decision.wr17_maop_resolution",
+              "kind": "decision",
+              "title": "WR-17 Resolution: 135 barg Onshore MAOP / 235 barg Offshore (D-19)",
+              "hop": 2
+            },
+            {
+              "id": "kpi.white_rose_feed",
+              "kind": "kpi",
+              "title": "White Rose CCS FEED Full-Chain KPIs",
+              "hop": 2
+            },
+            {
+              "id": "requirement.offshore_pressure_regime",
+              "kind": "requirement",
+              "title": "Consistent Offshore Pressure Regime (D-19: 235 barg across Barmston->Endurance)",
+              "hop": 1
+            }
+          ],
+          "open_conflicts": [],
+          "open_issues": [
+            {
+              "id": "issue.wr27_venting_qra_hold",
+              "severity": "warning",
+              "summary": "K37 (single vent ~15d), K03 (separate systems), and K34 (no single-point venting 23.6d) conflict with no K05 decision; D-19 235 barg uprating increases offshore CO2 inventory and blowdown energy."
+            },
+            {
+              "id": "issue.wr79_wr81_hipps_d19_discrepancy",
+              "severity": "warning",
+              "summary": "Barmston HIPPS (10-AA34001-A/B-D150) P&ID 5.19 (K31 p.34) still specifies a 200 barg trip setpoint post-D-19 (235 barg MAOP, K05 p.30) with no valve-closure-time surge margin (WR-79), and K12 p.176 (mechanical pressure device per valve) conflicts with K29 p.36 / K02 p.45 (instrumented sensors, safety logic, actuated valves) (WR-81). Detailed-design SIL 3 verification and surge study required."
+            },
+            {
+              "id": "issue.wr80_offshore_hydrotest_d19_gap",
+              "severity": "warning",
+              "summary": "WR-80: K33 sets offshore pipeline hydrotest at 239.7 barg and leak test at 200.2 barg based on legacy 182 barg design pressure. Under D-19 (235 barg, K05 p.30), PD 8010-2 minimum strength test pressure (1.25 x DP) rises to 293.75 barg (exceeding 2500# flange rating 281.5 barg if tested against Barmston boundary valves). Requires detailed-design hydrotest & isolation boundary revision."
+            },
+            {
+              "id": "issue.wr80_endurance_riser_hydrotest_boundary",
+              "severity": "warning",
+              "summary": "Following pipeline_transport's issue.wr80_offshore_hydrotest_d19_gap, the PD 8010-2 D-19 minimum strength test pressure (293.75 barg = 1.25 x 235 barg) on pipeline_section.land_plat also exceeds 2500# flange rating (281.5 barg) and 235 barg platform reception filter rating (03-FIL32003-A/B/C) at station.plat. Detailed design must specify positive isolation (spade/blind or dedicated subsea/riser test head) upstream of platform topsides valves and filters."
+            }
+          ],
+          "baselines": [
+            {
+              "id": "baseline.feed_offshore",
+              "seq": 137,
+              "state_hash": "2cbfbaa472bc"
+            },
+            {
+              "id": "baseline.feed_onshore",
+              "seq": 136,
+              "state_hash": "787e4c2d0ab7"
+            }
+          ],
+          "summary": {
+            "requirements": 1,
+            "bindings": 0,
+            "derived_fields": 1,
+            "referencing_entities": 5,
+            "open_conflicts": 0,
+            "open_issues": 4,
+            "baselines": 2,
+            "transitive_targets": 5,
+            "max_depth": 2
+          }
+        },
+        "linked_events": [],
+        "approved_fields": [
+          "selected_id_d19_mm"
+        ]
+      },
+      "title": "Record illustrative post-D-19 land_plat ID (552.0 mm)",
+      "refs": [
+        "pipeline_section.land_plat"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "pipeline_transport.agent",
+        "timestamp": "2026-12-29T08:41:20-06:00",
+        "rationale": "K05 p.30 D-19 thicker wall reduces ID from pre-D-19 562.0 mm to illustrative 552.0 mm",
+        "evidence": [
+          {
+            "kind": "change_request",
+            "ref": "cr.land_plat_d19_id"
+          }
+        ]
+      },
+      "event_id": "evt-0159"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "cr_status": "approved",
+        "requester": "pipeline_transport.agent",
+        "rationale": "K05 p.30 D-19 thicker wall reduces ID from pre-D-19 562.0 mm to illustrative 552.0 mm",
+        "affected_targets": [
+          {
+            "subject": "pipeline_section.land_plat",
+            "fields": [
+              "selected_id_d19_mm"
+            ]
+          }
+        ],
+        "impact_analysis": {
+          "targets": [
+            "pipeline_section.land_plat"
+          ],
+          "transitive_targets": [
+            "conflict.wr17_maop",
+            "conflict.wr38_d19_propagation",
+            "decision.wr17_maop_resolution",
+            "kpi.white_rose_feed",
+            "requirement.offshore_pressure_regime"
+          ],
+          "max_depth": 2,
+          "requirements": [
+            {
+              "id": "requirement.offshore_pressure_regime",
+              "title": "Consistent Offshore Pressure Regime (D-19: 235 barg across Barmston->Endurance)",
+              "version": 2,
+              "req_status": "Verified",
+              "relations": [
+                "predicate:pipeline_section.land_plat",
+                "ref:conflict.wr38_d19_propagation"
+              ],
+              "hop": 1
+            }
+          ],
+          "bindings": [],
+          "derived_fields": [
+            {
+              "subject": "requirement.offshore_pressure_regime",
+              "field": "d19_integrity_note"
+            }
+          ],
+          "referencing_entities": [
+            {
+              "id": "conflict.wr17_maop",
+              "kind": "conflict",
+              "title": "WR-17: K43 quotes different pipeline MAOPs (150/200 vs 135/182)",
+              "hop": 1
+            },
+            {
+              "id": "conflict.wr38_d19_propagation",
+              "kind": "conflict",
+              "title": "WR-38: Decision D-19 (235 barg uprating) not propagated to downstream KKDs",
+              "hop": 1
+            },
+            {
+              "id": "decision.wr17_maop_resolution",
+              "kind": "decision",
+              "title": "WR-17 Resolution: 135 barg Onshore MAOP / 235 barg Offshore (D-19)",
+              "hop": 2
+            },
+            {
+              "id": "kpi.white_rose_feed",
+              "kind": "kpi",
+              "title": "White Rose CCS FEED Full-Chain KPIs",
+              "hop": 2
+            },
+            {
+              "id": "requirement.offshore_pressure_regime",
+              "kind": "requirement",
+              "title": "Consistent Offshore Pressure Regime (D-19: 235 barg across Barmston->Endurance)",
+              "hop": 1
+            }
+          ],
+          "open_conflicts": [],
+          "open_issues": [
+            {
+              "id": "issue.wr27_venting_qra_hold",
+              "severity": "warning",
+              "summary": "K37 (single vent ~15d), K03 (separate systems), and K34 (no single-point venting 23.6d) conflict with no K05 decision; D-19 235 barg uprating increases offshore CO2 inventory and blowdown energy."
+            },
+            {
+              "id": "issue.wr79_wr81_hipps_d19_discrepancy",
+              "severity": "warning",
+              "summary": "Barmston HIPPS (10-AA34001-A/B-D150) P&ID 5.19 (K31 p.34) still specifies a 200 barg trip setpoint post-D-19 (235 barg MAOP, K05 p.30) with no valve-closure-time surge margin (WR-79), and K12 p.176 (mechanical pressure device per valve) conflicts with K29 p.36 / K02 p.45 (instrumented sensors, safety logic, actuated valves) (WR-81). Detailed-design SIL 3 verification and surge study required."
+            },
+            {
+              "id": "issue.wr80_offshore_hydrotest_d19_gap",
+              "severity": "warning",
+              "summary": "WR-80: K33 sets offshore pipeline hydrotest at 239.7 barg and leak test at 200.2 barg based on legacy 182 barg design pressure. Under D-19 (235 barg, K05 p.30), PD 8010-2 minimum strength test pressure (1.25 x DP) rises to 293.75 barg (exceeding 2500# flange rating 281.5 barg if tested against Barmston boundary valves). Requires detailed-design hydrotest & isolation boundary revision."
+            },
+            {
+              "id": "issue.wr80_endurance_riser_hydrotest_boundary",
+              "severity": "warning",
+              "summary": "Following pipeline_transport's issue.wr80_offshore_hydrotest_d19_gap, the PD 8010-2 D-19 minimum strength test pressure (293.75 barg = 1.25 x 235 barg) on pipeline_section.land_plat also exceeds 2500# flange rating (281.5 barg) and 235 barg platform reception filter rating (03-FIL32003-A/B/C) at station.plat. Detailed design must specify positive isolation (spade/blind or dedicated subsea/riser test head) upstream of platform topsides valves and filters."
+            }
+          ],
+          "baselines": [
+            {
+              "id": "baseline.feed_offshore",
+              "seq": 137,
+              "state_hash": "2cbfbaa472bc"
+            },
+            {
+              "id": "baseline.feed_onshore",
+              "seq": 136,
+              "state_hash": "787e4c2d0ab7"
+            }
+          ],
+          "summary": {
+            "requirements": 1,
+            "bindings": 0,
+            "derived_fields": 1,
+            "referencing_entities": 5,
+            "open_conflicts": 0,
+            "open_issues": 4,
+            "baselines": 2,
+            "transitive_targets": 5,
+            "max_depth": 2
+          }
+        },
+        "linked_events": [],
+        "approved_fields": [
+          "selected_id_d19_mm"
+        ]
+      },
+      "title": "Record illustrative post-D-19 land_plat ID (552.0 mm)",
+      "refs": [
+        "pipeline_section.land_plat"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T08:41:21-06:00",
+        "rationale": "Approved",
+        "evidence": [
+          {
+            "kind": "change_request",
+            "ref": "cr.land_plat_d19_id"
+          }
+        ]
+      },
+      "event_id": "evt-0160"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "cr_status": "closed",
+        "requester": "pipeline_transport.agent",
+        "rationale": "K05 p.30 D-19 thicker wall reduces ID from pre-D-19 562.0 mm to illustrative 552.0 mm",
+        "affected_targets": [
+          {
+            "subject": "pipeline_section.land_plat",
+            "fields": [
+              "selected_id_d19_mm"
+            ]
+          }
+        ],
+        "impact_analysis": {
+          "targets": [
+            "pipeline_section.land_plat"
+          ],
+          "transitive_targets": [
+            "conflict.wr17_maop",
+            "conflict.wr38_d19_propagation",
+            "decision.wr17_maop_resolution",
+            "kpi.white_rose_feed",
+            "requirement.offshore_pressure_regime"
+          ],
+          "max_depth": 2,
+          "requirements": [
+            {
+              "id": "requirement.offshore_pressure_regime",
+              "title": "Consistent Offshore Pressure Regime (D-19: 235 barg across Barmston->Endurance)",
+              "version": 2,
+              "req_status": "Verified",
+              "relations": [
+                "predicate:pipeline_section.land_plat",
+                "ref:conflict.wr38_d19_propagation"
+              ],
+              "hop": 1
+            }
+          ],
+          "bindings": [],
+          "derived_fields": [
+            {
+              "subject": "requirement.offshore_pressure_regime",
+              "field": "d19_integrity_note"
+            }
+          ],
+          "referencing_entities": [
+            {
+              "id": "conflict.wr17_maop",
+              "kind": "conflict",
+              "title": "WR-17: K43 quotes different pipeline MAOPs (150/200 vs 135/182)",
+              "hop": 1
+            },
+            {
+              "id": "conflict.wr38_d19_propagation",
+              "kind": "conflict",
+              "title": "WR-38: Decision D-19 (235 barg uprating) not propagated to downstream KKDs",
+              "hop": 1
+            },
+            {
+              "id": "decision.wr17_maop_resolution",
+              "kind": "decision",
+              "title": "WR-17 Resolution: 135 barg Onshore MAOP / 235 barg Offshore (D-19)",
+              "hop": 2
+            },
+            {
+              "id": "kpi.white_rose_feed",
+              "kind": "kpi",
+              "title": "White Rose CCS FEED Full-Chain KPIs",
+              "hop": 2
+            },
+            {
+              "id": "requirement.offshore_pressure_regime",
+              "kind": "requirement",
+              "title": "Consistent Offshore Pressure Regime (D-19: 235 barg across Barmston->Endurance)",
+              "hop": 1
+            }
+          ],
+          "open_conflicts": [],
+          "open_issues": [
+            {
+              "id": "issue.wr27_venting_qra_hold",
+              "severity": "warning",
+              "summary": "K37 (single vent ~15d), K03 (separate systems), and K34 (no single-point venting 23.6d) conflict with no K05 decision; D-19 235 barg uprating increases offshore CO2 inventory and blowdown energy."
+            },
+            {
+              "id": "issue.wr79_wr81_hipps_d19_discrepancy",
+              "severity": "warning",
+              "summary": "Barmston HIPPS (10-AA34001-A/B-D150) P&ID 5.19 (K31 p.34) still specifies a 200 barg trip setpoint post-D-19 (235 barg MAOP, K05 p.30) with no valve-closure-time surge margin (WR-79), and K12 p.176 (mechanical pressure device per valve) conflicts with K29 p.36 / K02 p.45 (instrumented sensors, safety logic, actuated valves) (WR-81). Detailed-design SIL 3 verification and surge study required."
+            },
+            {
+              "id": "issue.wr80_offshore_hydrotest_d19_gap",
+              "severity": "warning",
+              "summary": "WR-80: K33 sets offshore pipeline hydrotest at 239.7 barg and leak test at 200.2 barg based on legacy 182 barg design pressure. Under D-19 (235 barg, K05 p.30), PD 8010-2 minimum strength test pressure (1.25 x DP) rises to 293.75 barg (exceeding 2500# flange rating 281.5 barg if tested against Barmston boundary valves). Requires detailed-design hydrotest & isolation boundary revision."
+            },
+            {
+              "id": "issue.wr80_endurance_riser_hydrotest_boundary",
+              "severity": "warning",
+              "summary": "Following pipeline_transport's issue.wr80_offshore_hydrotest_d19_gap, the PD 8010-2 D-19 minimum strength test pressure (293.75 barg = 1.25 x 235 barg) on pipeline_section.land_plat also exceeds 2500# flange rating (281.5 barg) and 235 barg platform reception filter rating (03-FIL32003-A/B/C) at station.plat. Detailed design must specify positive isolation (spade/blind or dedicated subsea/riser test head) upstream of platform topsides valves and filters."
+            }
+          ],
+          "baselines": [
+            {
+              "id": "baseline.feed_offshore",
+              "seq": 137,
+              "state_hash": "2cbfbaa472bc"
+            },
+            {
+              "id": "baseline.feed_onshore",
+              "seq": 136,
+              "state_hash": "787e4c2d0ab7"
+            }
+          ],
+          "summary": {
+            "requirements": 1,
+            "bindings": 0,
+            "derived_fields": 1,
+            "referencing_entities": 5,
+            "open_conflicts": 0,
+            "open_issues": 4,
+            "baselines": 2,
+            "transitive_targets": 5,
+            "max_depth": 2
+          }
+        },
+        "linked_events": [],
+        "approved_fields": [
+          "selected_id_d19_mm"
+        ]
+      },
+      "title": "Record illustrative post-D-19 land_plat ID (552.0 mm)",
+      "refs": [
+        "pipeline_section.land_plat"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T08:42:39-06:00",
+        "rationale": "Implemented and verified in Cycle 3",
+        "evidence": [
+          {
+            "kind": "change_request",
+            "ref": "cr.land_plat_d19_id"
+          }
+        ]
+      },
+      "event_id": "evt-0188"
+    }
+  },
+  "version": 3,
+  "status": "Preliminary",
+  "data": {
+    "cr_status": "closed",
+    "requester": "pipeline_transport.agent",
+    "rationale": "K05 p.30 D-19 thicker wall reduces ID from pre-D-19 562.0 mm to illustrative 552.0 mm",
+    "affected_targets": [
+      {
+        "subject": "pipeline_section.land_plat",
+        "fields": [
+          "selected_id_d19_mm"
+        ]
+      }
+    ],
+    "impact_analysis": {
+      "targets": [
+        "pipeline_section.land_plat"
+      ],
+      "transitive_targets": [
+        "conflict.wr17_maop",
+        "conflict.wr38_d19_propagation",
+        "decision.wr17_maop_resolution",
+        "kpi.white_rose_feed",
+        "requirement.offshore_pressure_regime"
+      ],
+      "max_depth": 2,
+      "requirements": [
+        {
+          "id": "requirement.offshore_pressure_regime",
+          "title": "Consistent Offshore Pressure Regime (D-19: 235 barg across Barmston->Endurance)",
+          "version": 2,
+          "req_status": "Verified",
+          "relations": [
+            "predicate:pipeline_section.land_plat",
+            "ref:conflict.wr38_d19_propagation"
+          ],
+          "hop": 1
+        }
+      ],
+      "bindings": [],
+      "derived_fields": [
+        {
+          "subject": "requirement.offshore_pressure_regime",
+          "field": "d19_integrity_note"
+        }
+      ],
+      "referencing_entities": [
+        {
+          "id": "conflict.wr17_maop",
+          "kind": "conflict",
+          "title": "WR-17: K43 quotes different pipeline MAOPs (150/200 vs 135/182)",
+          "hop": 1
+        },
+        {
+          "id": "conflict.wr38_d19_propagation",
+          "kind": "conflict",
+          "title": "WR-38: Decision D-19 (235 barg uprating) not propagated to downstream KKDs",
+          "hop": 1
+        },
+        {
+          "id": "decision.wr17_maop_resolution",
+          "kind": "decision",
+          "title": "WR-17 Resolution: 135 barg Onshore MAOP / 235 barg Offshore (D-19)",
+          "hop": 2
+        },
+        {
+          "id": "kpi.white_rose_feed",
+          "kind": "kpi",
+          "title": "White Rose CCS FEED Full-Chain KPIs",
+          "hop": 2
+        },
+        {
+          "id": "requirement.offshore_pressure_regime",
+          "kind": "requirement",
+          "title": "Consistent Offshore Pressure Regime (D-19: 235 barg across Barmston->Endurance)",
+          "hop": 1
+        }
+      ],
+      "open_conflicts": [],
+      "open_issues": [
+        {
+          "id": "issue.wr27_venting_qra_hold",
+          "severity": "warning",
+          "summary": "K37 (single vent ~15d), K03 (separate systems), and K34 (no single-point venting 23.6d) conflict with no K05 decision; D-19 235 barg uprating increases offshore CO2 inventory and blowdown energy."
+        },
+        {
+          "id": "issue.wr79_wr81_hipps_d19_discrepancy",
+          "severity": "warning",
+          "summary": "Barmston HIPPS (10-AA34001-A/B-D150) P&ID 5.19 (K31 p.34) still specifies a 200 barg trip setpoint post-D-19 (235 barg MAOP, K05 p.30) with no valve-closure-time surge margin (WR-79), and K12 p.176 (mechanical pressure device per valve) conflicts with K29 p.36 / K02 p.45 (instrumented sensors, safety logic, actuated valves) (WR-81). Detailed-design SIL 3 verification and surge study required."
+        },
+        {
+          "id": "issue.wr80_offshore_hydrotest_d19_gap",
+          "severity": "warning",
+          "summary": "WR-80: K33 sets offshore pipeline hydrotest at 239.7 barg and leak test at 200.2 barg based on legacy 182 barg design pressure. Under D-19 (235 barg, K05 p.30), PD 8010-2 minimum strength test pressure (1.25 x DP) rises to 293.75 barg (exceeding 2500# flange rating 281.5 barg if tested against Barmston boundary valves). Requires detailed-design hydrotest & isolation boundary revision."
+        },
+        {
+          "id": "issue.wr80_endurance_riser_hydrotest_boundary",
+          "severity": "warning",
+          "summary": "Following pipeline_transport's issue.wr80_offshore_hydrotest_d19_gap, the PD 8010-2 D-19 minimum strength test pressure (293.75 barg = 1.25 x 235 barg) on pipeline_section.land_plat also exceeds 2500# flange rating (281.5 barg) and 235 barg platform reception filter rating (03-FIL32003-A/B/C) at station.plat. Detailed design must specify positive isolation (spade/blind or dedicated subsea/riser test head) upstream of platform topsides valves and filters."
+        }
+      ],
+      "baselines": [
+        {
+          "id": "baseline.feed_offshore",
+          "seq": 137,
+          "state_hash": "2cbfbaa472bc"
+        },
+        {
+          "id": "baseline.feed_onshore",
+          "seq": 136,
+          "state_hash": "787e4c2d0ab7"
+        }
+      ],
+      "summary": {
+        "requirements": 1,
+        "bindings": 0,
+        "derived_fields": 1,
+        "referencing_entities": 5,
+        "open_conflicts": 0,
+        "open_issues": 4,
+        "baselines": 2,
+        "transitive_targets": 5,
+        "max_depth": 2
+      }
+    },
+    "linked_events": [],
+    "approved_fields": [
+      "selected_id_d19_mm"
+    ]
+  },
+  "title": "Record illustrative post-D-19 land_plat ID (552.0 mm)",
+  "refs": [
+    "pipeline_section.land_plat"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "lead_eng",
+    "actor": "lead_eng.agent",
+    "timestamp": "2026-12-29T08:42:39-06:00",
+    "rationale": "Implemented and verified in Cycle 3",
+    "evidence": [
+      {
+        "kind": "change_request",
+        "ref": "cr.land_plat_d19_id"
+      }
+    ]
+  },
+  "materialized": true
+}

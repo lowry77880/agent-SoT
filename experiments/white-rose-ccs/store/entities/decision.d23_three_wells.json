@@ -99,55 +99,73 @@
         "decision_id": {
           "kind": "sourced",
           "sources": [
-            "K05 p.33 (D-23)"
+            {
+              "document": "K05 p.33 (D-23)"
+            }
           ]
         },
         "owner": {
           "kind": "sourced",
           "sources": [
-            "K05 p.33 (D-23)"
+            {
+              "document": "K05 p.33 (D-23)"
+            }
           ]
         },
         "area": {
           "kind": "sourced",
           "sources": [
-            "K05 p.33 (D-23)"
+            {
+              "document": "K05 p.33 (D-23)"
+            }
           ]
         },
         "wells": {
           "kind": "sourced",
           "sources": [
-            "K05 p.33 (D-23)"
+            {
+              "document": "K05 p.33 (D-23)"
+            }
           ]
         },
         "tubing_od_in": {
           "kind": "sourced",
           "sources": [
-            "K05 p.33 (D-23)"
+            {
+              "document": "K05 p.33 (D-23)"
+            }
           ]
         },
         "availability_2_wells_pct": {
           "kind": "sourced",
           "sources": [
-            "K05 p.33 (D-23)"
+            {
+              "document": "K05 p.33 (D-23)"
+            }
           ]
         },
         "availability_3_wells_pct": {
           "kind": "sourced",
           "sources": [
-            "K05 p.33 (D-23)"
+            {
+              "document": "K05 p.33 (D-23)"
+            }
           ]
         },
         "availability_4_wells_pct": {
           "kind": "sourced",
           "sources": [
-            "K05 p.33 (D-23)"
+            {
+              "document": "K05 p.33 (D-23)"
+            }
           ]
         },
         "summary": {
           "kind": "sourced",
           "sources": [
-            "K05 p.33 (D-23)"
+            {
+              "document": "K05 p.33 (D-23)"
+            }
           ]
         }
       }
@@ -199,55 +217,73 @@
     "decision_id": {
       "kind": "sourced",
       "sources": [
-        "K05 p.33 (D-23)"
+        {
+          "document": "K05 p.33 (D-23)"
+        }
       ]
     },
     "owner": {
       "kind": "sourced",
       "sources": [
-        "K05 p.33 (D-23)"
+        {
+          "document": "K05 p.33 (D-23)"
+        }
       ]
     },
     "area": {
       "kind": "sourced",
       "sources": [
-        "K05 p.33 (D-23)"
+        {
+          "document": "K05 p.33 (D-23)"
+        }
       ]
     },
     "wells": {
       "kind": "sourced",
       "sources": [
-        "K05 p.33 (D-23)"
+        {
+          "document": "K05 p.33 (D-23)"
+        }
       ]
     },
     "tubing_od_in": {
       "kind": "sourced",
       "sources": [
-        "K05 p.33 (D-23)"
+        {
+          "document": "K05 p.33 (D-23)"
+        }
       ]
     },
     "availability_2_wells_pct": {
       "kind": "sourced",
       "sources": [
-        "K05 p.33 (D-23)"
+        {
+          "document": "K05 p.33 (D-23)"
+        }
       ]
     },
     "availability_3_wells_pct": {
       "kind": "sourced",
       "sources": [
-        "K05 p.33 (D-23)"
+        {
+          "document": "K05 p.33 (D-23)"
+        }
       ]
     },
     "availability_4_wells_pct": {
       "kind": "sourced",
       "sources": [
-        "K05 p.33 (D-23)"
+        {
+          "document": "K05 p.33 (D-23)"
+        }
       ]
     },
     "summary": {
       "kind": "sourced",
       "sources": [
-        "K05 p.33 (D-23)"
+        {
+          "document": "K05 p.33 (D-23)"
+        }
       ]
     }
   },

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "white-rose-ccs/schemas/input-set.schema.json",
+  "$id": "house-sot/schemas/input-set.schema.json",
   "title": "Named input set: immutable selection of entity versions + scenario overrides",
   "type": "object",
   "required": [
@@ -78,9 +78,11 @@
         "role": {
           "enum": [
             "admin",
-            "contributor",
+            "process_capture",
+            "pipeline_transport",
+            "offshore_storage",
+            "hse_controls",
             "reviewer",
-            "observer",
             "system"
           ]
         },
@@ -122,7 +124,12 @@
                   "calc_spec",
                   "binding",
                   "decision",
-                  "note"
+                  "issue",
+                  "note",
+                  "baseline",
+                  "change_request",
+                  "approval",
+                  "waiver"
                 ]
               },
               "ref": {

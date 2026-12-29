@@ -115,15 +115,23 @@
         "layer": {
           "kind": "sourced",
           "sources": [
-            "K05 p.30 (D-19)"
+            {
+              "document": "K05 p.30 (D-19)"
+            }
           ]
         },
         "constraints": {
           "kind": "sourced",
           "sources": [
-            "K05 p.30 (D-19)",
-            "K01 p.28",
-            "K02 p.55"
+            {
+              "document": "K05 p.30 (D-19)"
+            },
+            {
+              "document": "K01 p.28"
+            },
+            {
+              "document": "K02 p.55"
+            }
           ],
           "decision_ref": "decision.d19_235barg_uprating",
           "competing": [
@@ -141,9 +149,15 @@
         "d19_integrity_note": {
           "kind": "derived",
           "sources": [
-            "K05 p.30 (D-19)",
-            "K33 p.34",
-            "K33 p.52"
+            {
+              "document": "K05 p.30 (D-19)"
+            },
+            {
+              "document": "K33 p.34"
+            },
+            {
+              "document": "K33 p.52"
+            }
           ],
           "decision_ref": "decision.d19_235barg_uprating",
           "rationale": "Links D-19 pressure floor to WR-80 hydrotest and WR-93 wall-thickness re-check."
@@ -205,15 +219,23 @@
     "layer": {
       "kind": "sourced",
       "sources": [
-        "K05 p.30 (D-19)"
+        {
+          "document": "K05 p.30 (D-19)"
+        }
       ]
     },
     "constraints": {
       "kind": "sourced",
       "sources": [
-        "K05 p.30 (D-19)",
-        "K01 p.28",
-        "K02 p.55"
+        {
+          "document": "K05 p.30 (D-19)"
+        },
+        {
+          "document": "K01 p.28"
+        },
+        {
+          "document": "K02 p.55"
+        }
       ],
       "decision_ref": "decision.d19_235barg_uprating",
       "competing": [
@@ -231,9 +253,15 @@
     "d19_integrity_note": {
       "kind": "derived",
       "sources": [
-        "K05 p.30 (D-19)",
-        "K33 p.34",
-        "K33 p.52"
+        {
+          "document": "K05 p.30 (D-19)"
+        },
+        {
+          "document": "K33 p.34"
+        },
+        {
+          "document": "K33 p.52"
+        }
       ],
       "decision_ref": "decision.d19_235barg_uprating",
       "rationale": "Links D-19 pressure floor to WR-80 hydrotest and WR-93 wall-thickness re-check."

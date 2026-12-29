@@ -114,7 +114,7 @@
           "competing": [
             {
               "value": 150,
-              "sources": [
+              "source": [
                 {
                   "document": "K43",
                   "page": 9
@@ -210,7 +210,7 @@
       "competing": [
         {
           "value": 150,
-          "sources": [
+          "source": [
             {
               "document": "K43",
               "page": 9

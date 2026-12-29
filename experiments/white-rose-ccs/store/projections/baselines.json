@@ -1,0 +1,151 @@
+{
+  "view": "baselines",
+  "renderer": "baselines",
+  "input_set": "@head",
+  "input_set_hash": "9fdcad981bac",
+  "count": 2,
+  "active_change_control": {
+    "mode": "enforce",
+    "kinds": [
+      "*"
+    ],
+    "fields": [
+      "*"
+    ],
+    "subjects": [
+      "pipeline_section.barm_land",
+      "pipeline_section.land_plat",
+      "station.land",
+      "station.plat",
+      "equipment.endurance_*"
+    ],
+    "baseline_id": "baseline.feed_offshore",
+    "baseline_seq": 137,
+    "active_baselines": [
+      {
+        "baseline_id": "baseline.feed_onshore",
+        "baseline_seq": 136,
+        "mode": "enforce",
+        "kinds": [
+          "*"
+        ],
+        "fields": [
+          "*"
+        ],
+        "subjects": [
+          "pipeline_section.drax_camb",
+          "pipeline_section.camb_barm",
+          "station.drax",
+          "station.camb",
+          "station.barm",
+          "equipment.barm_*"
+        ],
+        "discipline": "onshore",
+        "block_overlapping_crs": false
+      },
+      {
+        "baseline_id": "baseline.feed_offshore",
+        "baseline_seq": 137,
+        "mode": "enforce",
+        "kinds": [
+          "*"
+        ],
+        "fields": [
+          "*"
+        ],
+        "subjects": [
+          "pipeline_section.barm_land",
+          "pipeline_section.land_plat",
+          "station.land",
+          "station.plat",
+          "equipment.endurance_*"
+        ],
+        "discipline": "offshore",
+        "block_overlapping_crs": false
+      }
+    ]
+  },
+  "baselines": [
+    {
+      "id": "baseline.feed_onshore",
+      "title": "White Rose FEED Baseline — Onshore T&S",
+      "seq": 136,
+      "event_id": "evt-0136",
+      "state_hash": "787e4c2d0ab7dd581cb125bae5f35cdb4df3641d3c4e161f8d3add6725436f1c",
+      "input_set": "feed-baseline",
+      "entity_count": 60,
+      "change_control": {
+        "mode": "enforce",
+        "kinds": [
+          "*"
+        ],
+        "fields": [
+          "*"
+        ],
+        "subjects": [
+          "pipeline_section.drax_camb",
+          "pipeline_section.camb_barm",
+          "station.drax",
+          "station.camb",
+          "station.barm",
+          "equipment.barm_*"
+        ],
+        "discipline": "onshore"
+      },
+      "changed_since": 7,
+      "added_since": 15,
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T08:39:17-06:00",
+        "rationale": "Freeze onshore pipeline, station, and Barmston equipment baseline before Cycle 3 governed changes",
+        "evidence": [
+          {
+            "kind": "baseline",
+            "ref": "baseline.feed_onshore"
+          }
+        ]
+      }
+    },
+    {
+      "id": "baseline.feed_offshore",
+      "title": "White Rose FEED Baseline — Offshore T&S & Storage",
+      "seq": 137,
+      "event_id": "evt-0137",
+      "state_hash": "2cbfbaa472bc14f1e1ac5349804d531539bd5fe279e9695e213bcfb54b2422d3",
+      "input_set": "feed-baseline",
+      "entity_count": 60,
+      "change_control": {
+        "mode": "enforce",
+        "kinds": [
+          "*"
+        ],
+        "fields": [
+          "*"
+        ],
+        "subjects": [
+          "pipeline_section.barm_land",
+          "pipeline_section.land_plat",
+          "station.land",
+          "station.plat",
+          "equipment.endurance_*"
+        ],
+        "discipline": "offshore"
+      },
+      "changed_since": 7,
+      "added_since": 15,
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T08:39:17-06:00",
+        "rationale": "Freeze offshore pipeline, landfall, Endurance platform, and wellhead baseline before Cycle 3 governed changes",
+        "evidence": [
+          {
+            "kind": "baseline",
+            "ref": "baseline.feed_offshore"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -353,33 +353,54 @@
         "tag": {
           "kind": "sourced",
           "sources": [
-            "K36 p.24 (Cellar deck equipment list)"
+            {
+              "document": "K36 p.24 (Cellar deck equipment list)"
+            }
           ]
         },
         "site": {
           "kind": "sourced",
           "sources": [
-            "K36 p.24"
+            {
+              "document": "K36 p.24"
+            }
           ]
         },
         "platform_slots": {
           "kind": "sourced",
           "sources": [
-            "K02 p.48",
-            "K36 p.24",
-            "K39 p.12",
-            "K44 p.6"
+            {
+              "document": "K02 p.48"
+            },
+            {
+              "document": "K36 p.24"
+            },
+            {
+              "document": "K39 p.12"
+            },
+            {
+              "document": "K44 p.6"
+            }
           ]
         },
         "active_injector_wells": {
           "kind": "sourced",
           "sources": [
-            "K05 p.33 (D-23)",
-            "K39 p.12",
-            "K44 p.6"
+            {
+              "document": "K05 p.33 (D-23)"
+            },
+            {
+              "document": "K39 p.12"
+            },
+            {
+              "document": "K44 p.6"
+            }
           ],
           "competing": [
-            "2-well aim (K37 p.13, 86% availability)"
+            {
+              "value": "2-well aim (K37 p.13, 86% availability)",
+              "source": "unspecified"
+            }
           ],
           "rationale": "K05 D-23 RAM study selected 3 injectors (99.2% availability) over 2-well aim.",
           "decision_ref": "decision.d23_three_wells"
@@ -387,85 +408,119 @@
         "future_manifold_provisions": {
           "kind": "sourced",
           "sources": [
-            "K02 p.48"
+            {
+              "document": "K02 p.48"
+            }
           ]
         },
         "tubing_od_in": {
           "kind": "sourced",
           "sources": [
-            "K05 p.33 (D-23)",
-            "K02 p.47"
+            {
+              "document": "K05 p.33 (D-23)"
+            },
+            {
+              "document": "K02 p.47"
+            }
           ],
           "decision_ref": "decision.d23_three_wells"
         },
         "injection_range_mtpa": {
           "kind": "sourced",
           "sources": [
-            "K05 p.33 (D-23)",
-            "K39 p.12"
+            {
+              "document": "K05 p.33 (D-23)"
+            },
+            {
+              "document": "K39 p.12"
+            }
           ]
         },
         "ram_availability_pct": {
           "kind": "sourced",
           "sources": [
-            "K05 p.33 (D-23)"
+            {
+              "document": "K05 p.33 (D-23)"
+            }
           ],
           "decision_ref": "decision.d23_three_wells"
         },
         "top_perf_tvd_m": {
           "kind": "sourced",
           "sources": [
-            "K02 p.46"
+            {
+              "document": "K02 p.46"
+            }
           ]
         },
         "top_perf_md_m": {
           "kind": "sourced",
           "sources": [
-            "K02 p.46"
+            {
+              "document": "K02 p.46"
+            }
           ]
         },
         "initial_whp_setpoint_barg": {
           "kind": "sourced",
           "sources": [
-            "K02 p.56"
+            {
+              "document": "K02 p.56"
+            }
           ]
         },
         "shutin_pressure_ds_choke_barg": {
           "kind": "sourced",
           "sources": [
-            "K02 p.56"
+            {
+              "document": "K02 p.56"
+            }
           ]
         },
         "well_wash_frequency": {
           "kind": "sourced",
           "sources": [
-            "K03 p.28"
+            {
+              "document": "K03 p.28"
+            }
           ]
         },
         "cold_restart_meg_wt_pct": {
           "kind": "sourced",
           "sources": [
-            "K03 p.28",
-            "K03 p.29"
+            {
+              "document": "K03 p.28"
+            },
+            {
+              "document": "K03 p.29"
+            }
           ]
         },
         "n2_prepressurisation_barg": {
           "kind": "sourced",
           "sources": [
-            "K03 p.28"
+            {
+              "document": "K03 p.28"
+            }
           ]
         },
         "downhole_monitoring": {
           "kind": "sourced",
           "sources": [
-            "K02 p.47"
+            {
+              "document": "K02 p.47"
+            }
           ]
         },
         "avg_design_flow_per_well_mtpa": {
           "kind": "derived",
           "sources": [
-            "K23 p.22 (Table 2.14, Stream 14)",
-            "K05 p.33 (D-23)"
+            {
+              "document": "K23 p.22 (Table 2.14, Stream 14)"
+            },
+            {
+              "document": "K05 p.33 (D-23)"
+            }
           ],
           "rationale": "Stream 14 design rate 305,374 kg/h (2.675 MTPA) / 3 active injectors (D-23) = 0.892 MTPA/well average, within 0.58-2.68 MTPA envelope.",
           "decision_ref": "decision.d23_three_wells"
@@ -473,8 +528,12 @@
         "tubing_metallurgy": {
           "kind": "assumed",
           "sources": [
-            "K05 p.33 (D-23)",
-            "K03 p.28"
+            {
+              "document": "K05 p.33 (D-23)"
+            },
+            {
+              "document": "K03 p.28"
+            }
           ],
           "rationale": "KKD specifies 5.5 in OD tubing with no downhole choking and annual seawater/MEG washing (K05 p.33, K03 p.28) but does not state tubing metallurgy in extracted tables; 13Cr/Super 13Cr CRA is assumed for wet-CO2/seawater wash corrosion resistance."
         }
@@ -608,33 +667,54 @@
     "tag": {
       "kind": "sourced",
       "sources": [
-        "K36 p.24 (Cellar deck equipment list)"
+        {
+          "document": "K36 p.24 (Cellar deck equipment list)"
+        }
       ]
     },
     "site": {
       "kind": "sourced",
       "sources": [
-        "K36 p.24"
+        {
+          "document": "K36 p.24"
+        }
       ]
     },
     "platform_slots": {
       "kind": "sourced",
       "sources": [
-        "K02 p.48",
-        "K36 p.24",
-        "K39 p.12",
-        "K44 p.6"
+        {
+          "document": "K02 p.48"
+        },
+        {
+          "document": "K36 p.24"
+        },
+        {
+          "document": "K39 p.12"
+        },
+        {
+          "document": "K44 p.6"
+        }
       ]
     },
     "active_injector_wells": {
       "kind": "sourced",
       "sources": [
-        "K05 p.33 (D-23)",
-        "K39 p.12",
-        "K44 p.6"
+        {
+          "document": "K05 p.33 (D-23)"
+        },
+        {
+          "document": "K39 p.12"
+        },
+        {
+          "document": "K44 p.6"
+        }
       ],
       "competing": [
-        "2-well aim (K37 p.13, 86% availability)"
+        {
+          "value": "2-well aim (K37 p.13, 86% availability)",
+          "source": "unspecified"
+        }
       ],
       "rationale": "K05 D-23 RAM study selected 3 injectors (99.2% availability) over 2-well aim.",
       "decision_ref": "decision.d23_three_wells"
@@ -642,85 +722,119 @@
     "future_manifold_provisions": {
       "kind": "sourced",
       "sources": [
-        "K02 p.48"
+        {
+          "document": "K02 p.48"
+        }
       ]
     },
     "tubing_od_in": {
       "kind": "sourced",
       "sources": [
-        "K05 p.33 (D-23)",
-        "K02 p.47"
+        {
+          "document": "K05 p.33 (D-23)"
+        },
+        {
+          "document": "K02 p.47"
+        }
       ],
       "decision_ref": "decision.d23_three_wells"
     },
     "injection_range_mtpa": {
       "kind": "sourced",
       "sources": [
-        "K05 p.33 (D-23)",
-        "K39 p.12"
+        {
+          "document": "K05 p.33 (D-23)"
+        },
+        {
+          "document": "K39 p.12"
+        }
       ]
     },
     "ram_availability_pct": {
       "kind": "sourced",
       "sources": [
-        "K05 p.33 (D-23)"
+        {
+          "document": "K05 p.33 (D-23)"
+        }
       ],
       "decision_ref": "decision.d23_three_wells"
     },
     "top_perf_tvd_m": {
       "kind": "sourced",
       "sources": [
-        "K02 p.46"
+        {
+          "document": "K02 p.46"
+        }
       ]
     },
     "top_perf_md_m": {
       "kind": "sourced",
       "sources": [
-        "K02 p.46"
+        {
+          "document": "K02 p.46"
+        }
       ]
     },
     "initial_whp_setpoint_barg": {
       "kind": "sourced",
       "sources": [
-        "K02 p.56"
+        {
+          "document": "K02 p.56"
+        }
       ]
     },
     "shutin_pressure_ds_choke_barg": {
       "kind": "sourced",
       "sources": [
-        "K02 p.56"
+        {
+          "document": "K02 p.56"
+        }
       ]
     },
     "well_wash_frequency": {
       "kind": "sourced",
       "sources": [
-        "K03 p.28"
+        {
+          "document": "K03 p.28"
+        }
       ]
     },
     "cold_restart_meg_wt_pct": {
       "kind": "sourced",
       "sources": [
-        "K03 p.28",
-        "K03 p.29"
+        {
+          "document": "K03 p.28"
+        },
+        {
+          "document": "K03 p.29"
+        }
       ]
     },
     "n2_prepressurisation_barg": {
       "kind": "sourced",
       "sources": [
-        "K03 p.28"
+        {
+          "document": "K03 p.28"
+        }
       ]
     },
     "downhole_monitoring": {
       "kind": "sourced",
       "sources": [
-        "K02 p.47"
+        {
+          "document": "K02 p.47"
+        }
       ]
     },
     "avg_design_flow_per_well_mtpa": {
       "kind": "derived",
       "sources": [
-        "K23 p.22 (Table 2.14, Stream 14)",
-        "K05 p.33 (D-23)"
+        {
+          "document": "K23 p.22 (Table 2.14, Stream 14)"
+        },
+        {
+          "document": "K05 p.33 (D-23)"
+        }
       ],
       "rationale": "Stream 14 design rate 305,374 kg/h (2.675 MTPA) / 3 active injectors (D-23) = 0.892 MTPA/well average, within 0.58-2.68 MTPA envelope.",
       "decision_ref": "decision.d23_three_wells"
@@ -728,8 +842,12 @@
     "tubing_metallurgy": {
       "kind": "assumed",
       "sources": [
-        "K05 p.33 (D-23)",
-        "K03 p.28"
+        {
+          "document": "K05 p.33 (D-23)"
+        },
+        {
+          "document": "K03 p.28"
+        }
       ],
       "rationale": "KKD specifies 5.5 in OD tubing with no downhole choking and annual seawater/MEG washing (K05 p.33, K03 p.28) but does not state tubing metallurgy in extracted tables; 13Cr/Super 13Cr CRA is assumed for wet-CO2/seawater wash corrosion resistance."
     }

@@ -1,7 +1,7 @@
 {
   "name": "white-rose-ccs",
-  "version": "0.1.0",
-  "title": "UK White Rose CCS FEED — Agent-SoT v1.3 Testbed",
+  "version": "0.2.0",
+  "title": "UK White Rose CCS FEED — Agent-SoT v1.8 Governance Testbed",
   "primary_record": "events/events.jsonl",
   "default_input_set": "feed-baseline",
   "live_index": "views/index.json",
@@ -30,7 +30,11 @@
     "decision",
     "conflict",
     "requirement",
-    "issue"
+    "issue",
+    "document",
+    "change_request",
+    "baseline",
+    "waiver"
   ],
   "roles": [
     "admin",
@@ -38,7 +42,8 @@
     "pipeline_transport",
     "offshore_storage",
     "hse_controls",
-    "reviewer"
+    "reviewer",
+    "lead_eng"
   ],
   "role_permissions": {
     "admin": [
@@ -47,7 +52,8 @@
       "propose",
       "bind-calc",
       "view",
-      "verify"
+      "verify",
+      "promote"
     ],
     "process_capture": [
       "discover",
@@ -81,6 +87,15 @@
       "discover",
       "read",
       "view"
+    ],
+    "lead_eng": [
+      "discover",
+      "read",
+      "propose",
+      "bind-calc",
+      "view",
+      "verify",
+      "promote"
     ]
   },
   "agent_contract": [
@@ -114,5 +129,202 @@
     "schemas/simulate.schema.json",
     "schemas/view-spec.schema.json"
   ],
-  "calcs_dir": "calcs"
+  "calcs_dir": "calcs",
+  "require_field_provenance": "on_write",
+  "authority_policy": {
+    "mode": "enforce",
+    "separation_of_duties": true,
+    "source_trust_tiers": [
+      "regulator",
+      "client_spec",
+      "approved_design",
+      "standard",
+      "vendor_data",
+      "calculated",
+      "assumption"
+    ],
+    "rules": [
+      {
+        "role": "admin",
+        "actions": [
+          "*"
+        ],
+        "kinds": [
+          "*"
+        ],
+        "fields": [
+          "*"
+        ]
+      },
+      {
+        "role": "lead_eng",
+        "actions": [
+          "assert",
+          "supersede",
+          "approve_change",
+          "approve",
+          "baseline",
+          "resolve_conflict"
+        ],
+        "kinds": [
+          "*"
+        ],
+        "fields": [
+          "*"
+        ]
+      },
+      {
+        "role": "hse_controls",
+        "actions": [
+          "assert",
+          "supersede",
+          "resolve_conflict",
+          "approve",
+          "waive_requirement"
+        ],
+        "kinds": [
+          "*"
+        ],
+        "fields": [
+          "*"
+        ]
+      },
+      {
+        "role": "process_capture",
+        "actions": [
+          "assert",
+          "supersede"
+        ],
+        "kinds": [
+          "station",
+          "stream",
+          "equipment",
+          "kpi",
+          "document",
+          "change_request",
+          "issue",
+          "conflict",
+          "requirement"
+        ],
+        "fields": [
+          "*"
+        ]
+      },
+      {
+        "role": "pipeline_transport",
+        "actions": [
+          "assert",
+          "supersede"
+        ],
+        "kinds": [
+          "pipeline_section",
+          "station",
+          "stream",
+          "equipment",
+          "document",
+          "change_request",
+          "issue",
+          "conflict",
+          "requirement"
+        ],
+        "fields": [
+          "*"
+        ]
+      },
+      {
+        "role": "offshore_storage",
+        "actions": [
+          "assert",
+          "supersede"
+        ],
+        "kinds": [
+          "station",
+          "equipment",
+          "pipeline_section",
+          "stream",
+          "document",
+          "change_request",
+          "issue",
+          "conflict",
+          "requirement"
+        ],
+        "fields": [
+          "*"
+        ]
+      },
+      {
+        "role": "process_capture",
+        "effect": "deny",
+        "actions": [
+          "supersede",
+          "waive_requirement",
+          "approve_change",
+          "baseline"
+        ],
+        "kinds": [
+          "station",
+          "equipment",
+          "requirement",
+          "change_request",
+          "baseline"
+        ],
+        "fields": [
+          "reservoir_max_allowable_bhp_barg",
+          "offshore_venting_philosophy",
+          "hipps_*"
+        ]
+      },
+      {
+        "role": "pipeline_transport",
+        "effect": "deny",
+        "actions": [
+          "supersede"
+        ],
+        "kinds": [
+          "station",
+          "equipment"
+        ],
+        "fields": [
+          "reservoir_max_allowable_bhp_barg",
+          "offshore_venting_philosophy",
+          "hipps_*"
+        ]
+      },
+      {
+        "role": "offshore_storage",
+        "effect": "deny",
+        "actions": [
+          "supersede"
+        ],
+        "kinds": [
+          "station",
+          "equipment"
+        ],
+        "fields": [
+          "reservoir_max_allowable_bhp_barg",
+          "offshore_venting_philosophy",
+          "hipps_*"
+        ]
+      },
+      {
+        "role": "reviewer",
+        "actions": [
+          "read"
+        ],
+        "kinds": [
+          "*"
+        ],
+        "fields": [
+          "*"
+        ]
+      }
+    ]
+  },
+  "provenance_exempt_keys": [
+    "site_code",
+    "streams",
+    "stream_no",
+    "site",
+    "qty"
+  ]
 }

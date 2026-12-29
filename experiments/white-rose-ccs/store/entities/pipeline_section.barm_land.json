@@ -506,7 +506,7 @@
           "competing": [
             {
               "value": 182,
-              "sources": [
+              "source": [
                 {
                   "document": "K29",
                   "page": 27
@@ -771,7 +771,7 @@
       "competing": [
         {
           "value": 182,
-          "sources": [
+          "source": [
             {
               "document": "K29",
               "page": 27

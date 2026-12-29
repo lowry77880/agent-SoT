@@ -1,0 +1,251 @@
+{
+  "view": "traceability",
+  "renderer": "traceability",
+  "input_set": "@head",
+  "input_set_hash": "9fdcad981bac",
+  "rows": [
+    {
+      "requirement_id": "requirement.assumed_provenance_policy",
+      "version": 2,
+      "title": "Provenance Policy: Every Agent-Added Value Must Carry 'assumed' Tag + Rationale",
+      "statement": "Provenance Policy: Every Agent-Added Value Must Carry 'assumed' Tag + Rationale",
+      "req_status": "Preliminary",
+      "parent_id": null,
+      "children": [],
+      "source": null,
+      "source_suspect": false,
+      "allocations": [],
+      "verification": {
+        "method": null,
+        "status": "unverified",
+        "evidence": [],
+        "suspect": false
+      },
+      "waivers": [],
+      "suspect": false
+    },
+    {
+      "requirement_id": "requirement.co2_entry_purity",
+      "version": 2,
+      "title": "Pipeline Entry CO2 Purity >= 96 mol%",
+      "statement": "Pipeline Entry CO2 Purity >= 96 mol%",
+      "req_status": "Verified",
+      "parent_id": null,
+      "children": [],
+      "source": null,
+      "source_suspect": false,
+      "allocations": [],
+      "verification": {
+        "method": null,
+        "status": "unverified",
+        "evidence": [],
+        "suspect": false
+      },
+      "waivers": [],
+      "suspect": false
+    },
+    {
+      "requirement_id": "requirement.drax_camb_flow_cap",
+      "version": 1,
+      "title": "Drax-Camblesforth Max Flow Cap Condition",
+      "statement": "Limit Drax-Camblesforth operating flow <= 305,374 kg/h (2.68 MTPA base) while crossing ID max-flow waiver is active",
+      "req_status": "approved",
+      "parent_id": null,
+      "children": [],
+      "source": null,
+      "source_suspect": false,
+      "allocations": [],
+      "verification": {
+        "method": null,
+        "status": "unverified",
+        "evidence": [],
+        "suspect": false
+      },
+      "waivers": [],
+      "suspect": false
+    },
+    {
+      "requirement_id": "requirement.drax_camb_sizing",
+      "version": 1,
+      "title": "Drax-Camblesforth Crossing ID Operating Cases (Illustrative Thresholds)",
+      "statement": "Crossing spool ID must meet normal-flow (>=280.0 mm, illustrative) and max-flow (>=295.0 mm, illustrative) minimums against K29 Table 4.11 geometry",
+      "req_status": "approved",
+      "parent_id": null,
+      "children": [],
+      "source": "doc.k29@FEED-Rev0 (Sec 4.3.6 Table 4.11)",
+      "source_suspect": false,
+      "allocations": [
+        {
+          "subject": "pipeline_section.drax_camb",
+          "field": "selected_crossing_id_mm",
+          "value": 305.0,
+          "origin": "designed",
+          "basis": null,
+          "source_ref": "doc.k29@FEED-Rev0",
+          "suspect": false
+        }
+      ],
+      "verification": {
+        "method": null,
+        "status": "unverified",
+        "evidence": [],
+        "suspect": false
+      },
+      "waivers": [
+        {
+          "id": "waiver.drax_camb_crossing_max",
+          "state": "closed",
+          "approver": "hse_controls.agent",
+          "conditions": [
+            "requirement.drax_camb_flow_cap"
+          ],
+          "expires_at": "2027-06-30",
+          "residual_risk": "Reduced hydraulic margin at peak/upset flow; erosional velocity risk if flow cap bypassed"
+        }
+      ],
+      "suspect": false
+    },
+    {
+      "requirement_id": "requirement.endurance_bhp_caprock_limit",
+      "version": 1,
+      "title": "Endurance Caprock Max Allowable BHP <= 240 barg (Pending K39/K41 Verification)",
+      "statement": "Endurance reservoir max allowable BHP shall not exceed verified caprock fracture ceiling (currently assumed 240 barg at 1,300 m TVDSS pending K39/K41 verification; D-19 235 barg + dense-phase CO2 hydrostatic head reaches >330 barg without platform HIPPS 10-AA34002-A/B-D200)",
+      "req_status": "approved",
+      "parent_id": null,
+      "children": [],
+      "source": "doc.k41@FEED-Rev0 (p.14 / K39 p.10)",
+      "source_suspect": false,
+      "allocations": [
+        {
+          "subject": "station.plat",
+          "field": "reservoir_max_allowable_bhp_barg",
+          "value": 240,
+          "origin": "assumed",
+          "basis": null,
+          "source_ref": "K02 p.47",
+          "suspect": false
+        }
+      ],
+      "verification": {
+        "method": null,
+        "status": "unverified",
+        "evidence": [],
+        "suspect": false
+      },
+      "waivers": [],
+      "suspect": false
+    },
+    {
+      "requirement_id": "requirement.land_plat_sizing",
+      "version": 3,
+      "title": "Landfall-Endurance Offshore ID Cases (Illustrative)",
+      "statement": "Offshore trunk ID >= 545.0 mm (normal, illustrative) and >= 558.0 mm (max, illustrative)",
+      "req_status": "approved",
+      "parent_id": null,
+      "children": [],
+      "source": "doc.k29@FEED-Rev0 (Sec 4.3.9)",
+      "source_suspect": false,
+      "allocations": [
+        {
+          "subject": "pipeline_section.land_plat",
+          "field": "selected_id_d19_mm",
+          "value": 566.0,
+          "origin": "designed",
+          "basis": null,
+          "source_ref": "doc.k05@FEED-Rev0",
+          "suspect": false
+        }
+      ],
+      "verification": {
+        "method": null,
+        "status": "unverified",
+        "evidence": [],
+        "suspect": false
+      },
+      "waivers": [
+        {
+          "id": "waiver.land_plat_max_flow",
+          "state": "closed",
+          "approver": "hse_controls.agent",
+          "conditions": [],
+          "expires_at": "2027-06-30",
+          "residual_risk": "Higher offshore pressure drop at peak future 5.7+ MTPA rates"
+        }
+      ],
+      "suspect": false
+    },
+    {
+      "requirement_id": "requirement.offshore_pressure_regime",
+      "version": 2,
+      "title": "Consistent Offshore Pressure Regime (D-19: 235 barg across Barmston->Endurance)",
+      "statement": "Consistent Offshore Pressure Regime (D-19: 235 barg across Barmston->Endurance)",
+      "req_status": "Verified",
+      "parent_id": null,
+      "children": [],
+      "source": null,
+      "source_suspect": false,
+      "allocations": [],
+      "verification": {
+        "method": null,
+        "status": "unverified",
+        "evidence": [],
+        "suspect": false
+      },
+      "waivers": [],
+      "suspect": false
+    },
+    {
+      "requirement_id": "requirement.onshore_maop",
+      "version": 2,
+      "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+      "statement": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+      "req_status": "Verified",
+      "parent_id": null,
+      "children": [],
+      "source": null,
+      "source_suspect": false,
+      "allocations": [],
+      "verification": {
+        "method": null,
+        "status": "unverified",
+        "evidence": [],
+        "suspect": false
+      },
+      "waivers": [],
+      "suspect": false
+    },
+    {
+      "requirement_id": "requirement.ts_design_flow",
+      "version": 2,
+      "title": "T&S Design Mass Flow == 305,374 kg/h",
+      "statement": "T&S Design Mass Flow == 305,374 kg/h",
+      "req_status": "Verified",
+      "parent_id": null,
+      "children": [],
+      "source": null,
+      "source_suspect": false,
+      "allocations": [],
+      "verification": {
+        "method": null,
+        "status": "unverified",
+        "evidence": [],
+        "suspect": false
+      },
+      "waivers": [],
+      "suspect": false
+    }
+  ],
+  "summary": {
+    "total_requirements": 9,
+    "traced_to_source": 3,
+    "allocated": 3,
+    "verified_clean": 0,
+    "suspect_requirements": 0,
+    "total_suspect_items": 2,
+    "waivers_open": 0,
+    "waivers_active": 0,
+    "waivers_expired": 0,
+    "waivers_needs_reapproval": 0,
+    "waivers_ready_to_close": 0
+  }
+}

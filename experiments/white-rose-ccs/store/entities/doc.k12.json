@@ -1,0 +1,59 @@
+{
+  "id": "doc.k12",
+  "kind": "document",
+  "history": [
+    "evt-0126"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "doc_number": "K12",
+        "revision": "FEED-Rev0",
+        "doc_type": "regulator",
+        "issued_by": "National Grid Carbon HSE"
+      },
+      "title": "K12 — T&S Safety Case & Dispersion (HS-21/HZ-10)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T08:39:15-06:00",
+        "rationale": "Register White Rose KKD K12 at FEED-Rev0 for governed provenance",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K12@FEED-Rev0"
+          }
+        ]
+      },
+      "event_id": "evt-0126"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "doc_number": "K12",
+    "revision": "FEED-Rev0",
+    "doc_type": "regulator",
+    "issued_by": "National Grid Carbon HSE"
+  },
+  "title": "K12 — T&S Safety Case & Dispersion (HS-21/HZ-10)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "lead_eng",
+    "actor": "lead_eng.agent",
+    "timestamp": "2026-12-29T08:39:15-06:00",
+    "rationale": "Register White Rose KKD K12 at FEED-Rev0 for governed provenance",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "K12@FEED-Rev0"
+      }
+    ]
+  },
+  "materialized": true
+}

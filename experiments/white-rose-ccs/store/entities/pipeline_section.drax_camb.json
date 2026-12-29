@@ -3,7 +3,9 @@
   "kind": "pipeline_section",
   "history": [
     "evt-0012",
-    "evt-0076"
+    "evt-0076",
+    "evt-0151",
+    "evt-0157"
   ],
   "versions": {
     "1": {
@@ -280,9 +282,448 @@
           "rationale": "Assumed 0.045 mm for new commercial carbon steel CO2 feeder pipe (not published in White Rose KKDs; consistent with camb_barm and wrc.json)."
         }
       }
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "from_station": "station.drax",
+        "to_station": "station.camb",
+        "nd_mm": 300,
+        "od_mm": 323.9,
+        "wt_min_mm": 11.9,
+        "wt_crossings_mm": 17.05,
+        "grade": "L450 / X65",
+        "length_km": 6.0,
+        "maop_barg": 135,
+        "design_temp_c": "0 to 25",
+        "design_code": "PD 8010-1",
+        "_provenance": {
+          "od_mm": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 23,
+                "ref": "Section 4.3.6, Table 4.11"
+              }
+            ]
+          },
+          "wt_min_mm": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 23,
+                "ref": "Section 4.3.6, Table 4.11"
+              }
+            ]
+          },
+          "length_km": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 23,
+                "ref": "Section 4.3.6, Table 4.11"
+              }
+            ]
+          },
+          "maop_barg": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 23,
+                "ref": "Section 4.3.6, Table 4.11"
+              }
+            ]
+          }
+        },
+        "id_mm": 300.1,
+        "roughness_mm": 0.045,
+        "selected_crossing_id_mm": 289.8,
+        "operating_flow_kgh": 305374
+      },
+      "title": "Drax to Camblesforth Feeder (300 mm ND)",
+      "refs": [
+        "station.drax",
+        "station.camb"
+      ],
+      "tags": [
+        "pipeline",
+        "onshore"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "pipeline_transport.agent",
+        "timestamp": "2026-12-29T08:40:50-06:00",
+        "rationale": "Set selected_crossing_id_mm=289.8 (323.9 - 2*17.05 per K29 p.23 Table 4.11) and operating_flow_kgh=305374 (K02 p.22)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K29@FEED-Rev0"
+          },
+          {
+            "kind": "document",
+            "ref": "K02@FEED-Rev0"
+          }
+        ]
+      },
+      "event_id": "evt-0151",
+      "field_provenance": {
+        "nd_mm": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 23,
+              "ref": "Section 4.3.6, Table 4.11"
+            }
+          ]
+        },
+        "od_mm": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 23,
+              "ref": "Section 4.3.6, Table 4.11"
+            }
+          ]
+        },
+        "wt_min_mm": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 23,
+              "ref": "Section 4.3.6, Table 4.11"
+            }
+          ]
+        },
+        "wt_crossings_mm": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 23,
+              "ref": "Section 4.3.6, Table 4.11"
+            }
+          ]
+        },
+        "grade": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 23,
+              "ref": "Section 4.3.6, Table 4.11"
+            }
+          ]
+        },
+        "length_km": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 23,
+              "ref": "Section 4.3.6, Table 4.11"
+            }
+          ]
+        },
+        "maop_barg": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 23,
+              "ref": "Section 4.3.6, Table 4.11"
+            }
+          ]
+        },
+        "design_temp_c": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 23,
+              "ref": "Section 4.3.6, Table 4.11"
+            }
+          ]
+        },
+        "design_code": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 23,
+              "ref": "Section 4.3.6, Table 4.11"
+            }
+          ]
+        },
+        "id_mm": {
+          "kind": "derived",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 23,
+              "ref": "Section 4.3.6, Table 4.11"
+            }
+          ],
+          "rationale": "Derived from sourced OD and minimum wall thickness: ID = od_mm - 2 * wt_min_mm = 323.9 - 2 * 11.9 = 300.1 mm."
+        },
+        "roughness_mm": {
+          "kind": "assumed",
+          "rationale": "Assumed 0.045 mm for new commercial carbon steel CO2 feeder pipe (not published in White Rose KKDs; consistent with camb_barm and wrc.json)."
+        },
+        "selected_crossing_id_mm": {
+          "kind": "sourced",
+          "origin": "specified",
+          "specifier": "ngc_pipelines",
+          "sources": [
+            {
+              "document": "doc.k29",
+              "revision": "FEED-Rev0",
+              "clause": "Sec 4.3.6 Table 4.11"
+            }
+          ]
+        },
+        "operating_flow_kgh": {
+          "kind": "sourced",
+          "origin": "specified",
+          "specifier": "capture_power",
+          "sources": [
+            {
+              "document": "doc.k02",
+              "revision": "FEED-Rev0",
+              "clause": "p.22 R-CO2-025"
+            }
+          ]
+        }
+      },
+      "change_request_ref": "cr.drax_camb_crossing_id"
+    },
+    "4": {
+      "version": 4,
+      "status": "Preliminary",
+      "data": {
+        "from_station": "station.drax",
+        "to_station": "station.camb",
+        "nd_mm": 300,
+        "od_mm": 323.9,
+        "wt_min_mm": 11.9,
+        "wt_crossings_mm": 17.05,
+        "grade": "L450 / X65",
+        "length_km": 6.0,
+        "maop_barg": 135,
+        "design_temp_c": "0 to 25",
+        "design_code": "PD 8010-1",
+        "_provenance": {
+          "od_mm": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 23,
+                "ref": "Section 4.3.6, Table 4.11"
+              }
+            ]
+          },
+          "wt_min_mm": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 23,
+                "ref": "Section 4.3.6, Table 4.11"
+              }
+            ]
+          },
+          "length_km": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 23,
+                "ref": "Section 4.3.6, Table 4.11"
+              }
+            ]
+          },
+          "maop_barg": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 23,
+                "ref": "Section 4.3.6, Table 4.11"
+              }
+            ]
+          }
+        },
+        "id_mm": 300.1,
+        "roughness_mm": 0.045,
+        "selected_crossing_id_mm": 305.0,
+        "operating_flow_kgh": 305374
+      },
+      "title": "Drax to Camblesforth Feeder (300 mm ND)",
+      "refs": [
+        "station.drax",
+        "station.camb"
+      ],
+      "tags": [
+        "pipeline",
+        "onshore"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "pipeline_transport.agent",
+        "timestamp": "2026-12-29T08:40:54-06:00",
+        "rationale": "Upsize crossing spool ID to 305.0 mm (illustrative) to satisfy 302.0 mm max-flow requirement",
+        "evidence": [
+          {
+            "kind": "change_request",
+            "ref": "cr.drax_camb_upsize"
+          }
+        ]
+      },
+      "event_id": "evt-0157",
+      "field_provenance": {
+        "nd_mm": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 23,
+              "ref": "Section 4.3.6, Table 4.11"
+            }
+          ]
+        },
+        "od_mm": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 23,
+              "ref": "Section 4.3.6, Table 4.11"
+            }
+          ]
+        },
+        "wt_min_mm": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 23,
+              "ref": "Section 4.3.6, Table 4.11"
+            }
+          ]
+        },
+        "wt_crossings_mm": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 23,
+              "ref": "Section 4.3.6, Table 4.11"
+            }
+          ]
+        },
+        "grade": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 23,
+              "ref": "Section 4.3.6, Table 4.11"
+            }
+          ]
+        },
+        "length_km": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 23,
+              "ref": "Section 4.3.6, Table 4.11"
+            }
+          ]
+        },
+        "maop_barg": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 23,
+              "ref": "Section 4.3.6, Table 4.11"
+            }
+          ]
+        },
+        "design_temp_c": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 23,
+              "ref": "Section 4.3.6, Table 4.11"
+            }
+          ]
+        },
+        "design_code": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 23,
+              "ref": "Section 4.3.6, Table 4.11"
+            }
+          ]
+        },
+        "id_mm": {
+          "kind": "derived",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 23,
+              "ref": "Section 4.3.6, Table 4.11"
+            }
+          ],
+          "rationale": "Derived from sourced OD and minimum wall thickness: ID = od_mm - 2 * wt_min_mm = 323.9 - 2 * 11.9 = 300.1 mm."
+        },
+        "roughness_mm": {
+          "kind": "assumed",
+          "rationale": "Assumed 0.045 mm for new commercial carbon steel CO2 feeder pipe (not published in White Rose KKDs; consistent with camb_barm and wrc.json)."
+        },
+        "selected_crossing_id_mm": {
+          "kind": "sourced",
+          "origin": "designed",
+          "specifier": "ngc_pipelines",
+          "approver": "lead_eng.agent",
+          "sources": [
+            {
+              "document": "doc.k29",
+              "revision": "FEED-Rev0",
+              "clause": "Illustrative corrective CR"
+            }
+          ]
+        },
+        "operating_flow_kgh": {
+          "kind": "sourced",
+          "origin": "specified",
+          "specifier": "capture_power",
+          "sources": [
+            {
+              "document": "doc.k02",
+              "revision": "FEED-Rev0",
+              "clause": "p.22 R-CO2-025"
+            }
+          ]
+        }
+      },
+      "change_request_ref": "cr.drax_camb_upsize"
     }
   },
-  "version": 2,
+  "version": 4,
   "status": "Preliminary",
   "data": {
     "from_station": "station.drax",
@@ -339,7 +780,9 @@
       }
     },
     "id_mm": 300.1,
-    "roughness_mm": 0.045
+    "roughness_mm": 0.045,
+    "selected_crossing_id_mm": 305.0,
+    "operating_flow_kgh": 305374
   },
   "title": "Drax to Camblesforth Feeder (300 mm ND)",
   "refs": [
@@ -352,17 +795,13 @@
   ],
   "provenance": {
     "role": "pipeline_transport",
-    "actor": "agent_pipeline_transport",
-    "timestamp": "2026-12-28T16:29:31-06:00",
-    "rationale": "Migrate drax_camb to v1.4 field_provenance; add derived ID (300.1 mm) and assumed commercial steel roughness (0.045 mm).",
+    "actor": "pipeline_transport.agent",
+    "timestamp": "2026-12-29T08:40:54-06:00",
+    "rationale": "Upsize crossing spool ID to 305.0 mm (illustrative) to satisfy 302.0 mm max-flow requirement",
     "evidence": [
       {
-        "kind": "document",
-        "ref": "K29-p23"
-      },
-      {
-        "kind": "assumption",
-        "ref": "commercial-steel-roughness-0.045mm"
+        "kind": "change_request",
+        "ref": "cr.drax_camb_upsize"
       }
     ]
   },
@@ -471,6 +910,31 @@
     "roughness_mm": {
       "kind": "assumed",
       "rationale": "Assumed 0.045 mm for new commercial carbon steel CO2 feeder pipe (not published in White Rose KKDs; consistent with camb_barm and wrc.json)."
+    },
+    "selected_crossing_id_mm": {
+      "kind": "sourced",
+      "origin": "designed",
+      "specifier": "ngc_pipelines",
+      "approver": "lead_eng.agent",
+      "sources": [
+        {
+          "document": "doc.k29",
+          "revision": "FEED-Rev0",
+          "clause": "Illustrative corrective CR"
+        }
+      ]
+    },
+    "operating_flow_kgh": {
+      "kind": "sourced",
+      "origin": "specified",
+      "specifier": "capture_power",
+      "sources": [
+        {
+          "document": "doc.k02",
+          "revision": "FEED-Rev0",
+          "clause": "p.22 R-CO2-025"
+        }
+      ]
     }
   },
   "materialized": true

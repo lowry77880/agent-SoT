@@ -96,45 +96,63 @@
         "decision_id": {
           "kind": "sourced",
           "sources": [
-            "K05 p.9-10 (D-01)"
+            {
+              "document": "K05 p.9-10 (D-01)"
+            }
           ]
         },
         "owner": {
           "kind": "sourced",
           "sources": [
-            "K05 p.9-10 (D-01)"
+            {
+              "document": "K05 p.9-10 (D-01)"
+            }
           ]
         },
         "area": {
           "kind": "sourced",
           "sources": [
-            "K05 p.9-10 (D-01)"
+            {
+              "document": "K05 p.9-10 (D-01)"
+            }
           ]
         },
         "tanks_before": {
           "kind": "sourced",
           "sources": [
-            "K05 p.9-10 (D-01)",
-            "K24 p.21 (Table 2.14, Tag 7132)"
+            {
+              "document": "K05 p.9-10 (D-01)"
+            },
+            {
+              "document": "K24 p.21 (Table 2.14, Tag 7132)"
+            }
           ]
         },
         "tanks_after": {
           "kind": "sourced",
           "sources": [
-            "K05 p.9-10 (D-01)"
+            {
+              "document": "K05 p.9-10 (D-01)"
+            }
           ]
         },
         "target_comah_tier": {
           "kind": "sourced",
           "sources": [
-            "K05 p.10 (D-01)",
-            "K12 p.22"
+            {
+              "document": "K05 p.10 (D-01)"
+            },
+            {
+              "document": "K12 p.22"
+            }
           ]
         },
         "summary": {
           "kind": "sourced",
           "sources": [
-            "K05 p.9-10 (D-01)"
+            {
+              "document": "K05 p.9-10 (D-01)"
+            }
           ]
         }
       }
@@ -177,45 +195,63 @@
     "decision_id": {
       "kind": "sourced",
       "sources": [
-        "K05 p.9-10 (D-01)"
+        {
+          "document": "K05 p.9-10 (D-01)"
+        }
       ]
     },
     "owner": {
       "kind": "sourced",
       "sources": [
-        "K05 p.9-10 (D-01)"
+        {
+          "document": "K05 p.9-10 (D-01)"
+        }
       ]
     },
     "area": {
       "kind": "sourced",
       "sources": [
-        "K05 p.9-10 (D-01)"
+        {
+          "document": "K05 p.9-10 (D-01)"
+        }
       ]
     },
     "tanks_before": {
       "kind": "sourced",
       "sources": [
-        "K05 p.9-10 (D-01)",
-        "K24 p.21 (Table 2.14, Tag 7132)"
+        {
+          "document": "K05 p.9-10 (D-01)"
+        },
+        {
+          "document": "K24 p.21 (Table 2.14, Tag 7132)"
+        }
       ]
     },
     "tanks_after": {
       "kind": "sourced",
       "sources": [
-        "K05 p.9-10 (D-01)"
+        {
+          "document": "K05 p.9-10 (D-01)"
+        }
       ]
     },
     "target_comah_tier": {
       "kind": "sourced",
       "sources": [
-        "K05 p.10 (D-01)",
-        "K12 p.22"
+        {
+          "document": "K05 p.10 (D-01)"
+        },
+        {
+          "document": "K12 p.22"
+        }
       ]
     },
     "summary": {
       "kind": "sourced",
       "sources": [
-        "K05 p.9-10 (D-01)"
+        {
+          "document": "K05 p.9-10 (D-01)"
+        }
       ]
     }
   },

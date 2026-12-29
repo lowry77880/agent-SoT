@@ -1,0 +1,33 @@
+{
+  "view": "suspect",
+  "renderer": "suspect",
+  "input_set": "@head",
+  "input_set_hash": "9fdcad981bac",
+  "count": 2,
+  "items": [
+    {
+      "kind": "overlapping_change_request",
+      "subject": "cr.overlap_roughness_a",
+      "field": "affected_targets",
+      "source_id": "cr.overlap_roughness_b",
+      "cited_revision": "approved",
+      "current_revision": "cr.overlap_roughness_a:cr.overlap_roughness_b",
+      "reason": "open CR cr.overlap_roughness_a overlaps with open CR cr.overlap_roughness_b on [{'subject': 'pipeline_section.camb_barm', 'fields': ['roughness_mm']}]",
+      "confirm_cmd": "sot.py confirm-suspect cr.overlap_roughness_a --field affected_targets --source cr.overlap_roughness_b --revision cr.overlap_roughness_a:cr.overlap_roughness_b"
+    },
+    {
+      "kind": "cr_partial_implementation_rejected",
+      "subject": "cr.barm_partial_reject",
+      "field": "cr_status",
+      "source_id": "cr.barm_partial_reject",
+      "linked_events": [
+        "evt-0174"
+      ],
+      "cited_revision": "implemented",
+      "current_revision": "rejected:1",
+      "reason": "rejected CR cr.barm_partial_reject has 1 partially implemented event(s) requiring reversal or review: evt-0174",
+      "confirm_cmd": "sot.py confirm-suspect cr.barm_partial_reject --field cr_status --source cr.barm_partial_reject --revision rejected:1"
+    }
+  ],
+  "confirmations_count": 6
+}

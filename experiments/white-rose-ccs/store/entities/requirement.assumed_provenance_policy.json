@@ -76,14 +76,18 @@
         "policy_statement": {
           "kind": "sourced",
           "sources": [
-            "CYCLE2-BRIEF.md (Agent-SoT v1.4.0 governance policy)"
+            {
+              "document": "CYCLE2-BRIEF.md (Agent-SoT v1.4.0 governance policy)"
+            }
           ],
           "rationale": "Owner-layer provenance policy governing all agent-added parameters in the White Rose CCS store."
         },
         "v1_4_migration_note": {
           "kind": "derived",
           "sources": [
-            "CYCLE2-BRIEF.md"
+            {
+              "document": "CYCLE2-BRIEF.md"
+            }
           ],
           "rationale": "Documents transition from v1.3 _provenance convention to v1.4 first-class field_provenance."
         }
@@ -125,14 +129,18 @@
     "policy_statement": {
       "kind": "sourced",
       "sources": [
-        "CYCLE2-BRIEF.md (Agent-SoT v1.4.0 governance policy)"
+        {
+          "document": "CYCLE2-BRIEF.md (Agent-SoT v1.4.0 governance policy)"
+        }
       ],
       "rationale": "Owner-layer provenance policy governing all agent-added parameters in the White Rose CCS store."
     },
     "v1_4_migration_note": {
       "kind": "derived",
       "sources": [
-        "CYCLE2-BRIEF.md"
+        {
+          "document": "CYCLE2-BRIEF.md"
+        }
       ],
       "rationale": "Documents transition from v1.3 _provenance convention to v1.4 first-class field_provenance."
     }

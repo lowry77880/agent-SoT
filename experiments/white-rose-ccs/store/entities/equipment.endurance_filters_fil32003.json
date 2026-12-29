@@ -340,84 +340,129 @@
         "tag": {
           "kind": "sourced",
           "sources": [
-            "K24 p.23 (Table 2.16)",
-            "K36 p.24"
+            {
+              "document": "K24 p.23 (Table 2.16)"
+            },
+            {
+              "document": "K36 p.24"
+            }
           ]
         },
         "site": {
           "kind": "sourced",
           "sources": [
-            "K24 p.23 (Table 2.16)"
+            {
+              "document": "K24 p.23 (Table 2.16)"
+            }
           ]
         },
         "qty": {
           "kind": "sourced",
           "sources": [
-            "K24 p.23 (Table 2.16)"
+            {
+              "document": "K24 p.23 (Table 2.16)"
+            }
           ]
         },
         "filter_type": {
           "kind": "sourced",
           "sources": [
-            "K02 p.48"
+            {
+              "document": "K02 p.48"
+            }
           ]
         },
         "material": {
           "kind": "sourced",
           "sources": [
-            "K24 p.23 (Table 2.16)"
+            {
+              "document": "K24 p.23 (Table 2.16)"
+            }
           ]
         },
         "flow_kgh": {
           "kind": "sourced",
           "sources": [
-            "K24 p.23 (Table 2.16)"
+            {
+              "document": "K24 p.23 (Table 2.16)"
+            }
           ]
         },
         "capacity_mtpa": {
           "kind": "conflicted",
           "sources": [
-            "K24 p.23 (Table 2.16)",
-            "K30 p.19",
-            "K37 p.36"
+            {
+              "document": "K24 p.23 (Table 2.16)"
+            },
+            {
+              "document": "K30 p.19"
+            },
+            {
+              "document": "K37 p.36"
+            }
           ],
           "competing": [
-            "5.7 MTPA (K24 p.23, K30 p.19)",
-            "2.65 and 5 MTPA (K37 p.36)"
+            {
+              "value": "5.7 MTPA (K24 p.23, K30 p.19)",
+              "source": "unspecified"
+            },
+            {
+              "value": "2.65 and 5 MTPA (K37 p.36)",
+              "source": "unspecified"
+            }
           ],
           "rationale": "WR-25 offshore filter capacity discrepancy between K24/K30 and K37."
         },
         "filtration_rating_micron": {
           "kind": "conflicted",
           "sources": [
-            "K30 p.19",
-            "K37 p.36"
+            {
+              "document": "K30 p.19"
+            },
+            {
+              "document": "K37 p.36"
+            }
           ],
           "competing": [
-            "5 micron or finer (K30 p.19)",
-            "10 micron (K37 p.36)"
+            {
+              "value": "5 micron or finer (K30 p.19)",
+              "source": "unspecified"
+            },
+            {
+              "value": "10 micron (K37 p.36)",
+              "source": "unspecified"
+            }
           ],
           "rationale": "WR-25 offshore particle filtration limit discrepancy between K30 and K37."
         },
         "op_pressure_range_barg": {
           "kind": "sourced",
           "sources": [
-            "K24 p.23 (Table 2.16)"
+            {
+              "document": "K24 p.23 (Table 2.16)"
+            }
           ]
         },
         "op_temp_range_c": {
           "kind": "sourced",
           "sources": [
-            "K24 p.23 (Table 2.16)"
+            {
+              "document": "K24 p.23 (Table 2.16)"
+            }
           ]
         },
         "design_pressure_barg": {
           "kind": "sourced",
           "sources": [
-            "K05 p.30 (D-19)"
+            {
+              "document": "K05 p.30 (D-19)"
+            }
           ],
           "competing": [
-            "200 barg pre-D-19 (K24 p.23 Table 2.16; K36 p.24)"
+            {
+              "value": "200 barg pre-D-19 (K24 p.23 Table 2.16; K36 p.24)",
+              "source": "unspecified"
+            }
           ],
           "rationale": "Platform reception facilities uprated to 235 barg under D-19.",
           "decision_ref": "decision.d19_235barg_uprating"
@@ -425,32 +470,44 @@
         "design_temp_c": {
           "kind": "sourced",
           "sources": [
-            "K24 p.23 (Table 2.16)"
+            {
+              "document": "K24 p.23 (Table 2.16)"
+            }
           ]
         },
         "dimensions_m": {
           "kind": "sourced",
           "sources": [
-            "K24 p.23 (Table 2.16)"
+            {
+              "document": "K24 p.23 (Table 2.16)"
+            }
           ]
         },
         "weight_dry_te": {
           "kind": "sourced",
           "sources": [
-            "K24 p.23 (Table 2.16)"
+            {
+              "document": "K24 p.23 (Table 2.16)"
+            }
           ]
         },
         "weight_operating_te": {
           "kind": "sourced",
           "sources": [
-            "K24 p.23 (Table 2.16)"
+            {
+              "document": "K24 p.23 (Table 2.16)"
+            }
           ]
         },
         "clean_dp_bar": {
           "kind": "assumed",
           "sources": [
-            "K02 p.48",
-            "K24 p.23"
+            {
+              "document": "K02 p.48"
+            },
+            {
+              "document": "K24 p.23"
+            }
           ],
           "rationale": "KKD specifies cartridge-type CO2 fine filters (K02 p.48, K24 p.23) without clean/dirty differential pressure; 0.2 bar clean dP (1.0 bar change-out alarm) is assumed for dense-phase CO2 cartridge service."
         }
@@ -583,84 +640,129 @@
     "tag": {
       "kind": "sourced",
       "sources": [
-        "K24 p.23 (Table 2.16)",
-        "K36 p.24"
+        {
+          "document": "K24 p.23 (Table 2.16)"
+        },
+        {
+          "document": "K36 p.24"
+        }
       ]
     },
     "site": {
       "kind": "sourced",
       "sources": [
-        "K24 p.23 (Table 2.16)"
+        {
+          "document": "K24 p.23 (Table 2.16)"
+        }
       ]
     },
     "qty": {
       "kind": "sourced",
       "sources": [
-        "K24 p.23 (Table 2.16)"
+        {
+          "document": "K24 p.23 (Table 2.16)"
+        }
       ]
     },
     "filter_type": {
       "kind": "sourced",
       "sources": [
-        "K02 p.48"
+        {
+          "document": "K02 p.48"
+        }
       ]
     },
     "material": {
       "kind": "sourced",
       "sources": [
-        "K24 p.23 (Table 2.16)"
+        {
+          "document": "K24 p.23 (Table 2.16)"
+        }
       ]
     },
     "flow_kgh": {
       "kind": "sourced",
       "sources": [
-        "K24 p.23 (Table 2.16)"
+        {
+          "document": "K24 p.23 (Table 2.16)"
+        }
       ]
     },
     "capacity_mtpa": {
       "kind": "conflicted",
       "sources": [
-        "K24 p.23 (Table 2.16)",
-        "K30 p.19",
-        "K37 p.36"
+        {
+          "document": "K24 p.23 (Table 2.16)"
+        },
+        {
+          "document": "K30 p.19"
+        },
+        {
+          "document": "K37 p.36"
+        }
       ],
       "competing": [
-        "5.7 MTPA (K24 p.23, K30 p.19)",
-        "2.65 and 5 MTPA (K37 p.36)"
+        {
+          "value": "5.7 MTPA (K24 p.23, K30 p.19)",
+          "source": "unspecified"
+        },
+        {
+          "value": "2.65 and 5 MTPA (K37 p.36)",
+          "source": "unspecified"
+        }
       ],
       "rationale": "WR-25 offshore filter capacity discrepancy between K24/K30 and K37."
     },
     "filtration_rating_micron": {
       "kind": "conflicted",
       "sources": [
-        "K30 p.19",
-        "K37 p.36"
+        {
+          "document": "K30 p.19"
+        },
+        {
+          "document": "K37 p.36"
+        }
       ],
       "competing": [
-        "5 micron or finer (K30 p.19)",
-        "10 micron (K37 p.36)"
+        {
+          "value": "5 micron or finer (K30 p.19)",
+          "source": "unspecified"
+        },
+        {
+          "value": "10 micron (K37 p.36)",
+          "source": "unspecified"
+        }
       ],
       "rationale": "WR-25 offshore particle filtration limit discrepancy between K30 and K37."
     },
     "op_pressure_range_barg": {
       "kind": "sourced",
       "sources": [
-        "K24 p.23 (Table 2.16)"
+        {
+          "document": "K24 p.23 (Table 2.16)"
+        }
       ]
     },
     "op_temp_range_c": {
       "kind": "sourced",
       "sources": [
-        "K24 p.23 (Table 2.16)"
+        {
+          "document": "K24 p.23 (Table 2.16)"
+        }
       ]
     },
     "design_pressure_barg": {
       "kind": "sourced",
       "sources": [
-        "K05 p.30 (D-19)"
+        {
+          "document": "K05 p.30 (D-19)"
+        }
       ],
       "competing": [
-        "200 barg pre-D-19 (K24 p.23 Table 2.16; K36 p.24)"
+        {
+          "value": "200 barg pre-D-19 (K24 p.23 Table 2.16; K36 p.24)",
+          "source": "unspecified"
+        }
       ],
       "rationale": "Platform reception facilities uprated to 235 barg under D-19.",
       "decision_ref": "decision.d19_235barg_uprating"
@@ -668,32 +770,44 @@
     "design_temp_c": {
       "kind": "sourced",
       "sources": [
-        "K24 p.23 (Table 2.16)"
+        {
+          "document": "K24 p.23 (Table 2.16)"
+        }
       ]
     },
     "dimensions_m": {
       "kind": "sourced",
       "sources": [
-        "K24 p.23 (Table 2.16)"
+        {
+          "document": "K24 p.23 (Table 2.16)"
+        }
       ]
     },
     "weight_dry_te": {
       "kind": "sourced",
       "sources": [
-        "K24 p.23 (Table 2.16)"
+        {
+          "document": "K24 p.23 (Table 2.16)"
+        }
       ]
     },
     "weight_operating_te": {
       "kind": "sourced",
       "sources": [
-        "K24 p.23 (Table 2.16)"
+        {
+          "document": "K24 p.23 (Table 2.16)"
+        }
       ]
     },
     "clean_dp_bar": {
       "kind": "assumed",
       "sources": [
-        "K02 p.48",
-        "K24 p.23"
+        {
+          "document": "K02 p.48"
+        },
+        {
+          "document": "K24 p.23"
+        }
       ],
       "rationale": "KKD specifies cartridge-type CO2 fine filters (K02 p.48, K24 p.23) without clean/dirty differential pressure; 0.2 bar clean dP (1.0 bar change-out alarm) is assumed for dense-phase CO2 cartridge service."
     }

@@ -1,0 +1,59 @@
+{
+  "id": "doc.k33",
+  "kind": "document",
+  "history": [
+    "evt-0130"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "doc_number": "K33",
+        "revision": "FEED-Rev0",
+        "doc_type": "approved_design",
+        "issued_by": "National Grid Carbon"
+      },
+      "title": "K33 — Offshore Pipeline Inventory & Hydrotest",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T08:39:16-06:00",
+        "rationale": "Register White Rose KKD K33 at FEED-Rev0 for governed provenance",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K33@FEED-Rev0"
+          }
+        ]
+      },
+      "event_id": "evt-0130"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "doc_number": "K33",
+    "revision": "FEED-Rev0",
+    "doc_type": "approved_design",
+    "issued_by": "National Grid Carbon"
+  },
+  "title": "K33 — Offshore Pipeline Inventory & Hydrotest",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "lead_eng",
+    "actor": "lead_eng.agent",
+    "timestamp": "2026-12-29T08:39:16-06:00",
+    "rationale": "Register White Rose KKD K33 at FEED-Rev0 for governed provenance",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "K33@FEED-Rev0"
+      }
+    ]
+  },
+  "materialized": true
+}

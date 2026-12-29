@@ -137,3 +137,63 @@ Every item below was observed directly while seeding and running 4 engineering r
 4. **P1 — Fix `view assumptions` & `context-pack` silent key drop** (F-13, F-14): aggregate `field_provenance` `assumed`/`conflicted` across `@head`, and never drop `subject_record.data` keys without setting `truncated_fields`.
 5. **P1 — Document & expose key deletion** (F-12): document null-tombstone merge and add `--unset` on `propose`.
 6. **P2 — CLI polish** (F-16–F-19): accept `--role` everywhere, add `issues` list/filter subcommand, add `"issue"` to `evidence[].kind`, allow provenance-only `entity.revised`, and add schema-upgrade support.
+
+---
+
+## Cycle 3 Friction Log (`v1.8.0` Governance Testbed, 2026-12-29)
+
+Each item is classified as **`v1.8.x fix`**, **`v1.9/v2 model change`**, or **`docs`**.
+
+### F-20 (P1, `v1.8.x fix`): `discover`, `schema`, and `context-pack` Do Not Surface Active Governance (`authority_policy`, Baselines, Change Control)
+- **Observed (Scenario a — `cold_start.agent`):** A cold-start agent spent 3 commands / 28,104 bytes on `discover`, `schema`, and `context-pack station.drax`. None of the three outputs mentioned `authority_policy`, active discipline baselines (`baseline.feed_onshore`, `baseline.feed_offshore`), `change_control: enforce`, or `require_field_provenance: on_write`. The agent's first write predictably failed with `change_control_violation`.
+- **Fix:** Add a compact `governance` summary block to `discover` (policy mode, active baseline IDs/disciplines, provenance mode, SoD) and an `under_change_control` badge (with baseline ID) to `context-pack`'s `subject_record`.
+
+### F-21 (P1, `v1.8.x fix`): `validate --strict` Emits Zero Warnings for Open `view suspect` Integrity Items (Orphaned Partial CR Edits & Overlapping Approved CRs)
+- **Observed (Scenario e):** Rejecting `cr.barm_partial_reject` after `evt-0174` left an orphaned value (`station.barm.ambient_design_min_c = -10`) in materialized state, and two conflicting approved CRs overlapped on `pipeline_section.camb_barm.roughness_mm`. Both appeared in `view suspect`, yet `validate --strict` reported **0 warnings** for either.
+- **Fix:** Surface `cr_partial_implementation_rejected` (and optionally `overlapping_change_request` / stale `document_revision`) as warnings in `validate` so CI gates cannot silently pass with orphaned edits from rejected CRs.
+
+### F-22 (P1, `v1.8.x fix`): `cr transition --to rejected` Gives No Warning When Rejecting a CR With Linked Implemented Events
+- **Observed (Scenario e):** `cr transition cr.barm_partial_reject --to rejected` succeeded silently with no stderr/stdout warning about `evt-0174` already modifying `station.barm`.
+- **Fix:** Emit a structured `warnings` field (or require `--acknowledge-partial`) when rejecting a CR with non-empty `linked_events`.
+
+### F-23 (P1, `v1.8.x fix`): `require_field_provenance: "on_write"` Still Breaks `validate --strict` on Untouched Legacy Entities
+- **Observed (Upgrade):** Turning on `"on_write"` in an upgraded v1.5 store emitted 24 warnings (9 after exempting structural keys), causing `validate --strict` to exit 1 even though every new write had valid provenance.
+- **Fix:** Either add a `--ignore-legacy-provenance` / baseline cutoff for `on_write` warnings in `validate`, or separate advisory migration notices from `--strict` failure conditions.
+
+### F-24 (P1, `v1.9/v2 model change`): Provenance Upgrade Chasm — Legacy Free-Text Document Citations Silently Miss `view suspect`
+- **Observed (Scenario f):** Revising `doc.k29` from `FEED-Rev0` to `FEED-Rev1` flagged 5 newly governed fields/requirements citing `{"document":"doc.k29","revision":"FEED-Rev0"}`, but flagged **0** of the ~20 legacy Cycle 1/2 K29 fields (`od_mm`, `wt_min_mm`, `maop_barg`) that cited free-text `"K29 p.24"`.
+- **Fix:** Add a provenance migration/linking tool (`migrate-provenance` or document alias matching) and first-class typed document references in v1.9/v2.
+
+### F-25 (P1, `v1.9/v2 model change`): Bare Numeric Fields Lack Units, Tolerances, and Operating Cases
+- **Observed (Scenario d & probes):** White Rose mixes `140 bar` (K39/K41/K43) vs `barg` (`station.plat`), and pipe sizing encodes units only in field names (`selected_crossing_id_mm`). Requirement constraints compare bare floats with no unit conversion or dimensional validation.
+- **Fix:** v2 typed **Quantity** values (`{value, unit, tolerance?, case?}`) with dimensional checking in requirement predicates.
+
+### F-26 (P1, `v1.9/v2 model change`): Single Field Cannot Hold Coexisting Lifecycle Stages (`designed` / `specified` / `purchased` / `as-built`)
+- **Observed (Scenario d):** Tracking pre-D-19 designed ID (`562.0 mm`), illustrative post-D-19 specified ID (`552.0 mm`), and corrective X70 ID (`566.0 mm`) on `pipeline_section.land_plat` required ad-hoc parallel field names (`id_mm_pre_d19` vs `selected_id_d19_mm`) or overwriting the prior stage.
+- **Fix:** v2 multi-stage field model where lifecycle stages coexist alongside a declared `governing` stage.
+
+### F-27 (P2, `docs` / `v1.8.x fix`): `field_provenance` `kind` vs `origin` Overlapping Taxonomy Causes Write Rejections
+- **Observed (Scenario d6):** Passing `{"kind":"calculated"}` failed schema validation (`expected one of ['sourced','assumed','conflicted','derived']`), because `"calculated"` belongs in `origin`, not `kind`.
+- **Fix:** Clarify `kind` vs `origin` prominently in `schema` and CLI error hints (e.g., *"Use kind='derived' with origin='calculated'"*).
+
+### F-28 (P2, `v1.8.x fix`): Implemented CRs Stay `approved` Until Manually Closed, Causing False-Positive Overlap Warnings
+- **Observed (Scenarios d & f):** After `cr.drax_camb_crossing_id` and `cr.land_plat_d19_id` were implemented via `propose --change-request`, they stayed `approved` until manually transitioned to `closed`, causing `view suspect` and `view changes` to flag false-positive overlaps with subsequent corrective CRs on the same fields.
+- **Fix:** Either support `--auto-implement` on `propose --change-request` or print a reminder when a CR's target fields have all been written.
+
+### F-29 (P2, `v1.8.x fix` / `docs`): `validate` Schema-Drift Error Omits `upgrade-schemas` Hint & `manifest.entity_kinds` Is Unenforced
+- **Observed (Upgrade):** Pre-upgrade `validate --strict` printed 8 enum-drift errors without mentioning `sot.py upgrade-schemas`; separately, `propose --kind document` succeeded even when `"document"` was absent from `manifest.entity_kinds`.
+- **Fix:** Append `hint: run 'sot.py upgrade-schemas'` to schema enum-drift errors, and document (or enforce) `manifest.entity_kinds`.
+
+---
+
+## v2 Implications (Pivot-by-Pivot Evidence Map)
+
+| Candidate v2 Pivot | Cycle 3 Verdict | Empirical Evidence from White Rose Cycle 3 |
+|---|---|---|
+| **1. Quantities with units, tolerance & case** | **Confirmed** | F-25: `bar` vs `barg` ambiguity on `station.plat` (K39/K41/K43 140 bar) and bare-float pipe ID checks (`selected_crossing_id_mm >= 280.0`) with zero unit conversion or dimensional safety. Multi-case constraints (`normal` vs `max`) worked well in v1.8 waivers, proving case-scoped quantities belong on values themselves. |
+| **2. Coexisting lifecycle stages (design / specified / purchased / as-built)** | **Confirmed** | F-26: `pipeline_section.land_plat` forced parallel keys (`id_mm_pre_d19` vs `selected_id_d19_mm`) and overwrites across pre-D-19 design (562 mm), post-D-19 spec (552 mm), and X70 corrective design (566 mm). |
+| **3. Bi-temporal facts (`effective_at` vs `timestamp`)** | **Confirmed** | All 72 Cycle 3 events only record ingestion time (`2026-12-29`), collapsing 2015 FEED decisions (D-19, K29 Rev0) and 2026 Cycle 3 testbed actions onto one timeline. |
+| **4. Entity identity lifecycle (split, merge, renumber, cancel)** | **Confirmed** | White Rose already exhibits split geometry (`land_plat` 90 km K29 vs 88.35 km subsea-only K33), cancelled equipment (`03-EX33002` eliminated by D-19), and misprinted P&ID tags (`35-HCV-012` vs `D12`), none of which have first-class identity-preserving events. |
+| **5. Multi-store federation** | **Confirmed (moderate)** | White Rose spans Capture Power (OPP), National Grid Carbon (T&S), and UK Planning Inspectorate (DCO). Today all 13 KKDs and 75 entities live in one monolithic store; cross-org provenance requires selective cross-store references rather than full-log `sync`. |
+| **6. Optional SQLite index for scale** | **Not supported (by Cycle 3 load alone)** | At 194 events / 75 entities (309 KB), `validate --strict` and all 6 governance views run in <0.5 s. Keep as an optional architectural pivot for 100k+ event stores, not as an empirically observed Cycle 3 bottleneck. |
+| **7. Transactional CR rollback / compensating-event semantics** | **New (emerged from Cycle 3)** | F-21 / F-22: Rejecting `cr.barm_partial_reject` after partial implementation (`evt-0174`) left an orphaned value in `station.barm@v3` with zero `validate` warnings. v2 needs first-class compensating-reversal events or staging/commit semantics for multi-edit CRs. |

@@ -1,0 +1,282 @@
+{
+  "id": "requirement.land_plat_sizing",
+  "kind": "requirement",
+  "history": [
+    "evt-0162",
+    "evt-0163",
+    "evt-0165"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "Offshore trunk ID >= 545.0 mm (normal, illustrative) and >= 558.0 mm (max, illustrative)",
+        "req_status": "approved",
+        "layer": "policy",
+        "source": {
+          "document": "doc.k29",
+          "revision": "FEED-Rev0",
+          "clause": "Sec 4.3.9"
+        },
+        "target": [
+          "pipeline_section.land_plat"
+        ],
+        "allocations": [
+          {
+            "subject": "pipeline_section.land_plat",
+            "field": "selected_id_d19_mm",
+            "confirmed_req_version": 1
+          }
+        ],
+        "constraints": [
+          {
+            "field": "selected_id_d19_mm",
+            "op": ">=",
+            "value": 545.0,
+            "case": "normal",
+            "message": "Normal flow min ID 545.0 mm"
+          },
+          {
+            "field": "selected_id_d19_mm",
+            "op": ">=",
+            "value": 558.0,
+            "case": "max",
+            "message": "Max flow min ID 558.0 mm"
+          }
+        ]
+      },
+      "title": "Landfall-Endurance Offshore ID Cases (Illustrative)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T08:41:21-06:00",
+        "rationale": "Define offshore trunk ID sizing cases (illustrative thresholds)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K29@FEED-Rev0"
+          }
+        ]
+      },
+      "event_id": "evt-0162"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "statement": "Offshore trunk ID >= 545.0 mm (normal, illustrative) and >= 558.0 mm (max, illustrative)",
+        "req_status": "approved",
+        "layer": "delivery",
+        "source": {
+          "document": "doc.k29",
+          "revision": "FEED-Rev0",
+          "clause": "Sec 4.3.9"
+        },
+        "target": [
+          "pipeline_section.land_plat"
+        ],
+        "allocations": [
+          {
+            "subject": "pipeline_section.land_plat",
+            "field": "selected_id_d19_mm",
+            "confirmed_req_version": 1
+          }
+        ],
+        "constraints": [
+          {
+            "field": "selected_id_d19_mm",
+            "op": ">=",
+            "value": 545.0,
+            "case": "normal",
+            "message": "Normal flow min ID 545.0 mm"
+          },
+          {
+            "field": "selected_id_d19_mm",
+            "op": ">=",
+            "value": 558.0,
+            "case": "max",
+            "message": "Max flow min ID 558.0 mm"
+          }
+        ]
+      },
+      "title": "Landfall-Endurance Offshore ID Cases (Illustrative)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T08:41:43-06:00",
+        "rationale": "Classify hydraulic ID sizing trade-off as delivery layer (not mandatory policy floor)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K29@FEED-Rev0"
+          }
+        ]
+      },
+      "event_id": "evt-0163",
+      "field_provenance": {
+        "layer": {
+          "kind": "sourced",
+          "origin": "specified",
+          "sources": [
+            {
+              "document": "doc.k29",
+              "revision": "FEED-Rev0",
+              "clause": "Sec 4.3.9"
+            }
+          ]
+        }
+      }
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "statement": "Offshore trunk ID >= 545.0 mm (normal, illustrative) and >= 558.0 mm (max, illustrative)",
+        "req_status": "approved",
+        "layer": "delivery",
+        "source": {
+          "document": "doc.k29",
+          "revision": "FEED-Rev0",
+          "clause": "Sec 4.3.9"
+        },
+        "target": [
+          "pipeline_section.land_plat"
+        ],
+        "allocations": [
+          {
+            "subject": "pipeline_section.land_plat",
+            "field": "selected_id_d19_mm",
+            "confirmed_req_version": 1
+          }
+        ],
+        "constraints": [
+          {
+            "field": "selected_id_d19_mm",
+            "op": ">=",
+            "value": 545.0,
+            "case": "normal",
+            "message": "Normal flow min ID 545.0 mm"
+          },
+          {
+            "field": "selected_id_d19_mm",
+            "op": ">=",
+            "value": 564.0,
+            "case": "max",
+            "message": "Max flow min ID 564.0 mm (worsened)"
+          }
+        ]
+      },
+      "title": "Landfall-Endurance Offshore ID Cases (Illustrative)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T08:41:44-06:00",
+        "rationale": "Worsen illustrative max-flow min ID from 558.0 to 564.0 mm after roughness sensitivity",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K29@FEED-Rev0"
+          }
+        ]
+      },
+      "event_id": "evt-0165",
+      "field_provenance": {
+        "layer": {
+          "kind": "sourced",
+          "origin": "specified",
+          "sources": [
+            {
+              "document": "doc.k29",
+              "revision": "FEED-Rev0",
+              "clause": "Sec 4.3.9"
+            }
+          ]
+        },
+        "constraints": {
+          "kind": "derived",
+          "origin": "calculated",
+          "rationale": "Illustrative roughness sensitivity raising max min ID to 564.0 mm"
+        }
+      }
+    }
+  },
+  "version": 3,
+  "status": "Preliminary",
+  "data": {
+    "statement": "Offshore trunk ID >= 545.0 mm (normal, illustrative) and >= 558.0 mm (max, illustrative)",
+    "req_status": "approved",
+    "layer": "delivery",
+    "source": {
+      "document": "doc.k29",
+      "revision": "FEED-Rev0",
+      "clause": "Sec 4.3.9"
+    },
+    "target": [
+      "pipeline_section.land_plat"
+    ],
+    "allocations": [
+      {
+        "subject": "pipeline_section.land_plat",
+        "field": "selected_id_d19_mm",
+        "confirmed_req_version": 1
+      }
+    ],
+    "constraints": [
+      {
+        "field": "selected_id_d19_mm",
+        "op": ">=",
+        "value": 545.0,
+        "case": "normal",
+        "message": "Normal flow min ID 545.0 mm"
+      },
+      {
+        "field": "selected_id_d19_mm",
+        "op": ">=",
+        "value": 564.0,
+        "case": "max",
+        "message": "Max flow min ID 564.0 mm (worsened)"
+      }
+    ]
+  },
+  "title": "Landfall-Endurance Offshore ID Cases (Illustrative)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "lead_eng",
+    "actor": "lead_eng.agent",
+    "timestamp": "2026-12-29T08:41:44-06:00",
+    "rationale": "Worsen illustrative max-flow min ID from 558.0 to 564.0 mm after roughness sensitivity",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "K29@FEED-Rev0"
+      }
+    ]
+  },
+  "field_provenance": {
+    "layer": {
+      "kind": "sourced",
+      "origin": "specified",
+      "sources": [
+        {
+          "document": "doc.k29",
+          "revision": "FEED-Rev0",
+          "clause": "Sec 4.3.9"
+        }
+      ]
+    },
+    "constraints": {
+      "kind": "derived",
+      "origin": "calculated",
+      "rationale": "Illustrative roughness sensitivity raising max min ID to 564.0 mm"
+    }
+  },
+  "materialized": true
+}

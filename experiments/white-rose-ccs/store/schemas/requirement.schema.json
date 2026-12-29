@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "white-rose-ccs/schemas/requirement.schema.json",
+  "$id": "house-sot/schemas/requirement.schema.json",
   "title": "Layered requirement with explicit override resolution",
   "type": "object",
   "required": [
@@ -154,9 +154,11 @@
               "role": {
                 "enum": [
                   "admin",
-                  "contributor",
+                  "process_capture",
+                  "pipeline_transport",
+                  "offshore_storage",
+                  "hse_controls",
                   "reviewer",
-                  "observer",
                   "system"
                 ]
               },
@@ -198,7 +200,12 @@
                         "calc_spec",
                         "binding",
                         "decision",
-                        "note"
+                        "issue",
+                        "note",
+                        "baseline",
+                        "change_request",
+                        "approval",
+                        "waiver"
                       ]
                     },
                     "ref": {
@@ -249,8 +256,7 @@
         "type": "object",
         "required": [
           "field",
-          "op",
-          "value"
+          "op"
         ],
         "properties": {
           "field": {
@@ -267,7 +273,15 @@
               "==",
               "!=",
               "in",
-              "not_in"
+              "not_in",
+              "exists",
+              "non_empty",
+              "eq_ref",
+              "gte_ref",
+              "lte_ref",
+              "gt_ref",
+              "lt_ref",
+              "all_equal"
             ]
           },
           "value": {
@@ -280,9 +294,44 @@
           "message": {
             "type": "string",
             "description": "Optional human-readable explanation on violation."
+          },
+          "ref_entity": {
+            "type": "string",
+            "description": "Reference entity id for eq_ref."
+          },
+          "ref_field": {
+            "type": "string",
+            "description": "Reference dotted field path for *_ref entity references (defaults to field)."
+          },
+          "ref_binding": {
+            "type": "string",
+            "description": "Reference calc binding id for calc-bound *_ref constraints."
+          },
+          "ref_output": {
+            "type": "string",
+            "description": "Reference output key in calc binding result (defaults to field)."
+          },
+          "tolerance": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Optional non-negative numeric tolerance for *_ref comparisons."
           }
         }
       }
+    },
+    "target_kind": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "Wildcard targeting by entity kind (string or list of kinds)."
     }
   }
 }

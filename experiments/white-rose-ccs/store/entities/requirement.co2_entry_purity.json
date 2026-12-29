@@ -101,22 +101,32 @@
         "layer": {
           "kind": "sourced",
           "sources": [
-            "K23 p.22 Table 2.14 Note 2"
+            {
+              "document": "K23 p.22 Table 2.14 Note 2"
+            }
           ]
         },
         "constraints": {
           "kind": "sourced",
           "sources": [
-            "K23 p.22 Table 2.14 Note 2",
-            "K41 p.7"
+            {
+              "document": "K23 p.22 Table 2.14 Note 2"
+            },
+            {
+              "document": "K41 p.7"
+            }
           ],
           "rationale": "Minimum CO2 entry purity floor >= 96 mol% enforced across all T&S streams."
         },
         "permit_context_note": {
           "kind": "sourced",
           "sources": [
-            "EP-Info p.51",
-            "K41 p.7"
+            {
+              "document": "EP-Info p.51"
+            },
+            {
+              "document": "K41 p.7"
+            }
           ],
           "rationale": "Captures WR-99 lower permit-answer figure (95% typical) without relaxing the >= 96 mol% pipeline entry floor."
         }
@@ -174,22 +184,32 @@
     "layer": {
       "kind": "sourced",
       "sources": [
-        "K23 p.22 Table 2.14 Note 2"
+        {
+          "document": "K23 p.22 Table 2.14 Note 2"
+        }
       ]
     },
     "constraints": {
       "kind": "sourced",
       "sources": [
-        "K23 p.22 Table 2.14 Note 2",
-        "K41 p.7"
+        {
+          "document": "K23 p.22 Table 2.14 Note 2"
+        },
+        {
+          "document": "K41 p.7"
+        }
       ],
       "rationale": "Minimum CO2 entry purity floor >= 96 mol% enforced across all T&S streams."
     },
     "permit_context_note": {
       "kind": "sourced",
       "sources": [
-        "EP-Info p.51",
-        "K41 p.7"
+        {
+          "document": "EP-Info p.51"
+        },
+        {
+          "document": "K41 p.7"
+        }
       ],
       "rationale": "Captures WR-99 lower permit-answer figure (95% typical) without relaxing the >= 96 mol% pipeline entry floor."
     }

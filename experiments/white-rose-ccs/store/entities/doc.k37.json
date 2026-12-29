@@ -1,0 +1,59 @@
+{
+  "id": "doc.k37",
+  "kind": "document",
+  "history": [
+    "evt-0132"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "doc_number": "K37",
+        "revision": "FEED-Rev0",
+        "doc_type": "approved_design",
+        "issued_by": "National Grid Carbon"
+      },
+      "title": "K37 — Offshore Topsides Engineering Report",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T08:39:16-06:00",
+        "rationale": "Register White Rose KKD K37 at FEED-Rev0 for governed provenance",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K37@FEED-Rev0"
+          }
+        ]
+      },
+      "event_id": "evt-0132"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "doc_number": "K37",
+    "revision": "FEED-Rev0",
+    "doc_type": "approved_design",
+    "issued_by": "National Grid Carbon"
+  },
+  "title": "K37 — Offshore Topsides Engineering Report",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "lead_eng",
+    "actor": "lead_eng.agent",
+    "timestamp": "2026-12-29T08:39:16-06:00",
+    "rationale": "Register White Rose KKD K37 at FEED-Rev0 for governed provenance",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "K37@FEED-Rev0"
+      }
+    ]
+  },
+  "materialized": true
+}

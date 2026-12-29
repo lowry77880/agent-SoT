@@ -1,0 +1,1108 @@
+{
+  "id": "cr.drax_delivery_flow",
+  "kind": "change_request",
+  "history": [
+    "evt-0138",
+    "evt-0139",
+    "evt-0140",
+    "evt-0142",
+    "evt-0143"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "cr_status": "proposed",
+        "requester": "cold_start.agent",
+        "rationale": "Add K02 p.22 design flow 305,374 kg/h to baselined station.drax",
+        "affected_targets": [
+          {
+            "subject": "station.drax",
+            "fields": [
+              "co2_delivery_design_flow_kgh"
+            ]
+          }
+        ],
+        "impact_analysis": {
+          "targets": [
+            "station.drax"
+          ],
+          "transitive_targets": [
+            "conflict.wr54_comah_tier",
+            "equipment.opp_lox_storage",
+            "pipeline_section.drax_camb",
+            "requirement.co2_entry_purity",
+            "requirement.onshore_maop",
+            "requirement.ts_design_flow",
+            "stream.s01_drax_out"
+          ],
+          "max_depth": 2,
+          "requirements": [
+            {
+              "id": "requirement.co2_entry_purity",
+              "title": "Pipeline Entry CO2 Purity >= 96 mol%",
+              "version": 2,
+              "req_status": "Verified",
+              "relations": [
+                "predicate:stream.s01_drax_out"
+              ],
+              "hop": 2
+            },
+            {
+              "id": "requirement.onshore_maop",
+              "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+              "version": 2,
+              "req_status": "Verified",
+              "relations": [
+                "predicate:pipeline_section.drax_camb",
+                "ref:pipeline_section.drax_camb"
+              ],
+              "hop": 2
+            },
+            {
+              "id": "requirement.ts_design_flow",
+              "title": "T&S Design Mass Flow == 305,374 kg/h",
+              "version": 2,
+              "req_status": "Verified",
+              "relations": [
+                "predicate:stream.s01_drax_out"
+              ],
+              "hop": 2
+            }
+          ],
+          "bindings": [],
+          "derived_fields": [
+            {
+              "subject": "conflict.wr54_comah_tier",
+              "field": "reversion_trigger"
+            },
+            {
+              "subject": "equipment.opp_lox_storage",
+              "field": "backup_lox_hold_time_full_load_h"
+            },
+            {
+              "subject": "equipment.opp_lox_storage",
+              "field": "backup_lox_usable_mass_after_t"
+            },
+            {
+              "subject": "pipeline_section.drax_camb",
+              "field": "id_mm"
+            },
+            {
+              "subject": "stream.s01_drax_out",
+              "field": "design_margin_over_kellingley_pct"
+            },
+            {
+              "subject": "stream.s01_drax_out",
+              "field": "volumetric_flow_m3h"
+            }
+          ],
+          "referencing_entities": [
+            {
+              "id": "conflict.wr54_comah_tier",
+              "kind": "conflict",
+              "title": "WR-54: OPP COMAH tier stated differently across K12, K03, and K05 D-01",
+              "hop": 2
+            },
+            {
+              "id": "equipment.opp_lox_storage",
+              "kind": "equipment",
+              "title": "OPP Back-up LOX Storage & COMAH Classification",
+              "hop": 1
+            },
+            {
+              "id": "pipeline_section.drax_camb",
+              "kind": "pipeline_section",
+              "title": "Drax to Camblesforth Feeder (300 mm ND)",
+              "hop": 1
+            },
+            {
+              "id": "requirement.onshore_maop",
+              "kind": "requirement",
+              "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+              "hop": 2
+            },
+            {
+              "id": "stream.s01_drax_out",
+              "kind": "stream",
+              "title": "Stream 1 — Feed Outlet from Drax",
+              "hop": 1
+            }
+          ],
+          "open_conflicts": [],
+          "open_issues": [
+            {
+              "id": "issue.wr33_wr99_drax_export_basis_and_permit_purity",
+              "severity": "warning",
+              "summary": "WR-33/WR-99 capture-to-transport interface discrepancy: EP-Info p.51 permit answers state 95 mol% typical CO2 export purity (below the >=96 mol% regulatory pipeline entry requirement in requirement.co2_entry_purity / K02 / K23 Table 2.14 Note 2), while OPP FEED confirmed 99.9 mol% (K23 p.19 Table 2.11 Stream 21-D) and T&S H&MB uses 99.7 mol% (K23 p.22). Five CO2 export flow figures also appear across K02 (306 t/h p.18; 290,832x1.05 p.21; 291 t/h p.39; 305.4 t/h p.57), K23 (305,374 kg/h T&S design vs 269,380 kg/h Kellingley coal), and EP-Info (269 t/h). Permit basis should be reconciled with confirmed 99.9 mol% GPU export and 305,374 kg/h T&S design basis."
+            }
+          ],
+          "baselines": [
+            {
+              "id": "baseline.feed_offshore",
+              "seq": 137,
+              "state_hash": "2cbfbaa472bc"
+            },
+            {
+              "id": "baseline.feed_onshore",
+              "seq": 136,
+              "state_hash": "787e4c2d0ab7"
+            }
+          ],
+          "summary": {
+            "requirements": 3,
+            "bindings": 0,
+            "derived_fields": 6,
+            "referencing_entities": 5,
+            "open_conflicts": 0,
+            "open_issues": 1,
+            "baselines": 2,
+            "transitive_targets": 7,
+            "max_depth": 2
+          }
+        },
+        "linked_events": [],
+        "approved_fields": [
+          "co2_delivery_design_flow_kgh"
+        ]
+      },
+      "title": "Record Drax AGI CO2 design flow basis (K02 p.22)",
+      "refs": [
+        "station.drax"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "process_capture",
+        "actor": "cold_start.agent",
+        "timestamp": "2026-12-29T08:40:14-06:00",
+        "rationale": "Add K02 p.22 design flow 305,374 kg/h to baselined station.drax",
+        "evidence": [
+          {
+            "kind": "change_request",
+            "ref": "cr.drax_delivery_flow"
+          }
+        ]
+      },
+      "event_id": "evt-0138"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "cr_status": "assessed",
+        "requester": "cold_start.agent",
+        "rationale": "Add K02 p.22 design flow 305,374 kg/h to baselined station.drax",
+        "affected_targets": [
+          {
+            "subject": "station.drax",
+            "fields": [
+              "co2_delivery_design_flow_kgh"
+            ]
+          }
+        ],
+        "impact_analysis": {
+          "targets": [
+            "station.drax"
+          ],
+          "transitive_targets": [
+            "conflict.wr54_comah_tier",
+            "cr.drax_delivery_flow",
+            "equipment.opp_lox_storage",
+            "pipeline_section.drax_camb",
+            "requirement.co2_entry_purity",
+            "requirement.onshore_maop",
+            "requirement.ts_design_flow",
+            "stream.s01_drax_out"
+          ],
+          "max_depth": 2,
+          "requirements": [
+            {
+              "id": "requirement.co2_entry_purity",
+              "title": "Pipeline Entry CO2 Purity >= 96 mol%",
+              "version": 2,
+              "req_status": "Verified",
+              "relations": [
+                "predicate:stream.s01_drax_out"
+              ],
+              "hop": 2
+            },
+            {
+              "id": "requirement.onshore_maop",
+              "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+              "version": 2,
+              "req_status": "Verified",
+              "relations": [
+                "predicate:pipeline_section.drax_camb",
+                "ref:pipeline_section.drax_camb"
+              ],
+              "hop": 2
+            },
+            {
+              "id": "requirement.ts_design_flow",
+              "title": "T&S Design Mass Flow == 305,374 kg/h",
+              "version": 2,
+              "req_status": "Verified",
+              "relations": [
+                "predicate:stream.s01_drax_out"
+              ],
+              "hop": 2
+            }
+          ],
+          "bindings": [],
+          "derived_fields": [
+            {
+              "subject": "conflict.wr54_comah_tier",
+              "field": "reversion_trigger"
+            },
+            {
+              "subject": "equipment.opp_lox_storage",
+              "field": "backup_lox_hold_time_full_load_h"
+            },
+            {
+              "subject": "equipment.opp_lox_storage",
+              "field": "backup_lox_usable_mass_after_t"
+            },
+            {
+              "subject": "pipeline_section.drax_camb",
+              "field": "id_mm"
+            },
+            {
+              "subject": "stream.s01_drax_out",
+              "field": "design_margin_over_kellingley_pct"
+            },
+            {
+              "subject": "stream.s01_drax_out",
+              "field": "volumetric_flow_m3h"
+            }
+          ],
+          "referencing_entities": [
+            {
+              "id": "conflict.wr54_comah_tier",
+              "kind": "conflict",
+              "title": "WR-54: OPP COMAH tier stated differently across K12, K03, and K05 D-01",
+              "hop": 2
+            },
+            {
+              "id": "cr.drax_delivery_flow",
+              "kind": "change_request",
+              "title": "Record Drax AGI CO2 design flow basis (K02 p.22)",
+              "hop": 1
+            },
+            {
+              "id": "equipment.opp_lox_storage",
+              "kind": "equipment",
+              "title": "OPP Back-up LOX Storage & COMAH Classification",
+              "hop": 1
+            },
+            {
+              "id": "pipeline_section.drax_camb",
+              "kind": "pipeline_section",
+              "title": "Drax to Camblesforth Feeder (300 mm ND)",
+              "hop": 1
+            },
+            {
+              "id": "requirement.onshore_maop",
+              "kind": "requirement",
+              "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+              "hop": 2
+            },
+            {
+              "id": "stream.s01_drax_out",
+              "kind": "stream",
+              "title": "Stream 1 — Feed Outlet from Drax",
+              "hop": 1
+            }
+          ],
+          "open_conflicts": [],
+          "open_issues": [
+            {
+              "id": "issue.wr33_wr99_drax_export_basis_and_permit_purity",
+              "severity": "warning",
+              "summary": "WR-33/WR-99 capture-to-transport interface discrepancy: EP-Info p.51 permit answers state 95 mol% typical CO2 export purity (below the >=96 mol% regulatory pipeline entry requirement in requirement.co2_entry_purity / K02 / K23 Table 2.14 Note 2), while OPP FEED confirmed 99.9 mol% (K23 p.19 Table 2.11 Stream 21-D) and T&S H&MB uses 99.7 mol% (K23 p.22). Five CO2 export flow figures also appear across K02 (306 t/h p.18; 290,832x1.05 p.21; 291 t/h p.39; 305.4 t/h p.57), K23 (305,374 kg/h T&S design vs 269,380 kg/h Kellingley coal), and EP-Info (269 t/h). Permit basis should be reconciled with confirmed 99.9 mol% GPU export and 305,374 kg/h T&S design basis."
+            }
+          ],
+          "baselines": [
+            {
+              "id": "baseline.feed_offshore",
+              "seq": 137,
+              "state_hash": "2cbfbaa472bc"
+            },
+            {
+              "id": "baseline.feed_onshore",
+              "seq": 136,
+              "state_hash": "787e4c2d0ab7"
+            }
+          ],
+          "summary": {
+            "requirements": 3,
+            "bindings": 0,
+            "derived_fields": 6,
+            "referencing_entities": 6,
+            "open_conflicts": 0,
+            "open_issues": 1,
+            "baselines": 2,
+            "transitive_targets": 8,
+            "max_depth": 2
+          }
+        },
+        "linked_events": [],
+        "approved_fields": [
+          "co2_delivery_design_flow_kgh"
+        ]
+      },
+      "title": "Record Drax AGI CO2 design flow basis (K02 p.22)",
+      "refs": [
+        "station.drax"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T08:40:14-06:00",
+        "rationale": "Impact limited to station.drax metadata",
+        "evidence": [
+          {
+            "kind": "change_request",
+            "ref": "cr.drax_delivery_flow"
+          }
+        ]
+      },
+      "event_id": "evt-0139"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "cr_status": "approved",
+        "requester": "cold_start.agent",
+        "rationale": "Add K02 p.22 design flow 305,374 kg/h to baselined station.drax",
+        "affected_targets": [
+          {
+            "subject": "station.drax",
+            "fields": [
+              "co2_delivery_design_flow_kgh"
+            ]
+          }
+        ],
+        "impact_analysis": {
+          "targets": [
+            "station.drax"
+          ],
+          "transitive_targets": [
+            "conflict.wr54_comah_tier",
+            "cr.drax_delivery_flow",
+            "equipment.opp_lox_storage",
+            "pipeline_section.drax_camb",
+            "requirement.co2_entry_purity",
+            "requirement.onshore_maop",
+            "requirement.ts_design_flow",
+            "stream.s01_drax_out"
+          ],
+          "max_depth": 2,
+          "requirements": [
+            {
+              "id": "requirement.co2_entry_purity",
+              "title": "Pipeline Entry CO2 Purity >= 96 mol%",
+              "version": 2,
+              "req_status": "Verified",
+              "relations": [
+                "predicate:stream.s01_drax_out"
+              ],
+              "hop": 2
+            },
+            {
+              "id": "requirement.onshore_maop",
+              "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+              "version": 2,
+              "req_status": "Verified",
+              "relations": [
+                "predicate:pipeline_section.drax_camb",
+                "ref:pipeline_section.drax_camb"
+              ],
+              "hop": 2
+            },
+            {
+              "id": "requirement.ts_design_flow",
+              "title": "T&S Design Mass Flow == 305,374 kg/h",
+              "version": 2,
+              "req_status": "Verified",
+              "relations": [
+                "predicate:stream.s01_drax_out"
+              ],
+              "hop": 2
+            }
+          ],
+          "bindings": [],
+          "derived_fields": [
+            {
+              "subject": "conflict.wr54_comah_tier",
+              "field": "reversion_trigger"
+            },
+            {
+              "subject": "equipment.opp_lox_storage",
+              "field": "backup_lox_hold_time_full_load_h"
+            },
+            {
+              "subject": "equipment.opp_lox_storage",
+              "field": "backup_lox_usable_mass_after_t"
+            },
+            {
+              "subject": "pipeline_section.drax_camb",
+              "field": "id_mm"
+            },
+            {
+              "subject": "stream.s01_drax_out",
+              "field": "design_margin_over_kellingley_pct"
+            },
+            {
+              "subject": "stream.s01_drax_out",
+              "field": "volumetric_flow_m3h"
+            }
+          ],
+          "referencing_entities": [
+            {
+              "id": "conflict.wr54_comah_tier",
+              "kind": "conflict",
+              "title": "WR-54: OPP COMAH tier stated differently across K12, K03, and K05 D-01",
+              "hop": 2
+            },
+            {
+              "id": "cr.drax_delivery_flow",
+              "kind": "change_request",
+              "title": "Record Drax AGI CO2 design flow basis (K02 p.22)",
+              "hop": 1
+            },
+            {
+              "id": "equipment.opp_lox_storage",
+              "kind": "equipment",
+              "title": "OPP Back-up LOX Storage & COMAH Classification",
+              "hop": 1
+            },
+            {
+              "id": "pipeline_section.drax_camb",
+              "kind": "pipeline_section",
+              "title": "Drax to Camblesforth Feeder (300 mm ND)",
+              "hop": 1
+            },
+            {
+              "id": "requirement.onshore_maop",
+              "kind": "requirement",
+              "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+              "hop": 2
+            },
+            {
+              "id": "stream.s01_drax_out",
+              "kind": "stream",
+              "title": "Stream 1 — Feed Outlet from Drax",
+              "hop": 1
+            }
+          ],
+          "open_conflicts": [],
+          "open_issues": [
+            {
+              "id": "issue.wr33_wr99_drax_export_basis_and_permit_purity",
+              "severity": "warning",
+              "summary": "WR-33/WR-99 capture-to-transport interface discrepancy: EP-Info p.51 permit answers state 95 mol% typical CO2 export purity (below the >=96 mol% regulatory pipeline entry requirement in requirement.co2_entry_purity / K02 / K23 Table 2.14 Note 2), while OPP FEED confirmed 99.9 mol% (K23 p.19 Table 2.11 Stream 21-D) and T&S H&MB uses 99.7 mol% (K23 p.22). Five CO2 export flow figures also appear across K02 (306 t/h p.18; 290,832x1.05 p.21; 291 t/h p.39; 305.4 t/h p.57), K23 (305,374 kg/h T&S design vs 269,380 kg/h Kellingley coal), and EP-Info (269 t/h). Permit basis should be reconciled with confirmed 99.9 mol% GPU export and 305,374 kg/h T&S design basis."
+            }
+          ],
+          "baselines": [
+            {
+              "id": "baseline.feed_offshore",
+              "seq": 137,
+              "state_hash": "2cbfbaa472bc"
+            },
+            {
+              "id": "baseline.feed_onshore",
+              "seq": 136,
+              "state_hash": "787e4c2d0ab7"
+            }
+          ],
+          "summary": {
+            "requirements": 3,
+            "bindings": 0,
+            "derived_fields": 6,
+            "referencing_entities": 6,
+            "open_conflicts": 0,
+            "open_issues": 1,
+            "baselines": 2,
+            "transitive_targets": 8,
+            "max_depth": 2
+          }
+        },
+        "linked_events": [],
+        "approved_fields": [
+          "co2_delivery_design_flow_kgh"
+        ]
+      },
+      "title": "Record Drax AGI CO2 design flow basis (K02 p.22)",
+      "refs": [
+        "station.drax"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T08:40:14-06:00",
+        "rationale": "Approved K02 p.22 flow addition",
+        "evidence": [
+          {
+            "kind": "change_request",
+            "ref": "cr.drax_delivery_flow"
+          }
+        ]
+      },
+      "event_id": "evt-0140"
+    },
+    "4": {
+      "version": 4,
+      "status": "Preliminary",
+      "data": {
+        "cr_status": "implemented",
+        "requester": "cold_start.agent",
+        "rationale": "Add K02 p.22 design flow 305,374 kg/h to baselined station.drax",
+        "affected_targets": [
+          {
+            "subject": "station.drax",
+            "fields": [
+              "co2_delivery_design_flow_kgh"
+            ]
+          }
+        ],
+        "impact_analysis": {
+          "targets": [
+            "station.drax"
+          ],
+          "transitive_targets": [
+            "conflict.wr54_comah_tier",
+            "cr.drax_delivery_flow",
+            "equipment.opp_lox_storage",
+            "pipeline_section.drax_camb",
+            "requirement.co2_entry_purity",
+            "requirement.onshore_maop",
+            "requirement.ts_design_flow",
+            "stream.s01_drax_out"
+          ],
+          "max_depth": 2,
+          "requirements": [
+            {
+              "id": "requirement.co2_entry_purity",
+              "title": "Pipeline Entry CO2 Purity >= 96 mol%",
+              "version": 2,
+              "req_status": "Verified",
+              "relations": [
+                "predicate:stream.s01_drax_out"
+              ],
+              "hop": 2
+            },
+            {
+              "id": "requirement.onshore_maop",
+              "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+              "version": 2,
+              "req_status": "Verified",
+              "relations": [
+                "predicate:pipeline_section.drax_camb",
+                "ref:pipeline_section.drax_camb"
+              ],
+              "hop": 2
+            },
+            {
+              "id": "requirement.ts_design_flow",
+              "title": "T&S Design Mass Flow == 305,374 kg/h",
+              "version": 2,
+              "req_status": "Verified",
+              "relations": [
+                "predicate:stream.s01_drax_out"
+              ],
+              "hop": 2
+            }
+          ],
+          "bindings": [],
+          "derived_fields": [
+            {
+              "subject": "conflict.wr54_comah_tier",
+              "field": "reversion_trigger"
+            },
+            {
+              "subject": "equipment.opp_lox_storage",
+              "field": "backup_lox_hold_time_full_load_h"
+            },
+            {
+              "subject": "equipment.opp_lox_storage",
+              "field": "backup_lox_usable_mass_after_t"
+            },
+            {
+              "subject": "pipeline_section.drax_camb",
+              "field": "id_mm"
+            },
+            {
+              "subject": "stream.s01_drax_out",
+              "field": "design_margin_over_kellingley_pct"
+            },
+            {
+              "subject": "stream.s01_drax_out",
+              "field": "volumetric_flow_m3h"
+            }
+          ],
+          "referencing_entities": [
+            {
+              "id": "conflict.wr54_comah_tier",
+              "kind": "conflict",
+              "title": "WR-54: OPP COMAH tier stated differently across K12, K03, and K05 D-01",
+              "hop": 2
+            },
+            {
+              "id": "cr.drax_delivery_flow",
+              "kind": "change_request",
+              "title": "Record Drax AGI CO2 design flow basis (K02 p.22)",
+              "hop": 1
+            },
+            {
+              "id": "equipment.opp_lox_storage",
+              "kind": "equipment",
+              "title": "OPP Back-up LOX Storage & COMAH Classification",
+              "hop": 1
+            },
+            {
+              "id": "pipeline_section.drax_camb",
+              "kind": "pipeline_section",
+              "title": "Drax to Camblesforth Feeder (300 mm ND)",
+              "hop": 1
+            },
+            {
+              "id": "requirement.onshore_maop",
+              "kind": "requirement",
+              "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+              "hop": 2
+            },
+            {
+              "id": "stream.s01_drax_out",
+              "kind": "stream",
+              "title": "Stream 1 — Feed Outlet from Drax",
+              "hop": 1
+            }
+          ],
+          "open_conflicts": [],
+          "open_issues": [
+            {
+              "id": "issue.wr33_wr99_drax_export_basis_and_permit_purity",
+              "severity": "warning",
+              "summary": "WR-33/WR-99 capture-to-transport interface discrepancy: EP-Info p.51 permit answers state 95 mol% typical CO2 export purity (below the >=96 mol% regulatory pipeline entry requirement in requirement.co2_entry_purity / K02 / K23 Table 2.14 Note 2), while OPP FEED confirmed 99.9 mol% (K23 p.19 Table 2.11 Stream 21-D) and T&S H&MB uses 99.7 mol% (K23 p.22). Five CO2 export flow figures also appear across K02 (306 t/h p.18; 290,832x1.05 p.21; 291 t/h p.39; 305.4 t/h p.57), K23 (305,374 kg/h T&S design vs 269,380 kg/h Kellingley coal), and EP-Info (269 t/h). Permit basis should be reconciled with confirmed 99.9 mol% GPU export and 305,374 kg/h T&S design basis."
+            }
+          ],
+          "baselines": [
+            {
+              "id": "baseline.feed_offshore",
+              "seq": 137,
+              "state_hash": "2cbfbaa472bc"
+            },
+            {
+              "id": "baseline.feed_onshore",
+              "seq": 136,
+              "state_hash": "787e4c2d0ab7"
+            }
+          ],
+          "summary": {
+            "requirements": 3,
+            "bindings": 0,
+            "derived_fields": 6,
+            "referencing_entities": 6,
+            "open_conflicts": 0,
+            "open_issues": 1,
+            "baselines": 2,
+            "transitive_targets": 8,
+            "max_depth": 2
+          }
+        },
+        "linked_events": [],
+        "approved_fields": [
+          "co2_delivery_design_flow_kgh"
+        ]
+      },
+      "title": "Record Drax AGI CO2 design flow basis (K02 p.22)",
+      "refs": [
+        "station.drax"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "process_capture",
+        "actor": "cold_start.agent",
+        "timestamp": "2026-12-29T08:40:15-06:00",
+        "rationale": "Applied to station.drax@v4",
+        "evidence": [
+          {
+            "kind": "change_request",
+            "ref": "cr.drax_delivery_flow"
+          }
+        ]
+      },
+      "event_id": "evt-0142"
+    },
+    "5": {
+      "version": 5,
+      "status": "Preliminary",
+      "data": {
+        "cr_status": "closed",
+        "requester": "cold_start.agent",
+        "rationale": "Add K02 p.22 design flow 305,374 kg/h to baselined station.drax",
+        "affected_targets": [
+          {
+            "subject": "station.drax",
+            "fields": [
+              "co2_delivery_design_flow_kgh"
+            ]
+          }
+        ],
+        "impact_analysis": {
+          "targets": [
+            "station.drax"
+          ],
+          "transitive_targets": [
+            "conflict.wr54_comah_tier",
+            "cr.drax_delivery_flow",
+            "equipment.opp_lox_storage",
+            "pipeline_section.drax_camb",
+            "requirement.co2_entry_purity",
+            "requirement.onshore_maop",
+            "requirement.ts_design_flow",
+            "stream.s01_drax_out"
+          ],
+          "max_depth": 2,
+          "requirements": [
+            {
+              "id": "requirement.co2_entry_purity",
+              "title": "Pipeline Entry CO2 Purity >= 96 mol%",
+              "version": 2,
+              "req_status": "Verified",
+              "relations": [
+                "predicate:stream.s01_drax_out"
+              ],
+              "hop": 2
+            },
+            {
+              "id": "requirement.onshore_maop",
+              "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+              "version": 2,
+              "req_status": "Verified",
+              "relations": [
+                "predicate:pipeline_section.drax_camb",
+                "ref:pipeline_section.drax_camb"
+              ],
+              "hop": 2
+            },
+            {
+              "id": "requirement.ts_design_flow",
+              "title": "T&S Design Mass Flow == 305,374 kg/h",
+              "version": 2,
+              "req_status": "Verified",
+              "relations": [
+                "predicate:stream.s01_drax_out"
+              ],
+              "hop": 2
+            }
+          ],
+          "bindings": [],
+          "derived_fields": [
+            {
+              "subject": "conflict.wr54_comah_tier",
+              "field": "reversion_trigger"
+            },
+            {
+              "subject": "equipment.opp_lox_storage",
+              "field": "backup_lox_hold_time_full_load_h"
+            },
+            {
+              "subject": "equipment.opp_lox_storage",
+              "field": "backup_lox_usable_mass_after_t"
+            },
+            {
+              "subject": "pipeline_section.drax_camb",
+              "field": "id_mm"
+            },
+            {
+              "subject": "stream.s01_drax_out",
+              "field": "design_margin_over_kellingley_pct"
+            },
+            {
+              "subject": "stream.s01_drax_out",
+              "field": "volumetric_flow_m3h"
+            }
+          ],
+          "referencing_entities": [
+            {
+              "id": "conflict.wr54_comah_tier",
+              "kind": "conflict",
+              "title": "WR-54: OPP COMAH tier stated differently across K12, K03, and K05 D-01",
+              "hop": 2
+            },
+            {
+              "id": "cr.drax_delivery_flow",
+              "kind": "change_request",
+              "title": "Record Drax AGI CO2 design flow basis (K02 p.22)",
+              "hop": 1
+            },
+            {
+              "id": "equipment.opp_lox_storage",
+              "kind": "equipment",
+              "title": "OPP Back-up LOX Storage & COMAH Classification",
+              "hop": 1
+            },
+            {
+              "id": "pipeline_section.drax_camb",
+              "kind": "pipeline_section",
+              "title": "Drax to Camblesforth Feeder (300 mm ND)",
+              "hop": 1
+            },
+            {
+              "id": "requirement.onshore_maop",
+              "kind": "requirement",
+              "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+              "hop": 2
+            },
+            {
+              "id": "stream.s01_drax_out",
+              "kind": "stream",
+              "title": "Stream 1 — Feed Outlet from Drax",
+              "hop": 1
+            }
+          ],
+          "open_conflicts": [],
+          "open_issues": [
+            {
+              "id": "issue.wr33_wr99_drax_export_basis_and_permit_purity",
+              "severity": "warning",
+              "summary": "WR-33/WR-99 capture-to-transport interface discrepancy: EP-Info p.51 permit answers state 95 mol% typical CO2 export purity (below the >=96 mol% regulatory pipeline entry requirement in requirement.co2_entry_purity / K02 / K23 Table 2.14 Note 2), while OPP FEED confirmed 99.9 mol% (K23 p.19 Table 2.11 Stream 21-D) and T&S H&MB uses 99.7 mol% (K23 p.22). Five CO2 export flow figures also appear across K02 (306 t/h p.18; 290,832x1.05 p.21; 291 t/h p.39; 305.4 t/h p.57), K23 (305,374 kg/h T&S design vs 269,380 kg/h Kellingley coal), and EP-Info (269 t/h). Permit basis should be reconciled with confirmed 99.9 mol% GPU export and 305,374 kg/h T&S design basis."
+            }
+          ],
+          "baselines": [
+            {
+              "id": "baseline.feed_offshore",
+              "seq": 137,
+              "state_hash": "2cbfbaa472bc"
+            },
+            {
+              "id": "baseline.feed_onshore",
+              "seq": 136,
+              "state_hash": "787e4c2d0ab7"
+            }
+          ],
+          "summary": {
+            "requirements": 3,
+            "bindings": 0,
+            "derived_fields": 6,
+            "referencing_entities": 6,
+            "open_conflicts": 0,
+            "open_issues": 1,
+            "baselines": 2,
+            "transitive_targets": 8,
+            "max_depth": 2
+          }
+        },
+        "linked_events": [],
+        "approved_fields": [
+          "co2_delivery_design_flow_kgh"
+        ]
+      },
+      "title": "Record Drax AGI CO2 design flow basis (K02 p.22)",
+      "refs": [
+        "station.drax"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T08:40:15-06:00",
+        "rationale": "Verified and closed",
+        "evidence": [
+          {
+            "kind": "change_request",
+            "ref": "cr.drax_delivery_flow"
+          }
+        ]
+      },
+      "event_id": "evt-0143"
+    }
+  },
+  "version": 5,
+  "status": "Preliminary",
+  "data": {
+    "cr_status": "closed",
+    "requester": "cold_start.agent",
+    "rationale": "Add K02 p.22 design flow 305,374 kg/h to baselined station.drax",
+    "affected_targets": [
+      {
+        "subject": "station.drax",
+        "fields": [
+          "co2_delivery_design_flow_kgh"
+        ]
+      }
+    ],
+    "impact_analysis": {
+      "targets": [
+        "station.drax"
+      ],
+      "transitive_targets": [
+        "conflict.wr54_comah_tier",
+        "cr.drax_delivery_flow",
+        "equipment.opp_lox_storage",
+        "pipeline_section.drax_camb",
+        "requirement.co2_entry_purity",
+        "requirement.onshore_maop",
+        "requirement.ts_design_flow",
+        "stream.s01_drax_out"
+      ],
+      "max_depth": 2,
+      "requirements": [
+        {
+          "id": "requirement.co2_entry_purity",
+          "title": "Pipeline Entry CO2 Purity >= 96 mol%",
+          "version": 2,
+          "req_status": "Verified",
+          "relations": [
+            "predicate:stream.s01_drax_out"
+          ],
+          "hop": 2
+        },
+        {
+          "id": "requirement.onshore_maop",
+          "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+          "version": 2,
+          "req_status": "Verified",
+          "relations": [
+            "predicate:pipeline_section.drax_camb",
+            "ref:pipeline_section.drax_camb"
+          ],
+          "hop": 2
+        },
+        {
+          "id": "requirement.ts_design_flow",
+          "title": "T&S Design Mass Flow == 305,374 kg/h",
+          "version": 2,
+          "req_status": "Verified",
+          "relations": [
+            "predicate:stream.s01_drax_out"
+          ],
+          "hop": 2
+        }
+      ],
+      "bindings": [],
+      "derived_fields": [
+        {
+          "subject": "conflict.wr54_comah_tier",
+          "field": "reversion_trigger"
+        },
+        {
+          "subject": "equipment.opp_lox_storage",
+          "field": "backup_lox_hold_time_full_load_h"
+        },
+        {
+          "subject": "equipment.opp_lox_storage",
+          "field": "backup_lox_usable_mass_after_t"
+        },
+        {
+          "subject": "pipeline_section.drax_camb",
+          "field": "id_mm"
+        },
+        {
+          "subject": "stream.s01_drax_out",
+          "field": "design_margin_over_kellingley_pct"
+        },
+        {
+          "subject": "stream.s01_drax_out",
+          "field": "volumetric_flow_m3h"
+        }
+      ],
+      "referencing_entities": [
+        {
+          "id": "conflict.wr54_comah_tier",
+          "kind": "conflict",
+          "title": "WR-54: OPP COMAH tier stated differently across K12, K03, and K05 D-01",
+          "hop": 2
+        },
+        {
+          "id": "cr.drax_delivery_flow",
+          "kind": "change_request",
+          "title": "Record Drax AGI CO2 design flow basis (K02 p.22)",
+          "hop": 1
+        },
+        {
+          "id": "equipment.opp_lox_storage",
+          "kind": "equipment",
+          "title": "OPP Back-up LOX Storage & COMAH Classification",
+          "hop": 1
+        },
+        {
+          "id": "pipeline_section.drax_camb",
+          "kind": "pipeline_section",
+          "title": "Drax to Camblesforth Feeder (300 mm ND)",
+          "hop": 1
+        },
+        {
+          "id": "requirement.onshore_maop",
+          "kind": "requirement",
+          "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+          "hop": 2
+        },
+        {
+          "id": "stream.s01_drax_out",
+          "kind": "stream",
+          "title": "Stream 1 — Feed Outlet from Drax",
+          "hop": 1
+        }
+      ],
+      "open_conflicts": [],
+      "open_issues": [
+        {
+          "id": "issue.wr33_wr99_drax_export_basis_and_permit_purity",
+          "severity": "warning",
+          "summary": "WR-33/WR-99 capture-to-transport interface discrepancy: EP-Info p.51 permit answers state 95 mol% typical CO2 export purity (below the >=96 mol% regulatory pipeline entry requirement in requirement.co2_entry_purity / K02 / K23 Table 2.14 Note 2), while OPP FEED confirmed 99.9 mol% (K23 p.19 Table 2.11 Stream 21-D) and T&S H&MB uses 99.7 mol% (K23 p.22). Five CO2 export flow figures also appear across K02 (306 t/h p.18; 290,832x1.05 p.21; 291 t/h p.39; 305.4 t/h p.57), K23 (305,374 kg/h T&S design vs 269,380 kg/h Kellingley coal), and EP-Info (269 t/h). Permit basis should be reconciled with confirmed 99.9 mol% GPU export and 305,374 kg/h T&S design basis."
+        }
+      ],
+      "baselines": [
+        {
+          "id": "baseline.feed_offshore",
+          "seq": 137,
+          "state_hash": "2cbfbaa472bc"
+        },
+        {
+          "id": "baseline.feed_onshore",
+          "seq": 136,
+          "state_hash": "787e4c2d0ab7"
+        }
+      ],
+      "summary": {
+        "requirements": 3,
+        "bindings": 0,
+        "derived_fields": 6,
+        "referencing_entities": 6,
+        "open_conflicts": 0,
+        "open_issues": 1,
+        "baselines": 2,
+        "transitive_targets": 8,
+        "max_depth": 2
+      }
+    },
+    "linked_events": [],
+    "approved_fields": [
+      "co2_delivery_design_flow_kgh"
+    ]
+  },
+  "title": "Record Drax AGI CO2 design flow basis (K02 p.22)",
+  "refs": [
+    "station.drax"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "lead_eng",
+    "actor": "lead_eng.agent",
+    "timestamp": "2026-12-29T08:40:15-06:00",
+    "rationale": "Verified and closed",
+    "evidence": [
+      {
+        "kind": "change_request",
+        "ref": "cr.drax_delivery_flow"
+      }
+    ]
+  },
+  "materialized": true
+}

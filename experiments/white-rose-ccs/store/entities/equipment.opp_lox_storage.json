@@ -247,73 +247,102 @@
         "site": {
           "kind": "sourced",
           "sources": [
-            "K05 p.9-10 (D-01)"
+            {
+              "document": "K05 p.9-10 (D-01)"
+            }
           ]
         },
         "vessel_tag": {
           "kind": "sourced",
           "sources": [
-            "K24 p.21 (Table 2.14, Air Separation Plant)"
+            {
+              "document": "K24 p.21 (Table 2.14, Air Separation Plant)"
+            }
           ]
         },
         "vessel_type": {
           "kind": "sourced",
           "sources": [
-            "K24 p.21 (Table 2.14, Tag 7132)"
+            {
+              "document": "K24 p.21 (Table 2.14, Tag 7132)"
+            }
           ]
         },
         "backup_lox_tanks_before": {
           "kind": "sourced",
           "sources": [
-            "K05 p.9-10 (D-01)",
-            "K24 p.21 (Table 2.14, Tag 7132 qty=4)"
+            {
+              "document": "K05 p.9-10 (D-01)"
+            },
+            {
+              "document": "K24 p.21 (Table 2.14, Tag 7132 qty=4)"
+            }
           ]
         },
         "backup_lox_tanks_after": {
           "kind": "sourced",
           "sources": [
-            "K05 p.9-10 (D-01)"
+            {
+              "document": "K05 p.9-10 (D-01)"
+            }
           ],
           "decision_ref": "decision.d01_lox_reduction"
         },
         "evaporator_tag": {
           "kind": "sourced",
           "sources": [
-            "K24 p.21 (Table 2.14, Tag 7116)"
+            {
+              "document": "K24 p.21 (Table 2.14, Tag 7116)"
+            }
           ]
         },
         "evaporator_capacity_kgh": {
           "kind": "sourced",
           "sources": [
-            "K24 p.21 (Table 2.14, Tag 7116)"
+            {
+              "document": "K24 p.21 (Table 2.14, Tag 7116)"
+            }
           ]
         },
         "backup_pump_tag": {
           "kind": "sourced",
           "sources": [
-            "K24 p.20 (Table 2.13, Tag P7165)"
+            {
+              "document": "K24 p.20 (Table 2.13, Tag P7165)"
+            }
           ]
         },
         "backup_pump_qty": {
           "kind": "sourced",
           "sources": [
-            "K24 p.20 (Table 2.13, Tag P7165)"
+            {
+              "document": "K24 p.20 (Table 2.13, Tag P7165)"
+            }
           ]
         },
         "asu_go2_total_kgh": {
           "kind": "sourced",
           "sources": [
-            "K23 p.21 (Table 2.13, Stream GO 295, 2x50% ASUs)"
+            {
+              "document": "K23 p.21 (Table 2.13, Stream GO 295, 2x50% ASUs)"
+            }
           ]
         },
         "comah_tier": {
           "kind": "sourced",
           "sources": [
-            "K05 p.10 (D-01)",
-            "K12 p.22"
+            {
+              "document": "K05 p.10 (D-01)"
+            },
+            {
+              "document": "K12 p.22"
+            }
           ],
           "competing": [
-            "upper_tier pre-LOX-cut basis (K12 p.27, K12 p.43, K03)"
+            {
+              "value": "upper_tier pre-LOX-cut basis (K12 p.27, K12 p.43, K03)",
+              "source": "unspecified"
+            }
           ],
           "decision_ref": "decision.d01_lox_reduction",
           "rationale": "Lower-tier COMAH holds conditional on D-01 LOX cut to 1x300 m3; WR-54 resolved conditional on D-01."
@@ -321,10 +350,18 @@
         "comah_condition_note": {
           "kind": "sourced",
           "sources": [
-            "K05 p.9-10 (D-01)",
-            "K12 p.22",
-            "K12 p.27",
-            "K12 p.43"
+            {
+              "document": "K05 p.9-10 (D-01)"
+            },
+            {
+              "document": "K12 p.22"
+            },
+            {
+              "document": "K12 p.27"
+            },
+            {
+              "document": "K12 p.43"
+            }
           ],
           "decision_ref": "decision.d01_lox_reduction"
         },
@@ -335,8 +372,12 @@
         "backup_lox_usable_mass_after_t": {
           "kind": "derived",
           "sources": [
-            "K05 p.9-10 (D-01)",
-            "K24 p.21 (Table 2.14, Tag 7132)"
+            {
+              "document": "K05 p.9-10 (D-01)"
+            },
+            {
+              "document": "K24 p.21 (Table 2.14, Tag 7132)"
+            }
           ],
           "decision_ref": "decision.d01_lox_reduction",
           "rationale": "Derived from 1 x 300 m3 * 0.90 (assumed usable fill) * 1.141 t/m3 (saturated LOX liquid density at -183 C) = 308.1 t, sitting between COMAH oxygen lower-tier (200 t) and upper-tier (2,000 t) thresholds."
@@ -344,8 +385,12 @@
         "backup_lox_hold_time_full_load_h": {
           "kind": "derived",
           "sources": [
-            "K23 p.21 (Table 2.13, Stream GO 295)",
-            "K05 p.9-10 (D-01)"
+            {
+              "document": "K23 p.21 (Table 2.13, Stream GO 295)"
+            },
+            {
+              "document": "K05 p.9-10 (D-01)"
+            }
           ],
           "decision_ref": "decision.d01_lox_reduction",
           "rationale": "Derived from backup_lox_usable_mass_after_t / (asu_go2_total_kgh / 1000) = 308.1 t / 270 t/h = 1.14 h at 100% boiler GO2 demand (~2.28 h at 50% ramp target)."
@@ -414,73 +459,102 @@
     "site": {
       "kind": "sourced",
       "sources": [
-        "K05 p.9-10 (D-01)"
+        {
+          "document": "K05 p.9-10 (D-01)"
+        }
       ]
     },
     "vessel_tag": {
       "kind": "sourced",
       "sources": [
-        "K24 p.21 (Table 2.14, Air Separation Plant)"
+        {
+          "document": "K24 p.21 (Table 2.14, Air Separation Plant)"
+        }
       ]
     },
     "vessel_type": {
       "kind": "sourced",
       "sources": [
-        "K24 p.21 (Table 2.14, Tag 7132)"
+        {
+          "document": "K24 p.21 (Table 2.14, Tag 7132)"
+        }
       ]
     },
     "backup_lox_tanks_before": {
       "kind": "sourced",
       "sources": [
-        "K05 p.9-10 (D-01)",
-        "K24 p.21 (Table 2.14, Tag 7132 qty=4)"
+        {
+          "document": "K05 p.9-10 (D-01)"
+        },
+        {
+          "document": "K24 p.21 (Table 2.14, Tag 7132 qty=4)"
+        }
       ]
     },
     "backup_lox_tanks_after": {
       "kind": "sourced",
       "sources": [
-        "K05 p.9-10 (D-01)"
+        {
+          "document": "K05 p.9-10 (D-01)"
+        }
       ],
       "decision_ref": "decision.d01_lox_reduction"
     },
     "evaporator_tag": {
       "kind": "sourced",
       "sources": [
-        "K24 p.21 (Table 2.14, Tag 7116)"
+        {
+          "document": "K24 p.21 (Table 2.14, Tag 7116)"
+        }
       ]
     },
     "evaporator_capacity_kgh": {
       "kind": "sourced",
       "sources": [
-        "K24 p.21 (Table 2.14, Tag 7116)"
+        {
+          "document": "K24 p.21 (Table 2.14, Tag 7116)"
+        }
       ]
     },
     "backup_pump_tag": {
       "kind": "sourced",
       "sources": [
-        "K24 p.20 (Table 2.13, Tag P7165)"
+        {
+          "document": "K24 p.20 (Table 2.13, Tag P7165)"
+        }
       ]
     },
     "backup_pump_qty": {
       "kind": "sourced",
       "sources": [
-        "K24 p.20 (Table 2.13, Tag P7165)"
+        {
+          "document": "K24 p.20 (Table 2.13, Tag P7165)"
+        }
       ]
     },
     "asu_go2_total_kgh": {
       "kind": "sourced",
       "sources": [
-        "K23 p.21 (Table 2.13, Stream GO 295, 2x50% ASUs)"
+        {
+          "document": "K23 p.21 (Table 2.13, Stream GO 295, 2x50% ASUs)"
+        }
       ]
     },
     "comah_tier": {
       "kind": "sourced",
       "sources": [
-        "K05 p.10 (D-01)",
-        "K12 p.22"
+        {
+          "document": "K05 p.10 (D-01)"
+        },
+        {
+          "document": "K12 p.22"
+        }
       ],
       "competing": [
-        "upper_tier pre-LOX-cut basis (K12 p.27, K12 p.43, K03)"
+        {
+          "value": "upper_tier pre-LOX-cut basis (K12 p.27, K12 p.43, K03)",
+          "source": "unspecified"
+        }
       ],
       "decision_ref": "decision.d01_lox_reduction",
       "rationale": "Lower-tier COMAH holds conditional on D-01 LOX cut to 1x300 m3; WR-54 resolved conditional on D-01."
@@ -488,10 +562,18 @@
     "comah_condition_note": {
       "kind": "sourced",
       "sources": [
-        "K05 p.9-10 (D-01)",
-        "K12 p.22",
-        "K12 p.27",
-        "K12 p.43"
+        {
+          "document": "K05 p.9-10 (D-01)"
+        },
+        {
+          "document": "K12 p.22"
+        },
+        {
+          "document": "K12 p.27"
+        },
+        {
+          "document": "K12 p.43"
+        }
       ],
       "decision_ref": "decision.d01_lox_reduction"
     },
@@ -502,8 +584,12 @@
     "backup_lox_usable_mass_after_t": {
       "kind": "derived",
       "sources": [
-        "K05 p.9-10 (D-01)",
-        "K24 p.21 (Table 2.14, Tag 7132)"
+        {
+          "document": "K05 p.9-10 (D-01)"
+        },
+        {
+          "document": "K24 p.21 (Table 2.14, Tag 7132)"
+        }
       ],
       "decision_ref": "decision.d01_lox_reduction",
       "rationale": "Derived from 1 x 300 m3 * 0.90 (assumed usable fill) * 1.141 t/m3 (saturated LOX liquid density at -183 C) = 308.1 t, sitting between COMAH oxygen lower-tier (200 t) and upper-tier (2,000 t) thresholds."
@@ -511,8 +597,12 @@
     "backup_lox_hold_time_full_load_h": {
       "kind": "derived",
       "sources": [
-        "K23 p.21 (Table 2.13, Stream GO 295)",
-        "K05 p.9-10 (D-01)"
+        {
+          "document": "K23 p.21 (Table 2.13, Stream GO 295)"
+        },
+        {
+          "document": "K05 p.9-10 (D-01)"
+        }
       ],
       "decision_ref": "decision.d01_lox_reduction",
       "rationale": "Derived from backup_lox_usable_mass_after_t / (asu_go2_total_kgh / 1000) = 308.1 t / 270 t/h = 1.14 h at 100% boiler GO2 demand (~2.28 h at 50% ramp target)."

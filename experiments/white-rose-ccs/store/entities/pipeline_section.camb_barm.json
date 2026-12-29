@@ -4,7 +4,8 @@
   "history": [
     "evt-0013",
     "evt-0052",
-    "evt-0077"
+    "evt-0077",
+    "evt-0146"
   ],
   "versions": {
     "1": {
@@ -469,7 +470,7 @@
           "competing": [
             {
               "value": 69,
-              "sources": [
+              "source": [
                 {
                   "document": "K29",
                   "page": 24,
@@ -479,7 +480,7 @@
             },
             {
               "value": 67,
-              "sources": [
+              "source": [
                 {
                   "document": "K35"
                 }
@@ -487,7 +488,7 @@
             },
             {
               "value": 60,
-              "sources": [
+              "source": [
                 {
                   "document": "K43"
                 },
@@ -520,7 +521,7 @@
           "competing": [
             {
               "value": 150,
-              "sources": [
+              "source": [
                 {
                   "document": "K43",
                   "page": 9
@@ -583,9 +584,317 @@
           "rationale": "Derived Darcy-Weisbach friction drop scaled to DCO length 68.0 km from wrc.json base gradient 0.013704 bar/km * 68.0 km = 0.932 bar (depends on assumed roughness_mm=0.045; wrc.json used 69 km giving 0.946 bar)."
         }
       }
+    },
+    "4": {
+      "version": 4,
+      "status": "Preliminary",
+      "data": {
+        "from_station": "station.camb",
+        "to_station": "station.barm",
+        "nd_mm": 600,
+        "od_mm": 610.0,
+        "wt_min_mm": 19.1,
+        "grade": "L450 / X65",
+        "length_km": 68,
+        "maop_barg": 135,
+        "design_temp_c": "0 to 25",
+        "design_code": "PD 8010-1",
+        "roughness_mm": 0.045,
+        "_provenance": {
+          "od_mm": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 24,
+                "ref": "Section 4.3.7, Table 4.12"
+              }
+            ]
+          },
+          "wt_min_mm": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 24,
+                "ref": "Section 4.3.7, Table 4.12"
+              }
+            ]
+          },
+          "length_km": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "PL-ExA",
+                "p": 75
+              },
+              {
+                "k": "PL-DL",
+                "p": 2
+              }
+            ],
+            "decision_ref": "decision.wr02_wr50_trunk_length",
+            "note": "Adopted 68.0 km DCO basis; sensitivity 66.3-69.0 km (K35 67, K29 69); rejected K43/K44 60 km"
+          },
+          "maop_barg": {
+            "status": "sourced",
+            "src": [
+              {
+                "k": "K29",
+                "p": 24,
+                "ref": "Table 4.12"
+              },
+              {
+                "k": "K02",
+                "p": 53
+              },
+              {
+                "k": "PL-ExA",
+                "p": 75
+              }
+            ],
+            "decision_ref": "decision.wr17_maop_resolution",
+            "note": "Rejected K43 p.9 150 barg outlier"
+          },
+          "roughness_mm": {
+            "status": "assumed",
+            "rationale": "Assumed 0.045 mm for new commercial carbon steel pipe (not published in White Rose KKDs; matches wrc.json hydraulic basis)",
+            "ref": "calc/wrc.json"
+          }
+        },
+        "id_mm": 571.8,
+        "base_velocity_ms": 0.389,
+        "base_dp_bar_total": 0.932,
+        "design_code_edition": "PD 8010-1 (K29 Sec 4.3.7)"
+      },
+      "title": "Camblesforth to Barmston Onshore Trunk (600 mm ND)",
+      "refs": [
+        "station.camb",
+        "station.barm"
+      ],
+      "tags": [
+        "pipeline",
+        "onshore"
+      ],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "pipeline_transport.agent",
+        "timestamp": "2026-12-29T08:40:17-06:00",
+        "rationale": "Record K29 p.24 PD 8010-1 citation",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K29@FEED-Rev0"
+          }
+        ]
+      },
+      "event_id": "evt-0146",
+      "field_provenance": {
+        "nd_mm": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 24,
+              "ref": "Section 4.3.7, Table 4.12"
+            }
+          ]
+        },
+        "od_mm": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 24,
+              "ref": "Section 4.3.7, Table 4.12"
+            }
+          ]
+        },
+        "wt_min_mm": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 24,
+              "ref": "Section 4.3.7, Table 4.12"
+            }
+          ]
+        },
+        "grade": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 24,
+              "ref": "Section 4.3.7, Table 4.12"
+            }
+          ]
+        },
+        "design_temp_c": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 24,
+              "ref": "Section 4.3.7, Table 4.12"
+            }
+          ]
+        },
+        "design_code": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 24,
+              "ref": "Section 4.3.7, Table 4.12"
+            }
+          ]
+        },
+        "length_km": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "PL-ExA",
+              "page": 75
+            },
+            {
+              "document": "PL-DL",
+              "page": 2
+            }
+          ],
+          "competing": [
+            {
+              "value": 69,
+              "source": [
+                {
+                  "document": "K29",
+                  "page": 24,
+                  "ref": "Table 4.12"
+                }
+              ]
+            },
+            {
+              "value": 67,
+              "source": [
+                {
+                  "document": "K35"
+                }
+              ]
+            },
+            {
+              "value": 60,
+              "source": [
+                {
+                  "document": "K43"
+                },
+                {
+                  "document": "K44"
+                }
+              ]
+            }
+          ],
+          "decision_ref": "decision.wr02_wr50_trunk_length",
+          "rationale": "Adopted 68.0 km DCO basis (sensitivity 66.3-69.0 km); rejected K43/K44 60 km."
+        },
+        "maop_barg": {
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 24,
+              "ref": "Table 4.12"
+            },
+            {
+              "document": "K02",
+              "page": 53
+            },
+            {
+              "document": "PL-ExA",
+              "page": 75
+            }
+          ],
+          "competing": [
+            {
+              "value": 150,
+              "source": [
+                {
+                  "document": "K43",
+                  "page": 9
+                }
+              ]
+            }
+          ],
+          "decision_ref": "decision.wr17_maop_resolution",
+          "rationale": "135 barg confirmed across K29, K02, and PL-ExA; rejected K43 p.9 150 barg outlier."
+        },
+        "roughness_mm": {
+          "kind": "assumed",
+          "rationale": "Assumed 0.045 mm for new commercial carbon steel pipe (not published in White Rose KKDs; matches wrc.json hydraulic basis)."
+        },
+        "id_mm": {
+          "kind": "derived",
+          "sources": [
+            {
+              "document": "K29",
+              "page": 24,
+              "ref": "Section 4.3.7, Table 4.12"
+            }
+          ],
+          "rationale": "Derived: ID = od_mm - 2 * wt_min_mm = 610 - 2 * 19.1 = 571.8 mm."
+        },
+        "base_velocity_ms": {
+          "kind": "derived",
+          "sources": [
+            {
+              "document": "K23",
+              "page": 22,
+              "ref": "Table 2.14, Stream 3"
+            },
+            {
+              "document": "K29",
+              "page": 24,
+              "ref": "Table 4.12"
+            }
+          ],
+          "rationale": "Derived Darcy-Weisbach base-case velocity at 305,374 kg/h, 103.0 barg, 18.8 C, ID 571.8 mm, rho=848.5 kg/m3: v = m/(rho*A) = 0.389 m/s (wrc.json base scenario)."
+        },
+        "base_dp_bar_total": {
+          "kind": "derived",
+          "sources": [
+            {
+              "document": "K23",
+              "page": 22,
+              "ref": "Table 2.14, Stream 3"
+            },
+            {
+              "document": "K29",
+              "page": 24,
+              "ref": "Table 4.12"
+            },
+            {
+              "document": "PL-ExA",
+              "page": 75
+            }
+          ],
+          "rationale": "Derived Darcy-Weisbach friction drop scaled to DCO length 68.0 km from wrc.json base gradient 0.013704 bar/km * 68.0 km = 0.932 bar (depends on assumed roughness_mm=0.045; wrc.json used 69 km giving 0.946 bar)."
+        },
+        "design_code_edition": {
+          "kind": "sourced",
+          "origin": "specified",
+          "specifier": "ngc_pipelines",
+          "sources": [
+            {
+              "document": "doc.k29",
+              "revision": "FEED-Rev0",
+              "clause": "Sec 4.3.7 Table 4.12"
+            }
+          ]
+        }
+      },
+      "change_request_ref": "cr.camb_barm_docref"
     }
   },
-  "version": 3,
+  "version": 4,
   "status": "Preliminary",
   "data": {
     "from_station": "station.camb",
@@ -663,7 +972,8 @@
     },
     "id_mm": 571.8,
     "base_velocity_ms": 0.389,
-    "base_dp_bar_total": 0.932
+    "base_dp_bar_total": 0.932,
+    "design_code_edition": "PD 8010-1 (K29 Sec 4.3.7)"
   },
   "title": "Camblesforth to Barmston Onshore Trunk (600 mm ND)",
   "refs": [
@@ -676,25 +986,13 @@
   ],
   "provenance": {
     "role": "pipeline_transport",
-    "actor": "agent_pipeline_transport",
-    "timestamp": "2026-12-28T16:29:32-06:00",
-    "rationale": "Migrate camb_barm to v1.4 field_provenance; add derived ID (571.8 mm) and base-case hydraulic velocity (0.389 m/s) and DCO 68 km friction drop (0.932 bar).",
+    "actor": "pipeline_transport.agent",
+    "timestamp": "2026-12-29T08:40:17-06:00",
+    "rationale": "Record K29 p.24 PD 8010-1 citation",
     "evidence": [
       {
         "kind": "document",
-        "ref": "K29-p24"
-      },
-      {
-        "kind": "document",
-        "ref": "PL-ExA-p75"
-      },
-      {
-        "kind": "document",
-        "ref": "K23-p22"
-      },
-      {
-        "kind": "calculation",
-        "ref": "wrc.json-base"
+        "ref": "K29@FEED-Rev0"
       }
     ]
   },
@@ -774,7 +1072,7 @@
       "competing": [
         {
           "value": 69,
-          "sources": [
+          "source": [
             {
               "document": "K29",
               "page": 24,
@@ -784,7 +1082,7 @@
         },
         {
           "value": 67,
-          "sources": [
+          "source": [
             {
               "document": "K35"
             }
@@ -792,7 +1090,7 @@
         },
         {
           "value": 60,
-          "sources": [
+          "source": [
             {
               "document": "K43"
             },
@@ -825,7 +1123,7 @@
       "competing": [
         {
           "value": 150,
-          "sources": [
+          "source": [
             {
               "document": "K43",
               "page": 9
@@ -886,6 +1184,18 @@
         }
       ],
       "rationale": "Derived Darcy-Weisbach friction drop scaled to DCO length 68.0 km from wrc.json base gradient 0.013704 bar/km * 68.0 km = 0.932 bar (depends on assumed roughness_mm=0.045; wrc.json used 69 km giving 0.946 bar)."
+    },
+    "design_code_edition": {
+      "kind": "sourced",
+      "origin": "specified",
+      "specifier": "ngc_pipelines",
+      "sources": [
+        {
+          "document": "doc.k29",
+          "revision": "FEED-Rev0",
+          "clause": "Sec 4.3.7 Table 4.12"
+        }
+      ]
     }
   },
   "materialized": true

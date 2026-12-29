@@ -103,56 +103,74 @@
         "stream_no": {
           "kind": "sourced",
           "sources": [
-            "K23 p.22 (Table 2.14, Stream 14)"
+            {
+              "document": "K23 p.22 (Table 2.14, Stream 14)"
+            }
           ]
         },
         "station": {
           "kind": "sourced",
           "sources": [
-            "K23 p.22 (Table 2.14, Stream 14)"
+            {
+              "document": "K23 p.22 (Table 2.14, Stream 14)"
+            }
           ]
         },
         "pressure_barg": {
           "kind": "sourced",
           "sources": [
-            "K23 p.22 (Table 2.14, Stream 14)"
+            {
+              "document": "K23 p.22 (Table 2.14, Stream 14)"
+            }
           ]
         },
         "temp_c": {
           "kind": "sourced",
           "sources": [
-            "K23 p.22 (Table 2.14, Stream 14)"
+            {
+              "document": "K23 p.22 (Table 2.14, Stream 14)"
+            }
           ]
         },
         "mass_flow_kgh": {
           "kind": "sourced",
           "sources": [
-            "K23 p.22 (Table 2.14, Stream 14)"
+            {
+              "document": "K23 p.22 (Table 2.14, Stream 14)"
+            }
           ]
         },
         "density_kgm3": {
           "kind": "sourced",
           "sources": [
-            "K23 p.22 (Table 2.14, Stream 14)"
+            {
+              "document": "K23 p.22 (Table 2.14, Stream 14)"
+            }
           ]
         },
         "co2_mol_pct": {
           "kind": "sourced",
           "sources": [
-            "K23 p.22 (Table 2.14, Stream 14)"
+            {
+              "document": "K23 p.22 (Table 2.14, Stream 14)"
+            }
           ]
         },
         "annual_mass_flow_mtpa": {
           "kind": "derived",
           "sources": [
-            "K23 p.22 (Table 2.14, Stream 14)"
+            {
+              "document": "K23 p.22 (Table 2.14, Stream 14)"
+            }
           ],
           "rationale": "305,374 kg/h * 8,760 h/yr / 1e9 = 2.675 MTPA continuous design rate at Endurance reception."
         },
         "volumetric_flow_m3h": {
           "kind": "derived",
           "sources": [
-            "K23 p.22 (Table 2.14, Stream 14)"
+            {
+              "document": "K23 p.22 (Table 2.14, Stream 14)"
+            }
           ],
           "rationale": "305,374 kg/h / 953 kg/m3 = 320.4 m3/h dense-phase volumetric reception rate."
         }
@@ -208,56 +226,74 @@
     "stream_no": {
       "kind": "sourced",
       "sources": [
-        "K23 p.22 (Table 2.14, Stream 14)"
+        {
+          "document": "K23 p.22 (Table 2.14, Stream 14)"
+        }
       ]
     },
     "station": {
       "kind": "sourced",
       "sources": [
-        "K23 p.22 (Table 2.14, Stream 14)"
+        {
+          "document": "K23 p.22 (Table 2.14, Stream 14)"
+        }
       ]
     },
     "pressure_barg": {
       "kind": "sourced",
       "sources": [
-        "K23 p.22 (Table 2.14, Stream 14)"
+        {
+          "document": "K23 p.22 (Table 2.14, Stream 14)"
+        }
       ]
     },
     "temp_c": {
       "kind": "sourced",
       "sources": [
-        "K23 p.22 (Table 2.14, Stream 14)"
+        {
+          "document": "K23 p.22 (Table 2.14, Stream 14)"
+        }
       ]
     },
     "mass_flow_kgh": {
       "kind": "sourced",
       "sources": [
-        "K23 p.22 (Table 2.14, Stream 14)"
+        {
+          "document": "K23 p.22 (Table 2.14, Stream 14)"
+        }
       ]
     },
     "density_kgm3": {
       "kind": "sourced",
       "sources": [
-        "K23 p.22 (Table 2.14, Stream 14)"
+        {
+          "document": "K23 p.22 (Table 2.14, Stream 14)"
+        }
       ]
     },
     "co2_mol_pct": {
       "kind": "sourced",
       "sources": [
-        "K23 p.22 (Table 2.14, Stream 14)"
+        {
+          "document": "K23 p.22 (Table 2.14, Stream 14)"
+        }
       ]
     },
     "annual_mass_flow_mtpa": {
       "kind": "derived",
       "sources": [
-        "K23 p.22 (Table 2.14, Stream 14)"
+        {
+          "document": "K23 p.22 (Table 2.14, Stream 14)"
+        }
       ],
       "rationale": "305,374 kg/h * 8,760 h/yr / 1e9 = 2.675 MTPA continuous design rate at Endurance reception."
     },
     "volumetric_flow_m3h": {
       "kind": "derived",
       "sources": [
-        "K23 p.22 (Table 2.14, Stream 14)"
+        {
+          "document": "K23 p.22 (Table 2.14, Stream 14)"
+        }
       ],
       "rationale": "305,374 kg/h / 953 kg/m3 = 320.4 m3/h dense-phase volumetric reception rate."
     }

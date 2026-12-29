@@ -1,0 +1,127 @@
+{
+  "id": "requirement.endurance_bhp_caprock_limit",
+  "kind": "requirement",
+  "history": [
+    "evt-0192"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "Endurance reservoir max allowable BHP shall not exceed verified caprock fracture ceiling (currently assumed 240 barg at 1,300 m TVDSS pending K39/K41 verification; D-19 235 barg + dense-phase CO2 hydrostatic head reaches >330 barg without platform HIPPS 10-AA34002-A/B-D200)",
+        "req_status": "approved",
+        "layer": "regulatory",
+        "source": {
+          "document": "doc.k41",
+          "revision": "FEED-Rev0",
+          "clause": "p.14 / K39 p.10"
+        },
+        "target": [
+          "station.plat"
+        ],
+        "allocations": [
+          {
+            "subject": "station.plat",
+            "field": "reservoir_max_allowable_bhp_barg",
+            "confirmed_req_version": 1
+          }
+        ],
+        "constraints": [
+          {
+            "field": "reservoir_max_allowable_bhp_barg",
+            "op": "<=",
+            "value": 240,
+            "message": "BHP ceiling <= 240 barg until K39/K41 fracture pressure verified"
+          }
+        ]
+      },
+      "title": "Endurance Caprock Max Allowable BHP <= 240 barg (Pending K39/K41 Verification)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "hse_controls",
+        "actor": "hse_controls.agent",
+        "timestamp": "2026-12-29T08:42:40-06:00",
+        "rationale": "Codify 240 barg assumed caprock fracture ceiling on station.plat pending K39/K41 geomechanical verification and platform HIPPS (10-AA34002-A/B-D200) confirmation under D-19 235 barg + hydrostatic head (>330 barg)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K39@FEED-Rev0"
+          },
+          {
+            "kind": "document",
+            "ref": "K41@FEED-Rev0"
+          },
+          {
+            "kind": "document",
+            "ref": "K05@FEED-Rev0"
+          },
+          {
+            "kind": "issue",
+            "ref": "issue.hse_endurance_bhp_caprock_protection"
+          }
+        ]
+      },
+      "event_id": "evt-0192"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "Endurance reservoir max allowable BHP shall not exceed verified caprock fracture ceiling (currently assumed 240 barg at 1,300 m TVDSS pending K39/K41 verification; D-19 235 barg + dense-phase CO2 hydrostatic head reaches >330 barg without platform HIPPS 10-AA34002-A/B-D200)",
+    "req_status": "approved",
+    "layer": "regulatory",
+    "source": {
+      "document": "doc.k41",
+      "revision": "FEED-Rev0",
+      "clause": "p.14 / K39 p.10"
+    },
+    "target": [
+      "station.plat"
+    ],
+    "allocations": [
+      {
+        "subject": "station.plat",
+        "field": "reservoir_max_allowable_bhp_barg",
+        "confirmed_req_version": 1
+      }
+    ],
+    "constraints": [
+      {
+        "field": "reservoir_max_allowable_bhp_barg",
+        "op": "<=",
+        "value": 240,
+        "message": "BHP ceiling <= 240 barg until K39/K41 fracture pressure verified"
+      }
+    ]
+  },
+  "title": "Endurance Caprock Max Allowable BHP <= 240 barg (Pending K39/K41 Verification)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "hse_controls",
+    "actor": "hse_controls.agent",
+    "timestamp": "2026-12-29T08:42:40-06:00",
+    "rationale": "Codify 240 barg assumed caprock fracture ceiling on station.plat pending K39/K41 geomechanical verification and platform HIPPS (10-AA34002-A/B-D200) confirmation under D-19 235 barg + hydrostatic head (>330 barg)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "K39@FEED-Rev0"
+      },
+      {
+        "kind": "document",
+        "ref": "K41@FEED-Rev0"
+      },
+      {
+        "kind": "document",
+        "ref": "K05@FEED-Rev0"
+      },
+      {
+        "kind": "issue",
+        "ref": "issue.hse_endurance_bhp_caprock_protection"
+      }
+    ]
+  },
+  "materialized": true
+}

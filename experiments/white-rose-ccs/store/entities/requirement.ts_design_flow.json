@@ -100,15 +100,23 @@
         "layer": {
           "kind": "sourced",
           "sources": [
-            "K02 p.22",
-            "K23 p.22 Table 2.14 Note 1"
+            {
+              "document": "K02 p.22"
+            },
+            {
+              "document": "K23 p.22 Table 2.14 Note 1"
+            }
           ]
         },
         "constraints": {
           "kind": "sourced",
           "sources": [
-            "K02 p.22",
-            "K23 p.22 Table 2.14 Note 1"
+            {
+              "document": "K02 p.22"
+            },
+            {
+              "document": "K23 p.22 Table 2.14 Note 1"
+            }
           ],
           "rationale": "Consistent T&S design mass flow floor (305,374 kg/h) across all main transport streams."
         }
@@ -161,15 +169,23 @@
     "layer": {
       "kind": "sourced",
       "sources": [
-        "K02 p.22",
-        "K23 p.22 Table 2.14 Note 1"
+        {
+          "document": "K02 p.22"
+        },
+        {
+          "document": "K23 p.22 Table 2.14 Note 1"
+        }
       ]
     },
     "constraints": {
       "kind": "sourced",
       "sources": [
-        "K02 p.22",
-        "K23 p.22 Table 2.14 Note 1"
+        {
+          "document": "K02 p.22"
+        },
+        {
+          "document": "K23 p.22 Table 2.14 Note 1"
+        }
       ],
       "rationale": "Consistent T&S design mass flow floor (305,374 kg/h) across all main transport streams."
     }

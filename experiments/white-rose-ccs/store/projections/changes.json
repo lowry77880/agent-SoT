@@ -1,0 +1,376 @@
+{
+  "view": "changes",
+  "renderer": "changes",
+  "input_set": "@head",
+  "input_set_hash": "9fdcad981bac",
+  "count": 11,
+  "by_status": {
+    "rejected": 3,
+    "closed": 6,
+    "approved": 2
+  },
+  "overlapping_crs": [
+    {
+      "cr_a": "cr.overlap_roughness_a",
+      "cr_a_status": "approved",
+      "cr_b": "cr.overlap_roughness_b",
+      "cr_b_status": "approved",
+      "overlaps": [
+        {
+          "subject": "pipeline_section.camb_barm",
+          "fields": [
+            "roughness_mm"
+          ]
+        }
+      ]
+    }
+  ],
+  "change_requests": [
+    {
+      "id": "cr.barm_partial_reject",
+      "version": 3,
+      "title": "Barmston winterization & ventilation update",
+      "cr_status": "rejected",
+      "requester": "pipeline_transport.agent",
+      "rationale": "Test CR rejection after partial implementation",
+      "affected_targets": [
+        {
+          "subject": "station.barm",
+          "fields": [
+            "ambient_design_min_c",
+            "pump_house_ventilation"
+          ]
+        }
+      ],
+      "impact_summary": {
+        "requirements": 5,
+        "bindings": 0,
+        "derived_fields": 8,
+        "referencing_entities": 21,
+        "open_conflicts": 1,
+        "open_issues": 4,
+        "baselines": 2,
+        "transitive_targets": 24,
+        "max_depth": 3
+      },
+      "approvals": [],
+      "linked_events": [
+        "evt-0174"
+      ],
+      "needs_cleanup": true
+    },
+    {
+      "id": "cr.camb_barm_docref",
+      "version": 3,
+      "title": "Add PD 8010-1 edition note on camb_barm",
+      "cr_status": "closed",
+      "requester": "pipeline_transport.agent",
+      "rationale": "Anchor K29 p.24 design code reference",
+      "affected_targets": [
+        {
+          "subject": "pipeline_section.camb_barm",
+          "fields": [
+            "design_code_edition"
+          ]
+        }
+      ],
+      "impact_summary": {
+        "requirements": 2,
+        "bindings": 0,
+        "derived_fields": 0,
+        "referencing_entities": 6,
+        "open_conflicts": 0,
+        "open_issues": 0,
+        "baselines": 2,
+        "transitive_targets": 7,
+        "max_depth": 2
+      },
+      "approvals": [],
+      "linked_events": [
+        "evt-0146"
+      ],
+      "needs_cleanup": false
+    },
+    {
+      "id": "cr.drax_camb_crossing_id",
+      "version": 3,
+      "title": "Record Drax-Camblesforth crossing spool ID (289.8 mm, K29 Table 4.11)",
+      "cr_status": "closed",
+      "requester": "pipeline_transport.agent",
+      "rationale": "Record real K29 p.23 crossing wall 17.05 mm -> 289.8 mm ID and base flow 305,374 kg/h",
+      "affected_targets": [
+        {
+          "subject": "pipeline_section.drax_camb",
+          "fields": [
+            "selected_crossing_id_mm",
+            "operating_flow_kgh"
+          ]
+        }
+      ],
+      "impact_summary": {
+        "requirements": 1,
+        "bindings": 0,
+        "derived_fields": 0,
+        "referencing_entities": 2,
+        "open_conflicts": 0,
+        "open_issues": 1,
+        "baselines": 2,
+        "transitive_targets": 2,
+        "max_depth": 1
+      },
+      "approvals": [],
+      "linked_events": [
+        "evt-0151"
+      ],
+      "needs_cleanup": false
+    },
+    {
+      "id": "cr.drax_camb_upsize",
+      "version": 3,
+      "title": "Upsize Drax-Camblesforth crossing spool ID to 305.0 mm (illustrative)",
+      "cr_status": "closed",
+      "requester": "pipeline_transport.agent",
+      "rationale": "Close re-flagged max-flow waiver after min ID climbed to 302.0 mm",
+      "affected_targets": [
+        {
+          "subject": "pipeline_section.drax_camb",
+          "fields": [
+            "selected_crossing_id_mm"
+          ]
+        }
+      ],
+      "impact_summary": {
+        "requirements": 3,
+        "bindings": 0,
+        "derived_fields": 0,
+        "referencing_entities": 3,
+        "open_conflicts": 0,
+        "open_issues": 1,
+        "baselines": 2,
+        "transitive_targets": 5,
+        "max_depth": 1
+      },
+      "approvals": [],
+      "linked_events": [
+        "evt-0157"
+      ],
+      "needs_cleanup": false
+    },
+    {
+      "id": "cr.drax_delivery_flow",
+      "version": 5,
+      "title": "Record Drax AGI CO2 design flow basis (K02 p.22)",
+      "cr_status": "closed",
+      "requester": "cold_start.agent",
+      "rationale": "Add K02 p.22 design flow 305,374 kg/h to baselined station.drax",
+      "affected_targets": [
+        {
+          "subject": "station.drax",
+          "fields": [
+            "co2_delivery_design_flow_kgh"
+          ]
+        }
+      ],
+      "impact_summary": {
+        "requirements": 3,
+        "bindings": 0,
+        "derived_fields": 6,
+        "referencing_entities": 6,
+        "open_conflicts": 0,
+        "open_issues": 1,
+        "baselines": 2,
+        "transitive_targets": 8,
+        "max_depth": 2
+      },
+      "approvals": [],
+      "linked_events": [
+        "evt-0141"
+      ],
+      "needs_cleanup": false
+    },
+    {
+      "id": "cr.land_plat_d19_id",
+      "version": 3,
+      "title": "Record illustrative post-D-19 land_plat ID (552.0 mm)",
+      "cr_status": "closed",
+      "requester": "pipeline_transport.agent",
+      "rationale": "K05 p.30 D-19 thicker wall reduces ID from pre-D-19 562.0 mm to illustrative 552.0 mm",
+      "affected_targets": [
+        {
+          "subject": "pipeline_section.land_plat",
+          "fields": [
+            "selected_id_d19_mm"
+          ]
+        }
+      ],
+      "impact_summary": {
+        "requirements": 1,
+        "bindings": 0,
+        "derived_fields": 1,
+        "referencing_entities": 5,
+        "open_conflicts": 0,
+        "open_issues": 4,
+        "baselines": 2,
+        "transitive_targets": 5,
+        "max_depth": 2
+      },
+      "approvals": [],
+      "linked_events": [
+        "evt-0161"
+      ],
+      "needs_cleanup": false
+    },
+    {
+      "id": "cr.land_plat_x70_upsize",
+      "version": 3,
+      "title": "Corrective CR: X70 wall optimization raises offshore ID to 566.0 mm (illustrative)",
+      "cr_status": "closed",
+      "requester": "pipeline_transport.agent",
+      "rationale": "Resolve re-flagged waiver.land_plat_max_flow",
+      "affected_targets": [
+        {
+          "subject": "pipeline_section.land_plat",
+          "fields": [
+            "selected_id_d19_mm"
+          ]
+        }
+      ],
+      "impact_summary": {
+        "requirements": 2,
+        "bindings": 0,
+        "derived_fields": 1,
+        "referencing_entities": 6,
+        "open_conflicts": 0,
+        "open_issues": 4,
+        "baselines": 2,
+        "transitive_targets": 7,
+        "max_depth": 2
+      },
+      "approvals": [],
+      "linked_events": [
+        "evt-0168"
+      ],
+      "needs_cleanup": false
+    },
+    {
+      "id": "cr.lead_sod_test",
+      "version": 2,
+      "title": "Test lead_eng SoD block",
+      "cr_status": "rejected",
+      "requester": "lead_eng.agent",
+      "rationale": "Scenario c pure SoD test",
+      "affected_targets": [
+        {
+          "subject": "station.barm",
+          "fields": [
+            "design_note"
+          ]
+        }
+      ],
+      "impact_summary": {
+        "requirements": 5,
+        "bindings": 0,
+        "derived_fields": 8,
+        "referencing_entities": 18,
+        "open_conflicts": 1,
+        "open_issues": 4,
+        "baselines": 2,
+        "transitive_targets": 21,
+        "max_depth": 3
+      },
+      "approvals": [],
+      "linked_events": [],
+      "needs_cleanup": false
+    },
+    {
+      "id": "cr.overlap_roughness_a",
+      "version": 2,
+      "title": "Overlap A: Roughness 0.050 mm (aged carbon steel)",
+      "cr_status": "approved",
+      "requester": "pipeline_transport.agent",
+      "rationale": "Test overlapping CR detection A",
+      "affected_targets": [
+        {
+          "subject": "pipeline_section.camb_barm",
+          "fields": [
+            "roughness_mm"
+          ]
+        }
+      ],
+      "impact_summary": {
+        "requirements": 2,
+        "bindings": 0,
+        "derived_fields": 0,
+        "referencing_entities": 7,
+        "open_conflicts": 0,
+        "open_issues": 0,
+        "baselines": 2,
+        "transitive_targets": 8,
+        "max_depth": 2
+      },
+      "approvals": [],
+      "linked_events": [],
+      "needs_cleanup": false
+    },
+    {
+      "id": "cr.overlap_roughness_b",
+      "version": 2,
+      "title": "Overlap B: Roughness 0.035 mm (internally coated)",
+      "cr_status": "approved",
+      "requester": "process_capture.agent",
+      "rationale": "Test overlapping CR detection B",
+      "affected_targets": [
+        {
+          "subject": "pipeline_section.camb_barm",
+          "fields": [
+            "roughness_mm"
+          ]
+        }
+      ],
+      "impact_summary": {
+        "requirements": 2,
+        "bindings": 0,
+        "derived_fields": 0,
+        "referencing_entities": 8,
+        "open_conflicts": 0,
+        "open_issues": 0,
+        "baselines": 2,
+        "transitive_targets": 9,
+        "max_depth": 2
+      },
+      "approvals": [],
+      "linked_events": [],
+      "needs_cleanup": false
+    },
+    {
+      "id": "cr.self_approve_test",
+      "version": 2,
+      "title": "Test self-approval block",
+      "cr_status": "rejected",
+      "requester": "pipeline_transport.agent",
+      "rationale": "Scenario c test",
+      "affected_targets": [
+        {
+          "subject": "pipeline_section.drax_camb",
+          "fields": [
+            "roughness_mm"
+          ]
+        }
+      ],
+      "impact_summary": {
+        "requirements": 1,
+        "bindings": 0,
+        "derived_fields": 0,
+        "referencing_entities": 1,
+        "open_conflicts": 0,
+        "open_issues": 1,
+        "baselines": 2,
+        "transitive_targets": 1,
+        "max_depth": 1
+      },
+      "approvals": [],
+      "linked_events": [],
+      "needs_cleanup": false
+    }
+  ]
+}

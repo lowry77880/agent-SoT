@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "white-rose-ccs/schemas/view-spec.schema.json",
+  "$id": "house-sot/schemas/view-spec.schema.json",
   "title": "View spec: a live projection definition (rendered output is never primary)",
   "type": "object",
   "required": [
@@ -22,7 +22,13 @@
         "status_board",
         "assumptions",
         "schedule",
-        "staleness"
+        "staleness",
+        "traceability",
+        "suspect",
+        "changes",
+        "baselines",
+        "authority",
+        "waivers"
       ]
     },
     "input_set": {
@@ -62,9 +68,11 @@
         "role": {
           "enum": [
             "admin",
-            "contributor",
+            "process_capture",
+            "pipeline_transport",
+            "offshore_storage",
+            "hse_controls",
             "reviewer",
-            "observer",
             "system"
           ]
         },
@@ -106,7 +114,12 @@
                   "calc_spec",
                   "binding",
                   "decision",
-                  "note"
+                  "issue",
+                  "note",
+                  "baseline",
+                  "change_request",
+                  "approval",
+                  "waiver"
                 ]
               },
               "ref": {

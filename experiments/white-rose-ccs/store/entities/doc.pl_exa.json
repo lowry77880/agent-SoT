@@ -1,0 +1,59 @@
+{
+  "id": "doc.pl_exa",
+  "kind": "document",
+  "history": [
+    "evt-0135"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "doc_number": "PL-ExA",
+        "revision": "FEED-Rev0",
+        "doc_type": "regulator",
+        "issued_by": "UK Planning Inspectorate"
+      },
+      "title": "PL-ExA — DCO Examining Authority Report (Onshore Pipeline)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T08:39:17-06:00",
+        "rationale": "Register White Rose KKD PL-ExA at FEED-Rev0 for governed provenance",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "PL-ExA@FEED-Rev0"
+          }
+        ]
+      },
+      "event_id": "evt-0135"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "doc_number": "PL-ExA",
+    "revision": "FEED-Rev0",
+    "doc_type": "regulator",
+    "issued_by": "UK Planning Inspectorate"
+  },
+  "title": "PL-ExA — DCO Examining Authority Report (Onshore Pipeline)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "lead_eng",
+    "actor": "lead_eng.agent",
+    "timestamp": "2026-12-29T08:39:17-06:00",
+    "rationale": "Register White Rose KKD PL-ExA at FEED-Rev0 for governed provenance",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "PL-ExA@FEED-Rev0"
+      }
+    ]
+  },
+  "materialized": true
+}

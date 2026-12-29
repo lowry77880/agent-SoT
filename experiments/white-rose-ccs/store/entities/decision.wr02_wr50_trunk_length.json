@@ -115,7 +115,7 @@
           "competing": [
             {
               "value": 69,
-              "sources": [
+              "source": [
                 {
                   "document": "K29",
                   "page": 24
@@ -124,7 +124,7 @@
             },
             {
               "value": 67,
-              "sources": [
+              "source": [
                 {
                   "document": "K35"
                 }
@@ -132,7 +132,7 @@
             },
             {
               "value": 60,
-              "sources": [
+              "source": [
                 {
                   "document": "K43"
                 },
@@ -231,7 +231,7 @@
       "competing": [
         {
           "value": 69,
-          "sources": [
+          "source": [
             {
               "document": "K29",
               "page": 24
@@ -240,7 +240,7 @@
         },
         {
           "value": 67,
-          "sources": [
+          "source": [
             {
               "document": "K35"
             }
@@ -248,7 +248,7 @@
         },
         {
           "value": 60,
-          "sources": [
+          "source": [
             {
               "document": "K43"
             },

@@ -1,0 +1,103 @@
+{
+  "view": "waivers",
+  "renderer": "waivers",
+  "input_set": "@head",
+  "input_set_hash": "9fdcad981bac",
+  "eval_time": "2026-12-29T08:42:42-06:00",
+  "summary": {
+    "total": 2,
+    "active": 0,
+    "needs_reapproval": 0,
+    "expired": 0,
+    "ready_to_close": 0,
+    "closed": 2
+  },
+  "waivers": [
+    {
+      "id": "waiver.drax_camb_crossing_max",
+      "state": "closed",
+      "requirement": "requirement.drax_camb_sizing",
+      "targets": [
+        {
+          "subject": "pipeline_section.drax_camb",
+          "field": "selected_crossing_id_mm",
+          "cases": [
+            "max"
+          ]
+        }
+      ],
+      "basis": {
+        "requirement_version": 1,
+        "required": 295.0,
+        "actual": 289.8,
+        "sources": [
+          {
+            "document": "doc.k29",
+            "revision": "FEED-Rev0",
+            "clause": "Table 4.11"
+          }
+        ]
+      },
+      "conditions": [
+        "requirement.drax_camb_flow_cap"
+      ],
+      "text_conditions": [],
+      "residual_risk": "Reduced hydraulic margin at peak/upset flow; erosional velocity risk if flow cap bypassed",
+      "expires_at": "2027-06-30",
+      "review_by": null,
+      "actor": "hse_controls.agent",
+      "role": "hse_controls",
+      "requested_by": "pipeline_transport.agent",
+      "approval_ref": null,
+      "fixing_cr": null,
+      "closed_by": "hse_controls.agent",
+      "closed_at": "2026-12-29T08:40:54-06:00",
+      "basis_reasons": [],
+      "condition_violations": [],
+      "review_due": false
+    },
+    {
+      "id": "waiver.land_plat_max_flow",
+      "state": "closed",
+      "requirement": "requirement.land_plat_sizing",
+      "targets": [
+        {
+          "subject": "pipeline_section.land_plat",
+          "field": "selected_id_d19_mm",
+          "cases": [
+            "max"
+          ]
+        }
+      ],
+      "basis": {
+        "requirement_version": 2,
+        "required": 558.0,
+        "actual": 552.0,
+        "sources": [
+          {
+            "document": "doc.k05",
+            "revision": "FEED-Rev0",
+            "clause": "p.30 D-19"
+          }
+        ]
+      },
+      "conditions": [],
+      "text_conditions": [
+        "Cap offshore peak injection at 2.68 MTPA until D-19 wall-grade optimization complete"
+      ],
+      "residual_risk": "Higher offshore pressure drop at peak future 5.7+ MTPA rates",
+      "expires_at": "2027-06-30",
+      "review_by": null,
+      "actor": "hse_controls.agent",
+      "role": "hse_controls",
+      "requested_by": "pipeline_transport.agent",
+      "approval_ref": null,
+      "fixing_cr": null,
+      "closed_by": "hse_controls.agent",
+      "closed_at": "2026-12-29T08:41:45-06:00",
+      "basis_reasons": [],
+      "condition_violations": [],
+      "review_due": false
+    }
+  ]
+}

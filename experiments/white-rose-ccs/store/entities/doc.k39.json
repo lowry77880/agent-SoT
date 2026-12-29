@@ -1,0 +1,59 @@
+{
+  "id": "doc.k39",
+  "kind": "document",
+  "history": [
+    "evt-0133"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "doc_number": "K39",
+        "revision": "FEED-Rev0",
+        "doc_type": "approved_design",
+        "issued_by": "National Grid Carbon"
+      },
+      "title": "K39 — Endurance Storage Reservoir Engineering",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T08:39:16-06:00",
+        "rationale": "Register White Rose KKD K39 at FEED-Rev0 for governed provenance",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K39@FEED-Rev0"
+          }
+        ]
+      },
+      "event_id": "evt-0133"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "doc_number": "K39",
+    "revision": "FEED-Rev0",
+    "doc_type": "approved_design",
+    "issued_by": "National Grid Carbon"
+  },
+  "title": "K39 — Endurance Storage Reservoir Engineering",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "lead_eng",
+    "actor": "lead_eng.agent",
+    "timestamp": "2026-12-29T08:39:16-06:00",
+    "rationale": "Register White Rose KKD K39 at FEED-Rev0 for governed provenance",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "K39@FEED-Rev0"
+      }
+    ]
+  },
+  "materialized": true
+}

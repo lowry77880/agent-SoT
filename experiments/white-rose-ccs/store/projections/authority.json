@@ -1,0 +1,461 @@
+{
+  "view": "authority",
+  "renderer": "authority",
+  "input_set": "@head",
+  "input_set_hash": "9fdcad981bac",
+  "mode": "enforce",
+  "rules_count": 10,
+  "rules": [
+    {
+      "role": "admin",
+      "actions": [
+        "*"
+      ],
+      "kinds": [
+        "*"
+      ],
+      "fields": [
+        "*"
+      ]
+    },
+    {
+      "role": "lead_eng",
+      "actions": [
+        "assert",
+        "supersede",
+        "approve_change",
+        "approve",
+        "baseline",
+        "resolve_conflict"
+      ],
+      "kinds": [
+        "*"
+      ],
+      "fields": [
+        "*"
+      ]
+    },
+    {
+      "role": "hse_controls",
+      "actions": [
+        "assert",
+        "supersede",
+        "resolve_conflict",
+        "approve",
+        "waive_requirement"
+      ],
+      "kinds": [
+        "*"
+      ],
+      "fields": [
+        "*"
+      ]
+    },
+    {
+      "role": "process_capture",
+      "actions": [
+        "assert",
+        "supersede"
+      ],
+      "kinds": [
+        "station",
+        "stream",
+        "equipment",
+        "kpi",
+        "document",
+        "change_request",
+        "issue",
+        "conflict",
+        "requirement"
+      ],
+      "fields": [
+        "*"
+      ]
+    },
+    {
+      "role": "pipeline_transport",
+      "actions": [
+        "assert",
+        "supersede"
+      ],
+      "kinds": [
+        "pipeline_section",
+        "station",
+        "stream",
+        "equipment",
+        "document",
+        "change_request",
+        "issue",
+        "conflict",
+        "requirement"
+      ],
+      "fields": [
+        "*"
+      ]
+    },
+    {
+      "role": "offshore_storage",
+      "actions": [
+        "assert",
+        "supersede"
+      ],
+      "kinds": [
+        "station",
+        "equipment",
+        "pipeline_section",
+        "stream",
+        "document",
+        "change_request",
+        "issue",
+        "conflict",
+        "requirement"
+      ],
+      "fields": [
+        "*"
+      ]
+    },
+    {
+      "role": "process_capture",
+      "effect": "deny",
+      "actions": [
+        "supersede",
+        "waive_requirement",
+        "approve_change",
+        "baseline"
+      ],
+      "kinds": [
+        "station",
+        "equipment",
+        "requirement",
+        "change_request",
+        "baseline"
+      ],
+      "fields": [
+        "reservoir_max_allowable_bhp_barg",
+        "offshore_venting_philosophy",
+        "hipps_*"
+      ]
+    },
+    {
+      "role": "pipeline_transport",
+      "effect": "deny",
+      "actions": [
+        "supersede"
+      ],
+      "kinds": [
+        "station",
+        "equipment"
+      ],
+      "fields": [
+        "reservoir_max_allowable_bhp_barg",
+        "offshore_venting_philosophy",
+        "hipps_*"
+      ]
+    },
+    {
+      "role": "offshore_storage",
+      "effect": "deny",
+      "actions": [
+        "supersede"
+      ],
+      "kinds": [
+        "station",
+        "equipment"
+      ],
+      "fields": [
+        "reservoir_max_allowable_bhp_barg",
+        "offshore_venting_philosophy",
+        "hipps_*"
+      ]
+    },
+    {
+      "role": "reviewer",
+      "actions": [
+        "read"
+      ],
+      "kinds": [
+        "*"
+      ],
+      "fields": [
+        "*"
+      ]
+    }
+  ],
+  "read_scopes": {},
+  "source_trust_tiers": [
+    "regulator",
+    "client_spec",
+    "approved_design",
+    "standard",
+    "vendor_data",
+    "calculated",
+    "assumption"
+  ],
+  "conflict_suggestions": [
+    {
+      "subject": "conflict.wr27_offshore_venting",
+      "field": "resolution_status",
+      "current_value": "open",
+      "suggested": {
+        "value": "single_common_vent_15d",
+        "source": "K37 p.40",
+        "tier": "unclassified",
+        "rank": 7
+      },
+      "ranked": [
+        {
+          "value": "single_common_vent_15d",
+          "source": "K37 p.40",
+          "tier": "unclassified",
+          "rank": 7
+        },
+        {
+          "value": "separate_topsides_and_pipeline_vents",
+          "source": "K03 p.32",
+          "tier": "unclassified",
+          "rank": 7
+        },
+        {
+          "value": "no_single_point_venting_23_6d",
+          "source": "K34 p.95",
+          "tier": "unclassified",
+          "rank": 7
+        }
+      ]
+    },
+    {
+      "subject": "conflict.wr27_offshore_venting",
+      "field": "section_inventory_competing_te",
+      "current_value": [
+        "~24,000 te CO2 Barmston-to-platform largest section (K03 p.33)",
+        "~21,250 t / ~22,220 m3 subsea-only 88.35 km (K33 p.68)"
+      ],
+      "suggested": {
+        "value": "~24,000 te CO2 Barmston-to-platform (K03 p.33)",
+        "source": "unspecified",
+        "tier": "client_spec",
+        "rank": 1
+      },
+      "ranked": [
+        {
+          "value": "~24,000 te CO2 Barmston-to-platform (K03 p.33)",
+          "source": "unspecified",
+          "tier": "client_spec",
+          "rank": 1
+        },
+        {
+          "value": "~21,250 t subsea-only 88.35 km (K33 p.68)",
+          "source": "unspecified",
+          "tier": "client_spec",
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "subject": "equipment.barm_hipps_aa34001",
+      "field": "hipps_architecture_basis",
+      "current_value": "conflicted_mechanical_vs_sis",
+      "suggested": {
+        "value": "mechanical_pressure_device_on_each_valve",
+        "source": "K12 p.176",
+        "tier": "unclassified",
+        "rank": 7
+      },
+      "ranked": [
+        {
+          "value": "mechanical_pressure_device_on_each_valve",
+          "source": "K12 p.176",
+          "tier": "unclassified",
+          "rank": 7
+        },
+        {
+          "value": "pressure_sensors_safety_logic_and_actuated_valves",
+          "source": "K29 p.36; K02 p.45",
+          "tier": "unclassified",
+          "rank": 7
+        }
+      ]
+    },
+    {
+      "subject": "equipment.endurance_filters_fil32003",
+      "field": "capacity_mtpa",
+      "current_value": 5.7,
+      "suggested": {
+        "value": "5.7 MTPA (K24 p.23, K30 p.19)",
+        "source": "unspecified",
+        "tier": "client_spec",
+        "rank": 1
+      },
+      "ranked": [
+        {
+          "value": "5.7 MTPA (K24 p.23, K30 p.19)",
+          "source": "unspecified",
+          "tier": "client_spec",
+          "rank": 1
+        },
+        {
+          "value": "2.65 and 5 MTPA (K37 p.36)",
+          "source": "unspecified",
+          "tier": "client_spec",
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "subject": "equipment.endurance_filters_fil32003",
+      "field": "filtration_rating_micron",
+      "current_value": 5,
+      "suggested": {
+        "value": "5 micron or finer (K30 p.19)",
+        "source": "unspecified",
+        "tier": "client_spec",
+        "rank": 1
+      },
+      "ranked": [
+        {
+          "value": "5 micron or finer (K30 p.19)",
+          "source": "unspecified",
+          "tier": "client_spec",
+          "rank": 1
+        },
+        {
+          "value": "10 micron (K37 p.36)",
+          "source": "unspecified",
+          "tier": "client_spec",
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "subject": "equipment.endurance_future_boosters_ex33002",
+      "field": "cooler_duty_kw",
+      "current_value": 3820,
+      "suggested": {
+        "value": "3,820 kW thermal process duty (K24 p.23 Table 2.16)",
+        "source": "unspecified",
+        "tier": "client_spec",
+        "rank": 1
+      },
+      "ranked": [
+        {
+          "value": "3,820 kW thermal process duty (K24 p.23 Table 2.16)",
+          "source": "unspecified",
+          "tier": "client_spec",
+          "rank": 1
+        },
+        {
+          "value": "3,820 kW listed in power load column (K36 p.24); absorbed power unstated (WR-5)",
+          "source": "unspecified",
+          "tier": "client_spec",
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "subject": "station.plat",
+      "field": "blowdown_days",
+      "current_value": null,
+      "suggested": {
+        "value": "~15 days (K37 p.40)",
+        "source": "unspecified",
+        "tier": "client_spec",
+        "rank": 1
+      },
+      "ranked": [
+        {
+          "value": "~15 days (K37 p.40)",
+          "source": "unspecified",
+          "tier": "client_spec",
+          "rank": 1
+        },
+        {
+          "value": "23.6 days (K34 p.95)",
+          "source": "unspecified",
+          "tier": "client_spec",
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "subject": "station.plat",
+      "field": "offshore_venting_philosophy",
+      "current_value": "conflicted",
+      "suggested": {
+        "value": "single_vent_15d (K37 p.40)",
+        "source": "unspecified",
+        "tier": "client_spec",
+        "rank": 1
+      },
+      "ranked": [
+        {
+          "value": "single_vent_15d (K37 p.40)",
+          "source": "unspecified",
+          "tier": "client_spec",
+          "rank": 1
+        },
+        {
+          "value": "separate_systems (K03 p.32)",
+          "source": "unspecified",
+          "tier": "client_spec",
+          "rank": 1
+        },
+        {
+          "value": "no_single_point_vent_23_6d (K34 p.95)",
+          "source": "unspecified",
+          "tier": "client_spec",
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "subject": "station.plat",
+      "field": "reservoir_initial_pressure_barg",
+      "current_value": 140,
+      "suggested": {
+        "value": "140.0 bar at 1,300 m TVDSS (K39 p.10, K41 p.7, K43 p.9)",
+        "source": "unspecified",
+        "tier": "client_spec",
+        "rank": 1
+      },
+      "ranked": [
+        {
+          "value": "140.0 bar at 1,300 m TVDSS (K39 p.10, K41 p.7, K43 p.9)",
+          "source": "unspecified",
+          "tier": "client_spec",
+          "rank": 1
+        },
+        {
+          "value": "141.2 barg at 1,300 m TVDSS (K02 p.47)",
+          "source": "unspecified",
+          "tier": "client_spec",
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "subject": "station.plat",
+      "field": "reservoir_initial_temp_c",
+      "current_value": 55.9,
+      "suggested": {
+        "value": "55.9 C at 1,300 m TVDSS (K39 p.10, K41 p.7; 55.9-56 C K43 p.9)",
+        "source": "unspecified",
+        "tier": "client_spec",
+        "rank": 1
+      },
+      "ranked": [
+        {
+          "value": "55.9 C at 1,300 m TVDSS (K39 p.10, K41 p.7; 55.9-56 C K43 p.9)",
+          "source": "unspecified",
+          "tier": "client_spec",
+          "rank": 1
+        },
+        {
+          "value": "57.2 C at 1,300 m TVDSS (K02 p.47, K40 p.275)",
+          "source": "unspecified",
+          "tier": "client_spec",
+          "rank": 1
+        }
+      ]
+    }
+  ]
+}

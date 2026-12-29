@@ -613,7 +613,7 @@
           "competing": [
             {
               "value": "8x2.43_MTPA (ultimate total)",
-              "sources": [
+              "source": [
                 {
                   "document": "K29",
                   "page": 21
@@ -622,7 +622,7 @@
             },
             {
               "value": "3x50%, 3x20%, 2x14.3% (incremental phase labels)",
-              "sources": [
+              "source": [
                 {
                   "document": "K31",
                   "page": 31
@@ -1013,7 +1013,7 @@
       "competing": [
         {
           "value": "8x2.43_MTPA (ultimate total)",
-          "sources": [
+          "source": [
             {
               "document": "K29",
               "page": 21
@@ -1022,7 +1022,7 @@
         },
         {
           "value": "3x50%, 3x20%, 2x14.3% (incremental phase labels)",
-          "sources": [
+          "source": [
             {
               "document": "K31",
               "page": 31

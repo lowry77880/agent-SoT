@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "white-rose-ccs/schemas/simulate.schema.json",
+  "$id": "house-sot/schemas/simulate.schema.json",
   "title": "Transactional simulate change-set",
   "description": "Structured JSON patch evaluated in memory by `sot.py simulate` (and atomically committed with `--commit` only if all schema, validation, requirement, and calculation checks pass).",
   "type": "object",
@@ -53,7 +53,12 @@
                   "calc_spec",
                   "binding",
                   "decision",
-                  "note"
+                  "issue",
+                  "note",
+                  "baseline",
+                  "change_request",
+                  "approval",
+                  "waiver"
                 ]
               },
               "ref": {
@@ -183,6 +188,111 @@
               "Calculated",
               "Verified"
             ]
+          },
+          "role": {
+            "type": "string",
+            "description": "Optional per-item role override (v1.4 co-signed batches)."
+          },
+          "actor": {
+            "type": "string",
+            "description": "Optional per-item actor override."
+          },
+          "rationale": {
+            "type": "string",
+            "description": "Optional per-item rationale override."
+          },
+          "field_provenance": {
+            "type": "object",
+            "description": "Optional per-field provenance map keyed by field name. sources[] items use {document, page?, table?, ref?}; competing[] items use {value, source}.",
+            "additionalProperties": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "sourced",
+                    "assumed",
+                    "conflicted",
+                    "derived"
+                  ]
+                },
+                "sources": {
+                  "type": "array",
+                  "description": "Canonical source citations: {document, page?, table?, ref?}. Legacy strings are normalized with a warning.",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "required": [
+                          "document"
+                        ],
+                        "properties": {
+                          "document": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "page": {
+                            "type": [
+                              "string",
+                              "integer"
+                            ]
+                          },
+                          "table": {
+                            "type": "string"
+                          },
+                          "ref": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    ]
+                  }
+                },
+                "competing": {
+                  "type": "array",
+                  "description": "Competing values for conflicted fields: {value, source}. Legacy strings are normalized with a warning.",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "required": [
+                          "value",
+                          "source"
+                        ],
+                        "properties": {
+                          "value": {},
+                          "source": {
+                            "type": [
+                              "string",
+                              "object"
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    ]
+                  }
+                },
+                "rationale": {
+                  "type": "string"
+                },
+                "decision_ref": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -230,6 +340,119 @@
             "type": "integer",
             "minimum": 0,
             "description": "Optional subject-level optimistic concurrency guard for this revision's subject."
+          },
+          "role": {
+            "type": "string",
+            "description": "Optional per-item role override (v1.4 co-signed batches)."
+          },
+          "actor": {
+            "type": "string",
+            "description": "Optional per-item actor override."
+          },
+          "rationale": {
+            "type": "string",
+            "description": "Optional per-item rationale override."
+          },
+          "field_provenance": {
+            "type": "object",
+            "description": "Optional per-field provenance map keyed by field name. sources[] items use {document, page?, table?, ref?}; competing[] items use {value, source}.",
+            "additionalProperties": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "sourced",
+                    "assumed",
+                    "conflicted",
+                    "derived"
+                  ]
+                },
+                "sources": {
+                  "type": "array",
+                  "description": "Canonical source citations: {document, page?, table?, ref?}. Legacy strings are normalized with a warning.",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "required": [
+                          "document"
+                        ],
+                        "properties": {
+                          "document": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "page": {
+                            "type": [
+                              "string",
+                              "integer"
+                            ]
+                          },
+                          "table": {
+                            "type": "string"
+                          },
+                          "ref": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    ]
+                  }
+                },
+                "competing": {
+                  "type": "array",
+                  "description": "Competing values for conflicted fields: {value, source}. Legacy strings are normalized with a warning.",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "required": [
+                          "value",
+                          "source"
+                        ],
+                        "properties": {
+                          "value": {},
+                          "source": {
+                            "type": [
+                              "string",
+                              "object"
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    ]
+                  }
+                },
+                "rationale": {
+                  "type": "string"
+                },
+                "decision_ref": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "decision_ref": {
+            "type": "string",
+            "description": "Optional decision ref authorizing sourced field overwrite."
+          },
+          "change_request_ref": {
+            "type": "string",
+            "description": "Optional approved change_request ID for this revision."
           }
         }
       }
@@ -391,6 +614,10 @@
       "type": "boolean",
       "default": false,
       "description": "Fail closed if another actor holds an active advisory lease on any written subject."
+    },
+    "change_request_ref": {
+      "type": "string",
+      "description": "Optional approved change_request ID (required under post-baseline change control)."
     }
   }
 }

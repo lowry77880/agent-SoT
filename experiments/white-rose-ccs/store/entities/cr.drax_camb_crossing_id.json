@@ -1,0 +1,453 @@
+{
+  "id": "cr.drax_camb_crossing_id",
+  "kind": "change_request",
+  "history": [
+    "evt-0149",
+    "evt-0150",
+    "evt-0186"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "cr_status": "proposed",
+        "requester": "pipeline_transport.agent",
+        "rationale": "Record real K29 p.23 crossing wall 17.05 mm -> 289.8 mm ID and base flow 305,374 kg/h",
+        "affected_targets": [
+          {
+            "subject": "pipeline_section.drax_camb",
+            "fields": [
+              "selected_crossing_id_mm",
+              "operating_flow_kgh"
+            ]
+          }
+        ],
+        "impact_analysis": {
+          "targets": [
+            "pipeline_section.drax_camb"
+          ],
+          "transitive_targets": [
+            "cr.self_approve_test",
+            "requirement.onshore_maop"
+          ],
+          "max_depth": 1,
+          "requirements": [
+            {
+              "id": "requirement.onshore_maop",
+              "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+              "version": 2,
+              "req_status": "Verified",
+              "relations": [
+                "predicate:pipeline_section.drax_camb",
+                "ref:pipeline_section.drax_camb"
+              ],
+              "hop": 1
+            }
+          ],
+          "bindings": [],
+          "derived_fields": [],
+          "referencing_entities": [
+            {
+              "id": "cr.self_approve_test",
+              "kind": "change_request",
+              "title": "Test self-approval block",
+              "hop": 1
+            },
+            {
+              "id": "requirement.onshore_maop",
+              "kind": "requirement",
+              "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+              "hop": 1
+            }
+          ],
+          "open_conflicts": [],
+          "open_issues": [
+            {
+              "id": "issue.wr33_wr99_drax_export_basis_and_permit_purity",
+              "severity": "warning",
+              "summary": "WR-33/WR-99 capture-to-transport interface discrepancy: EP-Info p.51 permit answers state 95 mol% typical CO2 export purity (below the >=96 mol% regulatory pipeline entry requirement in requirement.co2_entry_purity / K02 / K23 Table 2.14 Note 2), while OPP FEED confirmed 99.9 mol% (K23 p.19 Table 2.11 Stream 21-D) and T&S H&MB uses 99.7 mol% (K23 p.22). Five CO2 export flow figures also appear across K02 (306 t/h p.18; 290,832x1.05 p.21; 291 t/h p.39; 305.4 t/h p.57), K23 (305,374 kg/h T&S design vs 269,380 kg/h Kellingley coal), and EP-Info (269 t/h). Permit basis should be reconciled with confirmed 99.9 mol% GPU export and 305,374 kg/h T&S design basis."
+            }
+          ],
+          "baselines": [
+            {
+              "id": "baseline.feed_offshore",
+              "seq": 137,
+              "state_hash": "2cbfbaa472bc"
+            },
+            {
+              "id": "baseline.feed_onshore",
+              "seq": 136,
+              "state_hash": "787e4c2d0ab7"
+            }
+          ],
+          "summary": {
+            "requirements": 1,
+            "bindings": 0,
+            "derived_fields": 0,
+            "referencing_entities": 2,
+            "open_conflicts": 0,
+            "open_issues": 1,
+            "baselines": 2,
+            "transitive_targets": 2,
+            "max_depth": 1
+          }
+        },
+        "linked_events": [],
+        "approved_fields": [
+          "selected_crossing_id_mm",
+          "operating_flow_kgh"
+        ]
+      },
+      "title": "Record Drax-Camblesforth crossing spool ID (289.8 mm, K29 Table 4.11)",
+      "refs": [
+        "pipeline_section.drax_camb"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "pipeline_transport",
+        "actor": "pipeline_transport.agent",
+        "timestamp": "2026-12-29T08:40:50-06:00",
+        "rationale": "Record real K29 p.23 crossing wall 17.05 mm -> 289.8 mm ID and base flow 305,374 kg/h",
+        "evidence": [
+          {
+            "kind": "change_request",
+            "ref": "cr.drax_camb_crossing_id"
+          }
+        ]
+      },
+      "event_id": "evt-0149"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "cr_status": "approved",
+        "requester": "pipeline_transport.agent",
+        "rationale": "Record real K29 p.23 crossing wall 17.05 mm -> 289.8 mm ID and base flow 305,374 kg/h",
+        "affected_targets": [
+          {
+            "subject": "pipeline_section.drax_camb",
+            "fields": [
+              "selected_crossing_id_mm",
+              "operating_flow_kgh"
+            ]
+          }
+        ],
+        "impact_analysis": {
+          "targets": [
+            "pipeline_section.drax_camb"
+          ],
+          "transitive_targets": [
+            "cr.self_approve_test",
+            "requirement.onshore_maop"
+          ],
+          "max_depth": 1,
+          "requirements": [
+            {
+              "id": "requirement.onshore_maop",
+              "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+              "version": 2,
+              "req_status": "Verified",
+              "relations": [
+                "predicate:pipeline_section.drax_camb",
+                "ref:pipeline_section.drax_camb"
+              ],
+              "hop": 1
+            }
+          ],
+          "bindings": [],
+          "derived_fields": [],
+          "referencing_entities": [
+            {
+              "id": "cr.self_approve_test",
+              "kind": "change_request",
+              "title": "Test self-approval block",
+              "hop": 1
+            },
+            {
+              "id": "requirement.onshore_maop",
+              "kind": "requirement",
+              "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+              "hop": 1
+            }
+          ],
+          "open_conflicts": [],
+          "open_issues": [
+            {
+              "id": "issue.wr33_wr99_drax_export_basis_and_permit_purity",
+              "severity": "warning",
+              "summary": "WR-33/WR-99 capture-to-transport interface discrepancy: EP-Info p.51 permit answers state 95 mol% typical CO2 export purity (below the >=96 mol% regulatory pipeline entry requirement in requirement.co2_entry_purity / K02 / K23 Table 2.14 Note 2), while OPP FEED confirmed 99.9 mol% (K23 p.19 Table 2.11 Stream 21-D) and T&S H&MB uses 99.7 mol% (K23 p.22). Five CO2 export flow figures also appear across K02 (306 t/h p.18; 290,832x1.05 p.21; 291 t/h p.39; 305.4 t/h p.57), K23 (305,374 kg/h T&S design vs 269,380 kg/h Kellingley coal), and EP-Info (269 t/h). Permit basis should be reconciled with confirmed 99.9 mol% GPU export and 305,374 kg/h T&S design basis."
+            }
+          ],
+          "baselines": [
+            {
+              "id": "baseline.feed_offshore",
+              "seq": 137,
+              "state_hash": "2cbfbaa472bc"
+            },
+            {
+              "id": "baseline.feed_onshore",
+              "seq": 136,
+              "state_hash": "787e4c2d0ab7"
+            }
+          ],
+          "summary": {
+            "requirements": 1,
+            "bindings": 0,
+            "derived_fields": 0,
+            "referencing_entities": 2,
+            "open_conflicts": 0,
+            "open_issues": 1,
+            "baselines": 2,
+            "transitive_targets": 2,
+            "max_depth": 1
+          }
+        },
+        "linked_events": [],
+        "approved_fields": [
+          "selected_crossing_id_mm",
+          "operating_flow_kgh"
+        ]
+      },
+      "title": "Record Drax-Camblesforth crossing spool ID (289.8 mm, K29 Table 4.11)",
+      "refs": [
+        "pipeline_section.drax_camb"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T08:40:50-06:00",
+        "rationale": "Approved",
+        "evidence": [
+          {
+            "kind": "change_request",
+            "ref": "cr.drax_camb_crossing_id"
+          }
+        ]
+      },
+      "event_id": "evt-0150"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "cr_status": "closed",
+        "requester": "pipeline_transport.agent",
+        "rationale": "Record real K29 p.23 crossing wall 17.05 mm -> 289.8 mm ID and base flow 305,374 kg/h",
+        "affected_targets": [
+          {
+            "subject": "pipeline_section.drax_camb",
+            "fields": [
+              "selected_crossing_id_mm",
+              "operating_flow_kgh"
+            ]
+          }
+        ],
+        "impact_analysis": {
+          "targets": [
+            "pipeline_section.drax_camb"
+          ],
+          "transitive_targets": [
+            "cr.self_approve_test",
+            "requirement.onshore_maop"
+          ],
+          "max_depth": 1,
+          "requirements": [
+            {
+              "id": "requirement.onshore_maop",
+              "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+              "version": 2,
+              "req_status": "Verified",
+              "relations": [
+                "predicate:pipeline_section.drax_camb",
+                "ref:pipeline_section.drax_camb"
+              ],
+              "hop": 1
+            }
+          ],
+          "bindings": [],
+          "derived_fields": [],
+          "referencing_entities": [
+            {
+              "id": "cr.self_approve_test",
+              "kind": "change_request",
+              "title": "Test self-approval block",
+              "hop": 1
+            },
+            {
+              "id": "requirement.onshore_maop",
+              "kind": "requirement",
+              "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+              "hop": 1
+            }
+          ],
+          "open_conflicts": [],
+          "open_issues": [
+            {
+              "id": "issue.wr33_wr99_drax_export_basis_and_permit_purity",
+              "severity": "warning",
+              "summary": "WR-33/WR-99 capture-to-transport interface discrepancy: EP-Info p.51 permit answers state 95 mol% typical CO2 export purity (below the >=96 mol% regulatory pipeline entry requirement in requirement.co2_entry_purity / K02 / K23 Table 2.14 Note 2), while OPP FEED confirmed 99.9 mol% (K23 p.19 Table 2.11 Stream 21-D) and T&S H&MB uses 99.7 mol% (K23 p.22). Five CO2 export flow figures also appear across K02 (306 t/h p.18; 290,832x1.05 p.21; 291 t/h p.39; 305.4 t/h p.57), K23 (305,374 kg/h T&S design vs 269,380 kg/h Kellingley coal), and EP-Info (269 t/h). Permit basis should be reconciled with confirmed 99.9 mol% GPU export and 305,374 kg/h T&S design basis."
+            }
+          ],
+          "baselines": [
+            {
+              "id": "baseline.feed_offshore",
+              "seq": 137,
+              "state_hash": "2cbfbaa472bc"
+            },
+            {
+              "id": "baseline.feed_onshore",
+              "seq": 136,
+              "state_hash": "787e4c2d0ab7"
+            }
+          ],
+          "summary": {
+            "requirements": 1,
+            "bindings": 0,
+            "derived_fields": 0,
+            "referencing_entities": 2,
+            "open_conflicts": 0,
+            "open_issues": 1,
+            "baselines": 2,
+            "transitive_targets": 2,
+            "max_depth": 1
+          }
+        },
+        "linked_events": [],
+        "approved_fields": [
+          "selected_crossing_id_mm",
+          "operating_flow_kgh"
+        ]
+      },
+      "title": "Record Drax-Camblesforth crossing spool ID (289.8 mm, K29 Table 4.11)",
+      "refs": [
+        "pipeline_section.drax_camb"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T08:42:39-06:00",
+        "rationale": "Implemented and verified in Cycle 3",
+        "evidence": [
+          {
+            "kind": "change_request",
+            "ref": "cr.drax_camb_crossing_id"
+          }
+        ]
+      },
+      "event_id": "evt-0186"
+    }
+  },
+  "version": 3,
+  "status": "Preliminary",
+  "data": {
+    "cr_status": "closed",
+    "requester": "pipeline_transport.agent",
+    "rationale": "Record real K29 p.23 crossing wall 17.05 mm -> 289.8 mm ID and base flow 305,374 kg/h",
+    "affected_targets": [
+      {
+        "subject": "pipeline_section.drax_camb",
+        "fields": [
+          "selected_crossing_id_mm",
+          "operating_flow_kgh"
+        ]
+      }
+    ],
+    "impact_analysis": {
+      "targets": [
+        "pipeline_section.drax_camb"
+      ],
+      "transitive_targets": [
+        "cr.self_approve_test",
+        "requirement.onshore_maop"
+      ],
+      "max_depth": 1,
+      "requirements": [
+        {
+          "id": "requirement.onshore_maop",
+          "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+          "version": 2,
+          "req_status": "Verified",
+          "relations": [
+            "predicate:pipeline_section.drax_camb",
+            "ref:pipeline_section.drax_camb"
+          ],
+          "hop": 1
+        }
+      ],
+      "bindings": [],
+      "derived_fields": [],
+      "referencing_entities": [
+        {
+          "id": "cr.self_approve_test",
+          "kind": "change_request",
+          "title": "Test self-approval block",
+          "hop": 1
+        },
+        {
+          "id": "requirement.onshore_maop",
+          "kind": "requirement",
+          "title": "Onshore Pipeline MAOP <= 135 barg (PD 8010-1 / DCO)",
+          "hop": 1
+        }
+      ],
+      "open_conflicts": [],
+      "open_issues": [
+        {
+          "id": "issue.wr33_wr99_drax_export_basis_and_permit_purity",
+          "severity": "warning",
+          "summary": "WR-33/WR-99 capture-to-transport interface discrepancy: EP-Info p.51 permit answers state 95 mol% typical CO2 export purity (below the >=96 mol% regulatory pipeline entry requirement in requirement.co2_entry_purity / K02 / K23 Table 2.14 Note 2), while OPP FEED confirmed 99.9 mol% (K23 p.19 Table 2.11 Stream 21-D) and T&S H&MB uses 99.7 mol% (K23 p.22). Five CO2 export flow figures also appear across K02 (306 t/h p.18; 290,832x1.05 p.21; 291 t/h p.39; 305.4 t/h p.57), K23 (305,374 kg/h T&S design vs 269,380 kg/h Kellingley coal), and EP-Info (269 t/h). Permit basis should be reconciled with confirmed 99.9 mol% GPU export and 305,374 kg/h T&S design basis."
+        }
+      ],
+      "baselines": [
+        {
+          "id": "baseline.feed_offshore",
+          "seq": 137,
+          "state_hash": "2cbfbaa472bc"
+        },
+        {
+          "id": "baseline.feed_onshore",
+          "seq": 136,
+          "state_hash": "787e4c2d0ab7"
+        }
+      ],
+      "summary": {
+        "requirements": 1,
+        "bindings": 0,
+        "derived_fields": 0,
+        "referencing_entities": 2,
+        "open_conflicts": 0,
+        "open_issues": 1,
+        "baselines": 2,
+        "transitive_targets": 2,
+        "max_depth": 1
+      }
+    },
+    "linked_events": [],
+    "approved_fields": [
+      "selected_crossing_id_mm",
+      "operating_flow_kgh"
+    ]
+  },
+  "title": "Record Drax-Camblesforth crossing spool ID (289.8 mm, K29 Table 4.11)",
+  "refs": [
+    "pipeline_section.drax_camb"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "lead_eng",
+    "actor": "lead_eng.agent",
+    "timestamp": "2026-12-29T08:42:39-06:00",
+    "rationale": "Implemented and verified in Cycle 3",
+    "evidence": [
+      {
+        "kind": "change_request",
+        "ref": "cr.drax_camb_crossing_id"
+      }
+    ]
+  },
+  "materialized": true
+}

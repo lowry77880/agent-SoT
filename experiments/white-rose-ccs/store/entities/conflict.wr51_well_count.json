@@ -231,21 +231,38 @@
         "wr_id": {
           "kind": "sourced",
           "sources": [
-            "K37 p.13",
-            "K05 p.33 (D-23)",
-            "K39 p.12",
-            "K44 p.6"
+            {
+              "document": "K37 p.13"
+            },
+            {
+              "document": "K05 p.33 (D-23)"
+            },
+            {
+              "document": "K39 p.12"
+            },
+            {
+              "document": "K44 p.6"
+            }
           ]
         },
         "resolution_status": {
           "kind": "sourced",
           "sources": [
-            "K05 p.33 (D-23)",
-            "K39 p.12",
-            "K44 p.6"
+            {
+              "document": "K05 p.33 (D-23)"
+            },
+            {
+              "document": "K39 p.12"
+            },
+            {
+              "document": "K44 p.6"
+            }
           ],
           "competing": [
-            "2-well design aim, 86% availability (K37 p.13)"
+            {
+              "value": "2-well design aim, 86% availability (K37 p.13)",
+              "source": "unspecified"
+            }
           ],
           "rationale": "Resolved by K05 D-23 RAM study selecting 3 injectors (99.2% availability) on 6-slot Endurance platform.",
           "decision_ref": "decision.d23_three_wells"
@@ -253,7 +270,9 @@
         "resolved_by_decision": {
           "kind": "sourced",
           "sources": [
-            "K05 p.33 (D-23)"
+            {
+              "document": "K05 p.33 (D-23)"
+            }
           ],
           "decision_ref": "decision.d23_three_wells"
         }
@@ -339,21 +358,38 @@
     "wr_id": {
       "kind": "sourced",
       "sources": [
-        "K37 p.13",
-        "K05 p.33 (D-23)",
-        "K39 p.12",
-        "K44 p.6"
+        {
+          "document": "K37 p.13"
+        },
+        {
+          "document": "K05 p.33 (D-23)"
+        },
+        {
+          "document": "K39 p.12"
+        },
+        {
+          "document": "K44 p.6"
+        }
       ]
     },
     "resolution_status": {
       "kind": "sourced",
       "sources": [
-        "K05 p.33 (D-23)",
-        "K39 p.12",
-        "K44 p.6"
+        {
+          "document": "K05 p.33 (D-23)"
+        },
+        {
+          "document": "K39 p.12"
+        },
+        {
+          "document": "K44 p.6"
+        }
       ],
       "competing": [
-        "2-well design aim, 86% availability (K37 p.13)"
+        {
+          "value": "2-well design aim, 86% availability (K37 p.13)",
+          "source": "unspecified"
+        }
       ],
       "rationale": "Resolved by K05 D-23 RAM study selecting 3 injectors (99.2% availability) on 6-slot Endurance platform.",
       "decision_ref": "decision.d23_three_wells"
@@ -361,7 +397,9 @@
     "resolved_by_decision": {
       "kind": "sourced",
       "sources": [
-        "K05 p.33 (D-23)"
+        {
+          "document": "K05 p.33 (D-23)"
+        }
       ],
       "decision_ref": "decision.d23_three_wells"
     }
