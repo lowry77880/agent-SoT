@@ -159,7 +159,7 @@
 
 <div style="background:#EFF6FF;border:1px solid #93C5FD;color:#1E3A8A;padding:10px 14px;border-radius:6px;margin-bottom:14px;font-size:9.2pt;">
   <strong>Archived v1.0 Paper (HTML/PDF print source, covering <code>v1.0.0</code> + <code>v1.1.0</code>–<code>v1.3.0</code>):</strong>
-  For the current <code>v1.6.0</code> technical paper (including the White Rose CCS <code>v1.4.0</code>–<code>v1.5.0</code> pivots), read
+  For the current <code>v1.7.0</code> technical paper (including the White Rose CCS <code>v1.4.0</code>–<code>v1.5.0</code> pivots), read
   <a href="https://github.com/lowry77880/agent-SoT/blob/main/docs/paper.md" style="color:#1D4ED8;font-weight:600;">docs/paper.md on GitHub</a>.
 </div>
 
@@ -298,77 +298,3 @@ cd agent-SoT
 python3 -m unittest discover -s tests   # 53/53 PASS
 python3 bench.py                        # v1.0.0 benchmarks
 python3 sot.py init ./my-store --name release-gate --domain software-release
-python3 sot.py --root ./my-store mcp --http 127.0.0.1:8765 --token "$SOT_MCP_TOKEN"</code></pre>
-
-
-<h2>8. Addendum: Live Multi-Agent Verification, Scale &amp; Federation (<code>v1.1.0</code>–<code>v1.3.0</code>)</h2>
-<p>Following the <code>v1.0.0</code> release, we executed Phases 1 and 2 of the live multi-agent testing roadmap over HTTP/SSE MCP against fresh, domain-neutral stores. Both phases surfaced real failure modes that static unit tests had not caught, leading to two targeted releases: <code>v1.1.0</code> (commit <code>7e4dbff</code>) and <code>v1.2.0</code> (commit <code>b47856a</code>), expanding the stdlib test suite to <strong>71/71 passing tests</strong> (<code>53</code> v1.0 baseline + <code>8</code> v1.1 + <code>5</code> v1.2).</p>
-
-<h3>8.1 Phase 1: Live 3-Agent Concurrency &amp; the <code>v1.1.0</code> Pivot</h3>
-<p>Three independent agents operating with zero source-code peeking connected simultaneously to a live HTTP/SSE MCP server on a fresh <code>cloud-migration</code> store. While the hash-chained event log, RFC 7396 concurrent merges, advisory lease contention, and SSE <code>Last-Event-ID</code> replay held up with zero corruption, the live run exposed <strong>seven real <code>v1.0.0</code> bugs and gaps</strong>:</p>
-<ul>
-  <li><strong>P0 lease-squatting RBAC bypass:</strong> <code>lease</code> and <code>release</code> did not enforce role permissions, allowing an undeclared read-only <code>external_observer</code> to acquire write-blocking leases.</li>
-  <li><strong>Requirement enforcement gap:</strong> The requirement resolver checked only requirement-vs-requirement conflicts, not whether target entity fields satisfied active requirements.</li>
-  <li><strong>Manifest contract trap:</strong> <code>discover</code> emitted <code>permissions_by_role</code> while <code>manifest.json</code> expected <code>role_permissions</code>, and <code>validate --strict</code> did not flag unknown manifest keys—silently downgrading custom roles to read-only.</li>
-  <li><strong>Read-only <code>simulate</code>, <code>@head</code> visibility, entity kinds &amp; lease scoping:</strong> <code>simulate(commit=false)</code> required write permission; <code>read</code>/<code>query</code>/<code>simulate</code> defaulted to <code>baseline-v1</code> instead of <code>@head</code>; <code>entity.schema.json</code> hardcoded physical-build kinds; and <code>context-pack</code> leaked store-wide leases.</li>
-</ul>
-<p><strong>The <code>v1.1.0</code> pivot</strong> fixed all seven items cleanly (machine-enforced entity-level requirement predicates in <code>sot_pkg/predicates.py</code>, <code>@head</code> defaults, P0 lease RBAC, strict manifest validation, read-only <code>simulate</code>, manifest-extensible <code>entity_kinds</code>, and scoped context-pack leases). Re-running Phase 1 live against <code>v1.1.0</code> confirmed every fix: proposing <code>rpo_seconds: 120</code> against an active <code>security_policy</code> floor (<code>rpo_seconds &lt;= 60</code>) was hard-rejected, with <code>0</code> errors, <code>0</code> warnings, and an intact hash chain.</p>
-
-<h3>8.2 Phase 2: 10-Agent Stress Test &amp; <code>v1.2.0</code> Concurrency Speedup</h3>
-<p>We then ran a synchronized <strong>10-process HTTP/SSE concurrency stress test</strong> (<code>188</code> operations across 10 agents on a fresh <code>enterprise-release-phase2</code> store). <strong>100% of invariants passed on both <code>v1.1.0</code> and <code>v1.2.0</code></strong>: <code>0</code> server errors/tracebacks, <code>validate --strict</code> clean (<code>102/102</code> events intact), <code>0</code> floor-predicate leaks (<code>11/11</code> violating <code>propose</code> + <code>3/3</code> violating <code>simulate</code> rejected), <code>0</code> RBAC bypasses (<code>35/35</code> unauthorized calls rejected), <code>14/14</code> disjoint concurrent keys merged via RFC 7396 on <code>system.primary_db</code>, and <code>8/8</code> <code>context-pack</code> reads under <code>budget=500</code>.</p>
-<p>Phase 2 exposed ~1-second p99 tail spikes from the global <code>hub.lock</code> + <code>request_queue_size=5</code> and a pre-connect SSE gap between <code>resources/subscribe</code> and initial <code>GET /mcp/events</code>. In <code>v1.2.0</code>, replacing the global lock with an RWLock, thread-local stdio capture, <code>_CACHE_LOCK</code>/<code>_MATERIALIZE_LOCK</code>, <code>request_queue_size=128</code>, initial-connect SSE auto-flush (<code>3/3</code> subscribers <code>monotonic_gapless: true</code> from <code>id: 1</code>), and <code>query --kind</code> schema clarity delivered up to <strong>16.6&times;</strong> lower p99 latency:</p>
-
-<table class="s8-compact">
-  <thead>
-    <tr>
-      <th>Operation (10-Agent Phase 2 Storm)</th>
-      <th class="num"><code>v1.1.0</code> p99 (ms)</th>
-      <th class="num"><code>v1.2.0</code> p99 (ms)</th>
-      <th class="num">p99 Speedup</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr><td><code>lease</code></td><td class="num">1,189.1</td><td class="num">71.7</td><td class="num"><strong>16.6&times;</strong></td></tr>
-    <tr><td><code>context-pack</code> (<code>budget=500</code>)</td><td class="num">353.6</td><td class="num">81.7</td><td class="num"><strong>4.3&times;</strong></td></tr>
-    <tr><td><code>read</code> / <code>query</code> / <code>delta</code></td><td class="num">1,061.9</td><td class="num">282.6</td><td class="num"><strong>3.8&times;</strong></td></tr>
-    <tr><td><code>rbac_probe</code> (rejected)</td><td class="num">1,213.0</td><td class="num">355.2</td><td class="num"><strong>3.4&times;</strong></td></tr>
-    <tr><td><code>write</code> (<code>propose</code>)</td><td class="num">1,078.6</td><td class="num">431.4</td><td class="num"><strong>2.5&times;</strong></td></tr>
-    <tr><td><code>simulate</code> (<code>commit=false</code>)</td><td class="num">288.5</td><td class="num">175.5</td><td class="num"><strong>1.6&times;</strong> (p50 <strong>2.0&times;</strong>)</td></tr>
-  </tbody>
-</table>
-
-
-<style>.s8-compact th, .s8-compact td { padding: 4px 7px !important; font-size: 8.6pt !important; } .s8-compact { margin: 6px 0 8px 0 !important; }</style>
-<h3 style="margin-top:10px;margin-bottom:4px;">8.3 Phase 3: 1,500-Event Scale, Archive Rotation &amp; <code>v1.3.0</code> O(delta) + Disjoint <code>sync --rebase</code></h3>
-<p>We drove a fresh 66-entity, 8-role infrastructure store to <strong>1,050–1,500 events across 3 rotated archive segments</strong>. Cryptographic tamper detection (<code>3/3</code> single-byte bundle/archive attacks rejected), <code>14.4&times;</code> portable bundle compression, <code>110/110</code> gapless HTTP/SSE <code>Last-Event-ID</code> replay across mid-burst rotation (plus clean <code>event: replay_gap</code> past the 256-event buffer), and <code>validate --strict</code> at 1,500 events all passed with <strong>0 errors and 0 warnings</strong>.</p>
-<p>To eliminate the O(N) write/simulation scaling cliffs surfaced at 1,050 events, <strong><code>v1.3.0</code></strong> routes <code>propose</code>, <code>simulate</code>, and <code>materialize</code> through <code>cached_state()</code> with copy-on-write state overlays and incremental event validation, preserves <code>_STATE_CACHE</code> on unchanged <code>set_root()</code>, and adds conservative disjoint-entity <code>sync --rebase</code> / <code>import-delta --rebase</code> (<code>sot_pkg/rebase.py</code>), expanding the test suite to <strong>71/71 passing tests</strong>:</p>
-
-<table class="s8-compact">
-  <thead>
-    <tr>
-      <th>Operation at 1,050+ Events</th>
-      <th class="num"><code>v1.2.0</code> p50 / p99 (ms)</th>
-      <th class="num"><code>v1.3.0</code> p50 / p99 (ms)</th>
-      <th class="num">Speedup (p50 / p99)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr><td><code>simulate</code> (in-process)</td><td class="num">80.6 / 161.9</td><td class="num"><strong>16.0 / 17.9</strong></td><td class="num"><strong>5.04&times; / 9.02&times;</strong></td></tr>
-    <tr><td><code>delta</code> (50 ev, in-process)</td><td class="num">18.1 / 27.0</td><td class="num"><strong>4.8 / 7.9</strong></td><td class="num"><strong>3.77&times; / 3.41&times;</strong></td></tr>
-    <tr><td><code>context-pack</code> (<code>budget=500</code>)</td><td class="num">18.7 / 19.0</td><td class="num"><strong>5.4 / 7.9</strong></td><td class="num"><strong>3.43&times; / 2.42&times;</strong></td></tr>
-    <tr><td><code>read</code> / <code>query</code> (in-process)</td><td class="num">22.9 / 29.2</td><td class="num"><strong>8.7 / 11.2</strong></td><td class="num"><strong>2.63&times; / 2.62&times;</strong></td></tr>
-    <tr><td><code>propose</code> (in-process)</td><td class="num">120.7 / 154.6</td><td class="num"><strong>49.1 / 67.9</strong></td><td class="num"><strong>2.46&times; / 2.28&times;</strong></td></tr>
-    <tr><td>6-client HTTP <code>propose</code> (1,086+ ev)</td><td class="num">186.3 / 965.4</td><td class="num"><strong>73.5 / 667.0</strong></td><td class="num"><strong>2.54&times; / 1.45&times;</strong></td></tr>
-    <tr><td>6-client HTTP <code>simulate</code> (1,086+ ev)</td><td class="num">186.7 / 273.3</td><td class="num"><strong>83.3 / 223.6</strong></td><td class="num"><strong>2.24&times; / 1.22&times;</strong></td></tr>
-    <tr><td>6-client HTTP burst (<code>72/72</code> ops, <code>0</code> err)</td><td class="num">24.88 ops/s</td><td class="num"><strong>48.49 ops/s</strong></td><td class="num"><strong>1.95&times; throughput</strong></td></tr>
-  </tbody>
-</table>
-
-<p><strong>Conservative disjoint-entity federation:</strong> Default <code>sync</code> and <code>import-delta</code> remain strictly fail-closed (<code>rc=3</code>, <code>delta_conflict</code>). With <code>--rebase</code>, live HTTP <code>sync --pull --rebase</code> cleanly merged disjoint offline edits (<code>facility.node_00</code> vs <code>service.node_03</code>) in <code>178.4 ms</code> with exact <code>state_hash</code> convergence after push and <code>validate --strict</code> clean, while same-entity and global/requirement/policy conflicts strictly failed closed (<code>rc=3</code>, <code>rebase_conflict</code>, zero mutation).</p>
-
-<div class="footer-note">
-  Published under the MIT License · Tim Lowry &amp; the Agent-SoT Multi-Agent Experiment (Dec 28, 2026) · https://github.com/lowry77880/agent-SoT (<code>v1.0.0</code> baseline + <code>v1.1.0</code>–<code>v1.3.0</code> empirical addendum)
-</div>
-
-</body>
-</html>

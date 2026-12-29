@@ -59,19 +59,22 @@ ROLES = ["architect", "structural_engineer", "energy_modeler", "homeowner",
          "admin", "contributor", "reviewer", "observer", "system"]
 # Domain-neutral core kinds; domain plugins add their own via ENTITY_KINDS (house: wall/opening/space).
 ENTITY_KINDS = ["project", "site", "assembly", "material",
-                "system", "requirement", "decision", "issue"]
+                "system", "requirement", "decision", "issue", "document", "change_request"]
 EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requirement.defined",
                "input_set.defined", "input_set.promoted", "calc.bound", "calc.run_recorded", "calc.retired",
                "view.defined", "view.updated", "status.changed", "decision.recorded",
-               "issue.raised", "issue.resolved", "checkpoint.sealed"]
+               "issue.raised", "issue.resolved", "checkpoint.sealed",
+               "baseline.created", "approval.recorded", "suspect.confirmed"]
 BUILTIN_RENDERERS = ["agent_brief", "requirements", "status_board",
-                     "assumptions", "schedule", "staleness"]
+                     "assumptions", "schedule", "staleness",
+                     "traceability", "suspect", "changes", "baselines", "authority"]
 RENDERERS = list(BUILTIN_RENDERERS)
 # Domain-neutral evidence kinds; regulatory kinds (code_citation/statute/ordinance) come from domain plugins.
 EVIDENCE_KINDS = [
     "web_source", "document", "drawing",
     "calculation", "event", "statement", "assumption", "standard", "script",
     "entity", "calc_binding", "calc_run", "calc_spec", "binding", "decision", "issue", "note",
+    "baseline", "change_request", "approval",
 ]
 OPS5 = ["discover", "read", "propose", "bind-calc", "view"]
 
@@ -383,6 +386,9 @@ def apply_event(st, ev):
             e["field_provenance"] = fp
         else:
             e.pop("field_provenance", None)
+        if p.get("change_request_ref"):
+            snap["change_request_ref"] = p["change_request_ref"]
+            st.setdefault("cr_links", {}).setdefault(p["change_request_ref"], []).append(ev["event_id"])
         e["history"].append(ev["event_id"])
         if t == "project.defined":
             st["project"] = sid
@@ -535,6 +541,54 @@ def apply_event(st, ev):
             "signed": bool(p.get("signature")),
             "provenance": _prov_of(ev),
         })
+    elif t == "baseline.created":
+        st.setdefault("baselines", {})
+        if sid in st["baselines"]:
+            st["errors"].append(f"{ev['event_id']}: duplicate baseline.created for '{sid}'")
+            return st
+        st["baselines"][sid] = {
+            "id": sid,
+            "title": p.get("title", sid),
+            "description": p.get("description", ""),
+            "input_set": ev.get("input_set") or p.get("input_set"),
+            "seq": p.get("seq", ev.get("seq")),
+            "event_id": ev["event_id"],
+            "state_hash": p.get("state_hash") or compute_state_hash(st),
+            "entity_versions": copy.deepcopy(p.get("entity_versions") or {k: v.get("version", 1) for k, v in st["entities"].items()}),
+            "change_control": copy.deepcopy(p.get("change_control")),
+            "status": ev["status"],
+            "provenance": _prov_of(ev),
+        }
+    elif t == "approval.recorded":
+        st.setdefault("approvals", []).append({
+            "event_id": ev["event_id"],
+            "subject": sid,
+            "decision": p.get("decision", "approved"),
+            "scope": p.get("scope"),
+            "conditions": p.get("conditions"),
+            "target_version": p.get("target_version"),
+            "actor": ev.get("actor"),
+            "role": ev.get("role"),
+            "timestamp": ev.get("timestamp"),
+            "rationale": ev.get("rationale"),
+            "provenance": _prov_of(ev),
+        })
+    elif t == "suspect.confirmed":
+        fld = p.get("field") or "*"
+        src_id = str(p.get("source_id") or "")
+        conf_rev = str(p.get("confirmed_revision") or "")
+        ckey = f"{sid}|{fld}|{src_id}|{conf_rev}"
+        st.setdefault("confirmations", {})[ckey] = {
+            "event_id": ev["event_id"],
+            "subject": sid,
+            "field": None if fld == "*" else fld,
+            "source_id": src_id,
+            "confirmed_revision": conf_rev,
+            "actor": ev.get("actor"),
+            "role": ev.get("role"),
+            "timestamp": ev.get("timestamp"),
+            "rationale": ev.get("rationale"),
+        }
     else:
         st["errors"].append(f"{ev.get('event_id')}: unknown event type {t}")
     st["event_count"] = st.get("event_count", 0) + 1
@@ -548,12 +602,17 @@ def replay(events, base_state=None):
     """Fold the event log (or a delta slice onto base_state) into current state. Pure and deterministic."""
     if base_state is None:
         st = {"project": None, "entities": {}, "input_sets": {}, "bindings": {}, "views": {},
-              "issues": [], "checkpoints": [], "events": list(events), "event_count": 0,
+              "issues": [], "checkpoints": [], "baselines": {}, "approvals": [], "confirmations": {}, "cr_links": {},
+              "events": list(events), "event_count": 0,
               "head_event_id": None, "head_hash": None, "head_seq": 0, "errors": [],
               "default_input_set": None, "default_input_set_event": None}
     else:
         st = base_state
         st.setdefault("checkpoints", [])
+        st.setdefault("baselines", {})
+        st.setdefault("approvals", [])
+        st.setdefault("confirmations", {})
+        st.setdefault("cr_links", {})
         if st.get("events") is not None:
             st["events"].extend(events)
     for ev in events:
@@ -575,6 +634,12 @@ def compute_state_hash(st):
         "views": st.get("views", {}),
         "issues": st.get("issues", []),
     }
+    if st.get("baselines"):
+        materialized["baselines"] = st["baselines"]
+    if st.get("approvals"):
+        materialized["approvals"] = st["approvals"]
+    if st.get("confirmations"):
+        materialized["confirmations"] = st["confirmations"]
     return sha(materialized)
 
 

@@ -28,3 +28,8 @@ If you discover a security vulnerability (for example, in the HTTP MCP server, a
 2. **Alternative:** If private reporting is unavailable or the issue is low-severity / non-exploitable, open a [GitHub Issue](https://github.com/lowry77880/agent-SoT/issues) describing the behavior and reproduction steps.
 
 Please include the Python version, `agent-SoT` commit or release tag, and minimal steps to reproduce.
+
+## Authority & Change-Control Boundary (`v1.7.0`)
+
+- **Role authority and post-baseline change control (`sot_pkg/governance.py`):** When `authority_policy.mode` or `change_control.mode` is set to `enforce`, `sot.py propose`, `sot.py simulate`, and MCP write tools reject unauthorized assertions, supersessions, conflict resolutions, approvals, and unapproved post-baseline edits before appending to `events/events.jsonl`. Role-scoped `context-pack --role` redacts denied entities and fields from agent reads.
+- **Trust assumption:** In local CLI mode, `--role` is self-asserted by the calling process (treat it as a multi-agent guardrail, not an OS-level authentication boundary). For untrusted multi-client deployments, run behind the authenticated HTTP MCP server (`sot_pkg/mcp_http.py`) with per-client role binding and out-of-store signed checkpoint anchors (`v1.6.0`).

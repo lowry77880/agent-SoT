@@ -83,6 +83,7 @@ from .sync import DeltaConflictError, export_delta, import_delta
 from .rebase import RebaseConflictError
 from .predicates import RequirementViolationError
 from .provenance import FieldProvenanceError
+from .governance import AuthorityError, ChangeControlError
 from .lineage import lineage, render_lineage_md
 from .context import context_pack
 from .views import (
@@ -98,6 +99,7 @@ from .views import (
 from .cli_read import _print_delta_text, cmd_delta, cmd_discover, cmd_read, cmd_query, cmd_schema, cmd_compare, cmd_issues  # noqa: F401
 from .cli_write import _evidence, _parents_ok, cmd_propose, cmd_bind_calc, cmd_view, cmd_validate, cmd_resolve, cmd_check_stale, cmd_materialize, cmd_recompute, cmd_simulate, cmd_append, cmd_snapshot, cmd_checkpoint  # noqa: F401
 from .store_init import init_store, cmd_init, upgrade_schemas, cmd_upgrade_schemas  # noqa: F401
+from .cli_governance import cmd_baseline, cmd_cr, cmd_approve, cmd_impact, cmd_confirm_suspect  # noqa: F401
 from .cli_transport import cmd_lease, cmd_release, cmd_export_bundle, cmd_export_delta, cmd_context_pack, cmd_lineage, cmd_import_delta, cmd_sync, cmd_import_bundle, cmd_mcp  # noqa: F401
 from .signing import cmd_anchor, cmd_verify  # noqa: F401
 
@@ -157,6 +159,7 @@ def main(argv=None):
     p.add_argument("--title")
     p.add_argument("--data", dest="data", help="entity/event data JSON string or @file (wrapped into payload.data for entity creation/revision)")
     p.add_argument("--payload", dest="payload", help="full raw event payload JSON string or @file (alternative to --data)")
+    p.add_argument("--change-request", "--cr", dest="change_request", help="approved change_request ID (required under post-baseline change control)")
     p.add_argument("--field-provenance", dest="field_provenance", help="per-field provenance JSON object or @file ({field: {kind, sources:[{document,page?,table?,ref?}], competing:[{value,source}], rationale?, decision_ref?}})")
     p.add_argument("--unset", help="comma-separated data keys to delete on entity.revised (null-tombstone; also removes orphaned field_provenance)")
     p.add_argument("--evidence", action="append", default=[], help="repeatable evidence as kind:ref (e.g. document:K24-p12), or JSON object/array")
@@ -382,6 +385,81 @@ def main(argv=None):
     lss.add_argument("--role", help="optional acting role")
     lss.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
 
+
+    blp = sp.add_parser("baseline", help="freeze named baselines and inspect post-baseline drift")
+    blsp = blp.add_subparsers(dest="baseline_cmd", required=True)
+    blc = blsp.add_parser("create", help="freeze a named baseline referencing seq and state_hash")
+    blc.add_argument("id", help="baseline ID (e.g. baseline.feed_v1)")
+    blc.add_argument("--role", required=True)
+    blc.add_argument("--actor")
+    blc.add_argument("--rationale", required=True)
+    blc.add_argument("--title")
+    blc.add_argument("--description")
+    blc.add_argument("--input-set")
+    blc.add_argument("--change-control", choices=["off", "warn", "enforce"], help="enable post-baseline change control")
+    blc.add_argument("--kinds", help="comma-separated controlled entity kinds (default: *)")
+    blc.add_argument("--fields", help="comma-separated controlled field patterns (default: *)")
+    blc.add_argument("--expected-head")
+    blc.add_argument("--dry-run", action="store_true")
+    bll = blsp.add_parser("list", help="list frozen baselines")
+    bll.add_argument("--json", action="store_true", default=True)
+    bld = blsp.add_parser("drift", help="show entity drift since a baseline")
+    bld.add_argument("id")
+    bld.add_argument("--json", action="store_true", default=True)
+
+    crp = sp.add_parser("cr", help="manage Change Requests (CRs): create, assess, transition, list")
+    crsp = crp.add_subparsers(dest="cr_cmd", required=True)
+    crc = crsp.add_parser("create", help="propose a new Change Request")
+    crc.add_argument("id", help="CR entity ID (e.g. cr.001)")
+    crc.add_argument("--role", required=True)
+    crc.add_argument("--actor")
+    crc.add_argument("--rationale", required=True)
+    crc.add_argument("--title")
+    crc.add_argument("--targets", required=True, help="comma-separated affected subject IDs")
+    crc.add_argument("--dry-run", action="store_true")
+    cra = crsp.add_parser("assess", help="compute and attach impact analysis to a CR")
+    cra.add_argument("id")
+    cra.add_argument("--role", required=True)
+    cra.add_argument("--actor")
+    cra.add_argument("--rationale", required=True)
+    cra.add_argument("--dry-run", action="store_true")
+    crt = crsp.add_parser("transition", help="advance CR status (proposed->assessed->approved|rejected->implemented->verified->closed)")
+    crt.add_argument("id")
+    crt.add_argument("--to", required=True)
+    crt.add_argument("--role", required=True)
+    crt.add_argument("--actor")
+    crt.add_argument("--rationale", required=True)
+    crt.add_argument("--dry-run", action="store_true")
+    crl = crsp.add_parser("list", help="list Change Requests")
+    crl.add_argument("--status")
+    crl.add_argument("--json", action="store_true", default=True)
+
+    app_p = sp.add_parser("approve", help="record an authority-checked approval/sign-off event")
+    app_p.add_argument("subject")
+    app_p.add_argument("--role", required=True)
+    app_p.add_argument("--actor")
+    app_p.add_argument("--decision", default="approved", choices=["approved", "rejected", "waived", "conditional"])
+    app_p.add_argument("--rationale", required=True)
+    app_p.add_argument("--scope")
+    app_p.add_argument("--conditions")
+    app_p.add_argument("--dry-run", action="store_true")
+
+    imp_p = sp.add_parser("impact", help="compute downstream impact analysis for a subject")
+    imp_p.add_argument("subject", help="subject ID (or comma-separated list)")
+    imp_p.add_argument("--field", help="optional comma-separated field filter")
+    imp_p.add_argument("--role")
+    imp_p.add_argument("--json", action="store_true", default=True)
+
+    cs_p = sp.add_parser("confirm-suspect", help="re-confirm a suspect value/allocation/verification against a new revision")
+    cs_p.add_argument("subject")
+    cs_p.add_argument("--source", required=True, help="upstream document or requirement ID")
+    cs_p.add_argument("--revision", required=True, help="new document revision or requirement version token")
+    cs_p.add_argument("--field", help="field name (omit for whole subject)")
+    cs_p.add_argument("--role", required=True)
+    cs_p.add_argument("--actor")
+    cs_p.add_argument("--rationale", required=True)
+    cs_p.add_argument("--dry-run", action="store_true")
+
     ugs = sp.add_parser("upgrade-schemas", help="refresh store schemas/*.schema.json from bundled engine schemas")
     ugs.add_argument("--dry-run", action="store_true", help="preview which schema files would be updated")
     ugs.add_argument("--role", help="optional acting role")
@@ -428,6 +506,11 @@ def main(argv=None):
         "export-bundle": cmd_export_bundle,
         "import-bundle": cmd_import_bundle,
         "mcp": cmd_mcp,
+        "baseline": cmd_baseline,
+        "cr": cmd_cr,
+        "approve": cmd_approve,
+        "impact": cmd_impact,
+        "confirm-suspect": cmd_confirm_suspect,
     }[a.cmd]
     try:
         return fn(a)
@@ -500,6 +583,22 @@ def main(argv=None):
             "subject": e.subject,
             "violations": e.violations,
             "hint": "Revise the entity data to satisfy active floor-layer requirements before proposing.",
+        }, indent=2, ensure_ascii=False), file=sys.stderr)
+        return 2
+    except AuthorityError as e:
+        print(json.dumps({
+            "error": "authority_violation",
+            "subject": e.subject,
+            "violations": e.violations,
+            "hint": "Use a role authorized by authority_policy for this action/kind/field.",
+        }, indent=2, ensure_ascii=False), file=sys.stderr)
+        return 2
+    except ChangeControlError as e:
+        print(json.dumps({
+            "error": "change_control_violation",
+            "subject": e.subject,
+            "violations": e.violations,
+            "hint": "Create and approve a change request (cr create / cr transition --to approved) and pass --change-request <cr_id>.",
         }, indent=2, ensure_ascii=False), file=sys.stderr)
         return 2
     except FieldProvenanceError as e:

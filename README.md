@@ -12,7 +12,7 @@ One authoritative, append-only record that agents can safely share, even when so
 
 Search and RAG are great for recall, but they break down when sources disagree or multiple agents edit shared state at once. `agent-SoT` gives agents one authoritative, append-only record where newer decisions supersede older ones, every field can carry its source and provenance, rules are machine-enforced before commit, and full history stays intact for audit.
 
-**What this is not:** `agent-SoT` is a **data architecture**—not a CAD tool and not a house-design project. The bundled fixtures (`fixtures/brenham-house/`, `fixtures/microgrid/`, and the `testbed/white-rose-ccs` branch) are example projects used solely to demonstrate and stress-test the core architecture on real engineering data. `sot.py init` creates a clean, domain-neutral store for any field.
+**What this is not:** `agent-SoT` is a **data architecture**—not a CAD tool and not a house-design project. The bundled fixtures (`fixtures/brenham-house/`, `fixtures/microgrid/`, `fixtures/governance-demo/`, and the `testbed/white-rose-ccs` branch) are example projects used solely to demonstrate and stress-test the core architecture on real engineering data. `sot.py init` creates a clean, domain-neutral store for any field.
 
 ## Start Here
 
@@ -21,7 +21,7 @@ Search and RAG are great for recall, but they break down when sources disagree o
 | **Try it in 60 seconds** (Python 3 stdlib only) | [Quickstart](#quickstart) — spin up a blank store or inspect the bundled example fixtures |
 | **Connect an AI agent via MCP** (stdio or HTTP/SSE) | [Minimal MCP Setup](#2-connect-an-agent-via-mcp) — 22 tools, 8 resources, 9 templates, 4 prompts |
 | **Understand the architecture in 5 minutes** | [Live Interactive Viewer](https://lowry77880.github.io/agent-SoT/viewer.html) — plain-English human guide, interactive 8-step walkthrough, glossary, and live example stores |
-| **Read the technical architecture paper** | [**Current (`v1.6.0`): `docs/paper.md`**](docs/paper.md) · [`v1.0` Paper PDF (`docs/agent-sot-v1-paper.pdf`, archived)](docs/agent-sot-v1-paper.pdf) |
+| **Read the technical architecture paper** | [**Current (`v1.7.0`): `docs/paper.md`**](docs/paper.md) · [`v1.0` Paper PDF (`docs/agent-sot-v1-paper.pdf`, archived)](docs/agent-sot-v1-paper.pdf) |
 | **Review empirical testbeds & benchmarks** | [`docs/empirical.md`](docs/empirical.md) — White Rose CCS cycles, Phase 1–3 stress tests & latency tables |
 | **Watch the 21-episode build series** | [Episode Index (`docs/episodes/README.md`)](docs/episodes/README.md) — 21 narrated HD clips hosted on GitHub Releases |
 

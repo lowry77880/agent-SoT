@@ -21,16 +21,7 @@ import os
 import re
 
 from . import core
-from .core import ENTITY_KINDS as BUILTIN_ENTITY_KINDS, SotError, read_json
-
-BUILTIN_RENDERERS = [
-    "agent_brief",
-    "requirements",
-    "status_board",
-    "assumptions",
-    "schedule",
-    "staleness",
-]
+from .core import BUILTIN_RENDERERS, ENTITY_KINDS as BUILTIN_ENTITY_KINDS, SotError, read_json
 
 _SNAKE_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 _MODULE_CACHE = {}  # (abs_path, mtime_ns) -> {"renderers": dict, "entity_kinds": list, "validators": list}

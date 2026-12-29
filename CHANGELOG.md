@@ -4,6 +4,29 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [1.7.0] - 2026-12-28
+
+### Added — Governance Layer (Zero New Dependencies)
+- **Authority & hierarchy (`sot_pkg/governance.py`)** *(inspired by a post from `@AtMemAi` on X)*:
+  - Declarative `authority_policy` (in `manifest.json` or `authority_policy_file`) mapping `role × entity kind / subject / field pattern → allowed actions` (`assert`, `supersede`, `resolve_conflict`, `approve_change`, `waive_requirement`, `approve`, `baseline`, `read`) with `off | warn | enforce` modes, enforced in `simulate`, `propose`, and `validate`.
+  - Configurable `source_trust_tiers` (default: `regulator > client_spec > approved_design > standard > vendor_data > calculated > assumption`) ranking competing values in `view authority`.
+  - Role-scoped reads in `sot.py context-pack <subject> --role <role>` (and MCP `context-pack`) via `authority_policy.read_scopes`, reporting `redacted_nodes` and `redacted_fields`.
+- **Change management, baselines & impact analysis:**
+  - Named immutable baselines (`baseline.created` event; `sot.py baseline create|list|drift`, MCP `baseline`) pinning `seq`, `state_hash`, and `entity_versions`, with optional post-baseline `change_control` (`off | warn | enforce`).
+  - First-class `change_request` entities (`sot.py cr create|assess|transition|list`, MCP `cr`) with lifecycle `proposed → assessed → approved|rejected → implemented → verified → closed`, approvals, and linked events (`--change-request` / `change_request_ref`).
+  - Downstream impact analysis (`sot.py impact`, MCP `impact`) reporting dependent requirements, calc bindings, derived fields, referencing entities, open conflicts/issues, and frozen baselines.
+- **Requirements management & traceability:**
+  - Compatible extension of `requirement` entities with `statement`, `rationale`, `source` (document + revision), `req_status` (`draft|approved|superseded|waived`), `parent_id`, `allocations[]`, and `verification` (`method`, `status`, `evidence`).
+  - End-to-end traceability matrix (`sot.py view traceability`) and automatic suspect flagging on requirement revision or supersession.
+- **Specified-value provenance, document register & suspect queue:**
+  - Compatible extension of `field_provenance` with `origin` (`specified|designed|calculated|measured|assumed`), `specifier`, `approver`, and `sources[].revision` / `clause`.
+  - Controlled `document` entities (`kind: "document"`); revising a document deterministically flags downstream values and requirements in `sot.py view suspect` until cleared via `sot.py confirm-suspect` (`suspect.confirmed` event, MCP `confirm-suspect`) or revision.
+- **Approvals & governance views:**
+  - Append-only `approval.recorded` sign-offs (`sot.py approve`, MCP `approve`) checked against `authority_policy`.
+  - Five new built-in views (Markdown & JSON): `view traceability`, `view suspect`, `view changes`, `view baselines`, `view authority`.
+- **Demo fixture & design doc:** `docs/design/v1.7-governance.md`, `docs/governance-walkthrough.sh`, and `fixtures/governance-demo/` (`validate --strict` clean).
+- **Tests:** 7 new regression tests in `tests/test_v1_7.py` (98/98 passing on Python 3.10–3.13; all existing fixtures validate unchanged).
+
 ## [1.6.0] - 2026-12-28
 
 Security hardening release addressing two issues reported by @alexmus_amqic on X. All changes are zero-dependency (Python 3.10+ stdlib only) and backward compatible with existing stores.

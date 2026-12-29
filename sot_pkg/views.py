@@ -391,6 +391,24 @@ def render_json(st, view_id, renderer, snap, vs, full=False):
         base["requirements"] = snap["requirements"]
         return base
 
+    if renderer in ("traceability", "suspect", "changes", "baselines", "authority"):
+        from .governance import (
+            render_authority_data,
+            render_baselines_data,
+            render_changes_data,
+            render_suspect_data,
+            render_traceability_data,
+        )
+        _gmap = {
+            "traceability": render_traceability_data,
+            "suspect": render_suspect_data,
+            "changes": render_changes_data,
+            "baselines": render_baselines_data,
+            "authority": render_authority_data,
+        }
+        base.update(_gmap[renderer](st, snap))
+        return base
+
     # Generic fallback scoped to vs["select"] if present
     sel = (vs or {}).get("select")
     picked = select_inputs(snap, sel, st=st) if sel else {
@@ -415,7 +433,10 @@ def render(st, view_id, set_id=None, fmt=None, full=False):
         raise SotError(f"unknown view '{view_id}'. Defined: {', '.join(sorted(st['views'])) or '(none)'}; "
                        f"available renderers: {', '.join(avail)}")
     if not set_id or set_id == "default":
-        set_id = default_input_set(st) or "@head"
+        if renderer in ("traceability", "suspect", "changes", "baselines", "authority"):
+            set_id = "@head"
+        else:
+            set_id = default_input_set(st) or "@head"
     snap = resolve_head(st) if set_id == "@head" else resolve(st, set_id)
     if fmt == "json":
         return json.dumps(render_json(st, view_id, renderer, snap, vs, full=full), indent=2, ensure_ascii=False)
@@ -661,6 +682,31 @@ def render_schedule(st, snap, vs):
     ops = [e for e in snap["entities"].values() if e["kind"] == "opening"]
     L += [f"- {e['id']}: {e.get('title')}" for e in ops] or ["_No openings recorded yet._"]
     return L
+
+
+def render_traceability(st, snap, vs):
+    from .governance import render_traceability_md
+    return render_traceability_md(st, snap, vs)
+
+
+def render_suspect(st, snap, vs):
+    from .governance import render_suspect_md
+    return render_suspect_md(st, snap, vs)
+
+
+def render_changes(st, snap, vs):
+    from .governance import render_changes_md
+    return render_changes_md(st, snap, vs)
+
+
+def render_baselines(st, snap, vs):
+    from .governance import render_baselines_md
+    return render_baselines_md(st, snap, vs)
+
+
+def render_authority(st, snap, vs):
+    from .governance import render_authority_md
+    return render_authority_md(st, snap, vs)
 
 
 def render_staleness(st, snap, vs):

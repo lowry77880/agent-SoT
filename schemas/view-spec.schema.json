@@ -25,7 +25,12 @@
         "schedule",
         "structural_schedule",
         "mep_schedule",
-        "staleness"
+        "staleness",
+        "traceability",
+        "suspect",
+        "changes",
+        "baselines",
+        "authority"
       ]
     },
     "input_set": {
@@ -116,7 +121,10 @@
                   "binding",
                   "decision",
                   "note",
-                  "issue"
+                  "issue",
+                  "baseline",
+                  "change_request",
+                  "approval"
                 ]
               },
               "ref": {

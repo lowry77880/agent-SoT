@@ -75,6 +75,7 @@ def _tool_args_to_argv(name, args):
         _add_opt(argv, "--json", bool(a.get("json", True)))
     elif name == "propose":
         _add_opt(argv, "--type", a.get("type"))
+        _add_opt(argv, "--change-request", a.get("change_request_ref") or a.get("change_request"))
         _add_opt(argv, "--subject", a.get("subject"))
         _add_opt(argv, "--role", a.get("role"))
         _add_opt(argv, "--actor", a.get("actor"))
@@ -227,6 +228,66 @@ def _tool_args_to_argv(name, args):
         _add_opt(argv, "--verify-only", bool(a.get("verify_only", False)))
         _add_opt(argv, "--overwrite", bool(a.get("overwrite", False)))
         _add_opt(argv, "--json", bool(a.get("json", True)))
+    elif name == "baseline":
+        act = a.get("action", "list")
+        argv.append(act)
+        if act in ("create", "drift") and a.get("id"):
+            argv.append(str(a["id"]))
+        if act == "create":
+            _add_opt(argv, "--role", a.get("role"))
+            _add_opt(argv, "--actor", a.get("actor"))
+            _add_opt(argv, "--rationale", a.get("rationale"))
+            _add_opt(argv, "--title", a.get("title"))
+            _add_opt(argv, "--description", a.get("description"))
+            _add_opt(argv, "--input-set", a.get("input_set"))
+            _add_opt(argv, "--change-control", a.get("change_control"))
+            _add_opt(argv, "--kinds", a.get("kinds"))
+            _add_opt(argv, "--fields", a.get("fields"))
+            _add_opt(argv, "--expected-head", a.get("expected_head"))
+            _add_opt(argv, "--dry-run", bool(a.get("dry_run", False)))
+        else:
+            _add_opt(argv, "--json", True)
+    elif name == "cr":
+        act = a.get("action", "list")
+        argv.append(act)
+        if act in ("create", "assess", "transition") and a.get("id"):
+            argv.append(str(a["id"]))
+        if act == "list":
+            _add_opt(argv, "--status", a.get("status"))
+            _add_opt(argv, "--json", True)
+        else:
+            _add_opt(argv, "--role", a.get("role"))
+            _add_opt(argv, "--actor", a.get("actor"))
+            _add_opt(argv, "--rationale", a.get("rationale"))
+            if act == "create":
+                _add_opt(argv, "--title", a.get("title"))
+                _add_opt(argv, "--targets", a.get("targets"))
+            elif act == "transition":
+                _add_opt(argv, "--to", a.get("to"))
+            _add_opt(argv, "--dry-run", bool(a.get("dry_run", False)))
+    elif name == "approve":
+        argv.append(str(a.get("subject", "")))
+        _add_opt(argv, "--role", a.get("role"))
+        _add_opt(argv, "--actor", a.get("actor"))
+        _add_opt(argv, "--decision", a.get("decision"))
+        _add_opt(argv, "--rationale", a.get("rationale"))
+        _add_opt(argv, "--scope", a.get("scope"))
+        _add_opt(argv, "--conditions", a.get("conditions"))
+        _add_opt(argv, "--dry-run", bool(a.get("dry_run", False)))
+    elif name == "impact":
+        argv.append(str(a.get("subject", "")))
+        _add_opt(argv, "--field", a.get("field"))
+        _add_opt(argv, "--role", a.get("role"))
+        _add_opt(argv, "--json", True)
+    elif name == "confirm-suspect":
+        argv.append(str(a.get("subject", "")))
+        _add_opt(argv, "--source", a.get("source"))
+        _add_opt(argv, "--revision", a.get("revision"))
+        _add_opt(argv, "--field", a.get("field"))
+        _add_opt(argv, "--role", a.get("role"))
+        _add_opt(argv, "--actor", a.get("actor"))
+        _add_opt(argv, "--rationale", a.get("rationale"))
+        _add_opt(argv, "--dry-run", bool(a.get("dry_run", False)))
     elif name == "schema":
         _add_opt(argv, "--op", a.get("op"))
         _add_opt(argv, "--event", a.get("event"))
@@ -402,7 +463,7 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None):
         return _ok(req_id, {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {"tools": {}, "resources": {"subscribe": True}, "prompts": {}},
-            "serverInfo": {"name": m.get("name", "agent-sot"), "version": m.get("version", "1.6.0")},
+            "serverInfo": {"name": m.get("name", "agent-sot"), "version": m.get("version", "1.7.0")},
         }), []
     if method == "ping":
         return _ok(req_id, {}), []

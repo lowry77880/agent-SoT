@@ -44,9 +44,10 @@ __all__ = [
 ]
 
 FIELD_PROVENANCE_KINDS = ("sourced", "assumed", "conflicted", "derived")
+VALUE_ORIGINS = ("specified", "designed", "calculated", "measured", "assumed")
 
 DEFAULT_PROVENANCE_EXEMPT_KINDS = frozenset({
-    "project", "requirement", "decision", "conflict", "issue",
+    "project", "requirement", "decision", "conflict", "issue", "document", "change_request",
 })
 
 DEFAULT_PROVENANCE_EXEMPT_KEYS = frozenset({
@@ -69,6 +70,9 @@ CANONICAL_FIELD_PROVENANCE_SCHEMA = {
         "required": ["kind"],
         "properties": {
             "kind": {"enum": list(FIELD_PROVENANCE_KINDS)},
+            "origin": {"enum": list(VALUE_ORIGINS)},
+            "specifier": {"type": "string"},
+            "approver": {"type": "string"},
             "sources": {
                 "type": "array",
                 "description": "Canonical source citations: {document, page?, table?, ref?}. Legacy strings are normalized with a warning.",
@@ -79,6 +83,8 @@ CANONICAL_FIELD_PROVENANCE_SCHEMA = {
                             "required": ["document"],
                             "properties": {
                                 "document": {"type": "string", "minLength": 1},
+                                "revision": {"type": "string"},
+                                "clause": {"type": "string"},
                                 "page": {"type": ["string", "integer"]},
                                 "table": {"type": "string"},
                                 "ref": {"type": "string"},
@@ -251,6 +257,15 @@ def normalize_field_provenance(fp):
             errors.append(f"field_provenance.{fk}.rationale: must be a string")
         if "decision_ref" in entry and entry["decision_ref"] is not None and not isinstance(entry["decision_ref"], str):
             errors.append(f"field_provenance.{fk}.decision_ref: must be a string")
+        if "origin" in entry and entry["origin"] is not None:
+            if entry["origin"] not in VALUE_ORIGINS:
+                errors.append(f"field_provenance.{fk}.origin: must be one of {list(VALUE_ORIGINS)}, got {entry['origin']!r}")
+            elif entry["origin"] == "specified" and not entry.get("sources"):
+                warnings.append(f"field_provenance.{fk}: origin='specified' should include at least one source document")
+        if "specifier" in entry and entry["specifier"] is not None and not isinstance(entry["specifier"], str):
+            errors.append(f"field_provenance.{fk}.specifier: must be a string")
+        if "approver" in entry and entry["approver"] is not None and not isinstance(entry["approver"], str):
+            errors.append(f"field_provenance.{fk}.approver: must be a string")
         out[fk] = entry
     return out, errors, warnings
 

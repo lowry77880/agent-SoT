@@ -1,0 +1,57 @@
+{
+  "id": "assembly.heat_exchanger",
+  "kind": "assembly",
+  "history": [
+    "evt-0006"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "duty_mw": 4.2
+      },
+      "title": "Shell-and-Tube Heat Exchanger",
+      "refs": [
+        "system.cooling_loop"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "design_eng",
+        "actor": "design_eng.agent",
+        "timestamp": "2026-12-28T22:03:07-06:00",
+        "rationale": "Define shell-and-tube exchanger linked to loop",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "BOD-100@RevA"
+          }
+        ]
+      },
+      "event_id": "evt-0006"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "duty_mw": 4.2
+  },
+  "title": "Shell-and-Tube Heat Exchanger",
+  "refs": [
+    "system.cooling_loop"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "design_eng",
+    "actor": "design_eng.agent",
+    "timestamp": "2026-12-28T22:03:07-06:00",
+    "rationale": "Define shell-and-tube exchanger linked to loop",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "BOD-100@RevA"
+      }
+    ]
+  },
+  "materialized": true
+}

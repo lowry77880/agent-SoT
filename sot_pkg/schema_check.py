@@ -50,6 +50,7 @@ KNOWN_MANIFEST_KEYS = frozenset({
     "supporting_commands", "schemas", "plugins", "calcs_dir", "invariants",
     "require_field_provenance", "protect_sourced_fields",
     "provenance_exempt_keys", "provenance_exempt_kinds",
+    "authority_policy", "authority_policy_file", "change_control",
 })
 
 def _schema_dir():
@@ -329,6 +330,15 @@ def _prepare_candidate_from_cache(event_list, expected_head=None, expected_subje
     if fp_viols:
         subj = fp_viols[0].get("subject") or (sealed_list[0].get("subject") if sealed_list else "unknown")
         raise FieldProvenanceError(subj, fp_viols)
+    from .governance import AuthorityError, ChangeControlError, check_authority_events, check_change_control_events
+    auth_errs, _ = check_authority_events(base_st, sealed_list, mdoc)
+    if auth_errs:
+        subj = auth_errs[0].get("subject") or (sealed_list[0].get("subject") if sealed_list else "unknown")
+        raise AuthorityError(subj, auth_errs)
+    cc_errs, _ = check_change_control_events(base_st, sealed_list, mdoc)
+    if cc_errs:
+        subj = cc_errs[0].get("subject") or (sealed_list[0].get("subject") if sealed_list else "unknown")
+        raise ChangeControlError(subj, cc_errs)
     base_req_viols = evaluate_requirement_predicates(base_st["entities"])
     touched_subjects = {s["subject"] for s in sealed_list}
     cand_st = clone_and_apply(base_st, sealed_list)

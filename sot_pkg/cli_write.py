@@ -245,6 +245,8 @@ def cmd_propose(a):
         raise SotError("propose --strict requires at least one --evidence entry")
     if respect_leases_enabled(getattr(a, "respect_leases", False)):
         enforce_leases([a.subject], actor)
+    if getattr(a, "change_request", None) and isinstance(payload, dict) and not payload.get("change_request_ref"):
+        payload["change_request_ref"] = a.change_request
     ev = {"type": a.type, "subject": a.subject, "actor": actor, "role": a.role,
           "timestamp": ts, "rationale": a.rationale, "evidence": evidence,
           "parents": parents, "input_set": a.input_set, "status": status, "payload": payload}

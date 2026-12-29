@@ -1,0 +1,30 @@
+{
+  "id": "baseline-v1",
+  "kind": "baseline",
+  "title": "governance-demo (baseline-v1)",
+  "description": "",
+  "extends": null,
+  "members": {
+    "project.governance_demo": 1
+  },
+  "overrides": {},
+  "status": "Preliminary",
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.init",
+    "timestamp": "2026-12-28T22:03:06-06:00",
+    "rationale": "Pin initial baseline input set 'baseline-v1'.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "sot.py init"
+      }
+    ]
+  },
+  "event_id": "evt-0002",
+  "resolved_input_set_hash": "b905d3c8e93ed05e45aef03dbf31d124b3652d0313f458e65cc668854b8cc0f2",
+  "resolved_members": {
+    "project.governance_demo": 1
+  },
+  "materialized": true
+}
