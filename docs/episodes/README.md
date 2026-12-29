@@ -33,5 +33,5 @@ To keep `git clone` lightweight, the 21 video files (~258.4 MiB total) are hoste
 ### Related Artifacts
 
 - **Live Interactive Viewer:** [lowry77880.github.io/agent-SoT/viewer.html](https://lowry77880.github.io/agent-SoT/viewer.html)
-- **Illustrated Technical Paper:** [`docs/paper.md` (Current `v1.5.0`)](../paper.md) · [v1.0 Paper PDF (archived through `v1.3.0`)](../agent-sot-v1-paper.pdf)
+- **Illustrated Technical Paper:** [`docs/paper.md` (Current `v1.8.0`)](../paper.md) · [v1.0 Paper PDF (archived through `v1.3.0`)](../agent-sot-v1-paper.pdf)
 - **Release Archives:** [`v1.0.0` Release (Ep 01–18)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.0.0) · [`v1.3.0` Release (Ep 19–20)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.3.0) · [`v1.5.0` Release (Ep 21)](https://github.com/lowry77880/agent-SoT/releases/tag/v1.5.0)

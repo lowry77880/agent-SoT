@@ -99,7 +99,7 @@ python3 -m unittest discover -s tests -q                # full stdlib test suite
 | **Context packs & delta** | Token-budgeted neighborhood briefs (`context-pack`) that preserve provenance tags and report `truncated_fields[]`, plus compact attributed `delta` feeds showing who changed what and why. |
 | **Views & domain plugins** | On-demand Markdown/JSON renderings (`views/`, `projections/`) and optional store-local `domain_plugins/` that add domain kinds, renderers, and role presets without touching core code. |
 
-See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the full design, [`docs/paper.md`](docs/paper.md) for the illustrated technical paper (current through `v1.5.0`), [`CONTRIBUTING.md`](CONTRIBUTING.md) for contributor guidelines, and [`IMPROVEMENT_LOG.md`](IMPROVEMENT_LOG.md) for the detailed 37-cycle engineering log.
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the full design, [`docs/paper.md`](docs/paper.md) for the illustrated technical paper (current through `v1.8.0`), [`CONTRIBUTING.md`](CONTRIBUTING.md) for contributor guidelines, and [`IMPROVEMENT_LOG.md`](IMPROVEMENT_LOG.md) for the detailed 37-cycle engineering log.
 
 ## Empirical Verification & Benchmarks
 

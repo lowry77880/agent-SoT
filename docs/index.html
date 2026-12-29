@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>agent-SoT v1.7.0 — Agent-First Source of Truth</title>
+  <title>agent-SoT v1.8.1 — Agent-First Source of Truth</title>
   <style>
     :root {
       --bg: #0d1117;
@@ -144,10 +144,11 @@
       text-decoration: underline;
     }
   </style>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232563eb'/%3E%3Cpath d='M8 10h16M8 16h16M8 22h16' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
 </head>
 <body>
   <main>
-    <div class="badge">v1.7.0 · Open Source (MIT)</div>
+    <div class="badge">v1.8.1 · Open Source (MIT)</div>
     <h1>agent-SoT</h1>
     <p class="lead">
       A zero-dependency, domain-neutral <strong>Source of Truth data architecture</strong> and native MCP server built across 37 autonomous multi-agent cycles — featuring an append-only hash-chained event log, layered authority rules, external deterministic calc bindings, and pre-commit counterfactual simulation.
@@ -156,39 +157,39 @@
     <section class="roadmap" aria-label="Goal and Architecture Roadmap">
       <p><strong>Goal:</strong> Evolve the general-purpose Source of Truth data architecture itself; the Brenham House, Solar Microgrid, Cloud Migration, and Campus Grid stores are test fixtures and adversarial harnesses.</p>
       <ol>
-        <li><strong>Live unscripted testbed:</strong> UK White Rose CCS FEED Cycle 1 drove <code>v1.4.0</code> (field provenance &amp; monotonic repair) and Cycle 2 drove <code>v1.5.0</code> (canonical provenance, compact delta &amp; <code>on_write</code> guards); Cycle 3 runs next on <a href="https://github.com/lowry77880/agent-SoT/tree/testbed/white-rose-ccs/experiments/white-rose-ccs" style="color:var(--accent)"><code>testbed/white-rose-ccs</code></a>.</li>
+        <li><strong>Live unscripted testbed:</strong> UK White Rose CCS FEED Cycle 1 drove <code>v1.4.0</code> (field provenance &amp; monotonic repair) and Cycle 2 drove <code>v1.5.0</code> (canonical provenance, compact delta &amp; <code>on_write</code> guards); Cycle 3 led to fixes in <code>v1.8.1</code>; see <a href="https://github.com/lowry77880/agent-SoT/tree/testbed/white-rose-ccs/experiments/white-rose-ccs" style="color:var(--accent)"><code>testbed/white-rose-ccs</code></a>.</li>
         <li><strong>Cross-store composition:</strong> Add verifiable cross-store references and pinned read-only dependencies across linked stores.</li>
         <li><strong>Cold-start adoption:</strong> Keep <code>sot.py init</code> and MCP setup effortless for outside builders on their own domains.</li>
       </ol>
     </section>
 
-    <section class="stats" aria-label="v1.5.0 Verified Benchmarks">
+    <section class="stats" aria-label="Project Statistics and Benchmarks">
       <div class="stat"><strong>8,911 B</strong><span>Cold-start onboarding</span></div>
-      <div class="stat"><strong>27 MCP Tools</strong><span>Stdio + HTTP/SSE</span></div>
-      <div class="stat"><strong>85 / 85 Pass</strong><span>Stdlib-only test suite</span></div>
+      <div class="stat"><strong>28 MCP Tools</strong><span>Stdio + HTTP/SSE</span></div>
+      <div class="stat"><strong>113 / 113 Pass</strong><span>Stdlib-only test suite</span></div>
       <div class="stat"><strong>1,500 Events</strong><span>O(delta) + disjoint rebase</span></div>
     </section>
 
     <section class="cards" aria-label="Explore agent-SoT">
       <a class="card" href="./viewer.html">
         <h2>Interactive Viewer &rarr;</h2>
-        <p>Explore the bundled Brenham House and Solar Microgrid test fixtures, event log, dependency DAG, and contract-driven SVG drawings.</p>
+        <p>Read the plain-English guide to the data architecture, step through how it evolved, and explore real example stores.</p>
       </a>
       <a class="card" href="https://github.com/lowry77880/agent-SoT/blob/main/docs/paper.md">
-        <h2>Current Technical Paper (v1.7.0) &rarr;</h2>
-        <p>Up-to-date illustrated technical paper on GitHub covering v1.0.0 through the v1.4.0–v1.5.0 White Rose CCS pivots.</p>
+        <h2>Current Technical Paper (v1.8.0) &rarr;</h2>
+        <p>Illustrated technical paper on GitHub covering v1.0.0 through the v1.8.0 governance features.</p>
       </a>
       <a class="card" href="./agent-sot-v1-paper.pdf">
         <h2>v1.0 Paper PDF (Archived) &rarr;</h2>
-        <p>Archived v1.0 illustrated paper PDF (includes v1.1.0–v1.3.0 addendum). See the Markdown paper for current v1.5.0 coverage.</p>
+        <p>Archived v1.0 illustrated paper PDF (includes v1.1.0–v1.3.0 addendum). See the Markdown paper for current coverage.</p>
       </a>
       <a class="card" href="https://github.com/lowry77880/agent-SoT/blob/main/docs/episodes/README.md">
         <h2>21-Episode Video Series &rarr;</h2>
         <p>Browse all 21 narrated HD episodes documenting the 37-cycle autonomous build and Phase 1–3 stress tests.</p>
       </a>
-      <a class="card" href="https://github.com/lowry77880/agent-SoT/releases/tag/v1.7.0">
-        <h2>v1.7.0 GitHub Release &rarr;</h2>
-        <p>Canonical <code>field_provenance</code> schemas, compact attributed <code>delta</code> (&minus;65.3% bytes), incremental <code>on_write</code> provenance guards, <code>propose --unset</code>, and Episode 21.</p>
+      <a class="card" href="https://github.com/lowry77880/agent-SoT/releases/tag/v1.8.1">
+        <h2>v1.8.1 GitHub Release &rarr;</h2>
+        <p>Governance, requirements, provenance, and scoped waivers from v1.8.0, plus change-control and validation fixes from White Rose CCS Cycle 3.</p>
       </a>
       <a class="card" href="https://github.com/lowry77880/agent-SoT/tree/testbed/white-rose-ccs/experiments/white-rose-ccs">
         <h2>White Rose CCS Testbed &rarr;</h2>
