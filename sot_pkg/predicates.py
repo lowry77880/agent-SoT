@@ -227,9 +227,10 @@ def _resolve_eq_ref(constraint, default_field, entities):
 def format_violation(v):
     """Format one entity-constraint violation dict as a concise string."""
     layer_tag = f"[{v['layer']}]" if v.get("layer") else "[requirement]"
+    default_reason = f"got {v.get('actual')!r}, expected {v['op']} {v.get('expected')!r}"
     base = (
         f"{v['requirement_id']} {layer_tag} on {v['target']}.{v['field']}: "
-        f"{v.get('reason') or f'got {v.get("actual")!r}, expected {v["op"]} {v.get("expected")!r}'}"
+        f"{v.get('reason') or default_reason}"
     )
     if v.get("message"):
         return f"{base} ({v['message']})"
