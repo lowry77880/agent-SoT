@@ -1,3 +1,5 @@
+> *Detailed engineering changelog. For a visitor overview of the data architecture, start with [`README.md`](README.md).*
+
 # Changelog
 
 All notable changes to `agent-SoT` are documented in this file.

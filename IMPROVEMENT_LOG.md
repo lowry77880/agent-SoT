@@ -1,3 +1,5 @@
+> *Detailed 37-cycle engineering log. For a visitor overview of the data architecture, start with [`README.md`](README.md).*
+
 # House Source of Truth — Recursive Improvement Log
 
 Case study: ~3,500 sq ft single-story high-performance residence, City of Brenham, Washington County, TX (IECC Climate Zone 2A, hot-humid).
