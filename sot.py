@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""House Source of Truth — agent-first CLI and backward-compatible library entrypoint.
+"""agent-SoT — agent-first Source of Truth CLI and backward-compatible library entrypoint.
 
 Implementation lives in stdlib modules under sot_pkg/:
   - sot_pkg/core.py         : event log, hashing, replay, resolution, requirements, delta
@@ -31,6 +31,7 @@ from sot_pkg.lineage import *  # noqa: F401,F403
 from sot_pkg.context import *  # noqa: F401,F403
 from sot_pkg.mcp_http import *  # noqa: F401,F403
 from sot_pkg.remote import *  # noqa: F401,F403
+from sot_pkg.signing import *  # noqa: F401,F403
 from sot_pkg.cli import *  # noqa: F401,F403
 
 ROOT = _core.ROOT
@@ -46,4 +47,11 @@ def set_root(path):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except BrokenPipeError:
+        try:
+            sys.stdout.close()
+        except OSError:
+            pass
+        sys.exit(0)

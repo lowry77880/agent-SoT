@@ -391,6 +391,26 @@ def render_json(st, view_id, renderer, snap, vs, full=False):
         base["requirements"] = snap["requirements"]
         return base
 
+    if renderer in ("traceability", "suspect", "changes", "baselines", "authority", "waivers"):
+        from .governance import (
+            render_authority_data,
+            render_baselines_data,
+            render_changes_data,
+            render_suspect_data,
+            render_traceability_data,
+            render_waivers_data,
+        )
+        _gmap = {
+            "traceability": render_traceability_data,
+            "suspect": render_suspect_data,
+            "changes": render_changes_data,
+            "baselines": render_baselines_data,
+            "authority": render_authority_data,
+            "waivers": render_waivers_data,
+        }
+        base.update(_gmap[renderer](st, snap))
+        return base
+
     # Generic fallback scoped to vs["select"] if present
     sel = (vs or {}).get("select")
     picked = select_inputs(snap, sel, st=st) if sel else {
@@ -415,7 +435,10 @@ def render(st, view_id, set_id=None, fmt=None, full=False):
         raise SotError(f"unknown view '{view_id}'. Defined: {', '.join(sorted(st['views'])) or '(none)'}; "
                        f"available renderers: {', '.join(avail)}")
     if not set_id or set_id == "default":
-        set_id = default_input_set(st) or "@head"
+        if renderer in ("traceability", "suspect", "changes", "baselines", "authority", "waivers"):
+            set_id = "@head"
+        else:
+            set_id = default_input_set(st) or "@head"
     snap = resolve_head(st) if set_id == "@head" else resolve(st, set_id)
     if fmt == "json":
         return json.dumps(render_json(st, view_id, renderer, snap, vs, full=full), indent=2, ensure_ascii=False)
@@ -663,6 +686,36 @@ def render_schedule(st, snap, vs):
     return L
 
 
+def render_traceability(st, snap, vs):
+    from .governance import render_traceability_md
+    return render_traceability_md(st, snap, vs)
+
+
+def render_suspect(st, snap, vs):
+    from .governance import render_suspect_md
+    return render_suspect_md(st, snap, vs)
+
+
+def render_changes(st, snap, vs):
+    from .governance import render_changes_md
+    return render_changes_md(st, snap, vs)
+
+
+def render_baselines(st, snap, vs):
+    from .governance import render_baselines_md
+    return render_baselines_md(st, snap, vs)
+
+
+def render_authority(st, snap, vs):
+    from .governance import render_authority_md
+    return render_authority_md(st, snap, vs)
+
+
+def render_waivers(st, snap, vs):
+    from .governance import render_waivers_md
+    return render_waivers_md(st, snap, vs)
+
+
 def render_staleness(st, snap, vs):
     L = ["# Calculation staleness", "",
          "| binding | input set | engine | run_state | freshness | status | missing inputs |",
@@ -678,7 +731,8 @@ def render_staleness(st, snap, vs):
 
 def write_projection(name, set_id, text, fmt):
     ext = "json" if fmt == "json" else "md"
-    fn = f"{name.replace('view.', '')}.{set_id}.{ext}"
+    base = name.replace('view.', '')
+    fn = f"{base}.{set_id}.{ext}" if set_id else f"{base}.{ext}"
     path = os.path.join(core.ROOT, "projections", fn)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:

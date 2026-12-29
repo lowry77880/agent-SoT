@@ -1,0 +1,88 @@
+{
+  "id": "doc.client_bod",
+  "kind": "document",
+  "history": [
+    "evt-0004",
+    "evt-0017"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "doc_number": "BOD-100",
+        "revision": "RevA",
+        "doc_type": "client_spec",
+        "issued_by": "Client Ops"
+      },
+      "title": "Client Basis of Design",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T07:52:22-06:00",
+        "rationale": "Register client Basis of Design RevA",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "BOD-100@RevA"
+          }
+        ]
+      },
+      "event_id": "evt-0004"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "doc_number": "BOD-100",
+        "revision": "RevB",
+        "doc_type": "client_spec",
+        "issued_by": "Client Ops",
+        "supersedes_revision": "RevA"
+      },
+      "title": "Client Basis of Design",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T07:52:24-06:00",
+        "rationale": "Issue RevB of client Basis of Design",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "BOD-100@RevB"
+          }
+        ]
+      },
+      "event_id": "evt-0017"
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "doc_number": "BOD-100",
+    "revision": "RevB",
+    "doc_type": "client_spec",
+    "issued_by": "Client Ops",
+    "supersedes_revision": "RevA"
+  },
+  "title": "Client Basis of Design",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "lead_eng",
+    "actor": "lead_eng.agent",
+    "timestamp": "2026-12-29T07:52:24-06:00",
+    "rationale": "Issue RevB of client Basis of Design",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "BOD-100@RevB"
+      }
+    ]
+  },
+  "materialized": true
+}

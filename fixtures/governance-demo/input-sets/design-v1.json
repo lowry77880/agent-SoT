@@ -1,0 +1,36 @@
+{
+  "id": "design-v1",
+  "kind": "baseline",
+  "title": "Design v1",
+  "description": "",
+  "extends": null,
+  "members": "*",
+  "overrides": {},
+  "status": "Preliminary",
+  "provenance": {
+    "role": "lead_eng",
+    "actor": "lead_eng.agent",
+    "timestamp": "2026-12-29T07:52:24-06:00",
+    "rationale": "Define design-v1 input set for header sizing calc",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "BOD-100@RevB"
+      }
+    ]
+  },
+  "event_id": "evt-0022",
+  "resolved_input_set_hash": "609a93c7b1d30d1bf071925a27dcf34fa2e75aa48e1a9039fb08e111b3b1321b",
+  "resolved_members": {
+    "assembly.heat_exchanger": 1,
+    "assembly.supply_header": 1,
+    "cr.001": 6,
+    "doc.client_bod": 2,
+    "doc.po_header_001": 1,
+    "project.governance_demo": 1,
+    "requirement.header_min_id": 1,
+    "requirement.loop_pressure": 1,
+    "system.cooling_loop": 2
+  },
+  "materialized": true
+}

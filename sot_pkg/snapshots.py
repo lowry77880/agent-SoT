@@ -117,6 +117,11 @@ def clone_state_shallow(base_st):
         "views": dict(base_st["views"]),
         "issues": list(base_st.get("issues") or []),
         "checkpoints": list(base_st.get("checkpoints") or []),
+        "baselines": dict(base_st.get("baselines") or {}),
+        "approvals": list(base_st.get("approvals") or []),
+        "confirmations": dict(base_st.get("confirmations") or {}),
+        "cr_links": {k: list(v) for k, v in (base_st.get("cr_links") or {}).items()},
+        "waivers": {k: copy.deepcopy(v) for k, v in (base_st.get("waivers") or {}).items()},
         "events": list(base_st["events"]) if isinstance(base_st.get("events"), list) else None,
         "event_count": base_st.get("event_count", 0),
         "head_event_id": base_st.get("head_event_id"),
@@ -413,7 +418,8 @@ def cached_state():
 
 
 def seal_checkpoint(role="system", actor="checkpoint", rationale="Seal verifiable checkpoint",
-                    rotate=False, expected_head=None, log_path=None):
+                    rotate=False, expected_head=None, log_path=None,
+                    signing_key=None, signing_key_file=None):
     """Append a verifiable checkpoint.sealed event and optionally rotate older active events into events/archive/."""
     lp = log_path or _core.LOG
     with _core.log_write_lock(lp):
@@ -468,6 +474,10 @@ def seal_checkpoint(role="system", actor="checkpoint", rationale="Seal verifiabl
         }
         if archive_rel:
             payload["archive_segment"] = archive_rel
+        from .signing import resolve_signing_key, sign_checkpoint_payload
+        key_bytes = resolve_signing_key(signing_key=signing_key, signing_key_file=signing_key_file)
+        if key_bytes is not None:
+            payload = sign_checkpoint_payload(payload, key_bytes)
         cp_ev = _core.seal({
             "type": "checkpoint.sealed",
             "subject": f"checkpoint.{last_ev['seq']:04d}",
@@ -509,12 +519,20 @@ def seal_checkpoint(role="system", actor="checkpoint", rationale="Seal verifiabl
         }
 
 
-def verify_checkpoints(log_path=None):
-    """Verify full hash chain across archive segments + active log and every checkpoint.sealed state_hash."""
+def verify_checkpoints(log_path=None, signing_key=None, signing_key_file=None,
+                       anchor_path=None, anchor_doc=None):
+    """Verify full hash chain across archive segments + active log, checkpoint signatures, and optional anchor."""
+    from .signing import load_anchor, resolve_signing_key, verify_anchor_against_events, verify_checkpoint_signature
     lp = log_path or _core.LOG
     segs = _core.archive_segments(lp)
     events = _core.load_events(lp, include_archive=True)
+    key_bytes = resolve_signing_key(signing_key=signing_key, signing_key_file=signing_key_file)
+    if anchor_path is not None and anchor_doc is None:
+        anchor_doc = load_anchor(anchor_path)
+    anchor_target_seq = anchor_doc.get("head_seq") if isinstance(anchor_doc, dict) else None
+    state_hash_at_seq = {}
     errors = []
+    warnings = []
     verified = []
     st = _core.replay([])
     prev = None
@@ -542,20 +560,46 @@ def verify_checkpoints(log_path=None):
                 if not os.path.isfile(seg_abs):
                     errors.append(f"{eid}: missing archive_segment {seg_rel}")
                     ok = False
+            sig_status, sig_msg = verify_checkpoint_signature(p, key_bytes=key_bytes)
+            if sig_status == "invalid":
+                errors.append(f"{eid}: {sig_msg}")
+                ok = False
+            elif sig_status in ("unsigned", "unverified"):
+                warnings.append(f"{eid}: {sig_msg}")
             verified.append({
                 "event_id": eid,
                 "seq": ev.get("seq"),
                 "sealed_through_event": p.get("sealed_through_event"),
                 "state_hash": actual_sh,
                 "archive_segment": seg_rel,
+                "signed": bool(p.get("signature")),
+                "key_id": p.get("key_id"),
+                "signature_status": sig_status,
                 "ok": ok,
             })
         _core.apply_event(st, ev)
+        if anchor_target_seq == idx:
+            state_hash_at_seq[idx] = _core.compute_state_hash(st)
         prev = ev
-    return {
+    anchor_summary = None
+    if anchor_doc is not None:
+        a_err, a_warn, anchor_summary = verify_anchor_against_events(
+            anchor_doc,
+            events,
+            state_hash_at_seq=state_hash_at_seq,
+            signing_key=signing_key,
+            signing_key_file=signing_key_file,
+        )
+        errors.extend(a_err)
+        warnings.extend(a_warn)
+    out = {
         "ok": len(errors) == 0,
         "archive_segments": [os.path.basename(s) for s in segs],
         "total_events": len(events),
         "checkpoints_verified": verified,
+        "warnings": warnings,
         "errors": errors,
     }
+    if anchor_summary is not None:
+        out["anchor"] = anchor_summary
+    return out

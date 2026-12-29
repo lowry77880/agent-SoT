@@ -34,6 +34,7 @@ from .core import (
     read_json,
     replay,
     resolve,
+    resolve_head,
     rfc7396_merge,
     seal,
     sha,
@@ -118,39 +119,57 @@ def binding_state(st, b, _seen=None):
         return {
             "binding": b["id"], "input_set": b["input_set"], "engine": b["engine"],
             "run_state": b.get("run_state"), "status": b["status"], "freshness": "retired",
+            "pinned_freshness": "retired", "live_freshness": "retired",
             "retired": True, "superseded_by": b.get("superseded_by"),
-            "depends_on": [], "stale_upstream": [],
+            "depends_on": [], "stale_upstream": [], "live_stale_upstream": [],
             "recorded_input_hash": b.get("input_hash"), "current_input_hash": b.get("input_hash"),
+            "live_input_hash": b.get("input_hash"),
             "recorded_input_set_hash": b.get("input_set_hash"), "current_input_set_hash": b.get("input_set_hash"),
             "missing_expected_inputs": [],
         }
     snap = resolve(st, b["input_set"])
     cur_in = sha(select_inputs(snap, b["inputs"], st=st, exclude_binding_id=b["id"]))
+    live_snap = resolve_head(st)
+    live_in = sha(select_inputs(live_snap, b["inputs"], st=st, exclude_binding_id=b["id"]))
     missing = [x for x in b.get("expects", []) if not _expected_present(snap, x)]
     dep_ids, unresolved = calc_dependencies(st, b)
     stale_upstream = []
+    live_stale_upstream = []
     if not b.get("retired"):
         for did in dep_ids:
             dbs = binding_state(st, st["bindings"][did], _seen=seen)
             if dbs["freshness"] != "fresh":
                 stale_upstream.append(did)
+            if dbs.get("live_freshness") != "current":
+                live_stale_upstream.append(did)
         for ut in unresolved:
             missing.append(f"calc:{ut}")
     if b.get("retired"):
         freshness = "retired"
-    elif b.get("input_hash") and b["input_hash"] != cur_in:
-        freshness = "stale"
-    elif stale_upstream:
-        freshness = "stale"
-    elif b.get("run_state") != "complete":
-        freshness = "unrun"
+        live_freshness = "retired"
     else:
-        freshness = "fresh"
+        if b.get("input_hash") and b["input_hash"] != cur_in:
+            freshness = "stale"
+        elif stale_upstream:
+            freshness = "stale"
+        elif b.get("run_state") != "complete":
+            freshness = "unrun"
+        else:
+            freshness = "fresh"
+        if b.get("run_state") != "complete":
+            live_freshness = "unrun"
+        elif (b.get("input_hash") and b["input_hash"] != live_in) or live_stale_upstream:
+            live_freshness = "not_current"
+        else:
+            live_freshness = "current"
     return {"binding": b["id"], "input_set": b["input_set"], "engine": b["engine"],
             "run_state": b.get("run_state"), "status": b["status"], "freshness": freshness,
+            "pinned_freshness": freshness, "live_freshness": live_freshness,
             "retired": bool(b.get("retired")), "superseded_by": b.get("superseded_by"),
             "depends_on": dep_ids, "stale_upstream": stale_upstream,
+            "live_stale_upstream": live_stale_upstream,
             "recorded_input_hash": b.get("input_hash"), "current_input_hash": cur_in,
+            "live_input_hash": live_in,
             "recorded_input_set_hash": b.get("input_set_hash"), "current_input_set_hash": snap["input_set_hash"],
             "missing_expected_inputs": missing}
 

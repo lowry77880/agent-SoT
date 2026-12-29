@@ -1,0 +1,90 @@
+{
+  "id": "calc.header_sizing.design_v1",
+  "purpose": "Minimum supply header ID for velocity limit",
+  "input_set": "design-v1",
+  "engine": {
+    "name": "header-sizing",
+    "version": "1.0.0",
+    "path": "calcs/header_sizing.py"
+  },
+  "inputs": [
+    {
+      "selector": "id:system.cooling_loop"
+    }
+  ],
+  "expects": [],
+  "input_set_hash": "609a93c7b1d30d1bf071925a27dcf34fa2e75aa48e1a9039fb08e111b3b1321b",
+  "input_hash": "b88d00a2a23b8ae5f1cd29e9423aa7a93b21e621a2914678141a01d8d063baea",
+  "run_state": "complete",
+  "status": "Calculated",
+  "result": {
+    "engine": {
+      "name": "header-sizing",
+      "version": "1.0.0"
+    },
+    "summary": {
+      "flow_m3_h": 120.0,
+      "min_header_id_in": 1.75
+    }
+  },
+  "runs": [
+    {
+      "event_id": "evt-0024",
+      "timestamp": "2026-12-29T07:52:24-06:00",
+      "engine": {
+        "name": "header-sizing",
+        "version": "1.0.0",
+        "path": "calcs/header_sizing.py"
+      },
+      "input_hash": "b88d00a2a23b8ae5f1cd29e9423aa7a93b21e621a2914678141a01d8d063baea",
+      "result": {
+        "engine": {
+          "name": "header-sizing",
+          "version": "1.0.0"
+        },
+        "summary": {
+          "flow_m3_h": 120.0,
+          "min_header_id_in": 1.75
+        }
+      },
+      "run_state": "complete",
+      "status": "Calculated",
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T07:52:24-06:00",
+        "rationale": "Run initial header sizing calc",
+        "evidence": [
+          {
+            "kind": "calc_run",
+            "ref": "calcs/header_sizing.py@1.0.0"
+          }
+        ]
+      }
+    }
+  ],
+  "provenance": {
+    "role": "lead_eng",
+    "actor": "lead_eng.agent",
+    "timestamp": "2026-12-29T07:52:24-06:00",
+    "rationale": "Bind header sizing calc to design-v1",
+    "evidence": [
+      {
+        "kind": "calc_spec",
+        "ref": "calcs/header_sizing.py@1.0.0"
+      }
+    ]
+  },
+  "retired": false,
+  "retired_at_event": null,
+  "superseded_by": null,
+  "history": [
+    "evt-0023",
+    "evt-0024"
+  ],
+  "freshness": "fresh",
+  "depends_on": [],
+  "stale_upstream": [],
+  "missing_expected_inputs": [],
+  "materialized": true
+}

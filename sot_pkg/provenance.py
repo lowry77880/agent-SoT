@@ -44,9 +44,10 @@ __all__ = [
 ]
 
 FIELD_PROVENANCE_KINDS = ("sourced", "assumed", "conflicted", "derived")
+VALUE_ORIGINS = ("specified", "designed", "calculated", "measured", "assumed")
 
 DEFAULT_PROVENANCE_EXEMPT_KINDS = frozenset({
-    "project", "requirement", "decision", "conflict", "issue",
+    "project", "requirement", "decision", "conflict", "issue", "document", "change_request",
 })
 
 DEFAULT_PROVENANCE_EXEMPT_KEYS = frozenset({
@@ -69,6 +70,9 @@ CANONICAL_FIELD_PROVENANCE_SCHEMA = {
         "required": ["kind"],
         "properties": {
             "kind": {"enum": list(FIELD_PROVENANCE_KINDS)},
+            "origin": {"enum": list(VALUE_ORIGINS)},
+            "specifier": {"type": "string"},
+            "approver": {"type": "string"},
             "sources": {
                 "type": "array",
                 "description": "Canonical source citations: {document, page?, table?, ref?}. Legacy strings are normalized with a warning.",
@@ -79,6 +83,8 @@ CANONICAL_FIELD_PROVENANCE_SCHEMA = {
                             "required": ["document"],
                             "properties": {
                                 "document": {"type": "string", "minLength": 1},
+                                "revision": {"type": "string"},
+                                "clause": {"type": "string"},
                                 "page": {"type": ["string", "integer"]},
                                 "table": {"type": "string"},
                                 "ref": {"type": "string"},
@@ -103,6 +109,17 @@ CANONICAL_FIELD_PROVENANCE_SCHEMA = {
                         },
                         {"type": "string", "minLength": 1},
                     ]
+                },
+            },
+            "basis": {
+                "type": "object",
+                "description": "Optional calc-to-specified handoff link: {binding, output, value_at_time, run_event_id?}.",
+                "required": ["binding", "output"],
+                "properties": {
+                    "binding": {"type": "string", "minLength": 1},
+                    "output": {"type": "string", "minLength": 1},
+                    "value_at_time": {},
+                    "run_event_id": {"type": "string"},
                 },
             },
             "rationale": {"type": "string"},
@@ -251,6 +268,24 @@ def normalize_field_provenance(fp):
             errors.append(f"field_provenance.{fk}.rationale: must be a string")
         if "decision_ref" in entry and entry["decision_ref"] is not None and not isinstance(entry["decision_ref"], str):
             errors.append(f"field_provenance.{fk}.decision_ref: must be a string")
+        if "origin" in entry and entry["origin"] is not None:
+            if entry["origin"] not in VALUE_ORIGINS:
+                errors.append(f"field_provenance.{fk}.origin: must be one of {list(VALUE_ORIGINS)}, got {entry['origin']!r}")
+            elif entry["origin"] == "specified" and not entry.get("sources"):
+                warnings.append(f"field_provenance.{fk}: origin='specified' should include at least one source document")
+        if "specifier" in entry and entry["specifier"] is not None and not isinstance(entry["specifier"], str):
+            errors.append(f"field_provenance.{fk}.specifier: must be a string")
+        if "approver" in entry and entry["approver"] is not None and not isinstance(entry["approver"], str):
+            errors.append(f"field_provenance.{fk}.approver: must be a string")
+        if "basis" in entry and entry["basis"] is not None:
+            bobj = entry["basis"]
+            if not isinstance(bobj, dict):
+                errors.append(f"field_provenance.{fk}.basis: must be an object")
+            else:
+                if not isinstance(bobj.get("binding"), str) or not bobj["binding"].strip():
+                    errors.append(f"field_provenance.{fk}.basis.binding: must be a non-empty string")
+                if not isinstance(bobj.get("output"), str) or not bobj["output"].strip():
+                    errors.append(f"field_provenance.{fk}.basis.output: must be a non-empty string")
         out[fk] = entry
     return out, errors, warnings
 
@@ -277,12 +312,53 @@ def merge_field_provenance(base_fp, patch_fp, deleted_data_keys=None):
     return out
 
 
-def _has_decision_ref(entry, payload):
+def _extract_decision_ref(entry, payload):
     if isinstance(entry, dict) and isinstance(entry.get("decision_ref"), str) and entry["decision_ref"].strip():
-        return True
+        return entry["decision_ref"].strip()
     if isinstance(payload, dict) and isinstance(payload.get("decision_ref"), str) and payload["decision_ref"].strip():
+        return payload["decision_ref"].strip()
+    return None
+
+
+def _has_decision_ref(entry, payload):
+    return _extract_decision_ref(entry, payload) is not None
+
+
+def _decision_ref_exists(dref, known_entities, known_event_ids):
+    if not dref:
+        return False
+    return (dref in known_entities) or (dref in known_event_ids)
+
+
+def _provenance_is_refreshed(prev_entry, patch_fp, field_key):
+    """Return True if patch_fp explicitly provides refreshed provenance for a changed field.
+
+    Carried-forward approver/specifier without a new source, rationale, decision_ref, or basis
+    does not count as fresh provenance.
+    """
+    if not isinstance(patch_fp, dict) or field_key not in patch_fp:
+        return False
+    new_entry = patch_fp.get(field_key)
+    if not isinstance(new_entry, dict):
+        return False
+    if not isinstance(prev_entry, dict):
         return True
-    return False
+    # Compare substantive provenance fields (sources, rationale, decision_ref, basis, kind, origin, competing)
+    substantive = ("kind", "origin", "sources", "rationale", "decision_ref", "basis", "competing")
+    changed_substantive = any(new_entry.get(k) != prev_entry.get(k) for k in substantive)
+    if not changed_substantive:
+        return False
+    # Reject silently carrying forward previous approver/specifier unless explicitly backed by new source/rationale/decision_ref
+    has_new_basis = any(
+        new_entry.get(k) != prev_entry.get(k) and new_entry.get(k)
+        for k in ("sources", "rationale", "decision_ref", "basis")
+    )
+    if (
+        (prev_entry.get("approver") and new_entry.get("approver") == prev_entry.get("approver"))
+        or (prev_entry.get("specifier") and new_entry.get("specifier") == prev_entry.get("specifier"))
+    ) and not has_new_basis:
+        return False
+    return True
 
 
 def check_field_provenance_events(base_st, sealed_events, mdoc):
@@ -304,9 +380,18 @@ def check_field_provenance_events(base_st, sealed_events, mdoc):
         cur_data[eid] = copy.deepcopy(e.get("data") or {})
         cur_fp[eid] = copy.deepcopy(e.get("field_provenance") or {})
         cur_kind[eid] = e.get("kind")
+    known_entities = set(cur_kind.keys())
+    known_event_ids = {
+        ev.get("event_id") for ev in (base_st.get("events") or []) if isinstance(ev, dict) and ev.get("event_id")
+    }
+    for e in (base_st.get("entities") or {}).values():
+        for h in (e.get("history") or []):
+            known_event_ids.add(h)
 
     violations = []
     for ev in sealed_events:
+        if ev.get("event_id"):
+            known_event_ids.add(ev["event_id"])
         t = ev.get("type")
         if t not in _ENTITY_EVENT_TYPES:
             continue
@@ -345,7 +430,8 @@ def check_field_provenance_events(base_st, sealed_events, mdoc):
                 next_data[k] = copy.deepcopy(v)
 
         if protect_sourced and t == "entity.revised":
-            for k, new_val in sorted(pdata.items()):
+            checked_sourced = set(pdata.keys()) | (set(patch_fp.keys()) if isinstance(patch_fp, dict) else set())
+            for k in sorted(checked_sourced):
                 if k.startswith("_"):
                     continue
                 old_entry = prev_fp.get(k)
@@ -353,19 +439,37 @@ def check_field_provenance_events(base_st, sealed_events, mdoc):
                     continue
                 had_old = k in prev_data
                 old_val = prev_data.get(k)
-                changed = (new_val is None and had_old) or (
-                    new_val is not None and (not had_old or not _strict_eq(new_val, old_val))
+                new_val = pdata.get(k) if k in pdata else old_val
+                val_changed = k in pdata and (
+                    (new_val is None and had_old)
+                    or (new_val is not None and (not had_old or not _strict_eq(new_val, old_val)))
                 )
-                if changed:
-                    new_entry = next_fp.get(k)
-                    if not _has_decision_ref(new_entry, p):
+                new_entry = next_fp.get(k)
+                prov_downgraded = (
+                    not isinstance(new_entry, dict)
+                    or new_entry.get("kind") != "sourced"
+                )
+                if val_changed or prov_downgraded:
+                    dref = _extract_decision_ref(new_entry, p)
+                    if not dref:
+                        reason_kind = "overwrite" if val_changed else "downgrade provenance of"
                         violations.append({
                             "subject": sid,
                             "field": k,
                             "guard": "protect_sourced_fields",
                             "message": (
-                                f"{sid}.{k}: cannot overwrite sourced field without a non-empty "
+                                f"{sid}.{k}: cannot {reason_kind} sourced field without a non-empty "
                                 f"decision_ref (protect_sourced_fields=require_decision_ref)"
+                            ),
+                        })
+                    elif not _decision_ref_exists(dref, known_entities, known_event_ids):
+                        violations.append({
+                            "subject": sid,
+                            "field": k,
+                            "guard": "protect_sourced_fields",
+                            "message": (
+                                f"{sid}.{k}: decision_ref '{dref}' does not reference an existing entity or event "
+                                f"(protect_sourced_fields=require_decision_ref)"
                             ),
                         })
 
@@ -402,10 +506,28 @@ def check_field_provenance_events(base_st, sealed_events, mdoc):
                             f"{sid}.{k}: field_provenance with kind='assumed' requires a non-empty rationale"
                         ),
                     })
+                elif (
+                    req_mode == "strict"
+                    and t == "entity.revised"
+                    and k in prev_data
+                    and not _strict_eq(new_val, prev_data.get(k))
+                    and isinstance(prev_fp.get(k), dict)
+                    and not _provenance_is_refreshed(prev_fp.get(k), patch_fp, k)
+                ):
+                    violations.append({
+                        "subject": sid,
+                        "field": k,
+                        "guard": "fresh_provenance",
+                        "message": (
+                            f"{sid}.{k}: field value changed without refreshing field_provenance "
+                            f"(provide a new source, rationale, or decision_ref; approver/specifier are not carried forward)"
+                        ),
+                    })
 
         cur_data[sid] = next_data
         cur_fp[sid] = next_fp
         cur_kind[sid] = ekind
+        known_entities.add(sid)
 
     return violations
 
@@ -457,9 +579,39 @@ def validate_store_field_provenance(st, mdoc):
                         f"{eid}.{k}: field_provenance kind='assumed' requires a non-empty rationale"
                     )
 
+        versions = e.get("versions") or {}
+        vnums = sorted((int(k) for k in versions.keys() if str(k).isdigit()))
+        if len(vnums) >= 2 and e.get("kind") not in exempt_kinds:
+            prev_v_last = versions[str(vnums[-2])]
+            cur_v_last = versions[str(vnums[-1])]
+            prev_fp_l = prev_v_last.get("field_provenance") or {}
+            cur_fp_l = cur_v_last.get("field_provenance") or {}
+            prev_d_l = prev_v_last.get("data") or {}
+            cur_d_l = cur_v_last.get("data") or {}
+            for k in sorted(cur_d_l.keys()):
+                if k.startswith("_") or k in exempt_keys or cur_d_l[k] is None:
+                    continue
+                if k in prev_d_l and not _strict_eq(cur_d_l[k], prev_d_l[k]):
+                    old_e = prev_fp_l.get(k)
+                    cur_e = cur_fp_l.get(k)
+                    if isinstance(old_e, dict) and cur_e == old_e:
+                        msg = (
+                            f"{eid}@{vnums[-1]}.{k}: value changed without refreshing field_provenance "
+                            f"(retained provenance is suspect)"
+                        )
+                        if req_mode == "strict":
+                            errors.append(msg)
+                        else:
+                            warnings.append(msg)
+
         if protect_sourced:
-            versions = e.get("versions") or {}
-            vnums = sorted((int(k) for k in versions.keys() if str(k).isdigit()))
+            known_ents_val = set((st.get("entities") or {}).keys())
+            known_ev_val = {
+                ev.get("event_id") for ev in (st.get("events") or []) if isinstance(ev, dict) and ev.get("event_id")
+            }
+            for ent_v in (st.get("entities") or {}).values():
+                for h in (ent_v.get("history") or []):
+                    known_ev_val.add(h)
             for idx in range(1, len(vnums)):
                 prev_v = versions[str(vnums[idx - 1])]
                 cur_v = versions[str(vnums[idx])]
@@ -472,11 +624,19 @@ def validate_store_field_provenance(st, mdoc):
                         continue
                     if not (isinstance(old_entry, dict) and old_entry.get("kind") == "sourced"):
                         continue
-                    if k in prev_d and (k not in cur_d or not _strict_eq(cur_d.get(k), prev_d.get(k))):
-                        new_entry = cur_fp_v.get(k)
-                        if not (isinstance(new_entry, dict) and isinstance(new_entry.get("decision_ref"), str) and new_entry["decision_ref"].strip()):
+                    val_ch = k in prev_d and (k not in cur_d or not _strict_eq(cur_d.get(k), prev_d.get(k)))
+                    new_entry = cur_fp_v.get(k)
+                    prov_dg = (not isinstance(new_entry, dict)) or new_entry.get("kind") != "sourced"
+                    if val_ch or prov_dg:
+                        dref = _extract_decision_ref(new_entry, None)
+                        if not dref:
                             errors.append(
-                                f"{eid}@{vnums[idx]}.{k}: sourced field overwritten without decision_ref "
+                                f"{eid}@{vnums[idx]}.{k}: sourced field modified without decision_ref "
+                                f"(protect_sourced_fields=require_decision_ref)"
+                            )
+                        elif not _decision_ref_exists(dref, known_ents_val, known_ev_val):
+                            errors.append(
+                                f"{eid}@{vnums[idx]}.{k}: decision_ref '{dref}' does not exist "
                                 f"(protect_sourced_fields=require_decision_ref)"
                             )
 

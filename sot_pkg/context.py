@@ -87,7 +87,7 @@ def _forms(st, nid, meta):
     return stub, stub, stub
 
 
-def context_pack(subject, budget=2000, depth=2, max_events=8, st=None, since=None):
+def context_pack(subject, budget=2000, depth=2, max_events=8, st=None, since=None, role=None):
     """Pack the provenance-linked subgraph around subject into <= budget estimated tokens.
 
     since=<evt|hash|last-checkpoint> makes the pack incremental: only lineage nodes, issues and subject
@@ -98,6 +98,24 @@ def context_pack(subject, budget=2000, depth=2, max_events=8, st=None, since=Non
     if budget < 64:
         raise SotError("context-pack --budget must be >= 64 tokens")
     st = st or cached_state()
+    _redacted_nodes = 0
+    _redacted_fields = 0
+    if role:
+        from .governance import filter_read_scope, load_authority_policy
+        _policy = load_authority_policy()
+        _orig_ents = st.get("entities") or {}
+        _scoped_ents = {}
+        for _eid, _ent in _orig_ents.items():
+            _vis, _fent, _rfc = filter_read_scope(_policy, role, _eid, _ent)
+            if not _vis:
+                _redacted_nodes += 1
+            else:
+                _scoped_ents[_eid] = _fent
+                _redacted_fields += _rfc
+        if subject in _orig_ents and subject not in _scoped_ents:
+            raise SotError(f"role '{role}' is not authorized to read '{subject}'")
+        st = dict(st)
+        st["entities"] = _scoped_ents
     g = lineage(subject, depth=depth, direction="both", include_events=False, st=st)
     head_event, log_head = state_head(st)[:2]
     node_ids = set(g["nodes"])
@@ -141,6 +159,8 @@ def context_pack(subject, budget=2000, depth=2, max_events=8, st=None, since=Non
     out = {"op": "context-pack", "subject": subject, "budget_tokens": budget, "head_event": head_event,
            "log_head": log_head, "token_estimator": "ceil(utf8_json_bytes/4)", "subject_record": None,
            "leases": [], "open_issues": [], "nodes": [], "events": [], "truncation": {}}
+    if role:
+        out["role_scope"] = {"role": role, "redacted_nodes": _redacted_nodes, "redacted_fields": _redacted_fields}
     if impact is not None:
         out["since"] = {"since": since, "base_event": impact["base_event"], "events_scanned": impact["events_scanned"],
                         "subject_changed": impact["subject_changed"], "changed": sorted(changed),

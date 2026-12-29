@@ -15,7 +15,7 @@ Thanks for your interest in **agent-SoT** — a zero-dependency, domain-neutral 
 Before opening a pull request, run the full verification suite from the repository root:
 
 ```bash
-# 1. Unit & regression test suite (53+ tests)
+# 1. Unit & regression test suite (85 tests)
 python3 -m unittest discover -s tests -q
 
 # 2. Strict validation on the bundled Brenham house store
@@ -28,7 +28,7 @@ python3 sot.py --root fixtures/microgrid validate --strict
 python3 sot.py check-stale --active-only
 ```
 
-When changing schema, CLI, or MCP behavior, also verify domain neutrality on a fresh `sot.py init` store in an isolated temporary directory and add a regression test in `tests/test_sot.py`.
+When changing schema, CLI, or MCP behavior, also verify domain neutrality on a fresh `sot.py init` store in an isolated temporary directory and add a regression test under `tests/` (e.g., `tests/test_sot.py` or the relevant `tests/test_v1_*.py` module).
 
 ## Reporting Bugs & Submitting PRs
 

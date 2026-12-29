@@ -11,6 +11,7 @@ import sys
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HOUSE_ROOT = ROOT if os.path.isfile(os.path.join(ROOT, "manifest.json")) else os.path.join(ROOT, "fixtures", "brenham-house")
 SOT = [sys.executable, os.path.join(ROOT, "sot.py")]
 
 
@@ -64,7 +65,7 @@ class TestHouseSoT(unittest.TestCase):
         self.assertLess(item["result.summary.max_bracing_dcr"], 1.0)
 
     def test_simulate_fail_closed_zero_dead_events(self):
-        log_path = os.path.join(ROOT, "events", "events.jsonl")
+        log_path = os.path.join(HOUSE_ROOT, "events", "events.jsonl")
         with open(log_path, "rb") as _f:
             h0 = hashlib.sha256(_f.read()).hexdigest()
         cur = json.loads(run_sot(
@@ -306,7 +307,7 @@ class TestHouseSoT(unittest.TestCase):
         )
 
         # 3. House store declares domain_plugins/house_renderers.py -> 6 builtin + 3 plugin renderers
-        house_r = sot.available_renderers(ROOT)
+        house_r = sot.available_renderers(HOUSE_ROOT)
         self.assertEqual(len(house_r), len(sot.BUILTIN_RENDERERS) + 3)
         for rname in ("wall_assembly_spec", "structural_schedule", "mep_schedule"):
             self.assertIn(rname, house_r)
@@ -771,10 +772,10 @@ class TestHouseSoT(unittest.TestCase):
             # Copy full house-sot store (which has 61 retired bindings) into isolated temp dir
             dst = os.path.join(td, "house-copy")
             os.makedirs(os.path.join(dst, "events"), exist_ok=True)
-            shutil.copy2(os.path.join(ROOT, "manifest.json"), os.path.join(dst, "manifest.json"))
-            shutil.copy2(os.path.join(ROOT, "events", "events.jsonl"), os.path.join(dst, "events", "events.jsonl"))
+            shutil.copy2(os.path.join(HOUSE_ROOT, "manifest.json"), os.path.join(dst, "manifest.json"))
+            shutil.copy2(os.path.join(HOUSE_ROOT, "events", "events.jsonl"), os.path.join(dst, "events", "events.jsonl"))
             shutil.copytree(os.path.join(ROOT, "schemas"), os.path.join(dst, "schemas"))
-            shutil.copytree(os.path.join(ROOT, "domain_plugins"), os.path.join(dst, "domain_plugins"))
+            shutil.copytree(os.path.join(HOUSE_ROOT, "domain_plugins"), os.path.join(dst, "domain_plugins"))
 
             p_sn = run_sot("--root", dst, "snapshot", "--json")
             self.assertEqual(p_sn.returncode, 0, p_sn.stderr)
@@ -903,7 +904,7 @@ class TestHouseSoT(unittest.TestCase):
         self.assertIn("checkpoint", tool_names)
         for tname in ("lease", "release", "export-bundle", "import-bundle", "export-delta", "import-delta", "lineage"):
             self.assertIn(tname, tool_names)
-        self.assertEqual(len(tool_names), 22)
+        self.assertEqual(len(tool_names), 28)
 
         # 2. Exercise snapshot, checkpoint (verify + rotate), sot://checkpoints read & subscription over stdio MCP
         with tempfile.TemporaryDirectory() as td:
@@ -1270,7 +1271,7 @@ class TestHouseSoT(unittest.TestCase):
         body = json.loads(r["result"]["contents"][0]["text"])
         self.assertLessEqual(body["estimated_tokens"], 800)
         self.assertIn("sot://context-pack/{subject}{?budget,depth,since}", sot.get_schema_contract()["mcp_surface"]["resourceTemplates"])
-        self.assertEqual(len(sot.get_schema_contract()["mcp_tools"]), 22)
+        self.assertEqual(len(sot.get_schema_contract()["mcp_tools"]), 28)
 
     def test_remote_http_delta_pull_push(self):
         import re
@@ -1486,7 +1487,7 @@ class TestHouseSoT(unittest.TestCase):
                                            {"jsonrpc": "2.0", "method": "notifications/initialized"},
                                            {"jsonrpc": "2.0", "id": 4, "method": "resources/subscribe", "params": {"uri": "sot://leases"}}],
                                     sid=sid, token="s3cret")
-                self.assertEqual((st, len(batch), len(batch[0]["result"]["tools"])), (200, 2, 22))
+                self.assertEqual((st, len(batch), len(batch[0]["result"]["tools"])), (200, 2, 28))
                 # Second agent session subscribes and listens on SSE
                 _, _, sid2 = post(port, init, token="s3cret")
                 post(port, {"jsonrpc": "2.0", "id": 5, "method": "resources/subscribe", "params": {"uri": "sot://leases"}}, sid=sid2, token="s3cret")
@@ -1494,7 +1495,7 @@ class TestHouseSoT(unittest.TestCase):
 
                 def listen():
                     c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
-                    c.request("GET", f"/mcp/events?session={sid2}&token=s3cret")
+                    c.request("GET", f"/mcp/events?session={sid2}", headers={"Authorization": "Bearer s3cret"})
                     r = c.getresponse()
                     got.put(("status", r.status))
                     while True:
@@ -2047,8 +2048,8 @@ class TestHouseSoT(unittest.TestCase):
         p = run_sot("discover")
         self.assertEqual(p.returncode, 0, p.stderr)
         disc_b = len(p.stdout.encode("utf-8"))
-        man_b = os.path.getsize(os.path.join(ROOT, "manifest.json"))
-        idx_b = os.path.getsize(os.path.join(ROOT, "views", "index.json"))
+        man_b = os.path.getsize(os.path.join(HOUSE_ROOT, "manifest.json"))
+        idx_b = os.path.getsize(os.path.join(HOUSE_ROOT, "views", "index.json"))
         total_b = disc_b + man_b + idx_b
         self.assertLess(
             total_b,
@@ -2378,7 +2379,7 @@ class TestHouseSoT(unittest.TestCase):
         self.assertNotIn("code_citation", sot.EVIDENCE_KINDS)
         self.assertNotIn("wall", sot.ENTITY_KINDS)
         self.assertIn("code_citation", available_evidence_kinds())
-        man = json.loads(Path(ROOT, "manifest.json").read_text(encoding="utf-8"))
+        man = json.loads(Path(HOUSE_ROOT, "manifest.json").read_text(encoding="utf-8"))
         for k in ("context-pack", "lineage", "export-delta", "import-delta", "sync", "mcp --http"):
             self.assertIn(k, man["supporting_commands"])
         # P2: read-only allows propose dry-run only

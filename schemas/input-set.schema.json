@@ -129,7 +129,10 @@
                   "binding",
                   "decision",
                   "note",
-                  "issue"
+                  "issue",
+                  "baseline",
+                  "change_request",
+                  "approval"
                 ]
               },
               "ref": {

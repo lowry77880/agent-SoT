@@ -1,0 +1,335 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "governance-demo/schemas/requirement.schema.json",
+  "title": "Layered requirement with explicit override resolution",
+  "type": "object",
+  "required": [
+    "id",
+    "kind",
+    "parameters",
+    "layers"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^requirement\\."
+    },
+    "kind": {
+      "const": "requirement"
+    },
+    "applies_to": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "layer_order": {
+      "type": "array",
+      "description": "Lowest to highest precedence.",
+      "items": {
+        "enum": [
+          "regulatory",
+          "policy",
+          "owner",
+          "delivery"
+        ]
+      }
+    },
+    "parameters": {
+      "type": "object",
+      "description": "Parameter definitions incl. comparison direction.",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "direction"
+        ],
+        "properties": {
+          "direction": {
+            "enum": [
+              "min",
+              "max",
+              "nominal"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "layer",
+          "role",
+          "claims",
+          "status",
+          "provenance"
+        ],
+        "properties": {
+          "layer": {
+            "enum": [
+              "regulatory",
+              "policy",
+              "owner",
+              "delivery"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "claims": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "value",
+                "intent"
+              ],
+              "properties": {
+                "value": {},
+                "display": {
+                  "type": "string"
+                },
+                "intent": {
+                  "enum": [
+                    "baseline",
+                    "adopt",
+                    "clarify",
+                    "target",
+                    "override",
+                    "practice"
+                  ]
+                }
+              }
+            }
+          },
+          "override": {
+            "type": "object",
+            "description": "Explicit override declaration.",
+            "properties": {
+              "declared": {
+                "type": "boolean"
+              },
+              "of_layers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "accepted_by_owner": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          },
+          "status": {
+            "enum": [
+              "Preliminary",
+              "Calculated",
+              "Verified"
+            ]
+          },
+          "provenance": {
+            "type": "object",
+            "description": "Provenance attached to every event and therefore every materialized fact.",
+            "required": [
+              "role",
+              "actor",
+              "timestamp",
+              "rationale",
+              "evidence"
+            ],
+            "properties": {
+              "role": {
+                "enum": [
+                  "admin",
+                  "contributor",
+                  "reviewer",
+                  "observer",
+                  "system"
+                ]
+              },
+              "actor": {
+                "type": "string",
+                "description": "Stable identifier of the person or agent acting in that role."
+              },
+              "timestamp": {
+                "type": "string",
+                "description": "ISO-8601 with UTC offset."
+              },
+              "rationale": {
+                "type": "string",
+                "minLength": 1
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "ref"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "web_source",
+                        "document",
+                        "drawing",
+                        "calculation",
+                        "event",
+                        "statement",
+                        "assumption",
+                        "standard",
+                        "script",
+                        "entity",
+                        "calc_binding",
+                        "calc_run",
+                        "calc_spec",
+                        "binding",
+                        "decision",
+                        "issue",
+                        "note",
+                        "baseline",
+                        "change_request",
+                        "approval",
+                        "waiver"
+                      ]
+                    },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "confidence": {
+                      "enum": [
+                        "verified_source",
+                        "secondary_source",
+                        "unverified"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "target": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "description": "Target entity id (or list of entity ids) whose data fields are checked against constraints."
+    },
+    "layer": {
+      "type": "string",
+      "description": "Requirement precedence layer (e.g. regulatory, policy, owner). Floor layers enforce hard rejection on entity constraint violations."
+    },
+    "constraints": {
+      "type": "array",
+      "description": "Declarative machine-enforced predicates evaluated against target entity data in simulate, propose, and validate.",
+      "items": {
+        "type": "object",
+        "required": [
+          "field",
+          "op"
+        ],
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Field name or dotted path into target entity data (e.g. 'rpo_seconds' or 'backup.rpo_seconds')."
+          },
+          "op": {
+            "enum": [
+              "<=",
+              "<",
+              ">=",
+              ">",
+              "==",
+              "!=",
+              "in",
+              "not_in",
+              "exists",
+              "non_empty",
+              "eq_ref",
+              "gte_ref",
+              "lte_ref",
+              "gt_ref",
+              "lt_ref",
+              "all_equal"
+            ]
+          },
+          "value": {
+            "description": "Expected threshold or comparison value (list for 'in'/'not_in')."
+          },
+          "layer": {
+            "type": "string",
+            "description": "Optional per-constraint layer override."
+          },
+          "message": {
+            "type": "string",
+            "description": "Optional human-readable explanation on violation."
+          },
+          "ref_entity": {
+            "type": "string",
+            "description": "Reference entity id for eq_ref."
+          },
+          "ref_field": {
+            "type": "string",
+            "description": "Reference dotted field path for *_ref entity references (defaults to field)."
+          },
+          "ref_binding": {
+            "type": "string",
+            "description": "Reference calc binding id for calc-bound *_ref constraints."
+          },
+          "ref_output": {
+            "type": "string",
+            "description": "Reference output key in calc binding result (defaults to field)."
+          },
+          "tolerance": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Optional non-negative numeric tolerance for *_ref comparisons."
+          }
+        }
+      }
+    },
+    "target_kind": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "Wildcard targeting by entity kind (string or list of kinds)."
+    }
+  }
+}

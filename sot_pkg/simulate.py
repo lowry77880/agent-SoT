@@ -26,11 +26,9 @@ from .plugins import evaluate_invariants
 
 __all__ = ["_allowed_roles", "run_simulate"]
 
-
 def _allowed_roles():
     """Roles accepted by simulate (single shared store-vocabulary lookup)."""
     return store_roles()
-
 
 def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expected_head=None, expected_subject_versions=None, max_workers=None, respect_leases=False):
     from .schema_check import load_store_schema, validate, validate_event_schema, validate_json_schema
@@ -175,6 +173,8 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
             merged_rev_data = copy.deepcopy(raw_rev_data)
         pl = {"data": merged_rev_data}
         pl.update({k: rev[k] for k in ("title", "refs", "tags", "field_provenance", "decision_ref") if rev.get(k) is not None})
+        if rev.get("change_request_ref") or patch.get("change_request_ref"):
+            pl["change_request_ref"] = rev.get("change_request_ref") or patch.get("change_request_ref")
         s = _stage({
             "type": "entity.revised", "subject": sid, "actor": r_actor, "role": r_role, "timestamp": ts,
             "rationale": rev.get("rationale") or rationale, "evidence": base_ev_evidence, "parents": parents,
@@ -334,10 +334,7 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
         else:
             _stage_eval(b_ev)
         new_binding_ids.add(bid)
-    from .predicates import build_simulate_requirement_checks
-    requirement_checks, req_ok, base_req_viols = build_simulate_requirement_checks(
-        base_snap, target_snap, set(touched_entities.keys()), canonical
-    )
+
 
     child_to_parent = {v: k for k, v in parent_to_child.items()}
     base_by_engine = {}
@@ -463,6 +460,10 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
             ]
             _run_level_in_sim(lvl_rem)
 
+    from .predicates import build_simulate_requirement_checks
+    requirement_checks, req_ok, base_req_viols = build_simulate_requirement_checks(
+        base_snap, target_snap, set(touched_entities.keys()) | set(executed_ids), canonical, base_st=base_st, target_st=sim_eval_st, binding_aliases=parent_to_child)
+
     if not ephemeral_set and promote_default and target_set_id in sim_st["input_sets"]:
         _stage({
             "type": "input_set.promoted",
@@ -554,6 +555,8 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
     for fv in check_field_provenance_events(base_st, new_sealed, mdoc):
         msg = f"field provenance violation: {fv['message']}"
         if msg not in val_errors: val_errors.append(msg)
+    from .governance import apply_simulate_governance_checks
+    apply_simulate_governance_checks(base_st, new_sealed, mdoc, val_errors, val_all_warnings)
     # Also enforce declarative cross-field invariants on the simulated target/ephemeral set
     # even when it has no active bindings yet (e.g. ephemeral entity edit or new scenario without bindings).
     sim_inv_st = sim_eval_st if ephemeral_set else sim_st

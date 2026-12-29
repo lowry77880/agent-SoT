@@ -1,0 +1,677 @@
+{
+  "id": "cr.001",
+  "kind": "change_request",
+  "history": [
+    "evt-0009",
+    "evt-0010",
+    "evt-0011",
+    "evt-0014",
+    "evt-0015",
+    "evt-0016"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "cr_status": "proposed",
+        "requester": "design_eng.agent",
+        "rationale": "Accommodate peak summer ambient head",
+        "affected_targets": [
+          "system.cooling_loop"
+        ],
+        "impact_analysis": {
+          "targets": [
+            "system.cooling_loop"
+          ],
+          "transitive_targets": [
+            "assembly.heat_exchanger",
+            "requirement.loop_pressure"
+          ],
+          "max_depth": 1,
+          "requirements": [
+            {
+              "id": "requirement.loop_pressure",
+              "title": "Cooling Loop Pressure Rating",
+              "version": 1,
+              "req_status": "approved",
+              "relations": [
+                "allocated:system.cooling_loop.design_pressure_bar"
+              ],
+              "hop": 1
+            }
+          ],
+          "bindings": [],
+          "derived_fields": [],
+          "referencing_entities": [
+            {
+              "id": "assembly.heat_exchanger",
+              "kind": "assembly",
+              "title": "Shell-and-Tube Heat Exchanger",
+              "hop": 1
+            }
+          ],
+          "open_conflicts": [
+            {
+              "subject": "system.cooling_loop",
+              "field": "flow_m3_h",
+              "competing_count": 2
+            }
+          ],
+          "open_issues": [],
+          "baselines": [
+            {
+              "id": "baseline.feed_v1",
+              "seq": 8,
+              "state_hash": "2e9ed0960d76"
+            }
+          ],
+          "summary": {
+            "requirements": 1,
+            "bindings": 0,
+            "derived_fields": 0,
+            "referencing_entities": 1,
+            "open_conflicts": 1,
+            "open_issues": 0,
+            "baselines": 1,
+            "transitive_targets": 2,
+            "max_depth": 1
+          }
+        },
+        "linked_events": []
+      },
+      "title": "Increase loop design pressure to 18.0 bar",
+      "refs": [
+        "system.cooling_loop"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "design_eng",
+        "actor": "design_eng.agent",
+        "timestamp": "2026-12-29T07:52:23-06:00",
+        "rationale": "Accommodate peak summer ambient head",
+        "evidence": [
+          {
+            "kind": "change_request",
+            "ref": "cr.001"
+          }
+        ]
+      },
+      "event_id": "evt-0009"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "cr_status": "assessed",
+        "requester": "design_eng.agent",
+        "rationale": "Accommodate peak summer ambient head",
+        "affected_targets": [
+          "system.cooling_loop"
+        ],
+        "impact_analysis": {
+          "targets": [
+            "system.cooling_loop"
+          ],
+          "transitive_targets": [
+            "assembly.heat_exchanger",
+            "cr.001",
+            "requirement.loop_pressure"
+          ],
+          "max_depth": 1,
+          "requirements": [
+            {
+              "id": "requirement.loop_pressure",
+              "title": "Cooling Loop Pressure Rating",
+              "version": 1,
+              "req_status": "approved",
+              "relations": [
+                "allocated:system.cooling_loop.design_pressure_bar"
+              ],
+              "hop": 1
+            }
+          ],
+          "bindings": [],
+          "derived_fields": [],
+          "referencing_entities": [
+            {
+              "id": "assembly.heat_exchanger",
+              "kind": "assembly",
+              "title": "Shell-and-Tube Heat Exchanger",
+              "hop": 1
+            },
+            {
+              "id": "cr.001",
+              "kind": "change_request",
+              "title": "Increase loop design pressure to 18.0 bar",
+              "hop": 1
+            }
+          ],
+          "open_conflicts": [
+            {
+              "subject": "system.cooling_loop",
+              "field": "flow_m3_h",
+              "competing_count": 2
+            }
+          ],
+          "open_issues": [],
+          "baselines": [
+            {
+              "id": "baseline.feed_v1",
+              "seq": 8,
+              "state_hash": "2e9ed0960d76"
+            }
+          ],
+          "summary": {
+            "requirements": 1,
+            "bindings": 0,
+            "derived_fields": 0,
+            "referencing_entities": 2,
+            "open_conflicts": 1,
+            "open_issues": 0,
+            "baselines": 1,
+            "transitive_targets": 3,
+            "max_depth": 1
+          }
+        },
+        "linked_events": []
+      },
+      "title": "Increase loop design pressure to 18.0 bar",
+      "refs": [
+        "system.cooling_loop"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T07:52:23-06:00",
+        "rationale": "Attach downstream impact analysis",
+        "evidence": [
+          {
+            "kind": "change_request",
+            "ref": "cr.001"
+          }
+        ]
+      },
+      "event_id": "evt-0010"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "cr_status": "approved",
+        "requester": "design_eng.agent",
+        "rationale": "Accommodate peak summer ambient head",
+        "affected_targets": [
+          "system.cooling_loop"
+        ],
+        "impact_analysis": {
+          "targets": [
+            "system.cooling_loop"
+          ],
+          "transitive_targets": [
+            "assembly.heat_exchanger",
+            "cr.001",
+            "requirement.loop_pressure"
+          ],
+          "max_depth": 1,
+          "requirements": [
+            {
+              "id": "requirement.loop_pressure",
+              "title": "Cooling Loop Pressure Rating",
+              "version": 1,
+              "req_status": "approved",
+              "relations": [
+                "allocated:system.cooling_loop.design_pressure_bar"
+              ],
+              "hop": 1
+            }
+          ],
+          "bindings": [],
+          "derived_fields": [],
+          "referencing_entities": [
+            {
+              "id": "assembly.heat_exchanger",
+              "kind": "assembly",
+              "title": "Shell-and-Tube Heat Exchanger",
+              "hop": 1
+            },
+            {
+              "id": "cr.001",
+              "kind": "change_request",
+              "title": "Increase loop design pressure to 18.0 bar",
+              "hop": 1
+            }
+          ],
+          "open_conflicts": [
+            {
+              "subject": "system.cooling_loop",
+              "field": "flow_m3_h",
+              "competing_count": 2
+            }
+          ],
+          "open_issues": [],
+          "baselines": [
+            {
+              "id": "baseline.feed_v1",
+              "seq": 8,
+              "state_hash": "2e9ed0960d76"
+            }
+          ],
+          "summary": {
+            "requirements": 1,
+            "bindings": 0,
+            "derived_fields": 0,
+            "referencing_entities": 2,
+            "open_conflicts": 1,
+            "open_issues": 0,
+            "baselines": 1,
+            "transitive_targets": 3,
+            "max_depth": 1
+          }
+        },
+        "linked_events": []
+      },
+      "title": "Increase loop design pressure to 18.0 bar",
+      "refs": [
+        "system.cooling_loop"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T07:52:23-06:00",
+        "rationale": "Approved by Lead Engineer",
+        "evidence": [
+          {
+            "kind": "change_request",
+            "ref": "cr.001"
+          }
+        ]
+      },
+      "event_id": "evt-0011"
+    },
+    "4": {
+      "version": 4,
+      "status": "Preliminary",
+      "data": {
+        "cr_status": "implemented",
+        "requester": "design_eng.agent",
+        "rationale": "Accommodate peak summer ambient head",
+        "affected_targets": [
+          "system.cooling_loop"
+        ],
+        "impact_analysis": {
+          "targets": [
+            "system.cooling_loop"
+          ],
+          "transitive_targets": [
+            "assembly.heat_exchanger",
+            "cr.001",
+            "requirement.loop_pressure"
+          ],
+          "max_depth": 1,
+          "requirements": [
+            {
+              "id": "requirement.loop_pressure",
+              "title": "Cooling Loop Pressure Rating",
+              "version": 1,
+              "req_status": "approved",
+              "relations": [
+                "allocated:system.cooling_loop.design_pressure_bar"
+              ],
+              "hop": 1
+            }
+          ],
+          "bindings": [],
+          "derived_fields": [],
+          "referencing_entities": [
+            {
+              "id": "assembly.heat_exchanger",
+              "kind": "assembly",
+              "title": "Shell-and-Tube Heat Exchanger",
+              "hop": 1
+            },
+            {
+              "id": "cr.001",
+              "kind": "change_request",
+              "title": "Increase loop design pressure to 18.0 bar",
+              "hop": 1
+            }
+          ],
+          "open_conflicts": [
+            {
+              "subject": "system.cooling_loop",
+              "field": "flow_m3_h",
+              "competing_count": 2
+            }
+          ],
+          "open_issues": [],
+          "baselines": [
+            {
+              "id": "baseline.feed_v1",
+              "seq": 8,
+              "state_hash": "2e9ed0960d76"
+            }
+          ],
+          "summary": {
+            "requirements": 1,
+            "bindings": 0,
+            "derived_fields": 0,
+            "referencing_entities": 2,
+            "open_conflicts": 1,
+            "open_issues": 0,
+            "baselines": 1,
+            "transitive_targets": 3,
+            "max_depth": 1
+          }
+        },
+        "linked_events": []
+      },
+      "title": "Increase loop design pressure to 18.0 bar",
+      "refs": [
+        "system.cooling_loop"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T07:52:23-06:00",
+        "rationale": "CR-001 applied to system.cooling_loop",
+        "evidence": [
+          {
+            "kind": "change_request",
+            "ref": "cr.001"
+          }
+        ]
+      },
+      "event_id": "evt-0014"
+    },
+    "5": {
+      "version": 5,
+      "status": "Preliminary",
+      "data": {
+        "cr_status": "verified",
+        "requester": "design_eng.agent",
+        "rationale": "Accommodate peak summer ambient head",
+        "affected_targets": [
+          "system.cooling_loop"
+        ],
+        "impact_analysis": {
+          "targets": [
+            "system.cooling_loop"
+          ],
+          "transitive_targets": [
+            "assembly.heat_exchanger",
+            "cr.001",
+            "requirement.loop_pressure"
+          ],
+          "max_depth": 1,
+          "requirements": [
+            {
+              "id": "requirement.loop_pressure",
+              "title": "Cooling Loop Pressure Rating",
+              "version": 1,
+              "req_status": "approved",
+              "relations": [
+                "allocated:system.cooling_loop.design_pressure_bar"
+              ],
+              "hop": 1
+            }
+          ],
+          "bindings": [],
+          "derived_fields": [],
+          "referencing_entities": [
+            {
+              "id": "assembly.heat_exchanger",
+              "kind": "assembly",
+              "title": "Shell-and-Tube Heat Exchanger",
+              "hop": 1
+            },
+            {
+              "id": "cr.001",
+              "kind": "change_request",
+              "title": "Increase loop design pressure to 18.0 bar",
+              "hop": 1
+            }
+          ],
+          "open_conflicts": [
+            {
+              "subject": "system.cooling_loop",
+              "field": "flow_m3_h",
+              "competing_count": 2
+            }
+          ],
+          "open_issues": [],
+          "baselines": [
+            {
+              "id": "baseline.feed_v1",
+              "seq": 8,
+              "state_hash": "2e9ed0960d76"
+            }
+          ],
+          "summary": {
+            "requirements": 1,
+            "bindings": 0,
+            "derived_fields": 0,
+            "referencing_entities": 2,
+            "open_conflicts": 1,
+            "open_issues": 0,
+            "baselines": 1,
+            "transitive_targets": 3,
+            "max_depth": 1
+          }
+        },
+        "linked_events": []
+      },
+      "title": "Increase loop design pressure to 18.0 bar",
+      "refs": [
+        "system.cooling_loop"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "safety_reviewer",
+        "actor": "safety_reviewer.agent",
+        "timestamp": "2026-12-29T07:52:23-06:00",
+        "rationale": "Pressure margin verified",
+        "evidence": [
+          {
+            "kind": "change_request",
+            "ref": "cr.001"
+          }
+        ]
+      },
+      "event_id": "evt-0015"
+    },
+    "6": {
+      "version": 6,
+      "status": "Preliminary",
+      "data": {
+        "cr_status": "closed",
+        "requester": "design_eng.agent",
+        "rationale": "Accommodate peak summer ambient head",
+        "affected_targets": [
+          "system.cooling_loop"
+        ],
+        "impact_analysis": {
+          "targets": [
+            "system.cooling_loop"
+          ],
+          "transitive_targets": [
+            "assembly.heat_exchanger",
+            "cr.001",
+            "requirement.loop_pressure"
+          ],
+          "max_depth": 1,
+          "requirements": [
+            {
+              "id": "requirement.loop_pressure",
+              "title": "Cooling Loop Pressure Rating",
+              "version": 1,
+              "req_status": "approved",
+              "relations": [
+                "allocated:system.cooling_loop.design_pressure_bar"
+              ],
+              "hop": 1
+            }
+          ],
+          "bindings": [],
+          "derived_fields": [],
+          "referencing_entities": [
+            {
+              "id": "assembly.heat_exchanger",
+              "kind": "assembly",
+              "title": "Shell-and-Tube Heat Exchanger",
+              "hop": 1
+            },
+            {
+              "id": "cr.001",
+              "kind": "change_request",
+              "title": "Increase loop design pressure to 18.0 bar",
+              "hop": 1
+            }
+          ],
+          "open_conflicts": [
+            {
+              "subject": "system.cooling_loop",
+              "field": "flow_m3_h",
+              "competing_count": 2
+            }
+          ],
+          "open_issues": [],
+          "baselines": [
+            {
+              "id": "baseline.feed_v1",
+              "seq": 8,
+              "state_hash": "2e9ed0960d76"
+            }
+          ],
+          "summary": {
+            "requirements": 1,
+            "bindings": 0,
+            "derived_fields": 0,
+            "referencing_entities": 2,
+            "open_conflicts": 1,
+            "open_issues": 0,
+            "baselines": 1,
+            "transitive_targets": 3,
+            "max_depth": 1
+          }
+        },
+        "linked_events": []
+      },
+      "title": "Increase loop design pressure to 18.0 bar",
+      "refs": [
+        "system.cooling_loop"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T07:52:24-06:00",
+        "rationale": "CR-001 closed",
+        "evidence": [
+          {
+            "kind": "change_request",
+            "ref": "cr.001"
+          }
+        ]
+      },
+      "event_id": "evt-0016"
+    }
+  },
+  "version": 6,
+  "status": "Preliminary",
+  "data": {
+    "cr_status": "closed",
+    "requester": "design_eng.agent",
+    "rationale": "Accommodate peak summer ambient head",
+    "affected_targets": [
+      "system.cooling_loop"
+    ],
+    "impact_analysis": {
+      "targets": [
+        "system.cooling_loop"
+      ],
+      "transitive_targets": [
+        "assembly.heat_exchanger",
+        "cr.001",
+        "requirement.loop_pressure"
+      ],
+      "max_depth": 1,
+      "requirements": [
+        {
+          "id": "requirement.loop_pressure",
+          "title": "Cooling Loop Pressure Rating",
+          "version": 1,
+          "req_status": "approved",
+          "relations": [
+            "allocated:system.cooling_loop.design_pressure_bar"
+          ],
+          "hop": 1
+        }
+      ],
+      "bindings": [],
+      "derived_fields": [],
+      "referencing_entities": [
+        {
+          "id": "assembly.heat_exchanger",
+          "kind": "assembly",
+          "title": "Shell-and-Tube Heat Exchanger",
+          "hop": 1
+        },
+        {
+          "id": "cr.001",
+          "kind": "change_request",
+          "title": "Increase loop design pressure to 18.0 bar",
+          "hop": 1
+        }
+      ],
+      "open_conflicts": [
+        {
+          "subject": "system.cooling_loop",
+          "field": "flow_m3_h",
+          "competing_count": 2
+        }
+      ],
+      "open_issues": [],
+      "baselines": [
+        {
+          "id": "baseline.feed_v1",
+          "seq": 8,
+          "state_hash": "2e9ed0960d76"
+        }
+      ],
+      "summary": {
+        "requirements": 1,
+        "bindings": 0,
+        "derived_fields": 0,
+        "referencing_entities": 2,
+        "open_conflicts": 1,
+        "open_issues": 0,
+        "baselines": 1,
+        "transitive_targets": 3,
+        "max_depth": 1
+      }
+    },
+    "linked_events": []
+  },
+  "title": "Increase loop design pressure to 18.0 bar",
+  "refs": [
+    "system.cooling_loop"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "lead_eng",
+    "actor": "lead_eng.agent",
+    "timestamp": "2026-12-29T07:52:24-06:00",
+    "rationale": "CR-001 closed",
+    "evidence": [
+      {
+        "kind": "change_request",
+        "ref": "cr.001"
+      }
+    ]
+  },
+  "materialized": true
+}

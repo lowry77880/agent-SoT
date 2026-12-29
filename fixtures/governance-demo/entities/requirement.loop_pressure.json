@@ -1,0 +1,95 @@
+{
+  "id": "requirement.loop_pressure",
+  "kind": "requirement",
+  "history": [
+    "evt-0007"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "Primary cooling loop design pressure shall be >= 16.0 bar per BOD-100 3.1",
+        "req_status": "approved",
+        "source": {
+          "document": "doc.client_bod",
+          "revision": "RevA",
+          "clause": "3.1"
+        },
+        "allocations": [
+          {
+            "subject": "system.cooling_loop",
+            "field": "design_pressure_bar",
+            "confirmed_req_version": 1
+          }
+        ],
+        "verification": {
+          "method": "analysis",
+          "status": "passed",
+          "verified_req_version": 1,
+          "evidence": [
+            "calc.pressure_check_v1"
+          ]
+        }
+      },
+      "title": "Cooling Loop Pressure Rating",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "lead_eng",
+        "actor": "lead_eng.agent",
+        "timestamp": "2026-12-29T07:52:23-06:00",
+        "rationale": "Define loop design pressure requirement",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "BOD-100@RevA"
+          }
+        ]
+      },
+      "event_id": "evt-0007"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "Primary cooling loop design pressure shall be >= 16.0 bar per BOD-100 3.1",
+    "req_status": "approved",
+    "source": {
+      "document": "doc.client_bod",
+      "revision": "RevA",
+      "clause": "3.1"
+    },
+    "allocations": [
+      {
+        "subject": "system.cooling_loop",
+        "field": "design_pressure_bar",
+        "confirmed_req_version": 1
+      }
+    ],
+    "verification": {
+      "method": "analysis",
+      "status": "passed",
+      "verified_req_version": 1,
+      "evidence": [
+        "calc.pressure_check_v1"
+      ]
+    }
+  },
+  "title": "Cooling Loop Pressure Rating",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "lead_eng",
+    "actor": "lead_eng.agent",
+    "timestamp": "2026-12-29T07:52:23-06:00",
+    "rationale": "Define loop design pressure requirement",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "BOD-100@RevA"
+      }
+    ]
+  },
+  "materialized": true
+}

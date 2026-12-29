@@ -181,9 +181,13 @@ def cmd_export_delta(a):
 
 
 def cmd_context_pack(a):
+    subject = getattr(a, "subject_opt", None) or getattr(a, "subject", None)
+    if not subject:
+        print("error: context-pack requires a subject (positional or --subject <id>)", file=sys.stderr)
+        return 2
     if getattr(a, "role", None):
         check_role(a.role, "read")
-    pack = context_pack(a.subject, budget=a.budget, depth=a.depth, max_events=a.max_events, since=getattr(a, "since", None))
+    pack = context_pack(subject, budget=a.budget, depth=a.depth, max_events=a.max_events, since=getattr(a, "since", None), role=getattr(a, "role", None))
     # Compact JSON so raw stdout bytes match the budget accounting (ceil(bytes/4)) used by MCP.
     print(json.dumps(pack, separators=(",", ":"), ensure_ascii=False))
     return 0
@@ -255,7 +259,9 @@ def cmd_mcp(a):
         from .mcp_http import serve_http
         return serve_http(a.http, token=a.token or os.environ.get("SOT_MCP_TOKEN") or None, read_only=bool(a.read_only),
                           session_ttl=a.session_ttl, max_body=a.max_body,
-                          allow_origins=getattr(a, "allow_origin", None))
+                          allow_origins=getattr(a, "allow_origin", None),
+                          principals_file=getattr(a, "principals_file", None) or os.environ.get("SOT_MCP_PRINCIPALS_FILE") or None,
+                          audit_log=getattr(a, "audit_log", None) or os.environ.get("SOT_MCP_AUDIT_LOG") or None)
     if getattr(a, "read_only", False) or getattr(a, "token", None):
         raise SotError("mcp: --read-only/--token apply to --http transport only")
     from .mcp_server import serve_stdio

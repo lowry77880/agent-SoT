@@ -241,7 +241,13 @@ class TestV14Release(unittest.TestCase):
             self.assertFalse(sim_bad["ok"])
             self.assertTrue(any("decision_ref" in e for e in sim_bad["validation_errors"]))
 
-            # 6. Overwriting sourced field WITH decision_ref -> SUCCEEDS & validates strictly
+            # 6. Overwriting sourced field WITH existing decision_ref -> SUCCEEDS & validates strictly
+            self.assertEqual(run_sot(
+                "--root", dst, "propose", "--type", "decision.recorded", "--subject", "decision.wr17_maop_resolution",
+                "--title", "MAOP update resolution", "--role", "pipeline_transport",
+                "--data", json.dumps({"choice": "Update MAOP to 160 barg per K24-rev2"}),
+                "--rationale", "Record formal MAOP decision", "--evidence", "document:K24-rev2",
+            ).returncode, 0)
             p_over_ok = run_sot(
                 "--root", dst, "propose", "--type", "entity.revised", "--subject", "pipeline_section.camb_barm",
                 "--role", "pipeline_transport",

@@ -1,6 +1,84 @@
+> *Detailed engineering changelog. For a visitor overview of the data architecture, start with [`README.md`](README.md).*
+
 # Changelog
 
 All notable changes to `agent-SoT` are documented in this file.
+
+## [1.8.0] - 2026-12-29
+
+### Added & Hardened — Governance Hardening (25 `known-gaps.md` cases closed, zero new dependencies)
+- **Authority hardening (M2, M3, M4, M5, W4, C7):**
+  - Fail-closed policy loading: configured-but-missing, unreadable, malformed, or invalid-mode `authority_policy` / `authority_policy_file` raises `AuthorityError` instead of disabling enforcement.
+  - Closed reproduced bypasses: pre-approved CR creation, reopening closed CRs via generic `propose`, widening `affected_targets`/`approved_fields` on approved CRs without `approve_change`, `field_provenance`-only revisions, and all equivalent waiver paths (`waiver.granted`, `req_status: waived`, `verification.status: waived`, relaxing approved constraints).
+  - Added `separation_of_duties` (boolean or `{conflict_resolution, change_approval, waiver_approval}`) and `allow_floor_waivers` (default `false`).
+  - HTTP MCP identity binding: `--principals-file` (`SOT_MCP_PRINCIPALS_FILE`) maps Bearer tokens to `{actor, role}` principals with constant-time comparison, rejects spoofing (`-32003`), and records `actor_assurance: "token_bound"` on events (`"self_asserted"` on CLI/stdio). Added optional `--audit-log` (`SOT_MCP_AUDIT_LOG`) for JSONL HTTP read/write access logging.
+- **Change control scoping & composable baselines (C1, C2, C3, C5, C6, M1):**
+  - Field-level CR authorization (`affected_targets` dicts with `fields`, `approved_fields`, CLI `cr create --fields`), CR `--expires-at`, overlapping open CR detection (`overlapping_crs` / `overlapping_change_request`), and rejected partial-CR cleanup flags (`cr_partial_implementation_rejected` / `needs_cleanup: true`).
+  - Composable active baselines (`baseline create --subjects --discipline`): freezing discipline B no longer releases discipline A's change control.
+  - Optimistic concurrency on `propose` / `simulate` via `--expected-version` / `--if-match` (MCP `expected_version` / `if_match`) and opt-in `require_expected_version: "enforce"` in `manifest.json`.
+- **Scoped waivers & operating/load cases (W1–W8):**
+  - Added `waiver.granted` / `waiver.closed` events, `sot_pkg/waivers.py`, `sot.py waiver grant|close|list`, `view waivers`, and MCP `waiver` tool (28 tools total).
+  - Waivers pin `requirement_version`, `calc_binding`/`output`/`required`, `actual`, and `sources`, carry linked `conditions[]` requirements, `expires_at` / `review_by`, and mandatory `residual_risk`, and evaluate deterministically to `active | needs_reapproval | expired | ready_to_close | closed`. Requirements support operating/load-case constraints (`case` / `cases[]`).
+  - Surfaced in `view waivers`, `view traceability` (never counted as `verified_clean`), and `view suspect` (`waiver_basis_changed`, `waiver_condition_violated`, `waiver_expired`, `waiver_review_due`, `waiver_hierarchy_mismatch`, `waiver_ready_to_close`, `legacy_waiver`).
+- **Fresh provenance & sourced-field protection (V3, V4):**
+  - Changed non-exempt values require refreshed `field_provenance` (no auto-carried `approver`/`specifier`): warns + `stale_provenance` suspect by default, errors under `require_field_provenance: "strict"`.
+  - `protect_sourced_fields` validates `decision_ref` exists in store entities/events and catches provenance-only downgrades (`sourced` → non-`sourced`).
+- **Calc live currency & transitive propagation (K5, R3, R4, C9):**
+  - `binding_state` / `check-stale` (with `--json`) report `pinned_freshness` and `live_freshness` separately; live calc-bound requirement checks require live currency (`unverified (calc not current)`).
+  - Flags `requirement_verification` in `view suspect` when an allocated entity is revised after verification passed; propagates parent requirement changes to children (`parent_requirement_changed`) and rejects `parent_id` cycles; makes `impact` transitive (`transitive_targets`, `max_depth`).
+- **Docs, demo & tests:** Added [`docs/soc2-mapping.md`](docs/soc2-mapping.md), updated [`docs/known-gaps.md`](docs/known-gaps.md), extended `fixtures/governance-demo` and `docs/governance-walkthrough.sh` with composable baselines and scoped operating-case waivers, and added `tests/test_v1_8.py` (108/108 tests passing on Python 3.10–3.13; existing fixtures validate unchanged).
+## [1.7.1] - 2026-12-28
+
+### Added — Calc-Bound Requirements & Calculated → Specified Handoff
+*(From an owner question about calculated vs. specified pipe ID.)*
+- **Reference comparison operators (`sot_pkg/predicates.py`):** Added `gte_ref`, `lte_ref`, `gt_ref`, and `lt_ref` (extending `eq_ref`) with optional non-negative `tolerance`. Constraints can reference either another entity field or a live calc binding result output (`{"binding": "<binding_id>", "output": "<key>"}`, `ref_binding`/`ref_output`, or `"calc:<binding_id>:<key>"`).
+- **Calc freshness checks in `validate`, `simulate`, and `propose`:** Calc-bound requirements evaluate against live binding results and report `unverified (calc stale)` / `unverified (calc unrun)` instead of passing when the referenced binding is stale, unrun, retired, or missing. `simulate` evaluates calc-bound requirements after recomputing affected bindings (including inherited ephemeral bindings).
+- **Recompute propagation to `view suspect` & `impact`:** When `recompute` changes a binding output, affected allocated/specified values appear in `sot.py view suspect` as `calc_requirement_violated` or `calc_basis_changed` (cleared via `confirm-suspect`), and appear in `sot.py impact <binding|entity>`.
+- **Calculated → specified promotion helper:** `sot.py propose ... --supersedes-calc <binding>:<output>` (or `<field>=<binding>:<output>`) records `field_provenance.<field>.basis = {binding, output, value_at_time, run_event_id}` so `view traceability` displays the full calculated → specified handoff (e.g., calculated min 1.75 → ordered 2.067 per PO). Also wired `--rebind` and `--record-run` on `bind-calc`.
+- **Demo & tests:** Extended `fixtures/governance-demo` and `docs/governance-walkthrough.sh` with a domain-neutral supply-header sizing example; added 4 regression tests in `tests/test_v1_7_1.py` (102/102 passing on Python 3.10–3.13; existing fixtures validate unchanged).
+
+## [1.7.0] - 2026-12-28
+
+### Added — Governance Layer (Zero New Dependencies)
+- **Authority & hierarchy (`sot_pkg/governance.py`)** *(inspired by a post from `@AtMemAi` on X)*:
+  - Declarative `authority_policy` (in `manifest.json` or `authority_policy_file`) mapping `role × entity kind / subject / field pattern → allowed actions` (`assert`, `supersede`, `resolve_conflict`, `approve_change`, `waive_requirement`, `approve`, `baseline`, `read`) with `off | warn | enforce` modes, enforced in `simulate`, `propose`, and `validate`.
+  - Configurable `source_trust_tiers` (default: `regulator > client_spec > approved_design > standard > vendor_data > calculated > assumption`) ranking competing values in `view authority`.
+  - Role-scoped reads in `sot.py context-pack <subject> --role <role>` (and MCP `context-pack`) via `authority_policy.read_scopes`, reporting `redacted_nodes` and `redacted_fields`.
+- **Change management, baselines & impact analysis:**
+  - Named immutable baselines (`baseline.created` event; `sot.py baseline create|list|drift`, MCP `baseline`) pinning `seq`, `state_hash`, and `entity_versions`, with optional post-baseline `change_control` (`off | warn | enforce`).
+  - First-class `change_request` entities (`sot.py cr create|assess|transition|list`, MCP `cr`) with lifecycle `proposed → assessed → approved|rejected → implemented → verified → closed`, approvals, and linked events (`--change-request` / `change_request_ref`).
+  - Downstream impact analysis (`sot.py impact`, MCP `impact`) reporting dependent requirements, calc bindings, derived fields, referencing entities, open conflicts/issues, and frozen baselines.
+- **Requirements management & traceability:**
+  - Compatible extension of `requirement` entities with `statement`, `rationale`, `source` (document + revision), `req_status` (`draft|approved|superseded|waived`), `parent_id`, `allocations[]`, and `verification` (`method`, `status`, `evidence`).
+  - End-to-end traceability matrix (`sot.py view traceability`) and automatic suspect flagging on requirement revision or supersession.
+- **Specified-value provenance, document register & suspect queue:**
+  - Compatible extension of `field_provenance` with `origin` (`specified|designed|calculated|measured|assumed`), `specifier`, `approver`, and `sources[].revision` / `clause`.
+  - Controlled `document` entities (`kind: "document"`); revising a document deterministically flags downstream values and requirements in `sot.py view suspect` until cleared via `sot.py confirm-suspect` (`suspect.confirmed` event, MCP `confirm-suspect`) or revision.
+- **Approvals & governance views:**
+  - Append-only `approval.recorded` sign-offs (`sot.py approve`, MCP `approve`) checked against `authority_policy`.
+  - Five new built-in views (Markdown & JSON): `view traceability`, `view suspect`, `view changes`, `view baselines`, `view authority`.
+- **Demo fixture & design doc:** `docs/design/v1.7-governance.md`, `docs/governance-walkthrough.sh`, and `fixtures/governance-demo/` (`validate --strict` clean).
+- **Tests:** 7 new regression tests in `tests/test_v1_7.py` (98/98 passing on Python 3.10–3.13; all existing fixtures validate unchanged).
+
+## [1.6.0] - 2026-12-28
+
+Security hardening release addressing two issues reported by @alexmus_amqic on X. All changes are zero-dependency (Python 3.10+ stdlib only) and backward compatible with existing stores.
+
+### Added
+- **HMAC-SHA256 signed checkpoints & external head anchoring** *(reported by @alexmus_amqic on X)*:
+  - `sot.py checkpoint [--signing-key-file <path>]` (or env `SOT_SIGNING_KEY_FILE` / `SOT_SIGNING_KEY`) signs `checkpoint.sealed` payloads with HMAC-SHA256, recording `sig_alg`, a 16-hex-char `key_id` fingerprint, and `signature` without ever storing the key inside the store.
+  - `sot.py anchor export [--out <file>] [--signing-key-file <path>] [--json]` emits a compact signed external anchor record (`head_event_id`, `head_seq`, `head_hash`, `event_count`, `state_hash`, `timestamp`, `key_id`, `signature`) to pin store history outside the store (e.g., a separate repo, git tag, release asset, or separate host).
+  - `sot.py verify [--anchor <file>] [--signing-key-file <path>] [--json]` (and `checkpoint --verify --anchor <file>`) replays the full hash chain, verifies checkpoint and anchor signatures, and fails clearly if history was rewritten, truncated, or forked. Unsigned checkpoints are reported as warnings rather than errors so existing stores keep working.
+- **Short-lived, single-use SSE ticket endpoint** *(reported by @alexmus_amqic on X)*:
+  - Added `POST /mcp/events/ticket` (requires `Authorization: Bearer <token>` and a valid `Mcp-Session-Id`) to issue a 60 s, single-use, session-scoped ticket valid only on `GET /mcp/events?ticket=<ticket>` for clients such as browser `EventSource` that cannot set custom headers.
+
+### Changed
+- **Reject `?token=` query-string auth on HTTP MCP** *(reported by @alexmus_amqic on X)*:
+  - `sot_pkg/mcp_http.py` now accepts bearer tokens strictly via the `Authorization: Bearer <token>` header and rejects `?token=` across all endpoints with `HTTP 401` pointing to the header or `POST /mcp/events/ticket`, preventing token leakage into proxy and access logs. Tokens and tickets are never logged or echoed in error responses.
+- **Threat model documentation:** Added a concise threat model to `SECURITY.md` documenting what the hash chain alone protects against vs. signed checkpoints and external anchors.
+
+### Verification
+- Test suite expanded to **91/91 passing** (added `tests/test_v1_6.py` covering signed checkpoints, external anchor tamper/truncation/wrong-key detection, Bearer-only auth, `?token=` rejection, single-use SSE tickets, and ticket expiry across Python 3.10–3.13).
 
 ## [1.5.0] - 2026-12-28
 

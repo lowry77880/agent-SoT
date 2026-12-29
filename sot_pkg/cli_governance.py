@@ -1,0 +1,414 @@
+"""Governance CLI handlers: baseline, cr, approve, impact, confirm-suspect."""
+
+import json
+
+from .core import (
+    SotError,
+    cached_state,
+    check_role,
+    compute_state_hash,
+    default_input_set,
+    now_iso,
+    state_head,
+)
+from .governance import (
+    APPROVAL_DECISIONS,
+    CR_STATUSES,
+    CR_TRANSITIONS,
+    baseline_drift,
+    compute_impact_analysis,
+    render_baselines_data,
+    render_changes_data,
+    render_waivers_data,
+)
+from .schema_check import append_event
+
+
+def _csv_list(val):
+    if not val:
+        return []
+    if isinstance(val, (list, tuple)):
+        out = []
+        for item in val:
+            out.extend([x.strip() for x in str(item).split(",") if x.strip()])
+        return out
+    return [x.strip() for x in str(val).split(",") if x.strip()]
+
+
+def cmd_baseline(a):
+    action = getattr(a, "baseline_cmd", None) or "list"
+    st = cached_state()
+    if action == "list":
+        data = render_baselines_data(st, st)
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+        return 0
+    if action == "create":
+        check_role(a.role, "propose")
+        bid = a.id
+        if not bid:
+            raise SotError("baseline create requires an id (e.g. baseline.feed_v1)")
+        if bid in (st.get("baselines") or {}):
+            raise SotError(f"baseline '{bid}' already exists")
+        head_id, _, head_seq, _ = state_head(st)
+        actor = a.actor or f"{a.role}.agent"
+        cc_mode = getattr(a, "change_control", None)
+        cc_obj = None
+        if cc_mode:
+            cc_obj = {
+                "mode": cc_mode,
+                "kinds": _csv_list(getattr(a, "kinds", None)) or ["*"],
+                "fields": _csv_list(getattr(a, "fields", None)) or ["*"],
+                "subjects": _csv_list(getattr(a, "subjects", None)) or ["*"],
+            }
+            if getattr(a, "discipline", None):
+                cc_obj["discipline"] = a.discipline
+        payload = {
+            "title": getattr(a, "title", None) or bid,
+            "description": getattr(a, "description", None) or "",
+            "input_set": getattr(a, "input_set", None) or default_input_set(st),
+            "seq": head_seq + 1,
+            "state_hash": compute_state_hash(st),
+            "entity_versions": {k: v.get("version", 1) for k, v in sorted(st.get("entities", {}).items())},
+        }
+        if cc_obj:
+            payload["change_control"] = cc_obj
+        ev = {
+            "type": "baseline.created",
+            "subject": bid,
+            "actor": actor,
+            "role": a.role,
+            "timestamp": now_iso(),
+            "rationale": a.rationale,
+            "evidence": [{"kind": "baseline", "ref": bid}],
+            "parents": [head_id] if head_id else [],
+            "input_set": payload["input_set"],
+            "status": "Verified" if "verify" in getattr(a, "_perms", set()) else "Preliminary",
+            "payload": payload,
+        }
+        sealed = append_event(ev, dry_run=getattr(a, "dry_run", False), expected_head=getattr(a, "expected_head", None))
+        print(json.dumps({"appended": not getattr(a, "dry_run", False), "baseline_id": bid, "event": sealed}, indent=2, ensure_ascii=False))
+        return 0
+    if action == "drift":
+        drift = baseline_drift(st, a.id)
+        print(json.dumps(drift, indent=2, ensure_ascii=False))
+        return 0
+    raise SotError(f"unknown baseline action '{action}'")
+
+
+def cmd_cr(a):
+    action = getattr(a, "cr_cmd", None) or "list"
+    st = cached_state()
+    if action == "list":
+        data = render_changes_data(st, st)
+        if getattr(a, "status", None):
+            data["change_requests"] = [c for c in data["change_requests"] if c["cr_status"] == a.status]
+            data["count"] = len(data["change_requests"])
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+        return 0
+    if action == "create":
+        check_role(a.role, "propose")
+        cid = a.id
+        if cid in st.get("entities", {}):
+            raise SotError(f"change request '{cid}' already exists")
+        targets = _csv_list(getattr(a, "targets", None))
+        cr_fields = _csv_list(getattr(a, "fields", None))
+        actor = a.actor or f"{a.role}.agent"
+        impact = compute_impact_analysis(st, targets, fields=cr_fields or None) if targets else None
+        data = {
+            "cr_status": "proposed",
+            "requester": actor,
+            "rationale": a.rationale,
+            "affected_targets": (
+                [{"subject": t, "fields": cr_fields} for t in targets] if cr_fields else targets
+            ),
+            "impact_analysis": impact,
+            "linked_events": [],
+        }
+        if cr_fields:
+            data["approved_fields"] = cr_fields
+        if getattr(a, "expires_at", None):
+            data["expires_at"] = a.expires_at
+        ev = {
+            "type": "entity.created",
+            "subject": cid,
+            "actor": actor,
+            "role": a.role,
+            "timestamp": now_iso(),
+            "rationale": a.rationale,
+            "evidence": [{"kind": "change_request", "ref": cid}],
+            "parents": [],
+            "input_set": None,
+            "status": "Preliminary",
+            "payload": {
+                "kind": "change_request",
+                "title": getattr(a, "title", None) or cid,
+                "data": data,
+                "refs": targets,
+            },
+        }
+        esv = {cid: ent.get("version", 1)} if (ev.get("type") == "entity.revised" and "cid" in locals() and "ent" in locals() and isinstance(ent, dict)) else None
+        sealed = append_event(ev, dry_run=getattr(a, "dry_run", False), expected_subject_versions=esv)
+        print(json.dumps({"appended": not getattr(a, "dry_run", False), "cr_id": cid, "impact_summary": (impact or {}).get("summary"), "event": sealed}, indent=2, ensure_ascii=False))
+        return 0
+    if action == "assess":
+        check_role(a.role, "propose")
+        cid = a.id
+        ent = st.get("entities", {}).get(cid)
+        if not ent or ent.get("kind") != "change_request":
+            raise SotError(f"unknown change_request '{cid}'")
+        d = ent.get("data") or {}
+        targets = [t["subject"] if isinstance(t, dict) else str(t) for t in (d.get("affected_targets") or [])]
+        impact = compute_impact_analysis(st, targets)
+        actor = a.actor or f"{a.role}.agent"
+        cur_status = d.get("cr_status", "proposed")
+        next_status = "assessed" if "assessed" in CR_TRANSITIONS.get(cur_status, set()) else cur_status
+        ev = {
+            "type": "entity.revised",
+            "subject": cid,
+            "actor": actor,
+            "role": a.role,
+            "timestamp": now_iso(),
+            "rationale": a.rationale,
+            "evidence": [{"kind": "change_request", "ref": cid}],
+            "parents": [ent["history"][-1]] if ent.get("history") else [],
+            "input_set": None,
+            "status": "Preliminary",
+            "payload": {"data": {"cr_status": next_status, "impact_analysis": impact}},
+        }
+        esv = {cid: ent.get("version", 1)} if (ev.get("type") == "entity.revised" and "cid" in locals() and "ent" in locals() and isinstance(ent, dict)) else None
+        sealed = append_event(ev, dry_run=getattr(a, "dry_run", False), expected_subject_versions=esv)
+        print(json.dumps({"appended": not getattr(a, "dry_run", False), "cr_id": cid, "cr_status": next_status, "impact_analysis": impact, "event": sealed}, indent=2, ensure_ascii=False))
+        return 0
+    if action == "transition":
+        check_role(a.role, "propose")
+        cid = a.id
+        ent = st.get("entities", {}).get(cid)
+        if not ent or ent.get("kind") != "change_request":
+            raise SotError(f"unknown change_request '{cid}'")
+        d = ent.get("data") or {}
+        cur_status = d.get("cr_status", "proposed")
+        to_status = a.to
+        if to_status not in CR_STATUSES:
+            raise SotError(f"invalid CR status '{to_status}'. Valid: {', '.join(CR_STATUSES)}")
+        allowed = CR_TRANSITIONS.get(cur_status, set())
+        if to_status not in allowed:
+            raise SotError(f"cannot transition CR '{cid}' from '{cur_status}' to '{to_status}' (allowed: {sorted(allowed)})")
+        actor = a.actor or f"{a.role}.agent"
+        ev = {
+            "type": "entity.revised",
+            "subject": cid,
+            "actor": actor,
+            "role": a.role,
+            "timestamp": now_iso(),
+            "rationale": a.rationale,
+            "evidence": [{"kind": "change_request", "ref": cid}],
+            "parents": [ent["history"][-1]] if ent.get("history") else [],
+            "input_set": None,
+            "status": "Preliminary",
+            "payload": {"data": {"cr_status": to_status}},
+        }
+        esv = {cid: ent.get("version", 1)} if (ev.get("type") == "entity.revised" and "cid" in locals() and "ent" in locals() and isinstance(ent, dict)) else None
+        sealed = append_event(ev, dry_run=getattr(a, "dry_run", False), expected_subject_versions=esv)
+        print(json.dumps({"appended": not getattr(a, "dry_run", False), "cr_id": cid, "from": cur_status, "to": to_status, "event": sealed}, indent=2, ensure_ascii=False))
+        return 0
+    raise SotError(f"unknown cr action '{action}'")
+
+
+def cmd_approve(a):
+    check_role(a.role, "propose")
+    st = cached_state()
+    sid = a.subject
+    ent = st.get("entities", {}).get(sid)
+    bl = (st.get("baselines") or {}).get(sid)
+    if not ent and not bl:
+        raise SotError(f"unknown subject '{sid}' for approval")
+    decision = str(a.decision).lower()
+    if decision not in APPROVAL_DECISIONS:
+        raise SotError(f"invalid approval decision '{decision}'. Valid: {', '.join(APPROVAL_DECISIONS)}")
+    actor = a.actor or f"{a.role}.agent"
+    parents = []
+    target_version = None
+    if ent:
+        if ent.get("history"):
+            parents = [ent["history"][-1]]
+        target_version = ent.get("version")
+    elif bl and bl.get("event_id"):
+        parents = [bl["event_id"]]
+    payload = {"decision": decision}
+    if getattr(a, "scope", None):
+        payload["scope"] = a.scope
+    if getattr(a, "conditions", None):
+        payload["conditions"] = a.conditions
+    if target_version is not None:
+        payload["target_version"] = target_version
+    ev = {
+        "type": "approval.recorded",
+        "subject": sid,
+        "actor": actor,
+        "role": a.role,
+        "timestamp": now_iso(),
+        "rationale": a.rationale,
+        "evidence": [{"kind": "approval", "ref": f"{sid}:{decision}"}],
+        "parents": parents,
+        "input_set": None,
+        "status": "Preliminary",
+        "payload": payload,
+    }
+    sealed = append_event(ev, dry_run=getattr(a, "dry_run", False))
+    print(json.dumps({"appended": not getattr(a, "dry_run", False), "subject": sid, "decision": decision, "event": sealed}, indent=2, ensure_ascii=False))
+    return 0
+
+
+def cmd_impact(a):
+    if getattr(a, "role", None):
+        check_role(a.role, "read")
+    st = cached_state()
+    targets = _csv_list(a.subject)
+    fields = _csv_list(getattr(a, "field", None)) or None
+    res = compute_impact_analysis(st, targets, fields=fields)
+    print(json.dumps(res, indent=2, ensure_ascii=False))
+    return 0
+
+
+def cmd_confirm_suspect(a):
+    check_role(a.role, "propose")
+    st = cached_state()
+    sid = a.subject
+    if sid not in st.get("entities", {}):
+        raise SotError(f"unknown entity '{sid}'")
+    ent = st["entities"][sid]
+    actor = a.actor or f"{a.role}.agent"
+    payload = {
+        "source_id": a.source,
+        "confirmed_revision": str(a.revision),
+    }
+    if getattr(a, "field", None):
+        payload["field"] = a.field
+    ev = {
+        "type": "suspect.confirmed",
+        "subject": sid,
+        "actor": actor,
+        "role": a.role,
+        "timestamp": now_iso(),
+        "rationale": a.rationale,
+        "evidence": [{"kind": "document", "ref": f"{a.source}@{a.revision}"}],
+        "parents": [ent["history"][-1]] if ent.get("history") else [],
+        "input_set": None,
+        "status": "Preliminary",
+        "payload": payload,
+    }
+    sealed = append_event(ev, dry_run=getattr(a, "dry_run", False))
+    print(json.dumps({"appended": not getattr(a, "dry_run", False), "subject": sid, "field": getattr(a, "field", None), "source_id": a.source, "confirmed_revision": str(a.revision), "event": sealed}, indent=2, ensure_ascii=False))
+    return 0
+
+
+__all__ = ["cmd_baseline", "cmd_cr", "cmd_approve", "cmd_impact", "cmd_confirm_suspect"]
+
+
+def cmd_waiver(a):
+    action = getattr(a, "waiver_cmd", None) or "list"
+    st = cached_state()
+    if action == "list":
+        data = render_waivers_data(st, st, eval_time=getattr(a, "eval_time", None))
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+        return 0
+    if action == "grant":
+        check_role(a.role, "propose")
+        wid = a.id
+        if not wid:
+            raise SotError("waiver grant requires an id (e.g. waiver.pipe_max_flow)")
+        if wid in (st.get("waivers") or {}):
+            raise SotError(f"waiver '{wid}' already exists")
+        req_id = a.requirement
+        if req_id not in (st.get("entities") or {}):
+            raise SotError(f"unknown requirement '{req_id}'")
+        residual_risk = (getattr(a, "residual_risk", None) or "").strip()
+        if not residual_risk:
+            raise SotError("waiver grant requires a non-empty --residual-risk")
+        expires_at = getattr(a, "expires_at", None)
+        review_by = getattr(a, "review_by", None)
+        if not expires_at and not review_by:
+            raise SotError("waiver grant requires either --expires-at or --review-by")
+        targets = []
+        if getattr(a, "targets", None):
+            try:
+                parsed_t = json.loads(a.targets)
+                targets = parsed_t if isinstance(parsed_t, list) else [parsed_t]
+            except json.JSONDecodeError:
+                targets = [{"subject": t} for t in _csv_list(a.targets)]
+        elif getattr(a, "subject", None):
+            t_obj = {"subject": a.subject}
+            if getattr(a, "field", None):
+                t_obj["field"] = a.field
+            if getattr(a, "cases", None):
+                t_obj["cases"] = _csv_list(a.cases)
+            targets = [t_obj]
+        basis = {}
+        if getattr(a, "basis", None):
+            try:
+                basis = json.loads(a.basis)
+            except json.JSONDecodeError as ex:
+                raise SotError(f"invalid --basis JSON: {ex}")
+        if not isinstance(basis, dict):
+            raise SotError("--basis must be a JSON object")
+        basis.setdefault("requirement_version", st["entities"][req_id].get("version", 1))
+        actor = a.actor or f"{a.role}.agent"
+        head_id = state_head(st)[0]
+        payload = {
+            "requirement": req_id,
+            "targets": targets,
+            "basis": basis,
+            "conditions": _csv_list(getattr(a, "conditions", None)),
+            "text_conditions": _csv_list(getattr(a, "text_conditions", None)),
+            "residual_risk": residual_risk,
+            "requested_by": getattr(a, "requested_by", None),
+            "approval_ref": getattr(a, "approval_ref", None),
+            "expires_at": expires_at,
+            "review_by": review_by,
+        }
+        ev = {
+            "type": "waiver.granted",
+            "subject": wid,
+            "actor": actor,
+            "role": a.role,
+            "timestamp": now_iso(),
+            "rationale": a.rationale,
+            "evidence": [{"kind": "waiver", "ref": f"{wid}:{req_id}"}],
+            "parents": [head_id] if head_id else [],
+            "input_set": None,
+            "status": "Preliminary",
+            "payload": payload,
+        }
+        esv = {cid: ent.get("version", 1)} if (ev.get("type") == "entity.revised" and "cid" in locals() and "ent" in locals() and isinstance(ent, dict)) else None
+        sealed = append_event(ev, dry_run=getattr(a, "dry_run", False), expected_subject_versions=esv)
+        print(json.dumps({"appended": not getattr(a, "dry_run", False), "waiver_id": wid, "event": sealed}, indent=2, ensure_ascii=False))
+        return 0
+    if action == "close":
+        check_role(a.role, "propose")
+        wid = a.id
+        if wid not in (st.get("waivers") or {}):
+            raise SotError(f"unknown waiver '{wid}'")
+        actor = a.actor or f"{a.role}.agent"
+        head_id = state_head(st)[0]
+        fixing_cr = getattr(a, "fixing_cr", None)
+        evidence = [{"kind": "waiver", "ref": f"{wid}:closed"}]
+        if fixing_cr:
+            evidence.append({"kind": "change_request", "ref": fixing_cr})
+        ev = {
+            "type": "waiver.closed",
+            "subject": wid,
+            "actor": actor,
+            "role": a.role,
+            "timestamp": now_iso(),
+            "rationale": a.rationale,
+            "evidence": evidence,
+            "parents": [head_id] if head_id else [],
+            "input_set": None,
+            "status": "Verified" if "verify" in getattr(a, "_perms", set()) else "Preliminary",
+            "payload": {"fixing_cr": fixing_cr},
+        }
+        esv = {cid: ent.get("version", 1)} if (ev.get("type") == "entity.revised" and "cid" in locals() and "ent" in locals() and isinstance(ent, dict)) else None
+        sealed = append_event(ev, dry_run=getattr(a, "dry_run", False), expected_subject_versions=esv)
+        print(json.dumps({"appended": not getattr(a, "dry_run", False), "waiver_id": wid, "event": sealed}, indent=2, ensure_ascii=False))
+        return 0
+    raise SotError(f"unknown waiver action '{action}'")

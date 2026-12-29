@@ -9,11 +9,27 @@ except ImportError:  # non-POSIX fallback
 import hashlib
 import json
 import os
+import threading
 import re
 import zlib
 from zoneinfo import ZoneInfo
 
-ROOT = os.path.abspath(os.environ.get("SOT_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _default_root():
+    env = os.environ.get("SOT_ROOT")
+    if env:
+        return os.path.abspath(env)
+    if os.path.isfile(os.path.join(REPO_ROOT, "manifest.json")):
+        return REPO_ROOT
+    brenham = os.path.join(REPO_ROOT, "fixtures", "brenham-house")
+    if os.path.isfile(os.path.join(brenham, "manifest.json")):
+        return brenham
+    return REPO_ROOT
+
+
+ROOT = _default_root()
 LOG = os.path.join(ROOT, "events", "events.jsonl")
 
 
@@ -44,19 +60,22 @@ ROLES = ["architect", "structural_engineer", "energy_modeler", "homeowner",
          "admin", "contributor", "reviewer", "observer", "system"]
 # Domain-neutral core kinds; domain plugins add their own via ENTITY_KINDS (house: wall/opening/space).
 ENTITY_KINDS = ["project", "site", "assembly", "material",
-                "system", "requirement", "decision", "issue"]
+                "system", "requirement", "decision", "issue", "document", "change_request"]
 EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requirement.defined",
                "input_set.defined", "input_set.promoted", "calc.bound", "calc.run_recorded", "calc.retired",
                "view.defined", "view.updated", "status.changed", "decision.recorded",
-               "issue.raised", "issue.resolved", "checkpoint.sealed"]
+               "issue.raised", "issue.resolved", "checkpoint.sealed",
+               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed"]
 BUILTIN_RENDERERS = ["agent_brief", "requirements", "status_board",
-                     "assumptions", "schedule", "staleness"]
+                     "assumptions", "schedule", "staleness",
+                     "traceability", "suspect", "changes", "baselines", "authority", "waivers"]
 RENDERERS = list(BUILTIN_RENDERERS)
 # Domain-neutral evidence kinds; regulatory kinds (code_citation/statute/ordinance) come from domain plugins.
 EVIDENCE_KINDS = [
     "web_source", "document", "drawing",
     "calculation", "event", "statement", "assumption", "standard", "script",
     "entity", "calc_binding", "calc_run", "calc_spec", "binding", "decision", "issue", "note",
+    "baseline", "change_request", "approval", "waiver",
 ]
 OPS5 = ["discover", "read", "propose", "bind-calc", "view"]
 
@@ -264,6 +283,20 @@ def short(h):
 
 
 # ---------------------------------------------------------------- log writing
+
+_ACTOR_ASSURANCE_LOCAL = threading.local()
+
+
+def get_actor_assurance():
+    return getattr(_ACTOR_ASSURANCE_LOCAL, "mode", "self_asserted")
+
+
+def set_actor_assurance(mode):
+    if mode not in ("self_asserted", "token_bound"):
+        raise SotError(f"invalid actor_assurance '{mode}'")
+    _ACTOR_ASSURANCE_LOCAL.mode = mode
+
+
 def seal(event, prev):
     event = dict(event)
     if not event.get("timestamp"):
@@ -271,6 +304,7 @@ def seal(event, prev):
     event.setdefault("parents", [])
     event.setdefault("evidence", [])
     event.setdefault("payload", {})
+    event.setdefault("actor_assurance", get_actor_assurance())
     event["seq"] = (prev["seq"] + 1) if prev else 1
     event["event_id"] = f"evt-{event['seq']:04d}"
     event["prev_hash"] = prev["hash"] if prev else None
@@ -368,6 +402,9 @@ def apply_event(st, ev):
             e["field_provenance"] = fp
         else:
             e.pop("field_provenance", None)
+        if p.get("change_request_ref"):
+            snap["change_request_ref"] = p["change_request_ref"]
+            st.setdefault("cr_links", {}).setdefault(p["change_request_ref"], []).append(ev["event_id"])
         e["history"].append(ev["event_id"])
         if t == "project.defined":
             st["project"] = sid
@@ -514,8 +551,99 @@ def apply_event(st, ev):
             "state_hash": p.get("state_hash"),
             "event_count": p.get("event_count"),
             "archive_segment": p.get("archive_segment"),
+            "sig_alg": p.get("sig_alg"),
+            "key_id": p.get("key_id"),
+            "signature": p.get("signature"),
+            "signed": bool(p.get("signature")),
             "provenance": _prov_of(ev),
         })
+    elif t == "baseline.created":
+        st.setdefault("baselines", {})
+        if sid in st["baselines"]:
+            st["errors"].append(f"{ev['event_id']}: duplicate baseline.created for '{sid}'")
+            return st
+        st["baselines"][sid] = {
+            "id": sid,
+            "title": p.get("title", sid),
+            "description": p.get("description", ""),
+            "input_set": ev.get("input_set") or p.get("input_set"),
+            "seq": p.get("seq", ev.get("seq")),
+            "event_id": ev["event_id"],
+            "state_hash": p.get("state_hash") or compute_state_hash(st),
+            "entity_versions": copy.deepcopy(p.get("entity_versions") or {k: v.get("version", 1) for k, v in st["entities"].items()}),
+            "change_control": copy.deepcopy(p.get("change_control")),
+            "status": ev["status"],
+            "provenance": _prov_of(ev),
+        }
+    elif t == "approval.recorded":
+        st.setdefault("approvals", []).append({
+            "event_id": ev["event_id"],
+            "subject": sid,
+            "decision": p.get("decision", "approved"),
+            "scope": p.get("scope"),
+            "conditions": p.get("conditions"),
+            "target_version": p.get("target_version"),
+            "actor": ev.get("actor"),
+            "role": ev.get("role"),
+            "timestamp": ev.get("timestamp"),
+            "rationale": ev.get("rationale"),
+            "provenance": _prov_of(ev),
+        })
+    elif t == "suspect.confirmed":
+        fld = p.get("field") or "*"
+        src_id = str(p.get("source_id") or "")
+        conf_rev = str(p.get("confirmed_revision") or "")
+        ckey = f"{sid}|{fld}|{src_id}|{conf_rev}"
+        st.setdefault("confirmations", {})[ckey] = {
+            "event_id": ev["event_id"],
+            "subject": sid,
+            "field": None if fld == "*" else fld,
+            "source_id": src_id,
+            "confirmed_revision": conf_rev,
+            "actor": ev.get("actor"),
+            "role": ev.get("role"),
+            "timestamp": ev.get("timestamp"),
+            "rationale": ev.get("rationale"),
+        }
+    elif t == "waiver.granted":
+        st.setdefault("waivers", {})
+        if sid in st["waivers"]:
+            st["errors"].append(f"{ev['event_id']}: duplicate waiver.granted for '{sid}'")
+            return st
+        st["waivers"][sid] = {
+            "id": sid,
+            "requirement": p.get("requirement"),
+            "targets": copy.deepcopy(p.get("targets") or []),
+            "basis": copy.deepcopy(p.get("basis") or {}),
+            "conditions": copy.deepcopy(p.get("conditions") or []),
+            "text_conditions": copy.deepcopy(p.get("text_conditions") or []),
+            "residual_risk": p.get("residual_risk", ""),
+            "requested_by": p.get("requested_by"),
+            "approval_ref": p.get("approval_ref"),
+            "expires_at": p.get("expires_at"),
+            "review_by": p.get("review_by"),
+            "actor": ev.get("actor"),
+            "role": ev.get("role"),
+            "timestamp": ev.get("timestamp"),
+            "rationale": ev.get("rationale"),
+            "event_id": ev["event_id"],
+            "closed": False,
+            "provenance": _prov_of(ev),
+        }
+    elif t == "waiver.closed":
+        st.setdefault("waivers", {})
+        w = st["waivers"].get(sid)
+        if not w:
+            st["errors"].append(f"{ev['event_id']}: waiver.closed for unknown waiver '{sid}'")
+            return st
+        w["closed"] = True
+        w["closed_event_id"] = ev["event_id"]
+        w["closed_by"] = ev.get("actor")
+        w["closed_role"] = ev.get("role")
+        w["closed_at"] = ev.get("timestamp")
+        w["fixing_cr"] = p.get("fixing_cr")
+        w["close_rationale"] = ev.get("rationale")
+        w["close_evidence"] = copy.deepcopy(ev.get("evidence") or [])
     else:
         st["errors"].append(f"{ev.get('event_id')}: unknown event type {t}")
     st["event_count"] = st.get("event_count", 0) + 1
@@ -529,12 +657,18 @@ def replay(events, base_state=None):
     """Fold the event log (or a delta slice onto base_state) into current state. Pure and deterministic."""
     if base_state is None:
         st = {"project": None, "entities": {}, "input_sets": {}, "bindings": {}, "views": {},
-              "issues": [], "checkpoints": [], "events": list(events), "event_count": 0,
+              "issues": [], "checkpoints": [], "baselines": {}, "approvals": [], "confirmations": {}, "cr_links": {}, "waivers": {},
+              "events": list(events), "event_count": 0,
               "head_event_id": None, "head_hash": None, "head_seq": 0, "errors": [],
               "default_input_set": None, "default_input_set_event": None}
     else:
         st = base_state
         st.setdefault("checkpoints", [])
+        st.setdefault("baselines", {})
+        st.setdefault("approvals", [])
+        st.setdefault("confirmations", {})
+        st.setdefault("cr_links", {})
+        st.setdefault("waivers", {})
         if st.get("events") is not None:
             st["events"].extend(events)
     for ev in events:
@@ -556,6 +690,14 @@ def compute_state_hash(st):
         "views": st.get("views", {}),
         "issues": st.get("issues", []),
     }
+    if st.get("baselines"):
+        materialized["baselines"] = st["baselines"]
+    if st.get("approvals"):
+        materialized["approvals"] = st["approvals"]
+    if st.get("confirmations"):
+        materialized["confirmations"] = st["confirmations"]
+    if st.get("waivers"):
+        materialized["waivers"] = st["waivers"]
     return sha(materialized)
 
 

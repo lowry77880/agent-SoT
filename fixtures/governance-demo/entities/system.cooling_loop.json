@@ -1,0 +1,212 @@
+{
+  "id": "system.cooling_loop",
+  "kind": "system",
+  "history": [
+    "evt-0005",
+    "evt-0013"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "design_pressure_bar": 16.0,
+        "max_pressure_bar": 20.0,
+        "flow_m3_h": 120,
+        "commercial_budget_usd": 450000
+      },
+      "title": "Primary Process Cooling Loop",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "design_eng",
+        "actor": "design_eng.agent",
+        "timestamp": "2026-12-29T07:52:22-06:00",
+        "rationale": "Define cooling loop parameters",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "BOD-100@RevA"
+          }
+        ]
+      },
+      "event_id": "evt-0005",
+      "field_provenance": {
+        "design_pressure_bar": {
+          "kind": "sourced",
+          "origin": "specified",
+          "specifier": "client.ops",
+          "approver": "lead_eng.agent",
+          "sources": [
+            {
+              "document": "doc.client_bod",
+              "revision": "RevA",
+              "clause": "3.1"
+            }
+          ]
+        },
+        "max_pressure_bar": {
+          "kind": "sourced",
+          "origin": "specified",
+          "specifier": "hse.lead",
+          "approver": "safety_reviewer.agent",
+          "sources": [
+            {
+              "document": "doc.client_bod",
+              "revision": "RevA",
+              "clause": "3.2"
+            }
+          ]
+        },
+        "flow_m3_h": {
+          "kind": "conflicted",
+          "competing": [
+            {
+              "value": 120,
+              "source": "vendor_pump_brochure"
+            },
+            {
+              "value": 135,
+              "source": "doc.client_bod"
+            }
+          ]
+        }
+      }
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "design_pressure_bar": 18.0,
+        "max_pressure_bar": 20.0,
+        "flow_m3_h": 120,
+        "commercial_budget_usd": 450000
+      },
+      "title": "Primary Process Cooling Loop",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "design_eng",
+        "actor": "design_eng.agent",
+        "timestamp": "2026-12-29T07:52:23-06:00",
+        "rationale": "Implement CR-001: bump design_pressure_bar to 18.0",
+        "evidence": [
+          {
+            "kind": "change_request",
+            "ref": "cr.001"
+          }
+        ]
+      },
+      "event_id": "evt-0013",
+      "field_provenance": {
+        "design_pressure_bar": {
+          "kind": "sourced",
+          "origin": "specified",
+          "specifier": "design_eng.agent",
+          "sources": [
+            {
+              "document": "doc.client_bod",
+              "revision": "RevA",
+              "clause": "3.1"
+            }
+          ],
+          "rationale": "Updated to 18.0 bar under approved CR-001",
+          "decision_ref": "cr.001"
+        },
+        "max_pressure_bar": {
+          "kind": "sourced",
+          "origin": "specified",
+          "specifier": "hse.lead",
+          "approver": "safety_reviewer.agent",
+          "sources": [
+            {
+              "document": "doc.client_bod",
+              "revision": "RevA",
+              "clause": "3.2"
+            }
+          ]
+        },
+        "flow_m3_h": {
+          "kind": "conflicted",
+          "competing": [
+            {
+              "value": 120,
+              "source": "vendor_pump_brochure"
+            },
+            {
+              "value": 135,
+              "source": "doc.client_bod"
+            }
+          ]
+        }
+      },
+      "change_request_ref": "cr.001"
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "design_pressure_bar": 18.0,
+    "max_pressure_bar": 20.0,
+    "flow_m3_h": 120,
+    "commercial_budget_usd": 450000
+  },
+  "title": "Primary Process Cooling Loop",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "design_eng",
+    "actor": "design_eng.agent",
+    "timestamp": "2026-12-29T07:52:23-06:00",
+    "rationale": "Implement CR-001: bump design_pressure_bar to 18.0",
+    "evidence": [
+      {
+        "kind": "change_request",
+        "ref": "cr.001"
+      }
+    ]
+  },
+  "field_provenance": {
+    "design_pressure_bar": {
+      "kind": "sourced",
+      "origin": "specified",
+      "specifier": "design_eng.agent",
+      "sources": [
+        {
+          "document": "doc.client_bod",
+          "revision": "RevA",
+          "clause": "3.1"
+        }
+      ],
+      "rationale": "Updated to 18.0 bar under approved CR-001",
+      "decision_ref": "cr.001"
+    },
+    "max_pressure_bar": {
+      "kind": "sourced",
+      "origin": "specified",
+      "specifier": "hse.lead",
+      "approver": "safety_reviewer.agent",
+      "sources": [
+        {
+          "document": "doc.client_bod",
+          "revision": "RevA",
+          "clause": "3.2"
+        }
+      ]
+    },
+    "flow_m3_h": {
+      "kind": "conflicted",
+      "competing": [
+        {
+          "value": 120,
+          "source": "vendor_pump_brochure"
+        },
+        {
+          "value": 135,
+          "source": "doc.client_bod"
+        }
+      ]
+    }
+  },
+  "materialized": true
+}

@@ -1,0 +1,53 @@
+{
+  "id": "project.governance_demo",
+  "kind": "project",
+  "history": [
+    "evt-0001"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "domain": "process-engineering"
+      },
+      "title": "Process Cooling Loop (v1.7 Governance Demo)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.init",
+        "timestamp": "2026-12-29T07:52:22-06:00",
+        "rationale": "Initialize event-sourced store 'governance-demo'.",
+        "evidence": [
+          {
+            "kind": "note",
+            "ref": "sot.py init"
+          }
+        ]
+      },
+      "event_id": "evt-0001"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "domain": "process-engineering"
+  },
+  "title": "Process Cooling Loop (v1.7 Governance Demo)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.init",
+    "timestamp": "2026-12-29T07:52:22-06:00",
+    "rationale": "Initialize event-sourced store 'governance-demo'.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "sot.py init"
+      }
+    ]
+  },
+  "materialized": true
+}

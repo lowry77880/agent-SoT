@@ -57,7 +57,10 @@
                   "binding",
                   "decision",
                   "note",
-                  "issue"
+                  "issue",
+                  "baseline",
+                  "change_request",
+                  "approval"
                 ]
               },
               "ref": {
@@ -448,6 +451,10 @@
           "decision_ref": {
             "type": "string",
             "description": "Optional decision ref authorizing sourced field overwrite."
+          },
+          "change_request_ref": {
+            "type": "string",
+            "description": "Optional approved change_request ID for this revision."
           }
         }
       }
@@ -609,6 +616,10 @@
       "type": "boolean",
       "default": false,
       "description": "Fail closed if another actor holds an active advisory lease on any written subject."
+    },
+    "change_request_ref": {
+      "type": "string",
+      "description": "Optional approved change_request ID (required under post-baseline change control)."
     }
   }
 }

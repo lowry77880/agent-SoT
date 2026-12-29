@@ -5,7 +5,7 @@ target entity `data` fields. Supports:
   - Dotted paths
   - Scalar/set ops: <=, <, >=, >, ==, !=, in, not_in
   - Presence ops (v1.4): exists, non_empty
-  - Cross-entity ops (v1.4): eq_ref, all_equal
+  - Cross-entity & calc-bound ops (v1.4–v1.7.1): eq_ref, gte_ref, lte_ref, gt_ref, lt_ref, all_equal
   - Wildcard / kind targeting (v1.4): target_kind, target patterns like "pipeline_section.*" or "*"
   - Delta-violation / monotonic-repair diffing (v1.4): diff_requirement_violations()
 Used by simulate, propose, and validate.
@@ -16,8 +16,11 @@ from .core import SotError, store_code_layers
 
 __all__ = [
     "CONSTRAINT_OPS",
+    "REF_OPS",
     "RequirementViolationError",
     "get_dotted",
+    "extract_binding_output",
+    "parse_constraint_ref",
     "eval_constraint_op",
     "requirement_targets",
     "evaluate_requirement_predicates",
@@ -26,9 +29,19 @@ __all__ = [
     "format_violation",
 ]
 
+REF_OPS = ("eq_ref", "gte_ref", "lte_ref", "gt_ref", "lt_ref")
+
+_REF_OP_SYMBOLS = {
+    "eq_ref": "==",
+    "gte_ref": ">=",
+    "lte_ref": "<=",
+    "gt_ref": ">",
+    "lt_ref": "<",
+}
+
 CONSTRAINT_OPS = (
     "<=", "<", ">=", ">", "==", "!=", "in", "not_in",
-    "exists", "non_empty", "eq_ref", "all_equal",
+    "exists", "non_empty", "eq_ref", "gte_ref", "lte_ref", "gt_ref", "lt_ref", "all_equal",
 )
 
 
@@ -224,12 +237,95 @@ def _resolve_eq_ref(constraint, default_field, entities):
     return val, default_field
 
 
+def extract_binding_output(result, output_key):
+    """Extract (found, value) from a calc binding result dict.
+
+    Checks dotted path directly on result first, then falls back to result['summary']
+    when output_key has no dots so both 'min_pipe_id_in' and 'summary.min_pipe_id_in' work.
+    """
+    if not isinstance(result, dict) or not isinstance(output_key, str) or not output_key:
+        return False, None
+    found, val = get_dotted(result, output_key)
+    if found:
+        return True, val
+    if "." not in output_key and isinstance(result.get("summary"), dict):
+        found, val = get_dotted(result["summary"], output_key)
+        if found:
+            return True, val
+    return False, None
+
+
+def parse_constraint_ref(constraint, default_field, entities):
+    """Parse a *_ref constraint reference.
+
+    Returns:
+      ("calc", binding_id, output_key)   for calc binding result references
+      ("entity", entity_id, field_path)  for entity field references
+      (None, None, None)                 if unparseable
+    """
+    if not isinstance(constraint, dict):
+        return None, None, None
+    val = constraint.get("value")
+    if isinstance(val, dict) and isinstance(val.get("binding"), str) and val["binding"]:
+        out_key = val.get("output") or val.get("field") or default_field
+        return "calc", val["binding"], str(out_key)
+    if isinstance(constraint.get("ref_binding"), str) and constraint["ref_binding"]:
+        out_key = constraint.get("ref_output") or constraint.get("ref_field") or default_field
+        return "calc", constraint["ref_binding"], str(out_key)
+    if isinstance(val, str) and val.startswith("calc:"):
+        rest = val[5:]
+        if ":" in rest:
+            bid, _, out_key = rest.partition(":")
+            return "calc", bid, (out_key or default_field)
+        return "calc", rest, default_field
+    if isinstance(val, dict) and isinstance(val.get("entity"), str) and val["entity"]:
+        return "entity", val["entity"], str(val.get("field") or default_field)
+    ref_eid, ref_field = _resolve_eq_ref(constraint, default_field, entities)
+    if ref_eid:
+        return "entity", ref_eid, ref_field
+    return None, None, None
+
+
+def _eval_ref_comparison(actual, op, ref_val, ref_label, tolerance=None):
+    """Evaluate actual <op> ref_val for one of REF_OPS. Returns (passed, reason_or_none)."""
+    sym = _REF_OP_SYMBOLS[op]
+    tol = float(tolerance) if (_is_num(tolerance) and tolerance >= 0) else 0.0
+    if op == "eq_ref":
+        if tol > 0 and _is_num(actual) and _is_num(ref_val):
+            ok = abs(actual - ref_val) <= tol
+        else:
+            ok = _strict_eq(actual, ref_val)
+        return (ok, None if ok else f"got {actual!r}, expected == {ref_label} ({ref_val!r})")
+    if _is_num(actual) and _is_num(ref_val):
+        if op == "gte_ref":
+            ok = (actual + tol) >= ref_val
+        elif op == "lte_ref":
+            ok = (actual - tol) <= ref_val
+        elif op == "gt_ref":
+            ok = (actual + tol) > ref_val
+        else:
+            ok = (actual - tol) < ref_val
+        return (ok, None if ok else f"got {actual!r}, expected {sym} {ref_label} ({ref_val!r})")
+    if isinstance(actual, str) and isinstance(ref_val, str):
+        if op == "gte_ref":
+            ok = actual >= ref_val
+        elif op == "lte_ref":
+            ok = actual <= ref_val
+        elif op == "gt_ref":
+            ok = actual > ref_val
+        else:
+            ok = actual < ref_val
+        return (ok, None if ok else f"got {actual!r}, expected {sym} {ref_label} ({ref_val!r})")
+    return False, f"cannot compare {actual!r} {sym} {ref_label} ({ref_val!r})"
+
+
 def format_violation(v):
     """Format one entity-constraint violation dict as a concise string."""
     layer_tag = f"[{v['layer']}]" if v.get("layer") else "[requirement]"
+    default_reason = f"got {v.get('actual')!r}, expected {v['op']} {v.get('expected')!r}"
     base = (
         f"{v['requirement_id']} {layer_tag} on {v['target']}.{v['field']}: "
-        f"{v.get('reason') or f'got {v.get("actual")!r}, expected {v["op"]} {v.get("expected")!r}'}"
+        f"{v.get('reason') or default_reason}"
     )
     if v.get("message"):
         return f"{base} ({v['message']})"
@@ -270,10 +366,16 @@ def diff_requirement_violations(before_viols, after_viols, touched_subjects=None
             introduced.append(v)
         else:
             prev = before_map[k]
-            is_touched = (touched is None) or (v.get("target") in touched)
+            is_touched = (
+                (touched is None)
+                or (v.get("target") in touched)
+                or (v.get("ref_binding") in touched)
+            )
             val_changed = (
                 bool(v.get("missing")) != bool(prev.get("missing"))
+                or bool(v.get("unverified")) != bool(prev.get("unverified"))
                 or not _strict_eq(v.get("actual"), prev.get("actual"))
+                or not _strict_eq(v.get("expected"), prev.get("expected"))
             )
             if is_touched and val_changed:
                 worsened.append(v)
@@ -289,8 +391,28 @@ def diff_requirement_violations(before_viols, after_viols, touched_subjects=None
     }
 
 
-def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ignore_requirements=None):
-    """Evaluate active requirement constraints against target entity data.
+def requirement_constraints_with_cases(rdata):
+    """Yield (constraint_dict, case_name_or_none) from data.constraints and optional data.cases."""
+    if not isinstance(rdata, dict):
+        return []
+    out = []
+    for c in rdata.get("constraints") or []:
+        if isinstance(c, dict):
+            cname = c.get("case")
+            out.append((c, str(cname) if cname else None))
+    for case_obj in rdata.get("cases") or []:
+        if not isinstance(case_obj, dict):
+            continue
+        cname = case_obj.get("name") or case_obj.get("case")
+        cname_s = str(cname) if cname else None
+        for c in case_obj.get("constraints") or []:
+            if isinstance(c, dict):
+                out.append((c, str(c.get("case")) if c.get("case") else cname_s))
+    return out
+
+
+def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ignore_requirements=None, bindings=None, st=None, binding_aliases=None, apply_waivers=True, eval_time=None):
+    """Evaluate active requirement constraints against target entity data (and calc bindings).
 
     Returns a deterministic list of violation dicts sorted by (requirement_id, target, field).
     """
@@ -299,6 +421,32 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
     floor_set = set(store_code_layers()) if floors is None else set(floors)
     target_filter = set(only_targets) if only_targets is not None else None
     ignore_set = set(ignore_requirements) if ignore_requirements else set()
+    if bindings is None and isinstance(st, dict):
+        bindings = st.get("bindings") or {}
+    freshness_cache = {}
+
+    def _calc_freshness(bid, b):
+        if b is None:
+            return "missing"
+        if b.get("retired"):
+            return "retired"
+        if bid in freshness_cache:
+            return freshness_cache[bid]
+        if isinstance(st, dict) and st.get("input_sets") and b.get("input_set") in st["input_sets"]:
+            from .calcs_dag import binding_state, select_inputs
+            from .core import sha
+            bs = binding_state(st, b)
+            fr = bs["freshness"]
+            if fr == "fresh" and b.get("input_hash") and b.get("inputs"):
+                eval_snap = {"entities": entities, "requirements": {}}
+                cur_eval_hash = sha(select_inputs(eval_snap, b["inputs"], st=st, exclude_binding_id=bid))
+                if cur_eval_hash != b["input_hash"] or (entities is st.get("entities") and bs.get("live_freshness") == "not_current"):
+                    fr = "not_current"
+        else:
+            fr = "fresh" if (b.get("run_state") == "complete" and b.get("result") is not None) else "unrun"
+        freshness_cache[bid] = fr
+        return fr
+
     violations = []
     for rid in sorted(entities.keys()):
         if rid in ignore_set:
@@ -309,8 +457,8 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
         rdata = req.get("data")
         if not isinstance(rdata, dict):
             continue
-        constraints = rdata.get("constraints")
-        if not isinstance(constraints, list) or not constraints:
+        constraints_with_cases = requirement_constraints_with_cases(rdata)
+        if not constraints_with_cases:
             continue
         targets = requirement_targets(rdata, entities=entities, self_id=rid)
         if not targets:
@@ -319,7 +467,7 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
         if not existing_targets:
             continue
 
-        for c in constraints:
+        for c, case_name in constraints_with_cases:
             if not isinstance(c, dict):
                 continue
             field = c.get("field")
@@ -381,19 +529,104 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
                         "missing": not found,
                         "reason": reason,
                     }
+                    if case_name:
+                        v["case"] = case_name
                     if c.get("message"):
                         v["message"] = str(c["message"])
                     violations.append(v)
                 continue
 
-            if op == "eq_ref":
-                ref_eid, ref_field = _resolve_eq_ref(c, field, entities)
+            if op in REF_OPS:
+                sym = _REF_OP_SYMBOLS[op]
+                tol = c.get("tolerance")
+                ref_kind, ref_id, ref_key = parse_constraint_ref(c, field, entities)
+                if ref_kind == "calc":
+                    eval_bid = binding_aliases.get(ref_id, ref_id) if isinstance(binding_aliases, dict) else ref_id
+                    b = bindings.get(eval_bid) if isinstance(bindings, dict) else None
+                    freshness = _calc_freshness(eval_bid, b)
+                    ref_label = f"{ref_id}.{ref_key}"
+                    if freshness != "fresh":
+                        for tid in existing_targets:
+                            if target_filter is not None and tid not in target_filter:
+                                continue
+                            edata = entities[tid].get("data") if isinstance(entities[tid].get("data"), dict) else {}
+                            found, actual = get_dotted(edata, field)
+                            if freshness == "not_current":
+                                reason = f"unverified (calc not current): binding {ref_id} is valid for its pinned input set but not current against live state; recompute to verify {sym} {ref_label}"
+                            elif freshness == "stale":
+                                reason = f"unverified (calc stale): binding {ref_id} is stale; recompute to verify {sym} {ref_label}"
+                            elif freshness == "unrun":
+                                reason = f"unverified (calc unrun): binding {ref_id} has not been run yet"
+                            elif freshness == "retired":
+                                reason = f"unverified (calc retired): binding {ref_id} is retired"
+                            else:
+                                reason = f"unverified (calc missing): binding {ref_id} not found"
+                            v = {
+                                "requirement_id": rid,
+                                "layer": layer_name,
+                                "is_floor": is_floor,
+                                "target": tid,
+                                "field": field,
+                                "op": op,
+                                "expected": None,
+                                "ref_binding": ref_id,
+                                "ref_output": ref_key,
+                                "unverified": True,
+                                "binding_state": freshness,
+                                "actual": actual,
+                                "missing": not found,
+                                "reason": reason,
+                            }
+                            if case_name:
+                                v["case"] = case_name
+                            if c.get("message"):
+                                v["message"] = str(c["message"])
+                            violations.append(v)
+                        continue
+                    ref_found, ref_val = extract_binding_output(b.get("result"), ref_key)
+                    for tid in existing_targets:
+                        if target_filter is not None and tid not in target_filter:
+                            continue
+                        edata = entities[tid].get("data") if isinstance(entities[tid].get("data"), dict) else {}
+                        found, actual = get_dotted(edata, field)
+                        if not ref_found:
+                            passed = False
+                            reason = f"calc output {ref_label} is missing"
+                        elif not found:
+                            passed = False
+                            reason = f"field is missing (expected {sym} {ref_label} ({ref_val!r}))"
+                        else:
+                            passed, reason = _eval_ref_comparison(actual, op, ref_val, ref_label, tolerance=tol)
+                        if not passed:
+                            v = {
+                                "requirement_id": rid,
+                                "layer": layer_name,
+                                "is_floor": is_floor,
+                                "target": tid,
+                                "field": field,
+                                "op": op,
+                                "expected": ref_val,
+                                "ref_binding": ref_id,
+                                "ref_output": ref_key,
+                                "actual": actual,
+                                "missing": not found,
+                                "reason": reason,
+                            }
+                            if case_name:
+                                v["case"] = case_name
+                            if c.get("message"):
+                                v["message"] = str(c["message"])
+                            violations.append(v)
+                    continue
+
+                ref_eid, ref_field = (ref_id, ref_key) if ref_kind == "entity" else (None, None)
                 ref_ent = entities.get(ref_eid) if ref_eid else None
                 ref_found, ref_val = (
                     get_dotted(ref_ent.get("data") if isinstance(ref_ent.get("data"), dict) else {}, ref_field)
                     if isinstance(ref_ent, dict)
                     else (False, None)
                 )
+                ref_label = f"{ref_eid}.{ref_field}"
                 for tid in existing_targets:
                     if target_filter is not None and tid not in target_filter:
                         continue
@@ -401,16 +634,12 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
                     found, actual = get_dotted(edata, field)
                     if not ref_found:
                         passed = False
-                        reason = f"reference {ref_eid}.{ref_field} is missing"
+                        reason = f"reference {ref_label} is missing"
                     elif not found:
                         passed = False
-                        reason = f"field is missing (expected == {ref_eid}.{ref_field} ({ref_val!r}))"
-                    elif _strict_eq(actual, ref_val):
-                        passed = True
-                        reason = None
+                        reason = f"field is missing (expected {sym} {ref_label} ({ref_val!r}))"
                     else:
-                        passed = False
-                        reason = f"got {actual!r}, expected == {ref_eid}.{ref_field} ({ref_val!r})"
+                        passed, reason = _eval_ref_comparison(actual, op, ref_val, ref_label, tolerance=tol)
                     if not passed:
                         v = {
                             "requirement_id": rid,
@@ -426,6 +655,8 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
                             "missing": not found,
                             "reason": reason,
                         }
+                        if case_name:
+                            v["case"] = case_name
                         if c.get("message"):
                             v["message"] = str(c["message"])
                         violations.append(v)
@@ -451,18 +682,23 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
                         "missing": not found,
                         "reason": reason,
                     }
+                    if case_name:
+                        v["case"] = case_name
                     if c.get("message"):
                         v["message"] = str(c["message"])
                     violations.append(v)
 
-    violations.sort(key=lambda v: (v["requirement_id"], v["target"], v["field"], v["op"]))
+    if apply_waivers and isinstance(st, dict) and st.get("waivers"):
+        from .governance import is_violation_waived
+        violations = [v for v in violations if not is_violation_waived(st, v, eval_time=eval_time)]
+    violations.sort(key=lambda v: (v["requirement_id"], v["target"], v["field"], v["op"], v.get("case") or ""))
     return violations
 
 
-def build_simulate_requirement_checks(base_snap, target_snap, touched_subjects, canonical_fn):
+def build_simulate_requirement_checks(base_snap, target_snap, touched_subjects, canonical_fn, base_st=None, target_st=None, binding_aliases=None):
     """Build (requirement_checks, req_ok, base_req_viols) using delta-violation semantics."""
-    base_req_viols = evaluate_requirement_predicates(base_snap["entities"])
-    after_req_viols = evaluate_requirement_predicates(target_snap["entities"])
+    base_req_viols = evaluate_requirement_predicates(base_snap["entities"], st=base_st)
+    after_req_viols = evaluate_requirement_predicates(target_snap["entities"], st=target_st, binding_aliases=binding_aliases)
     vdiff = diff_requirement_violations(base_req_viols, after_req_viols, touched_subjects=touched_subjects)
     viols_by_req, blocking_by_req, resolved_by_req = {}, {}, {}
     for v in after_req_viols:
@@ -472,10 +708,17 @@ def build_simulate_requirement_checks(base_snap, target_snap, touched_subjects, 
     for v in vdiff["resolved"]:
         resolved_by_req.setdefault(v["requirement_id"], []).append(v)
     requirement_checks, req_ok = [], True
-    for rid, r_after in sorted(target_snap["requirements"].items()):
+    all_rids = sorted(
+        set(target_snap["requirements"].keys())
+        | set(viols_by_req.keys())
+        | set(blocking_by_req.keys())
+        | set(resolved_by_req.keys())
+    )
+    for rid in all_rids:
+        r_after = target_snap["requirements"].get(rid)
         r_before = base_snap["requirements"].get(rid)
         before_c = {canonical_fn(c) for c in (r_before["conflicts"] if r_before else [])}
-        after_c = r_after["conflicts"]
+        after_c = r_after["conflicts"] if r_after else []
         new_c = [c for c in after_c if canonical_fn(c) not in before_c]
         ent_v = viols_by_req.get(rid, [])
         new_ent_v = blocking_by_req.get(rid, [])

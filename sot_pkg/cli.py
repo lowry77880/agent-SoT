@@ -1,4 +1,4 @@
-"""CLI command handlers and argparse entrypoint for house-sot."""
+"""CLI command handlers and argparse entrypoint for agent-SoT."""
 import argparse
 import json
 import os
@@ -83,6 +83,7 @@ from .sync import DeltaConflictError, export_delta, import_delta
 from .rebase import RebaseConflictError
 from .predicates import RequirementViolationError
 from .provenance import FieldProvenanceError
+from .governance import AuthorityError, ChangeControlError
 from .lineage import lineage, render_lineage_md
 from .context import context_pack
 from .views import (
@@ -98,12 +99,14 @@ from .views import (
 from .cli_read import _print_delta_text, cmd_delta, cmd_discover, cmd_read, cmd_query, cmd_schema, cmd_compare, cmd_issues  # noqa: F401
 from .cli_write import _evidence, _parents_ok, cmd_propose, cmd_bind_calc, cmd_view, cmd_validate, cmd_resolve, cmd_check_stale, cmd_materialize, cmd_recompute, cmd_simulate, cmd_append, cmd_snapshot, cmd_checkpoint  # noqa: F401
 from .store_init import init_store, cmd_init, upgrade_schemas, cmd_upgrade_schemas  # noqa: F401
+from .cli_governance import cmd_baseline, cmd_cr, cmd_approve, cmd_impact, cmd_confirm_suspect, cmd_waiver  # noqa: F401
 from .cli_transport import cmd_lease, cmd_release, cmd_export_bundle, cmd_export_delta, cmd_context_pack, cmd_lineage, cmd_import_delta, cmd_sync, cmd_import_bundle, cmd_mcp  # noqa: F401
+from .signing import cmd_anchor, cmd_verify  # noqa: F401
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="sot.py", description="Agent-First Source of Truth — agent contract CLI")
-    ap.add_argument("--root", help="Store root directory (overrides SOT_ROOT / script directory)")
+    ap.add_argument("--root", "--store", dest="root", help="Store root directory (overrides SOT_ROOT / default fixture)")
     sp = ap.add_subparsers(dest="cmd", required=True)
 
     d = sp.add_parser("discover")
@@ -156,14 +159,17 @@ def main(argv=None):
     p.add_argument("--title")
     p.add_argument("--data", dest="data", help="entity/event data JSON string or @file (wrapped into payload.data for entity creation/revision)")
     p.add_argument("--payload", dest="payload", help="full raw event payload JSON string or @file (alternative to --data)")
+    p.add_argument("--change-request", "--cr", dest="change_request", help="approved change_request ID (required under post-baseline change control)")
     p.add_argument("--field-provenance", dest="field_provenance", help="per-field provenance JSON object or @file ({field: {kind, sources:[{document,page?,table?,ref?}], competing:[{value,source}], rationale?, decision_ref?}})")
+    p.add_argument("--supersedes-calc", dest="supersedes_calc", action="append", default=None,
+                   help="record calc basis on a specified field: '<binding>:<output>' or '<field>=<binding>:<output>'")
     p.add_argument("--unset", help="comma-separated data keys to delete on entity.revised (null-tombstone; also removes orphaned field_provenance)")
     p.add_argument("--evidence", action="append", default=[], help="repeatable evidence as kind:ref (e.g. document:K24-p12), or JSON object/array")
     p.add_argument("--parent", dest="parents", action="append", default=[])
     p.add_argument("--inherit-bindings", action="store_true",
                    help="for input_set.defined with extends: auto-inherit active calc bindings from parent set")
     p.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash (or >=8-char prefix)")
-    p.add_argument("--expected-subject-version", type=int, default=None, help="single-subject CAS guard: expected current version of --subject (0 = must not exist); see simulate --expected-subject-version <subject>=<ver> for multi-subject guards")
+    p.add_argument("--expected-subject-version", "--expected-version", "--if-match", dest="expected_subject_version", type=int, default=None, help="single-subject CAS guard: expected current version of --subject (0 = must not exist); see simulate --expected-subject-version <subject>=<ver> for multi-subject guards")
     p.add_argument("--strict", action="store_true", help="reject empty evidence list on propose")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--respect-leases", action="store_true", help="fail closed if another actor holds an active lease on a target subject (or set SOT_RESPECT_LEASES=1)")
@@ -178,6 +184,8 @@ def main(argv=None):
     b.add_argument("--input", dest="inputs", action="append", default=[])
     b.add_argument("--expect", dest="expects", action="append", default=[])
     b.add_argument("--result", help="JSON string or @file; if omitted, binding is pending")
+    b.add_argument("--rebind", action="store_true", help="rebind an existing calc binding to a new input set")
+    b.add_argument("--record-run", dest="record_run", action="store_true", help="record a calc.run_recorded event on an existing binding")
     b.add_argument("--role", required=True)
     b.add_argument("--actor")
     b.add_argument("--rationale")
@@ -230,7 +238,7 @@ def main(argv=None):
     sm.add_argument("--allow-warnings", action="store_true", help="allow commit even if warnings are present")
     sm.add_argument("--jobs", "-j", type=int, default=0, help="parallel calc workers per DAG level (0=auto, 1=sequential)")
     sm.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash (or >=8-char prefix)")
-    sm.add_argument("--expected-subject-version", dest="expected_subject_versions", action="append", default=[], help="subject-level optimistic concurrency guard '<subject>=<version>' (repeatable)")
+    sm.add_argument("--expected-subject-version", "--expected-version", "--if-match", dest="expected_subject_versions", action="append", default=[], help="subject-level optimistic concurrency guard '<subject>=<version>' (repeatable)")
     sm.add_argument("--json", action="store_true", help="emit JSON (default)")
     sm.add_argument("--respect-leases", action="store_true", help="fail closed if another actor holds an active lease on a target subject (or set SOT_RESPECT_LEASES=1)")
 
@@ -247,7 +255,7 @@ def main(argv=None):
     cs = sp.add_parser("check-stale")
     cs.add_argument("--input-set", "-s", help="filter to one input set (or 'default')")
     cs.add_argument("--active-only", action="store_true", help="omit retired bindings")
-    cs.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
+    cs.add_argument("--json", action="store_true", default=False, help="emit JSON output with pinned_freshness and live_freshness")
 
     sp.add_parser("materialize")
     apn = sp.add_parser("append")
@@ -264,7 +272,21 @@ def main(argv=None):
     cp.add_argument("--actor", help="actor id for checkpoint event")
     cp.add_argument("--rationale", help="rationale for sealing checkpoint")
     cp.add_argument("--expected-head", help="optimistic concurrency guard: expected log_head hash")
+    cp.add_argument("--signing-key-file", help="path to HMAC-SHA256 signing key file held outside the store (fallback: $SOT_SIGNING_KEY_FILE or $SOT_SIGNING_KEY)")
+    cp.add_argument("--anchor", help="with --verify: external anchor JSON file to verify chain continuity against")
     cp.add_argument("--json", action="store_true", help="emit JSON output")
+
+    anc = sp.add_parser("anchor", help="export a signed external head anchor record outside the store")
+    anc_sp = anc.add_subparsers(dest="anchor_cmd", required=True)
+    anc_exp = anc_sp.add_parser("export", help="emit a compact head anchor JSON (signed when a signing key is configured)")
+    anc_exp.add_argument("--out", help="write anchor JSON to this file path outside the store (default: stdout)")
+    anc_exp.add_argument("--signing-key-file", help="path to HMAC-SHA256 signing key file (fallback: $SOT_SIGNING_KEY_FILE or $SOT_SIGNING_KEY)")
+    anc_exp.add_argument("--json", action="store_true", help="emit anchor JSON to stdout even when --out is given")
+
+    ver = sp.add_parser("verify", help="verify full hash chain, checkpoint signatures, and optional external anchor")
+    ver.add_argument("--anchor", help="path to external anchor JSON file exported via 'anchor export'")
+    ver.add_argument("--signing-key-file", help="path to HMAC-SHA256 signing key file (fallback: $SOT_SIGNING_KEY_FILE or $SOT_SIGNING_KEY)")
+    ver.add_argument("--json", action="store_true", help="emit JSON output")
     ls = sp.add_parser("lease", help="acquire, renew, or list advisory subject leases (.leases.json)")
     ls.add_argument("--subject", help="subject id to claim or renew")
     ls.add_argument("--role", default=None)
@@ -287,7 +309,8 @@ def main(argv=None):
     ed.add_argument("--out", help="output file path (default stdout)")
     ed.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
     cpk = sp.add_parser("context-pack", help="token-budgeted, deterministic provenance-linked context pack for one subject")
-    cpk.add_argument("subject")
+    cpk.add_argument("subject", nargs="?", help="target subject id (positional or --subject)")
+    cpk.add_argument("--subject", dest="subject_opt", help="target subject id (alias for positional subject)")
     cpk.add_argument("--budget", type=int, default=2000, help="token budget (estimate = ceil(json bytes/4))")
     cpk.add_argument("--depth", type=int, default=2)
     cpk.add_argument("--max-events", type=int, default=8)
@@ -343,6 +366,8 @@ def main(argv=None):
                       help="allowlist a non-loopback browser Origin (repeatable); others get HTTP 403")
     mcpp.add_argument("--session-ttl", type=float, default=1800.0, help="expire HTTP sessions idle this many seconds with no SSE stream")
     mcpp.add_argument("--max-body", type=int, default=1 << 20, help="reject HTTP request bodies above this many bytes (413)")
+    mcpp.add_argument("--principals-file", help="server-side JSON file mapping bearer tokens to {actor, role} principals (default: $SOT_MCP_PRINCIPALS_FILE)")
+    mcpp.add_argument("--audit-log", help="optional JSONL file path for HTTP read/write access audit logging (default: $SOT_MCP_AUDIT_LOG)")
     ini = sp.add_parser("init", help="scaffold a clean zero-domain event-sourced store in <dir>")
     ini.add_argument("dir", help="target directory for the new store")
     ini.add_argument("--name", help="store name (default: directory basename)")
@@ -365,6 +390,118 @@ def main(argv=None):
     lss = sp.add_parser("leases", help="list active advisory leases (alias for lease --list)")
     lss.add_argument("--role", help="optional acting role")
     lss.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
+
+
+    blp = sp.add_parser("baseline", help="freeze named baselines and inspect post-baseline drift")
+    blsp = blp.add_subparsers(dest="baseline_cmd", required=True)
+    blc = blsp.add_parser("create", help="freeze a named baseline referencing seq and state_hash")
+    blc.add_argument("id", help="baseline ID (e.g. baseline.feed_v1)")
+    blc.add_argument("--role", required=True)
+    blc.add_argument("--actor")
+    blc.add_argument("--rationale", required=True)
+    blc.add_argument("--title")
+    blc.add_argument("--description")
+    blc.add_argument("--input-set")
+    blc.add_argument("--change-control", choices=["off", "warn", "enforce"], help="enable post-baseline change control")
+    blc.add_argument("--kinds", help="comma-separated controlled entity kinds (default: *)")
+    blc.add_argument("--fields", help="comma-separated controlled field patterns (default: *)")
+    blc.add_argument("--subjects", help="comma-separated controlled subject glob patterns (default: *)")
+    blc.add_argument("--discipline", help="optional discipline label for composable baselines")
+    blc.add_argument("--expected-head")
+    blc.add_argument("--dry-run", action="store_true")
+    bll = blsp.add_parser("list", help="list frozen baselines")
+    bll.add_argument("--json", action="store_true", default=True)
+    bld = blsp.add_parser("drift", help="show entity drift since a baseline")
+    bld.add_argument("id")
+    bld.add_argument("--json", action="store_true", default=True)
+
+    crp = sp.add_parser("cr", help="manage Change Requests (CRs): create, assess, transition, list")
+    crsp = crp.add_subparsers(dest="cr_cmd", required=True)
+    crc = crsp.add_parser("create", help="propose a new Change Request")
+    crc.add_argument("id", help="CR entity ID (e.g. cr.001)")
+    crc.add_argument("--role", required=True)
+    crc.add_argument("--actor")
+    crc.add_argument("--rationale", required=True)
+    crc.add_argument("--title")
+    crc.add_argument("--targets", required=True, help="comma-separated affected subject IDs")
+    crc.add_argument("--fields", help="comma-separated authorized field names/patterns on targets")
+    crc.add_argument("--expires-at", help="optional ISO expiry date/timestamp for temporary CRs")
+    crc.add_argument("--dry-run", action="store_true")
+    cra = crsp.add_parser("assess", help="compute and attach impact analysis to a CR")
+    cra.add_argument("id")
+    cra.add_argument("--role", required=True)
+    cra.add_argument("--actor")
+    cra.add_argument("--rationale", required=True)
+    cra.add_argument("--dry-run", action="store_true")
+    crt = crsp.add_parser("transition", help="advance CR status (proposed->assessed->approved|rejected->implemented->verified->closed)")
+    crt.add_argument("id")
+    crt.add_argument("--to", required=True)
+    crt.add_argument("--role", required=True)
+    crt.add_argument("--actor")
+    crt.add_argument("--rationale", required=True)
+    crt.add_argument("--dry-run", action="store_true")
+    crl = crsp.add_parser("list", help="list Change Requests")
+    crl.add_argument("--status")
+    crl.add_argument("--json", action="store_true", default=True)
+
+    app_p = sp.add_parser("approve", help="record an authority-checked approval/sign-off event")
+    app_p.add_argument("subject")
+    app_p.add_argument("--role", required=True)
+    app_p.add_argument("--actor")
+    app_p.add_argument("--decision", default="approved", choices=["approved", "rejected", "waived", "conditional"])
+    app_p.add_argument("--rationale", required=True)
+    app_p.add_argument("--scope")
+    app_p.add_argument("--conditions")
+    app_p.add_argument("--dry-run", action="store_true")
+
+    imp_p = sp.add_parser("impact", help="compute downstream impact analysis for a subject")
+    imp_p.add_argument("subject", help="subject ID (or comma-separated list)")
+    imp_p.add_argument("--field", help="optional comma-separated field filter")
+    imp_p.add_argument("--role")
+    imp_p.add_argument("--json", action="store_true", default=True)
+
+    cs_p = sp.add_parser("confirm-suspect", help="re-confirm a suspect value/allocation/verification against a new revision")
+    cs_p.add_argument("subject")
+    cs_p.add_argument("--source", required=True, help="upstream document or requirement ID")
+    cs_p.add_argument("--revision", required=True, help="new document revision or requirement version token")
+    cs_p.add_argument("--field", help="field name (omit for whole subject)")
+    cs_p.add_argument("--role", required=True)
+    cs_p.add_argument("--actor")
+    cs_p.add_argument("--rationale", required=True)
+    cs_p.add_argument("--dry-run", action="store_true")
+
+
+    wv_p = sp.add_parser("waiver", help="manage scoped requirement waivers: grant, close, list")
+    wv_sp = wv_p.add_subparsers(dest="waiver_cmd", required=True)
+    wvg = wv_sp.add_parser("grant", help="grant a scoped requirement waiver with pinned basis and expiry")
+    wvg.add_argument("id", help="waiver ID (e.g. waiver.pipe_max_flow)")
+    wvg.add_argument("--requirement", required=True, help="target requirement entity ID")
+    wvg.add_argument("--targets", help="JSON array of {subject, field?, cases?} or comma-separated subject IDs")
+    wvg.add_argument("--subject", help="shorthand target subject ID")
+    wvg.add_argument("--field", help="shorthand target field name")
+    wvg.add_argument("--cases", help="shorthand comma-separated operating cases (e.g. max)")
+    wvg.add_argument("--basis", help="JSON object pinning requirement_version, calc_binding, output, required, actual, sources")
+    wvg.add_argument("--conditions", help="comma-separated linked condition requirement IDs")
+    wvg.add_argument("--text-conditions", help="comma-separated procedural text conditions")
+    wvg.add_argument("--residual-risk", required=True, help="explicit residual-risk statement")
+    wvg.add_argument("--expires-at", help="ISO expiry date/timestamp (required unless --review-by)")
+    wvg.add_argument("--review-by", help="ISO revisit/review date/timestamp")
+    wvg.add_argument("--requested-by", help="actor who requested the waiver (checked for separation of duties)")
+    wvg.add_argument("--approval-ref", help="optional approval event/reference ID")
+    wvg.add_argument("--role", required=True)
+    wvg.add_argument("--actor")
+    wvg.add_argument("--rationale", required=True)
+    wvg.add_argument("--dry-run", action="store_true")
+    wvc = wv_sp.add_parser("close", help="close a scoped waiver once root cause is resolved")
+    wvc.add_argument("id", help="waiver ID")
+    wvc.add_argument("--fixing-cr", help="optional CR ID that fixed the root cause")
+    wvc.add_argument("--role", required=True)
+    wvc.add_argument("--actor")
+    wvc.add_argument("--rationale", required=True)
+    wvc.add_argument("--dry-run", action="store_true")
+    wvl = wv_sp.add_parser("list", help="list scoped waivers and derived coverage states")
+    wvl.add_argument("--eval-time", help="explicit ISO evaluation time")
+    wvl.add_argument("--json", action="store_true", default=True)
 
     ugs = sp.add_parser("upgrade-schemas", help="refresh store schemas/*.schema.json from bundled engine schemas")
     ugs.add_argument("--dry-run", action="store_true", help="preview which schema files would be updated")
@@ -396,6 +533,8 @@ def main(argv=None):
         "append": cmd_append,
         "snapshot": cmd_snapshot,
         "checkpoint": cmd_checkpoint,
+        "anchor": cmd_anchor,
+        "verify": cmd_verify,
         "init": cmd_init,
         "issues": cmd_issues,
         "leases": lambda args: cmd_lease(argparse.Namespace(list=True, subject=None, role=getattr(args, "role", None), actor=None, purpose="", ttl=300, force=False, json=True)),
@@ -410,6 +549,12 @@ def main(argv=None):
         "export-bundle": cmd_export_bundle,
         "import-bundle": cmd_import_bundle,
         "mcp": cmd_mcp,
+        "baseline": cmd_baseline,
+        "cr": cmd_cr,
+        "approve": cmd_approve,
+        "impact": cmd_impact,
+        "confirm-suspect": cmd_confirm_suspect,
+        "waiver": cmd_waiver,
     }[a.cmd]
     try:
         return fn(a)
@@ -482,6 +627,22 @@ def main(argv=None):
             "subject": e.subject,
             "violations": e.violations,
             "hint": "Revise the entity data to satisfy active floor-layer requirements before proposing.",
+        }, indent=2, ensure_ascii=False), file=sys.stderr)
+        return 2
+    except AuthorityError as e:
+        print(json.dumps({
+            "error": "authority_violation",
+            "subject": e.subject,
+            "violations": e.violations,
+            "hint": "Use a role authorized by authority_policy for this action/kind/field.",
+        }, indent=2, ensure_ascii=False), file=sys.stderr)
+        return 2
+    except ChangeControlError as e:
+        print(json.dumps({
+            "error": "change_control_violation",
+            "subject": e.subject,
+            "violations": e.violations,
+            "hint": "Create and approve a change request (cr create / cr transition --to approved) and pass --change-request <cr_id>.",
         }, indent=2, ensure_ascii=False), file=sys.stderr)
         return 2
     except FieldProvenanceError as e:
