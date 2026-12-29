@@ -24,6 +24,11 @@
           "targets": [
             "system.cooling_loop"
           ],
+          "transitive_targets": [
+            "assembly.heat_exchanger",
+            "requirement.loop_pressure"
+          ],
+          "max_depth": 1,
           "requirements": [
             {
               "id": "requirement.loop_pressure",
@@ -32,7 +37,8 @@
               "req_status": "approved",
               "relations": [
                 "allocated:system.cooling_loop.design_pressure_bar"
-              ]
+              ],
+              "hop": 1
             }
           ],
           "bindings": [],
@@ -41,7 +47,8 @@
             {
               "id": "assembly.heat_exchanger",
               "kind": "assembly",
-              "title": "Shell-and-Tube Heat Exchanger"
+              "title": "Shell-and-Tube Heat Exchanger",
+              "hop": 1
             }
           ],
           "open_conflicts": [
@@ -56,7 +63,7 @@
             {
               "id": "baseline.feed_v1",
               "seq": 8,
-              "state_hash": "e611a23c1e6b"
+              "state_hash": "2e9ed0960d76"
             }
           ],
           "summary": {
@@ -66,7 +73,9 @@
             "referencing_entities": 1,
             "open_conflicts": 1,
             "open_issues": 0,
-            "baselines": 1
+            "baselines": 1,
+            "transitive_targets": 2,
+            "max_depth": 1
           }
         },
         "linked_events": []
@@ -79,7 +88,7 @@
       "provenance": {
         "role": "design_eng",
         "actor": "design_eng.agent",
-        "timestamp": "2026-12-28T22:57:38-06:00",
+        "timestamp": "2026-12-29T07:52:23-06:00",
         "rationale": "Accommodate peak summer ambient head",
         "evidence": [
           {
@@ -104,6 +113,12 @@
           "targets": [
             "system.cooling_loop"
           ],
+          "transitive_targets": [
+            "assembly.heat_exchanger",
+            "cr.001",
+            "requirement.loop_pressure"
+          ],
+          "max_depth": 1,
           "requirements": [
             {
               "id": "requirement.loop_pressure",
@@ -112,7 +127,8 @@
               "req_status": "approved",
               "relations": [
                 "allocated:system.cooling_loop.design_pressure_bar"
-              ]
+              ],
+              "hop": 1
             }
           ],
           "bindings": [],
@@ -121,12 +137,14 @@
             {
               "id": "assembly.heat_exchanger",
               "kind": "assembly",
-              "title": "Shell-and-Tube Heat Exchanger"
+              "title": "Shell-and-Tube Heat Exchanger",
+              "hop": 1
             },
             {
               "id": "cr.001",
               "kind": "change_request",
-              "title": "Increase loop design pressure to 18.0 bar"
+              "title": "Increase loop design pressure to 18.0 bar",
+              "hop": 1
             }
           ],
           "open_conflicts": [
@@ -141,7 +159,7 @@
             {
               "id": "baseline.feed_v1",
               "seq": 8,
-              "state_hash": "e611a23c1e6b"
+              "state_hash": "2e9ed0960d76"
             }
           ],
           "summary": {
@@ -151,7 +169,9 @@
             "referencing_entities": 2,
             "open_conflicts": 1,
             "open_issues": 0,
-            "baselines": 1
+            "baselines": 1,
+            "transitive_targets": 3,
+            "max_depth": 1
           }
         },
         "linked_events": []
@@ -164,7 +184,7 @@
       "provenance": {
         "role": "lead_eng",
         "actor": "lead_eng.agent",
-        "timestamp": "2026-12-28T22:57:38-06:00",
+        "timestamp": "2026-12-29T07:52:23-06:00",
         "rationale": "Attach downstream impact analysis",
         "evidence": [
           {
@@ -189,6 +209,12 @@
           "targets": [
             "system.cooling_loop"
           ],
+          "transitive_targets": [
+            "assembly.heat_exchanger",
+            "cr.001",
+            "requirement.loop_pressure"
+          ],
+          "max_depth": 1,
           "requirements": [
             {
               "id": "requirement.loop_pressure",
@@ -197,7 +223,8 @@
               "req_status": "approved",
               "relations": [
                 "allocated:system.cooling_loop.design_pressure_bar"
-              ]
+              ],
+              "hop": 1
             }
           ],
           "bindings": [],
@@ -206,12 +233,14 @@
             {
               "id": "assembly.heat_exchanger",
               "kind": "assembly",
-              "title": "Shell-and-Tube Heat Exchanger"
+              "title": "Shell-and-Tube Heat Exchanger",
+              "hop": 1
             },
             {
               "id": "cr.001",
               "kind": "change_request",
-              "title": "Increase loop design pressure to 18.0 bar"
+              "title": "Increase loop design pressure to 18.0 bar",
+              "hop": 1
             }
           ],
           "open_conflicts": [
@@ -226,7 +255,7 @@
             {
               "id": "baseline.feed_v1",
               "seq": 8,
-              "state_hash": "e611a23c1e6b"
+              "state_hash": "2e9ed0960d76"
             }
           ],
           "summary": {
@@ -236,7 +265,9 @@
             "referencing_entities": 2,
             "open_conflicts": 1,
             "open_issues": 0,
-            "baselines": 1
+            "baselines": 1,
+            "transitive_targets": 3,
+            "max_depth": 1
           }
         },
         "linked_events": []
@@ -249,7 +280,7 @@
       "provenance": {
         "role": "lead_eng",
         "actor": "lead_eng.agent",
-        "timestamp": "2026-12-28T22:57:38-06:00",
+        "timestamp": "2026-12-29T07:52:23-06:00",
         "rationale": "Approved by Lead Engineer",
         "evidence": [
           {
@@ -274,6 +305,12 @@
           "targets": [
             "system.cooling_loop"
           ],
+          "transitive_targets": [
+            "assembly.heat_exchanger",
+            "cr.001",
+            "requirement.loop_pressure"
+          ],
+          "max_depth": 1,
           "requirements": [
             {
               "id": "requirement.loop_pressure",
@@ -282,7 +319,8 @@
               "req_status": "approved",
               "relations": [
                 "allocated:system.cooling_loop.design_pressure_bar"
-              ]
+              ],
+              "hop": 1
             }
           ],
           "bindings": [],
@@ -291,12 +329,14 @@
             {
               "id": "assembly.heat_exchanger",
               "kind": "assembly",
-              "title": "Shell-and-Tube Heat Exchanger"
+              "title": "Shell-and-Tube Heat Exchanger",
+              "hop": 1
             },
             {
               "id": "cr.001",
               "kind": "change_request",
-              "title": "Increase loop design pressure to 18.0 bar"
+              "title": "Increase loop design pressure to 18.0 bar",
+              "hop": 1
             }
           ],
           "open_conflicts": [
@@ -311,7 +351,7 @@
             {
               "id": "baseline.feed_v1",
               "seq": 8,
-              "state_hash": "e611a23c1e6b"
+              "state_hash": "2e9ed0960d76"
             }
           ],
           "summary": {
@@ -321,7 +361,9 @@
             "referencing_entities": 2,
             "open_conflicts": 1,
             "open_issues": 0,
-            "baselines": 1
+            "baselines": 1,
+            "transitive_targets": 3,
+            "max_depth": 1
           }
         },
         "linked_events": []
@@ -334,7 +376,7 @@
       "provenance": {
         "role": "lead_eng",
         "actor": "lead_eng.agent",
-        "timestamp": "2026-12-28T22:57:38-06:00",
+        "timestamp": "2026-12-29T07:52:23-06:00",
         "rationale": "CR-001 applied to system.cooling_loop",
         "evidence": [
           {
@@ -359,6 +401,12 @@
           "targets": [
             "system.cooling_loop"
           ],
+          "transitive_targets": [
+            "assembly.heat_exchanger",
+            "cr.001",
+            "requirement.loop_pressure"
+          ],
+          "max_depth": 1,
           "requirements": [
             {
               "id": "requirement.loop_pressure",
@@ -367,7 +415,8 @@
               "req_status": "approved",
               "relations": [
                 "allocated:system.cooling_loop.design_pressure_bar"
-              ]
+              ],
+              "hop": 1
             }
           ],
           "bindings": [],
@@ -376,12 +425,14 @@
             {
               "id": "assembly.heat_exchanger",
               "kind": "assembly",
-              "title": "Shell-and-Tube Heat Exchanger"
+              "title": "Shell-and-Tube Heat Exchanger",
+              "hop": 1
             },
             {
               "id": "cr.001",
               "kind": "change_request",
-              "title": "Increase loop design pressure to 18.0 bar"
+              "title": "Increase loop design pressure to 18.0 bar",
+              "hop": 1
             }
           ],
           "open_conflicts": [
@@ -396,7 +447,7 @@
             {
               "id": "baseline.feed_v1",
               "seq": 8,
-              "state_hash": "e611a23c1e6b"
+              "state_hash": "2e9ed0960d76"
             }
           ],
           "summary": {
@@ -406,7 +457,9 @@
             "referencing_entities": 2,
             "open_conflicts": 1,
             "open_issues": 0,
-            "baselines": 1
+            "baselines": 1,
+            "transitive_targets": 3,
+            "max_depth": 1
           }
         },
         "linked_events": []
@@ -419,7 +472,7 @@
       "provenance": {
         "role": "safety_reviewer",
         "actor": "safety_reviewer.agent",
-        "timestamp": "2026-12-28T22:57:38-06:00",
+        "timestamp": "2026-12-29T07:52:23-06:00",
         "rationale": "Pressure margin verified",
         "evidence": [
           {
@@ -444,6 +497,12 @@
           "targets": [
             "system.cooling_loop"
           ],
+          "transitive_targets": [
+            "assembly.heat_exchanger",
+            "cr.001",
+            "requirement.loop_pressure"
+          ],
+          "max_depth": 1,
           "requirements": [
             {
               "id": "requirement.loop_pressure",
@@ -452,7 +511,8 @@
               "req_status": "approved",
               "relations": [
                 "allocated:system.cooling_loop.design_pressure_bar"
-              ]
+              ],
+              "hop": 1
             }
           ],
           "bindings": [],
@@ -461,12 +521,14 @@
             {
               "id": "assembly.heat_exchanger",
               "kind": "assembly",
-              "title": "Shell-and-Tube Heat Exchanger"
+              "title": "Shell-and-Tube Heat Exchanger",
+              "hop": 1
             },
             {
               "id": "cr.001",
               "kind": "change_request",
-              "title": "Increase loop design pressure to 18.0 bar"
+              "title": "Increase loop design pressure to 18.0 bar",
+              "hop": 1
             }
           ],
           "open_conflicts": [
@@ -481,7 +543,7 @@
             {
               "id": "baseline.feed_v1",
               "seq": 8,
-              "state_hash": "e611a23c1e6b"
+              "state_hash": "2e9ed0960d76"
             }
           ],
           "summary": {
@@ -491,7 +553,9 @@
             "referencing_entities": 2,
             "open_conflicts": 1,
             "open_issues": 0,
-            "baselines": 1
+            "baselines": 1,
+            "transitive_targets": 3,
+            "max_depth": 1
           }
         },
         "linked_events": []
@@ -504,7 +568,7 @@
       "provenance": {
         "role": "lead_eng",
         "actor": "lead_eng.agent",
-        "timestamp": "2026-12-28T22:57:39-06:00",
+        "timestamp": "2026-12-29T07:52:24-06:00",
         "rationale": "CR-001 closed",
         "evidence": [
           {
@@ -529,6 +593,12 @@
       "targets": [
         "system.cooling_loop"
       ],
+      "transitive_targets": [
+        "assembly.heat_exchanger",
+        "cr.001",
+        "requirement.loop_pressure"
+      ],
+      "max_depth": 1,
       "requirements": [
         {
           "id": "requirement.loop_pressure",
@@ -537,7 +607,8 @@
           "req_status": "approved",
           "relations": [
             "allocated:system.cooling_loop.design_pressure_bar"
-          ]
+          ],
+          "hop": 1
         }
       ],
       "bindings": [],
@@ -546,12 +617,14 @@
         {
           "id": "assembly.heat_exchanger",
           "kind": "assembly",
-          "title": "Shell-and-Tube Heat Exchanger"
+          "title": "Shell-and-Tube Heat Exchanger",
+          "hop": 1
         },
         {
           "id": "cr.001",
           "kind": "change_request",
-          "title": "Increase loop design pressure to 18.0 bar"
+          "title": "Increase loop design pressure to 18.0 bar",
+          "hop": 1
         }
       ],
       "open_conflicts": [
@@ -566,7 +639,7 @@
         {
           "id": "baseline.feed_v1",
           "seq": 8,
-          "state_hash": "e611a23c1e6b"
+          "state_hash": "2e9ed0960d76"
         }
       ],
       "summary": {
@@ -576,7 +649,9 @@
         "referencing_entities": 2,
         "open_conflicts": 1,
         "open_issues": 0,
-        "baselines": 1
+        "baselines": 1,
+        "transitive_targets": 3,
+        "max_depth": 1
       }
     },
     "linked_events": []
@@ -589,7 +664,7 @@
   "provenance": {
     "role": "lead_eng",
     "actor": "lead_eng.agent",
-    "timestamp": "2026-12-28T22:57:39-06:00",
+    "timestamp": "2026-12-29T07:52:24-06:00",
     "rationale": "CR-001 closed",
     "evidence": [
       {

@@ -4,6 +4,29 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [1.8.0] - 2026-12-29
+
+### Added & Hardened — Governance Hardening (25 `known-gaps.md` cases closed, zero new dependencies)
+- **Authority hardening (M2, M3, M4, M5, W4, C7):**
+  - Fail-closed policy loading: configured-but-missing, unreadable, malformed, or invalid-mode `authority_policy` / `authority_policy_file` raises `AuthorityError` instead of disabling enforcement.
+  - Closed reproduced bypasses: pre-approved CR creation, reopening closed CRs via generic `propose`, widening `affected_targets`/`approved_fields` on approved CRs without `approve_change`, `field_provenance`-only revisions, and all equivalent waiver paths (`waiver.granted`, `req_status: waived`, `verification.status: waived`, relaxing approved constraints).
+  - Added `separation_of_duties` (boolean or `{conflict_resolution, change_approval, waiver_approval}`) and `allow_floor_waivers` (default `false`).
+  - HTTP MCP identity binding: `--principals-file` (`SOT_MCP_PRINCIPALS_FILE`) maps Bearer tokens to `{actor, role}` principals with constant-time comparison, rejects spoofing (`-32003`), and records `actor_assurance: "token_bound"` on events (`"self_asserted"` on CLI/stdio). Added optional `--audit-log` (`SOT_MCP_AUDIT_LOG`) for JSONL HTTP read/write access logging.
+- **Change control scoping & composable baselines (C1, C2, C3, C5, C6, M1):**
+  - Field-level CR authorization (`affected_targets` dicts with `fields`, `approved_fields`, CLI `cr create --fields`), CR `--expires-at`, overlapping open CR detection (`overlapping_crs` / `overlapping_change_request`), and rejected partial-CR cleanup flags (`cr_partial_implementation_rejected` / `needs_cleanup: true`).
+  - Composable active baselines (`baseline create --subjects --discipline`): freezing discipline B no longer releases discipline A's change control.
+  - Optimistic concurrency on `propose` / `simulate` via `--expected-version` / `--if-match` (MCP `expected_version` / `if_match`) and opt-in `require_expected_version: "enforce"` in `manifest.json`.
+- **Scoped waivers & operating/load cases (W1–W8):**
+  - Added `waiver.granted` / `waiver.closed` events, `sot_pkg/waivers.py`, `sot.py waiver grant|close|list`, `view waivers`, and MCP `waiver` tool (28 tools total).
+  - Waivers pin `requirement_version`, `calc_binding`/`output`/`required`, `actual`, and `sources`, carry linked `conditions[]` requirements, `expires_at` / `review_by`, and mandatory `residual_risk`, and evaluate deterministically to `active | needs_reapproval | expired | ready_to_close | closed`. Requirements support operating/load-case constraints (`case` / `cases[]`).
+  - Surfaced in `view waivers`, `view traceability` (never counted as `verified_clean`), and `view suspect` (`waiver_basis_changed`, `waiver_condition_violated`, `waiver_expired`, `waiver_review_due`, `waiver_hierarchy_mismatch`, `waiver_ready_to_close`, `legacy_waiver`).
+- **Fresh provenance & sourced-field protection (V3, V4):**
+  - Changed non-exempt values require refreshed `field_provenance` (no auto-carried `approver`/`specifier`): warns + `stale_provenance` suspect by default, errors under `require_field_provenance: "strict"`.
+  - `protect_sourced_fields` validates `decision_ref` exists in store entities/events and catches provenance-only downgrades (`sourced` → non-`sourced`).
+- **Calc live currency & transitive propagation (K5, R3, R4, C9):**
+  - `binding_state` / `check-stale` (with `--json`) report `pinned_freshness` and `live_freshness` separately; live calc-bound requirement checks require live currency (`unverified (calc not current)`).
+  - Flags `requirement_verification` in `view suspect` when an allocated entity is revised after verification passed; propagates parent requirement changes to children (`parent_requirement_changed`) and rejects `parent_id` cycles; makes `impact` transitive (`transitive_targets`, `max_depth`).
+- **Docs, demo & tests:** Added [`docs/soc2-mapping.md`](docs/soc2-mapping.md), updated [`docs/known-gaps.md`](docs/known-gaps.md), extended `fixtures/governance-demo` and `docs/governance-walkthrough.sh` with composable baselines and scoped operating-case waivers, and added `tests/test_v1_8.py` (108/108 tests passing on Python 3.10–3.13; existing fixtures validate unchanged).
 ## [1.7.1] - 2026-12-28
 
 ### Added — Calc-Bound Requirements & Calculated → Specified Handoff

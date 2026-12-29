@@ -53,7 +53,7 @@
       "provenance": {
         "role": "lead_eng",
         "actor": "lead_eng.agent",
-        "timestamp": "2026-12-28T22:57:39-06:00",
+        "timestamp": "2026-12-29T07:52:24-06:00",
         "rationale": "Bind ordered header ID to live minimum-ID sizing calc",
         "evidence": [
           {
@@ -112,7 +112,7 @@
   "provenance": {
     "role": "lead_eng",
     "actor": "lead_eng.agent",
-    "timestamp": "2026-12-28T22:57:39-06:00",
+    "timestamp": "2026-12-29T07:52:24-06:00",
     "rationale": "Bind ordered header ID to live minimum-ID sizing calc",
     "evidence": [
       {

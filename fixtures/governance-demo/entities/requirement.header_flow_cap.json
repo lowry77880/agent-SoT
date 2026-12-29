@@ -1,0 +1,75 @@
+{
+  "id": "requirement.header_flow_cap",
+  "kind": "requirement",
+  "history": [
+    "evt-0028"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "Limit cooling loop flow <= 120 m3/h while max-flow header waiver is active",
+        "req_status": "approved",
+        "target": [
+          "system.cooling_loop"
+        ],
+        "constraints": [
+          {
+            "field": "flow_m3_h",
+            "op": "<=",
+            "value": 120
+          }
+        ]
+      },
+      "title": "Max Flow Limiter Condition",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "safety_reviewer",
+        "actor": "safety_reviewer.agent",
+        "timestamp": "2026-12-29T07:52:25-06:00",
+        "rationale": "Operating condition for max-flow header waiver",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "BOD-100@RevB"
+          }
+        ]
+      },
+      "event_id": "evt-0028"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "Limit cooling loop flow <= 120 m3/h while max-flow header waiver is active",
+    "req_status": "approved",
+    "target": [
+      "system.cooling_loop"
+    ],
+    "constraints": [
+      {
+        "field": "flow_m3_h",
+        "op": "<=",
+        "value": 120
+      }
+    ]
+  },
+  "title": "Max Flow Limiter Condition",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "safety_reviewer",
+    "actor": "safety_reviewer.agent",
+    "timestamp": "2026-12-29T07:52:25-06:00",
+    "rationale": "Operating condition for max-flow header waiver",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "BOD-100@RevB"
+      }
+    ]
+  },
+  "materialized": true
+}

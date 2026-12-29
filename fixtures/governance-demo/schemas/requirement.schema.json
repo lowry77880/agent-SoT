@@ -202,7 +202,8 @@
                         "note",
                         "baseline",
                         "change_request",
-                        "approval"
+                        "approval",
+                        "waiver"
                       ]
                     },
                     "ref": {

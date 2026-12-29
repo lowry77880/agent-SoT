@@ -2,7 +2,7 @@
 
 **Authors:** Tim Lowry & the Agent-SoT Multi-Agent Experiment  
 **Date:** December 28, 2026  
-**Release:** `v1.0.0` (`27aff79`) with `v1.1.0`–`v1.7.0` empirical addendum (98/98 tests) · *[Archived v1.0 PDF (`agent-sot-v1-paper.pdf`, through `v1.3.0`)](./agent-sot-v1-paper.pdf)*  
+**Release:** `v1.0.0` (`27aff79`) with `v1.1.0`–`v1.8.0` empirical addendum (98/98 tests) · *[Archived v1.0 PDF (`agent-sot-v1-paper.pdf`, through `v1.3.0`)](./agent-sot-v1-paper.pdf)*  
 **Repository:** [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT)  
 **License:** MIT License  
 
@@ -313,6 +313,15 @@ Inspired by community feedback on multi-agent memory hierarchy (`@AtMemAi` on X)
 - **Baselines, change requests & impact analysis:** `baseline.created` freezes `(seq, state_hash, entity_versions)` and optionally enables post-baseline `change_control`. Controlled revisions require an approved `change_request` (`proposed → assessed → approved|rejected → implemented → verified → closed`) backed by automated downstream impact analysis (`sot.py impact`).
 - **Requirements traceability & suspect propagation:** Versioned `requirement` records add optional `statement`, `source`, `req_status`, `parent_id`, `allocations[]`, and `verification`, rendered as a live `view traceability` matrix. Controlled `document` revisions and requirement supersessions deterministically flag downstream specified values (`field_provenance.<f>.origin = "specified"`), allocations, and verifications in `view suspect` until cleared via `suspect.confirmed` (`sot.py confirm-suspect`) or revision.
 - **Append-only approvals & compact views:** `approval.recorded` (`sot.py approve`) records authority-checked sign-offs; five new views (`traceability`, `suspect`, `changes`, `baselines`, `authority`) stay under 1.1 KB in Markdown and 2.3 KB in JSON, exposed across 27 MCP tools.
+
+### `v1.8.0` Addendum — Governance Hardening & Scoped Waivers (December 29, 2026)
+
+Following a 69-case engineering lifecycle red-team (`docs/known-gaps.md`), `v1.8.0` closes 25 P0/P1 governance, change-control, waiver, provenance, and calculation-staleness gaps without adding external dependencies:
+
+- **Identity binding & fail-closed authority:** HTTP MCP `--principals-file` binds Bearer tokens to server-side `{actor, role}` principals (`actor_assurance: token_bound` vs `self_asserted` on CLI/stdio), configured-but-invalid policy files fail closed, separation of duties blocks self-approval/self-resolution, and optional HTTP `--audit-log` records read/write access.
+- **Field-scoped change control & composable baselines:** Approved CRs authorize only listed fields, overlapping open CRs and rejected partial CRs are flagged, multiple discipline baselines compose independently, and `--expected-version` / `--if-match` guards against stale-read writes.
+- **Scoped operating-case waivers (`waiver.granted` / `waiver.closed`):** Waivers pin requirement version, calc basis, actual value, and source revisions, carry linked `conditions[]` requirements and expiry, keep residual risk visible across `view waivers` / `view traceability` / `view suspect`, and flip to `needs_reapproval` when the basis worsens or conditions fail.
+- **Fresh provenance, calc live currency & transitive impact:** Changed fields require refreshed provenance (no silently carried approvers), `protect_sourced_fields` verifies `decision_ref` existence and blocks provenance downgrades, calc bindings separate `pinned_freshness` from `live_freshness` (live requirements require live currency), parent requirement changes and allocation edits propagate to `view suspect`, and `impact` is transitive. Published `docs/soc2-mapping.md` mapping Trust Services Criteria to `agent-SoT` vs host responsibilities (28 MCP tools; 108/108 tests passing on Python 3.10–3.13).
 
 ---
 

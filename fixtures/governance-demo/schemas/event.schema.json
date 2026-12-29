@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "house-sot/schemas/event.schema.json",
+  "$id": "governance-demo/schemas/event.schema.json",
   "title": "Event (the only primary record)",
   "type": "object",
   "required": [
@@ -63,13 +63,10 @@
     },
     "role": {
       "enum": [
-        "architect",
-        "structural_engineer",
-        "energy_modeler",
-        "homeowner",
-        "general_contractor",
-        "inspector",
-        "code_official",
+        "admin",
+        "contributor",
+        "reviewer",
+        "observer",
         "system"
       ]
     },
@@ -92,9 +89,6 @@
         "properties": {
           "kind": {
             "enum": [
-              "code_citation",
-              "statute",
-              "ordinance",
               "web_source",
               "document",
               "drawing",
@@ -110,8 +104,8 @@
               "calc_spec",
               "binding",
               "decision",
-              "note",
               "issue",
+              "note",
               "baseline",
               "change_request",
               "approval",
@@ -807,7 +801,7 @@
           "enum": [
             "baseline",
             "scenario",
-            "permit_basis",
+            "approval_basis",
             "as_built"
           ]
         },

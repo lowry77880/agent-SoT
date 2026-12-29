@@ -731,7 +731,8 @@ def render_staleness(st, snap, vs):
 
 def write_projection(name, set_id, text, fmt):
     ext = "json" if fmt == "json" else "md"
-    fn = f"{name.replace('view.', '')}.{set_id}.{ext}"
+    base = name.replace('view.', '')
+    fn = f"{base}.{set_id}.{ext}" if set_id else f"{base}.{ext}"
     path = os.path.join(core.ROOT, "projections", fn)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:

@@ -21,7 +21,7 @@
       "provenance": {
         "role": "design_eng",
         "actor": "design_eng.agent",
-        "timestamp": "2026-12-28T22:57:38-06:00",
+        "timestamp": "2026-12-29T07:52:22-06:00",
         "rationale": "Define cooling loop parameters",
         "evidence": [
           {
@@ -88,7 +88,7 @@
       "provenance": {
         "role": "design_eng",
         "actor": "design_eng.agent",
-        "timestamp": "2026-12-28T22:57:38-06:00",
+        "timestamp": "2026-12-29T07:52:23-06:00",
         "rationale": "Implement CR-001: bump design_pressure_bar to 18.0",
         "evidence": [
           {
@@ -102,15 +102,16 @@
         "design_pressure_bar": {
           "kind": "sourced",
           "origin": "specified",
-          "specifier": "client.ops",
-          "approver": "lead_eng.agent",
+          "specifier": "design_eng.agent",
           "sources": [
             {
               "document": "doc.client_bod",
               "revision": "RevA",
               "clause": "3.1"
             }
-          ]
+          ],
+          "rationale": "Updated to 18.0 bar under approved CR-001",
+          "decision_ref": "cr.001"
         },
         "max_pressure_bar": {
           "kind": "sourced",
@@ -156,7 +157,7 @@
   "provenance": {
     "role": "design_eng",
     "actor": "design_eng.agent",
-    "timestamp": "2026-12-28T22:57:38-06:00",
+    "timestamp": "2026-12-29T07:52:23-06:00",
     "rationale": "Implement CR-001: bump design_pressure_bar to 18.0",
     "evidence": [
       {
@@ -169,15 +170,16 @@
     "design_pressure_bar": {
       "kind": "sourced",
       "origin": "specified",
-      "specifier": "client.ops",
-      "approver": "lead_eng.agent",
+      "specifier": "design_eng.agent",
       "sources": [
         {
           "document": "doc.client_bod",
           "revision": "RevA",
           "clause": "3.1"
         }
-      ]
+      ],
+      "rationale": "Updated to 18.0 bar under approved CR-001",
+      "decision_ref": "cr.001"
     },
     "max_pressure_bar": {
       "kind": "sourced",

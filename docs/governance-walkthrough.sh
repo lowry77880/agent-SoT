@@ -85,7 +85,8 @@ PY
 
 "${SOT[@]}" propose --type entity.revised --subject system.cooling_loop \
   --role design_eng --rationale "Implement CR-001: bump design_pressure_bar to 18.0" \
-  --change-request cr.001 --evidence change_request:cr.001 --data '{"design_pressure_bar":18.0}' >/dev/null
+  --change-request cr.001 --evidence change_request:cr.001 --data '{"design_pressure_bar":18.0}' \
+  --field-provenance '{"design_pressure_bar":{"kind":"sourced","origin":"specified","specifier":"design_eng.agent","sources":[{"document":"doc.client_bod","revision":"RevA","clause":"3.1"}],"rationale":"Updated to 18.0 bar under approved CR-001","decision_ref":"cr.001"}}' >/dev/null
 
 "${SOT[@]}" cr transition cr.001 --to implemented --role lead_eng --rationale "CR-001 applied to system.cooling_loop" >/dev/null
 "${SOT[@]}" cr transition cr.001 --to verified --role safety_reviewer --rationale "Pressure margin verified" >/dev/null
@@ -163,5 +164,35 @@ chmod +x "$STORE/calcs/header_sizing.py"
   --field-provenance '{"actual_id_in":{"kind":"sourced","origin":"specified","specifier":"procurement.buyer","sources":[{"document":"doc.po_header_001","revision":"RevA","clause":"Line 1"}]}}' \
   --supersedes-calc calc.header_sizing.design_v1:min_header_id_in >/dev/null
 
+
+# 8. v1.8 Composable discipline baseline & scoped operating-case waiver
+"${SOT[@]}" baseline create baseline.piping_v1 \
+  --role lead_eng --rationale "Freeze piping discipline baseline (composes alongside baseline.feed_v1)" \
+  --title "Piping Baseline v1" --change-control enforce --kinds assembly --discipline piping >/dev/null
+
+# Define a two-case operating requirement (normal passes 2.067 >= 1.75; max requires 2.25) + linked flow-limit condition
+"${SOT[@]}" propose --type requirement.defined --subject requirement.header_operating_cases \
+  --role lead_eng --rationale "Define normal and max-flow operating cases for supply header" \
+  --title "Supply Header Operating Cases" --evidence document:BOD-100@RevB \
+  --payload '{"kind":"requirement","title":"Supply Header Operating Cases","data":{"statement":"Supply header ID must meet normal-flow (1.75 in) and max-flow (2.25 in) minimums","req_status":"approved","source":{"document":"doc.client_bod","revision":"RevB","clause":"3.5"},"target":["assembly.supply_header"],"allocations":[{"subject":"assembly.supply_header","field":"actual_id_in","confirmed_req_version":1}],"constraints":[{"field":"actual_id_in","op":">=","value":1.75,"case":"normal"},{"field":"actual_id_in","op":">=","value":2.25,"case":"max"}]}}' >/dev/null
+
+"${SOT[@]}" propose --type requirement.defined --subject requirement.header_flow_cap \
+  --role safety_reviewer --rationale "Operating condition for max-flow header waiver" \
+  --title "Max Flow Limiter Condition" --evidence document:BOD-100@RevB \
+  --payload '{"kind":"requirement","title":"Max Flow Limiter Condition","data":{"statement":"Limit cooling loop flow <= 120 m3/h while max-flow header waiver is active","req_status":"approved","target":["system.cooling_loop"],"constraints":[{"field":"flow_m3_h","op":"<=","value":120}]}}' >/dev/null
+
+# Grant scoped waiver for max-flow case only (normal case remains enforced)
+"${SOT[@]}" waiver grant waiver.header_max_flow \
+  --requirement requirement.header_operating_cases \
+  --subject assembly.supply_header --field actual_id_in --cases max \
+  --basis '{"requirement_version":1,"required":2.25,"actual":2.067,"sources":[{"document":"doc.po_header_001","revision":"RevA"}]}' \
+  --conditions requirement.header_flow_cap \
+  --residual-risk "Reduced peak cooling margin if flow limiter is bypassed" \
+  --expires-at 2027-06-30 \
+  --requested-by design_eng.agent \
+  --role safety_reviewer --actor safety_reviewer.agent \
+  --rationale "Accept 2-inch Sch 40 header for max-flow case conditional on flow <= 120 m3/h until next turnaround" >/dev/null
+
+"${SOT[@]}" view waivers >/dev/null
 "${SOT[@]}" validate --strict --json
 echo "Governance demo built at: $STORE"

@@ -502,7 +502,7 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None):
         return _ok(req_id, {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {"tools": {}, "resources": {"subscribe": True}, "prompts": {}},
-            "serverInfo": {"name": m.get("name", "agent-sot"), "version": m.get("version", "1.7.1")},
+            "serverInfo": {"name": m.get("name", "agent-sot"), "version": m.get("version", "1.8.0")},
         }), []
     if method == "ping":
         return _ok(req_id, {}), []
