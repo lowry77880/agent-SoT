@@ -280,6 +280,10 @@
               "exists",
               "non_empty",
               "eq_ref",
+              "gte_ref",
+              "lte_ref",
+              "gt_ref",
+              "lt_ref",
               "all_equal"
             ]
           },
@@ -300,7 +304,20 @@
           },
           "ref_field": {
             "type": "string",
-            "description": "Reference dotted field path for eq_ref (defaults to field)."
+            "description": "Reference dotted field path for *_ref entity references (defaults to field)."
+          },
+          "ref_binding": {
+            "type": "string",
+            "description": "Reference calc binding id for calc-bound *_ref constraints."
+          },
+          "ref_output": {
+            "type": "string",
+            "description": "Reference output key in calc binding result (defaults to field)."
+          },
+          "tolerance": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Optional non-negative numeric tolerance for *_ref comparisons."
           }
         }
       }

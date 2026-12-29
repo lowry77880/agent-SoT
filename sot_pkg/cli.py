@@ -161,6 +161,8 @@ def main(argv=None):
     p.add_argument("--payload", dest="payload", help="full raw event payload JSON string or @file (alternative to --data)")
     p.add_argument("--change-request", "--cr", dest="change_request", help="approved change_request ID (required under post-baseline change control)")
     p.add_argument("--field-provenance", dest="field_provenance", help="per-field provenance JSON object or @file ({field: {kind, sources:[{document,page?,table?,ref?}], competing:[{value,source}], rationale?, decision_ref?}})")
+    p.add_argument("--supersedes-calc", dest="supersedes_calc", action="append", default=None,
+                   help="record calc basis on a specified field: '<binding>:<output>' or '<field>=<binding>:<output>'")
     p.add_argument("--unset", help="comma-separated data keys to delete on entity.revised (null-tombstone; also removes orphaned field_provenance)")
     p.add_argument("--evidence", action="append", default=[], help="repeatable evidence as kind:ref (e.g. document:K24-p12), or JSON object/array")
     p.add_argument("--parent", dest="parents", action="append", default=[])
@@ -182,6 +184,8 @@ def main(argv=None):
     b.add_argument("--input", dest="inputs", action="append", default=[])
     b.add_argument("--expect", dest="expects", action="append", default=[])
     b.add_argument("--result", help="JSON string or @file; if omitted, binding is pending")
+    b.add_argument("--rebind", action="store_true", help="rebind an existing calc binding to a new input set")
+    b.add_argument("--record-run", dest="record_run", action="store_true", help="record a calc.run_recorded event on an existing binding")
     b.add_argument("--role", required=True)
     b.add_argument("--actor")
     b.add_argument("--rationale")

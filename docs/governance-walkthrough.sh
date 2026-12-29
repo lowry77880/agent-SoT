@@ -101,5 +101,67 @@ PY
   --source doc.client_bod --revision RevB --role safety_reviewer \
   --rationale "HSE confirmed max_pressure_bar unchanged in BOD-100 RevB" >/dev/null
 
+# 7. v1.7.1 Calc-bound requirement & calculated -> specified handoff (supply header sizing)
+mkdir -p "$STORE/calcs"
+cat > "$STORE/calcs/header_sizing.py" <<'PY'
+#!/usr/bin/env python3
+"""Deterministic minimum header internal-diameter sizing calc (stdlib-only)."""
+import json, math, sys
+
+def compute(bundle):
+    loop = bundle["entities"]["system.cooling_loop"]["data"]
+    flow_m3_h = float(loop["flow_m3_h"])
+    # Demo scale: at 120 m3/h (~528.3 gpm) -> min_header_id_in = 1.750 in
+    flow_gpm = flow_m3_h * 4.40287
+    min_id_in = round(math.sqrt(flow_gpm / (2.448 * 70.5)), 3)
+    return {
+        "engine": {"name": "header-sizing", "version": "1.0.0"},
+        "summary": {
+            "flow_m3_h": flow_m3_h,
+            "min_header_id_in": min_id_in,
+        },
+    }
+
+if __name__ == "__main__":
+    json.dump(compute(json.load(sys.stdin)), sys.stdout, indent=2)
+    print()
+PY
+chmod +x "$STORE/calcs/header_sizing.py"
+
+"${SOT[@]}" propose --type entity.created --subject doc.po_header_001 --kind document \
+  --role lead_eng --rationale "Register supply header purchase order RevA" \
+  --title "Purchase Order PO-HEADER-001" --evidence document:PO-HEADER-001@RevA \
+  --data '{"doc_number":"PO-HEADER-001","revision":"RevA","doc_type":"vendor_data","issued_by":"Procurement"}' >/dev/null
+
+"${SOT[@]}" propose --type entity.created --subject assembly.supply_header --kind assembly \
+  --role design_eng --rationale "Create supply header assembly at initial calculated minimum ID" \
+  --title "Cooling Loop Supply Header" --evidence document:BOD-100@RevA \
+  --payload '{"kind":"assembly","title":"Cooling Loop Supply Header","data":{"actual_id_in":1.75,"schedule":"40"},"refs":["system.cooling_loop"]}' >/dev/null
+
+"${SOT[@]}" propose --type requirement.defined --subject requirement.header_min_id \
+  --role lead_eng --rationale "Bind ordered header ID to live minimum-ID sizing calc" \
+  --title "Supply Header Minimum Internal Diameter" --evidence document:BOD-100@RevA \
+  --data '{"layer":"regulatory","statement":"Ordered supply header actual_id_in shall be >= calculated min_header_id_in","req_status":"approved","source":{"document":"doc.client_bod","revision":"RevB","clause":"3.4"},"target":["assembly.supply_header"],"allocations":[{"subject":"assembly.supply_header","field":"actual_id_in","confirmed_req_version":1}],"constraints":[{"field":"actual_id_in","op":"gte_ref","value":{"binding":"calc.header_sizing.design_v1","output":"min_header_id_in"},"message":"ordered header ID must meet or exceed calculated minimum ID"}],"verification":{"method":"analysis","status":"passed","verified_req_version":1,"evidence":["calc.header_sizing.design_v1"]}}' >/dev/null
+
+"${SOT[@]}" propose --type input_set.defined --subject design-v1 \
+  --role lead_eng --rationale "Define design-v1 input set for header sizing calc" \
+  --title "Design v1" --evidence document:BOD-100@RevB \
+  --payload '{"kind":"baseline","members":"*","overrides":{}}' >/dev/null
+
+"${SOT[@]}" bind-calc --id calc.header_sizing.design_v1 --input-set design-v1 \
+  --tool header-sizing --tool-version 1.0.0 --input id:system.cooling_loop \
+  --purpose "Minimum supply header ID for velocity limit" \
+  --role lead_eng --rationale "Bind header sizing calc to design-v1" >/dev/null
+
+"${SOT[@]}" recompute --input-set design-v1 --role lead_eng --rationale "Run initial header sizing calc" >/dev/null
+
+# Promote calculated minimum (1.75 in) to ordered nominal 2-inch Sch 40 header (2.067 in ID) with --supersedes-calc
+"${SOT[@]}" propose --type entity.revised --subject assembly.supply_header \
+  --role design_eng --rationale "Order placed: 2-inch Sch 40 header (2.067 in ID) per PO-HEADER-001 RevA" \
+  --evidence document:PO-HEADER-001@RevA \
+  --data '{"actual_id_in":2.067}' \
+  --field-provenance '{"actual_id_in":{"kind":"sourced","origin":"specified","specifier":"procurement.buyer","sources":[{"document":"doc.po_header_001","revision":"RevA","clause":"Line 1"}]}}' \
+  --supersedes-calc calc.header_sizing.design_v1:min_header_id_in >/dev/null
+
 "${SOT[@]}" validate --strict --json
 echo "Governance demo built at: $STORE"

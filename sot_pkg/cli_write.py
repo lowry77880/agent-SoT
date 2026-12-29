@@ -98,7 +98,6 @@ from .views import (
     write_projection,
 )
 
-
 def _evidence(items):
     out = []
     for it in items or []:
@@ -117,7 +116,6 @@ def _evidence(items):
         out.append({"kind": kind if ref else "statement", "ref": ref or s})
     return out
 
-
 def _parents_ok(parents, st=None):
     if not parents:
         return
@@ -130,7 +128,6 @@ def _parents_ok(parents, st=None):
     for p in parents:
         if p not in ids:
             raise SotError(f"parent {p} not found in log")
-
 
 def cmd_propose(a):
     check_role(a.role, "propose")
@@ -204,6 +201,8 @@ def cmd_propose(a):
     if getattr(a, "field_provenance", None):
         fp_obj = _load_json_obj(a.field_provenance, "--field-provenance")
         payload["field_provenance"] = {**(payload.get("field_provenance") if isinstance(payload.get("field_provenance"), dict) else {}), **fp_obj}
+    if getattr(a, "supersedes_calc", None):
+        from .governance import apply_supersedes_calc; apply_supersedes_calc(st, payload, a.supersedes_calc)
     prov_warnings = []
     if isinstance(payload.get("field_provenance"), dict):
         from .provenance import normalize_field_provenance
@@ -278,9 +277,9 @@ def cmd_propose(a):
     if a.type in ("entity.created", "entity.revised"):
         from .predicates import RequirementViolationError, diff_requirement_violations, evaluate_requirement_predicates
         cand_st = clone_and_apply(st, [seal(ev, state_head_prev(st))])
-        vdiff = diff_requirement_violations(evaluate_requirement_predicates(st["entities"]), evaluate_requirement_predicates(cand_st["entities"]), touched_subjects={a.subject})
-        floor_v = [v for v in vdiff["blocking"] if v["is_floor"]]
-        req_warnings = [v for v in vdiff["blocking"] if not v["is_floor"]]
+        vdiff = diff_requirement_violations(evaluate_requirement_predicates(st["entities"], st=st), evaluate_requirement_predicates(cand_st["entities"], st=cand_st), touched_subjects={a.subject})
+        floor_v = [v for v in vdiff["blocking"] if v["is_floor"] and not v.get("unverified")]
+        req_warnings = [v for v in vdiff["blocking"] if not v["is_floor"] or v.get("unverified")]
         if floor_v: raise RequirementViolationError(a.subject, floor_v)
         if req_warnings and getattr(a, "strict", False): raise RequirementViolationError(a.subject, req_warnings)
     esv = {a.subject: a.expected_subject_version} if getattr(a, "expected_subject_version", None) is not None else None
@@ -290,7 +289,6 @@ def cmd_propose(a):
     if prov_warnings: out["provenance_warnings"] = prov_warnings
     print(json.dumps(out, indent=2, ensure_ascii=False))
     return 0
-
 
 def cmd_bind_calc(a):
     check_role(a.role, "bind-calc")
@@ -369,7 +367,6 @@ def cmd_bind_calc(a):
     print(json.dumps({"dry_run": a.dry_run, "appended": not a.dry_run, "event": sealed}, indent=2, ensure_ascii=False))
     return 0
 
-
 def cmd_view(a):
     if a.role:
         check_role(a.role, "view")
@@ -384,7 +381,6 @@ def cmd_view(a):
         sys.stderr.write(f"[projection written: projections/{fn}]\n")
     print(text, end="")
     return 0
-
 
 
 def cmd_validate(a):
@@ -436,12 +432,10 @@ def cmd_validate(a):
         print("hash chain: intact; materialized state regenerated")
     return 0 if ok else 1
 
-
 def cmd_resolve(a):
     st = cached_state()
     print(json.dumps(resolve(st, a.input_set), indent=2, ensure_ascii=False))
     return 0
-
 
 def cmd_check_stale(a):
     st = cached_state()
@@ -483,12 +477,10 @@ def cmd_check_stale(a):
     print(f"check-stale{scope}: {active} active bindings{ret_str}, {flagged} flagged (stale or unrun)")
     return 0
 
-
 def cmd_materialize(a):
     idx = materialize(cached_state())
     print(json.dumps(idx["counts"]))
     return 0
-
 
 
 def cmd_recompute(a):
@@ -589,9 +581,14 @@ def cmd_recompute(a):
             if act["action"] in ("dry_run", "recorded"):
                 act["event_id"] = next(rec_iter)["event_id"]
 
-    print(json.dumps({"input_set": input_set, "dry_run": a.dry_run, "actions": actions, "lease_diagnostics": lease_diag}, indent=2, ensure_ascii=False))
+    out = {"input_set": input_set, "dry_run": a.dry_run, "actions": actions, "lease_diagnostics": lease_diag}
+    if pending_events:
+        from .governance import post_recompute_calc_diagnostics
+        cv, cs = post_recompute_calc_diagnostics(st if a.dry_run else replay(load_events()), {act["binding"] for act in actions if act["action"] in ("dry_run", "recorded")})
+        if cv: out["requirement_violations"] = cv
+        if cs: out["suspect_items"] = cs
+    print(json.dumps(out, indent=2, ensure_ascii=False))
     return 0
-
 
 def cmd_simulate(a):
     if a.patch is None or a.patch == "-":
@@ -629,7 +626,6 @@ def cmd_simulate(a):
     print(json.dumps(res, indent=2, ensure_ascii=False))
     return 0 if res["ok"] else 2
 
-
 def cmd_append(a):
     """Append fully formed event bodies (seed/maintenance). Validates atomically and seals seq/event_id/hashes."""
     body = json.loads(sys.stdin.read() if a.file == "-" else open(a.file, encoding="utf-8").read())
@@ -637,7 +633,6 @@ def cmd_append(a):
     for sealed in append_events_batch(batch, expected_head=getattr(a, "expected_head", None)):
         print(f"appended {sealed['event_id']} {sealed['type']} {sealed['subject']}")
     return 0
-
 
 def cmd_snapshot(a):
     if getattr(a, "clear", False):
@@ -655,7 +650,6 @@ def cmd_snapshot(a):
             f"head={info['head_event_id']}, {info['snapshot_bytes']:,} B) -> {info['path']}"
         )
     return 0
-
 
 def cmd_checkpoint(a):
     if a.verify:

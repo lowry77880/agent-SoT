@@ -623,6 +623,10 @@
                       "exists",
                       "non_empty",
                       "eq_ref",
+                      "gte_ref",
+                      "lte_ref",
+                      "gt_ref",
+                      "lt_ref",
                       "all_equal"
                     ]
                   },
@@ -638,6 +642,16 @@
                   },
                   "ref_field": {
                     "type": "string"
+                  },
+                  "ref_binding": {
+                    "type": "string"
+                  },
+                  "ref_output": {
+                    "type": "string"
+                  },
+                  "tolerance": {
+                    "type": "number",
+                    "minimum": 0
                   }
                 }
               }

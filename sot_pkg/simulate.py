@@ -334,10 +334,7 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
         else:
             _stage_eval(b_ev)
         new_binding_ids.add(bid)
-    from .predicates import build_simulate_requirement_checks
-    requirement_checks, req_ok, base_req_viols = build_simulate_requirement_checks(
-        base_snap, target_snap, set(touched_entities.keys()), canonical
-    )
+
 
     child_to_parent = {v: k for k, v in parent_to_child.items()}
     base_by_engine = {}
@@ -462,6 +459,10 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
                 if b["id"] not in executed_ids and sim_eval_st["bindings"][b["id"]].get("run_state") != "complete"
             ]
             _run_level_in_sim(lvl_rem)
+
+    from .predicates import build_simulate_requirement_checks
+    requirement_checks, req_ok, base_req_viols = build_simulate_requirement_checks(
+        base_snap, target_snap, set(touched_entities.keys()) | set(executed_ids), canonical, base_st=base_st, target_st=sim_eval_st, binding_aliases=parent_to_child)
 
     if not ephemeral_set and promote_default and target_set_id in sim_st["input_sets"]:
         _stage({

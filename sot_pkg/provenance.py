@@ -111,6 +111,17 @@ CANONICAL_FIELD_PROVENANCE_SCHEMA = {
                     ]
                 },
             },
+            "basis": {
+                "type": "object",
+                "description": "Optional calc-to-specified handoff link: {binding, output, value_at_time, run_event_id?}.",
+                "required": ["binding", "output"],
+                "properties": {
+                    "binding": {"type": "string", "minLength": 1},
+                    "output": {"type": "string", "minLength": 1},
+                    "value_at_time": {},
+                    "run_event_id": {"type": "string"},
+                },
+            },
             "rationale": {"type": "string"},
             "decision_ref": {"type": "string"},
         },
@@ -266,6 +277,15 @@ def normalize_field_provenance(fp):
             errors.append(f"field_provenance.{fk}.specifier: must be a string")
         if "approver" in entry and entry["approver"] is not None and not isinstance(entry["approver"], str):
             errors.append(f"field_provenance.{fk}.approver: must be a string")
+        if "basis" in entry and entry["basis"] is not None:
+            bobj = entry["basis"]
+            if not isinstance(bobj, dict):
+                errors.append(f"field_provenance.{fk}.basis: must be an object")
+            else:
+                if not isinstance(bobj.get("binding"), str) or not bobj["binding"].strip():
+                    errors.append(f"field_provenance.{fk}.basis.binding: must be a non-empty string")
+                if not isinstance(bobj.get("output"), str) or not bobj["output"].strip():
+                    errors.append(f"field_provenance.{fk}.basis.output: must be a non-empty string")
         out[fk] = entry
     return out, errors, warnings
 

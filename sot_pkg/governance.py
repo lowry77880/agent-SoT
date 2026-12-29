@@ -557,15 +557,47 @@ def check_change_control_events(base_st, sealed_events, mdoc=None):
 
 
 def compute_impact_analysis(st, targets, fields=None):
-    """Compute downstream dependencies of one or more target subjects."""
-    from .predicates import requirement_targets
+    """Compute downstream dependencies of one or more target subjects (entities or calc bindings)."""
+    from .predicates import REF_OPS, parse_constraint_ref, requirement_targets
 
     target_list = [t for t in (targets if isinstance(targets, (list, tuple, set)) else [targets]) if t]
     target_set = set(target_list)
     ents = st.get("entities") or {}
 
+    bindings = []
+    affected_binding_ids = set(t for t in target_set if t in (st.get("bindings") or {}))
+    for bid, b in sorted((st.get("bindings") or {}).items()):
+        if b.get("retired"):
+            continue
+        hit = False
+        for inp in b.get("inputs") or []:
+            if not isinstance(inp, dict):
+                continue
+            eid = inp.get("entity") or inp.get("subject")
+            if eid in target_set:
+                hit = True
+                break
+            sel = str(inp.get("selector") or "")
+            if any(
+                sel == t or sel.startswith(t + ".")
+                or sel == f"id:{t}" or sel.startswith(f"id:{t}.")
+                or sel == f"calc:{t}" or sel.startswith(f"calc:{t}.")
+                for t in target_set
+            ):
+                hit = True
+                break
+        if hit:
+            affected_binding_ids.add(bid)
+            bindings.append({
+                "id": bid,
+                "input_set": b.get("input_set"),
+                "run_state": b.get("run_state"),
+                "purpose": b.get("purpose", ""),
+            })
+
     reqs = []
     seen_reqs = set()
+    calc_req_affected_fields = []
     for eid, e in sorted(ents.items()):
         if e.get("kind") != "requirement":
             continue
@@ -580,10 +612,25 @@ def compute_impact_analysis(st, targets, fields=None):
         ptargets = requirement_targets(d, entities=ents, self_id=eid)
         for pt in sorted(set(ptargets) & target_set):
             rels.append(f"predicate:{pt}")
-        # 3. Refs
+        # 3. Calc-bound constraints referencing a target or affected binding
+        for c in d.get("constraints") or []:
+            if not isinstance(c, dict) or c.get("op") not in REF_OPS:
+                continue
+            rkind, rid_ref, rkey = parse_constraint_ref(c, c.get("field") or "", ents)
+            if rkind == "calc" and rid_ref in affected_binding_ids:
+                rels.append(f"calc_ref:{rid_ref}.{rkey}")
+                for pt in ptargets:
+                    if pt not in target_set:
+                        calc_req_affected_fields.append({
+                            "subject": pt,
+                            "field": c.get("field"),
+                            "via_binding": rid_ref,
+                            "via_requirement": eid,
+                        })
+        # 4. Refs
         for r in e.get("refs") or []:
             rid = r.get("id") if isinstance(r, dict) else r
-            if rid in target_set:
+            if rid in target_set or rid in affected_binding_ids:
                 rels.append(f"ref:{rid}")
         if rels and eid not in seen_reqs:
             seen_reqs.add(eid)
@@ -593,30 +640,6 @@ def compute_impact_analysis(st, targets, fields=None):
                 "version": e.get("version", 1),
                 "req_status": d.get("req_status", e.get("status")),
                 "relations": sorted(set(rels)),
-            })
-
-    bindings = []
-    for bid, b in sorted((st.get("bindings") or {}).items()):
-        if b.get("retired"):
-            continue
-        hit = False
-        for inp in b.get("inputs") or []:
-            if not isinstance(inp, dict):
-                continue
-            eid = inp.get("entity") or inp.get("subject")
-            if eid in target_set:
-                hit = True
-                break
-            sel = str(inp.get("selector") or "")
-            if any(sel == t or sel.startswith(t + ".") for t in target_set):
-                hit = True
-                break
-        if hit:
-            bindings.append({
-                "id": bid,
-                "input_set": b.get("input_set"),
-                "run_state": b.get("run_state"),
-                "purpose": b.get("purpose", ""),
             })
 
     ref_ents = []
@@ -646,6 +669,27 @@ def compute_impact_analysis(st, targets, fields=None):
                     sdoc = s.get("document") if isinstance(s, dict) else s
                     if sdoc in target_set and eid not in target_set:
                         derived_fields.append({"subject": eid, "field": fk, "via_document": sdoc})
+                # Also catch fields whose calc basis references a target or affected binding
+                basis = entry.get("basis")
+                if isinstance(basis, dict) and basis.get("binding") in affected_binding_ids and eid not in target_set:
+                    derived_fields.append({
+                        "subject": eid,
+                        "field": fk,
+                        "via_binding": basis["binding"],
+                        "output": basis.get("output"),
+                    })
+
+    seen_df = {(d["subject"], d["field"], d.get("via_binding"), d.get("via_requirement")) for d in derived_fields}
+    seen_re = {r["id"] for r in ref_ents}
+    for cdf in calc_req_affected_fields:
+        key = (cdf["subject"], cdf["field"], cdf.get("via_binding"), cdf.get("via_requirement"))
+        if key not in seen_df:
+            seen_df.add(key)
+            derived_fields.append(cdf)
+        sub = cdf["subject"]
+        if sub in ents and sub not in seen_re and sub not in target_set:
+            seen_re.add(sub)
+            ref_ents.append({"id": sub, "kind": ents[sub].get("kind"), "title": ents[sub].get("title") or sub})
 
     open_issues = []
     for iss in core.open_issues(st):
@@ -848,6 +892,148 @@ def compute_suspect_items(st):
                             "reason": f"verification passed at v{v_ver}, requirement {eid} is now {rev_token}",
                             "confirm_cmd": f"sot.py confirm-suspect {eid} --field verification --source {eid} --revision {rev_token}",
                         })
+
+    # C. Calc-bound requirement violations (and stale/unrun calc bindings)
+    from .predicates import (
+        REF_OPS,
+        _strict_eq,
+        evaluate_requirement_predicates,
+        extract_binding_output,
+        parse_constraint_ref,
+        requirement_targets,
+    )
+
+    bindings = st.get("bindings") or {}
+    seen_calc_suspects = set()
+
+    def _binding_run_rev(b):
+        if not isinstance(b, dict):
+            return "missing"
+        runs = b.get("runs") or []
+        if runs:
+            return str(runs[-1].get("event_id") or f"run:{len(runs)}")
+        hist = b.get("history") or []
+        return str(hist[-1]) if hist else "unrun"
+
+    for v in evaluate_requirement_predicates(ents, st=st):
+        bid = v.get("ref_binding")
+        if not bid:
+            continue
+        b = bindings.get(bid)
+        run_rev = _binding_run_rev(b)
+        tid = v["target"]
+        fld = v["field"]
+        rid = v["requirement_id"]
+        out_key = v.get("ref_output")
+        rev_token = f"{v.get('binding_state', 'stale')}:{run_rev}" if v.get("unverified") else run_rev
+        seen_calc_suspects.add((tid, fld, bid))
+        if not _is_confirmed(st, tid, fld, bid, rev_token):
+            items.append({
+                "kind": "calc_requirement_violated",
+                "subject": tid,
+                "field": fld,
+                "requirement_id": rid,
+                "source_id": bid,
+                "output": out_key,
+                "expected": v.get("expected"),
+                "actual": v.get("actual"),
+                "unverified": bool(v.get("unverified")),
+                "cited_revision": run_rev,
+                "current_revision": rev_token,
+                "reason": f"calc_requirement_violated ({rid}): {v['reason']}",
+                "confirm_cmd": f"sot.py confirm-suspect {tid} --field {fld} --source {bid} --revision {rev_token}",
+            })
+
+    # D1. Specified/designed fields whose recorded calc basis changed after recompute
+    for eid in sorted(ents):
+        e = ents[eid]
+        fp = e.get("field_provenance") or {}
+        if not isinstance(fp, dict):
+            continue
+        for fk in sorted(fp):
+            entry = fp[fk]
+            if not isinstance(entry, dict):
+                continue
+            basis = entry.get("basis")
+            if not isinstance(basis, dict) or not basis.get("binding") or not basis.get("output"):
+                continue
+            bid = basis["binding"]
+            out_key = basis["output"]
+            if (eid, fk, bid) in seen_calc_suspects:
+                continue
+            b = bindings.get(bid)
+            if not isinstance(b, dict) or b.get("retired"):
+                continue
+            found_cur, cur_val = extract_binding_output(b.get("result"), out_key)
+            if not found_cur:
+                continue
+            val_at_time = basis.get("value_at_time")
+            if val_at_time is not None and not _strict_eq(cur_val, val_at_time):
+                run_rev = _binding_run_rev(b)
+                seen_calc_suspects.add((eid, fk, bid))
+                if not _is_confirmed(st, eid, fk, bid, run_rev):
+                    items.append({
+                        "kind": "calc_basis_changed",
+                        "subject": eid,
+                        "field": fk,
+                        "source_id": bid,
+                        "output": out_key,
+                        "value_at_time": val_at_time,
+                        "current_value": cur_val,
+                        "cited_revision": str(basis.get("run_event_id") or val_at_time),
+                        "current_revision": run_rev,
+                        "reason": f"calc_basis_changed: {bid}.{out_key} changed from {val_at_time!r} to {cur_val!r}",
+                        "confirm_cmd": f"sot.py confirm-suspect {eid} --field {fk} --source {bid} --revision {run_rev}",
+                    })
+
+    # D2. Requirement-allocated/targeted fields whose referenced calc output changed between runs
+    for rid in sorted(ents):
+        req = ents[rid]
+        if req.get("kind") != "requirement":
+            continue
+        rdata = req.get("data") or {}
+        targets = requirement_targets(rdata, entities=ents, self_id=rid)
+        for c in rdata.get("constraints") or []:
+            if not isinstance(c, dict) or c.get("op") not in REF_OPS:
+                continue
+            fld = c.get("field")
+            if not isinstance(fld, str) or not fld:
+                continue
+            rkind, bid, out_key = parse_constraint_ref(c, fld, ents)
+            if rkind != "calc":
+                continue
+            b = bindings.get(bid)
+            if not isinstance(b, dict) or b.get("retired"):
+                continue
+            runs = b.get("runs") or []
+            if len(runs) < 2:
+                continue
+            prev_found, prev_val = extract_binding_output(runs[-2].get("result"), out_key)
+            cur_found, cur_val = extract_binding_output(runs[-1].get("result"), out_key)
+            if not (prev_found and cur_found) or _strict_eq(prev_val, cur_val):
+                continue
+            run_rev = _binding_run_rev(b)
+            prev_rev = str(runs[-2].get("event_id") or f"run:{len(runs) - 1}")
+            for tid in targets:
+                if tid not in ents or (tid, fld, bid) in seen_calc_suspects:
+                    continue
+                seen_calc_suspects.add((tid, fld, bid))
+                if not _is_confirmed(st, tid, fld, bid, run_rev):
+                    items.append({
+                        "kind": "calc_basis_changed",
+                        "subject": tid,
+                        "field": fld,
+                        "requirement_id": rid,
+                        "source_id": bid,
+                        "output": out_key,
+                        "value_at_time": prev_val,
+                        "current_value": cur_val,
+                        "cited_revision": prev_rev,
+                        "current_revision": run_rev,
+                        "reason": f"calc_basis_changed ({rid}): {bid}.{out_key} changed from {prev_val!r} to {cur_val!r}",
+                        "confirm_cmd": f"sot.py confirm-suspect {tid} --field {fld} --source {bid} --revision {run_rev}",
+                    })
+
     return items
 
 
@@ -863,6 +1049,16 @@ def build_traceability_matrix(st, snap=None):
     suspect_verifs = {s["subject"] for s in suspects if s["kind"] == "requirement_verification"}
     suspect_req_src = {s["subject"] for s in suspects if s["kind"] == "requirement_source_revision"}
     suspect_doc_fields = {(s["subject"], s.get("field")) for s in suspects if s["kind"] == "document_revision"}
+    suspect_calc_fields = {
+        (s["subject"], s.get("field"))
+        for s in suspects
+        if s["kind"] in ("calc_requirement_violated", "calc_basis_changed")
+    }
+    suspect_calc_reqs = {
+        s.get("requirement_id")
+        for s in suspects
+        if s.get("requirement_id") and s["kind"] in ("calc_requirement_violated", "calc_basis_changed")
+    }
 
     children_map = {}
     for eid, e in ents.items():
@@ -904,20 +1100,31 @@ def build_traceability_matrix(st, snap=None):
             target_ent = ents.get(asub)
             val = None
             origin = None
+            basis = None
+            source_ref = None
             if target_ent and afld:
                 val = (target_ent.get("data") or {}).get(afld)
                 fp_entry = (target_ent.get("field_provenance") or {}).get(afld)
                 if isinstance(fp_entry, dict):
                     origin = fp_entry.get("origin") or fp_entry.get("kind")
+                    if isinstance(fp_entry.get("basis"), dict):
+                        basis = fp_entry["basis"]
+                    srcs = fp_entry.get("sources") or []
+                    if srcs and isinstance(srcs[0], dict) and srcs[0].get("document"):
+                        s0 = srcs[0]
+                        source_ref = s0["document"] + (f"@{s0['revision']}" if s0.get("revision") else "")
             is_susp = (
                 (asub, afld or "*", eid) in suspect_allocs
                 or (asub, afld) in suspect_doc_fields
+                or (asub, afld) in suspect_calc_fields
             )
             alloc_rows.append({
                 "subject": asub,
                 "field": afld,
                 "value": val,
                 "origin": origin,
+                "basis": basis,
+                "source_ref": source_ref,
                 "suspect": is_susp,
             })
         if alloc_rows:
@@ -929,7 +1136,7 @@ def build_traceability_matrix(st, snap=None):
         if v_status == "passed" and not v_susp:
             verified_count += 1
 
-        row_susp = (eid in suspect_req_src) or v_susp or any(a["suspect"] for a in alloc_rows)
+        row_susp = (eid in suspect_req_src) or (eid in suspect_calc_reqs) or v_susp or any(a["suspect"] for a in alloc_rows)
         if row_susp:
             suspect_rows += 1
 
@@ -1000,6 +1207,12 @@ def render_traceability_md(st, snap, vs=None):
                 lbl += f"={a['value']}"
             if a["origin"]:
                 lbl += f" [{a['origin']}]"
+            if a.get("basis"):
+                b0 = a["basis"]
+                b_val = b0.get("value_at_time")
+                b_txt = f"calc {b0.get('binding')}.{b0.get('output')}" + (f"={b_val}" if b_val is not None else "")
+                src_txt = f" ({a['source_ref']})" if a.get("source_ref") else ""
+                lbl += f" ({b_txt} -> {a['value']}{src_txt})"
             if a["suspect"]:
                 lbl += " **[SUSPECT]**"
             alloc_parts.append(lbl)
@@ -1201,3 +1414,59 @@ def apply_simulate_governance_checks(base_st, new_sealed, mdoc, val_errors, val_
         msg = f"change control warning: {cw['message']}"
         if msg not in val_all_warnings:
             val_all_warnings.append(msg)
+
+
+def apply_supersedes_calc(st, payload, specs):
+    """Apply --supersedes-calc specs into payload['field_provenance'][field]['basis']."""
+    from .predicates import extract_binding_output
+    fp_map = dict(payload.get("field_provenance") if isinstance(payload.get("field_provenance"), dict) else {})
+    data_keys = [k for k in (payload.get("data") or {}).keys() if (payload.get("data") or {}).get(k) is not None]
+    for spec in specs:
+        if "=" in spec:
+            fld, _, rhs = spec.partition("=")
+            fld = fld.strip()
+        else:
+            rhs = spec
+            if len(data_keys) == 1:
+                fld = data_keys[0]
+            else:
+                raise SotError(
+                    f"--supersedes-calc '{spec}' is ambiguous with {len(data_keys)} fields in --data; "
+                    "use '<field>=<binding>:<output>'"
+                )
+        if ":" not in rhs:
+            raise SotError(f"--supersedes-calc '{spec}' must be '<binding>:<output>' or '<field>=<binding>:<output>'")
+        bid, _, out_key = rhs.partition(":")
+        bid, out_key = bid.strip(), out_key.strip()
+        b = (st.get("bindings") or {}).get(bid)
+        if not b:
+            raise SotError(f"unknown calc binding '{bid}' for --supersedes-calc")
+        found_val, val_at_time = extract_binding_output(b.get("result"), out_key)
+        if not found_val:
+            raise SotError(f"calc binding '{bid}' has no output '{out_key}' (run the calc first)")
+        run_ev_id = b["runs"][-1]["event_id"] if b.get("runs") else (b["history"][-1] if b.get("history") else None)
+        existing_fp = dict(fp_map.get(fld) or {})
+        existing_fp.setdefault("kind", "sourced")
+        existing_fp.setdefault("origin", "specified")
+        existing_fp["basis"] = {
+            "binding": bid,
+            "output": out_key,
+            "value_at_time": val_at_time,
+            **({"run_event_id": run_ev_id} if run_ev_id else {}),
+        }
+        fp_map[fld] = existing_fp
+    payload["field_provenance"] = fp_map
+
+
+def post_recompute_calc_diagnostics(post_st, recorded_bids):
+    """Return (calc_violations, calc_suspects) triggered by recorded_bids after recompute."""
+    from .predicates import evaluate_requirement_predicates
+    calc_viols = [
+        v for v in evaluate_requirement_predicates(post_st["entities"], st=post_st)
+        if v.get("ref_binding") in recorded_bids
+    ]
+    calc_suspects = [
+        s for s in compute_suspect_items(post_st)
+        if s.get("source_id") in recorded_bids
+    ]
+    return calc_viols, calc_suspects

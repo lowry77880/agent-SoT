@@ -4,6 +4,16 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [1.7.1] - 2026-12-28
+
+### Added — Calc-Bound Requirements & Calculated → Specified Handoff
+*(From an owner question about calculated vs. specified pipe ID.)*
+- **Reference comparison operators (`sot_pkg/predicates.py`):** Added `gte_ref`, `lte_ref`, `gt_ref`, and `lt_ref` (extending `eq_ref`) with optional non-negative `tolerance`. Constraints can reference either another entity field or a live calc binding result output (`{"binding": "<binding_id>", "output": "<key>"}`, `ref_binding`/`ref_output`, or `"calc:<binding_id>:<key>"`).
+- **Calc freshness checks in `validate`, `simulate`, and `propose`:** Calc-bound requirements evaluate against live binding results and report `unverified (calc stale)` / `unverified (calc unrun)` instead of passing when the referenced binding is stale, unrun, retired, or missing. `simulate` evaluates calc-bound requirements after recomputing affected bindings (including inherited ephemeral bindings).
+- **Recompute propagation to `view suspect` & `impact`:** When `recompute` changes a binding output, affected allocated/specified values appear in `sot.py view suspect` as `calc_requirement_violated` or `calc_basis_changed` (cleared via `confirm-suspect`), and appear in `sot.py impact <binding|entity>`.
+- **Calculated → specified promotion helper:** `sot.py propose ... --supersedes-calc <binding>:<output>` (or `<field>=<binding>:<output>`) records `field_provenance.<field>.basis = {binding, output, value_at_time, run_event_id}` so `view traceability` displays the full calculated → specified handoff (e.g., calculated min 1.75 → ordered 2.067 per PO). Also wired `--rebind` and `--record-run` on `bind-calc`.
+- **Demo & tests:** Extended `fixtures/governance-demo` and `docs/governance-walkthrough.sh` with a domain-neutral supply-header sizing example; added 4 regression tests in `tests/test_v1_7_1.py` (102/102 passing on Python 3.10–3.13; existing fixtures validate unchanged).
+
 ## [1.7.0] - 2026-12-28
 
 ### Added — Governance Layer (Zero New Dependencies)

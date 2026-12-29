@@ -339,7 +339,7 @@ def _prepare_candidate_from_cache(event_list, expected_head=None, expected_subje
     if cc_errs:
         subj = cc_errs[0].get("subject") or (sealed_list[0].get("subject") if sealed_list else "unknown")
         raise ChangeControlError(subj, cc_errs)
-    base_req_viols = evaluate_requirement_predicates(base_st["entities"])
+    base_req_viols = evaluate_requirement_predicates(base_st["entities"], st=base_st)
     touched_subjects = {s["subject"] for s in sealed_list}
     cand_st = clone_and_apply(base_st, sealed_list)
     errors, _ = validate(
@@ -651,12 +651,17 @@ def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None
         fp_errs, fp_warns = validate_store_field_provenance(st, mdoc)
         errors.extend(fp_errs)
         warnings.extend(fp_warns)
-    after_viols = evaluate_requirement_predicates(st["entities"], ignore_requirements=ignore_req_violations)
+    after_viols = evaluate_requirement_predicates(st["entities"], ignore_requirements=ignore_req_violations, st=st)
     if base_req_violations is not None:
+        is_calc_run_only = bool(new_events) and all(e.get("type") == "calc.run_recorded" for e in new_events)
         vdiff = diff_requirement_violations(base_req_violations, after_viols, touched_subjects=touched_subjects)
         for v in vdiff["blocking"]:
             msg = f"requirement violation: {format_violation(v)}"
-            if v["is_floor"]:
+            # Recording a calc run reports an objective calculation (surfaces in validate & view suspect);
+            # an upstream edit making a calc binding stale yields an unverified warning until recomputed.
+            if is_calc_run_only or v.get("unverified"):
+                warnings.append(msg)
+            elif v["is_floor"]:
                 errors.append(msg)
             else:
                 warnings.append(msg)

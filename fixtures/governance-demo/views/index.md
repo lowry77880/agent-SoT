@@ -1,19 +1,23 @@
 # Agent index (materialized from events/events.jsonl; do not edit)
 
-- events: 18 (head 979ec227ade5)
+- events: 25 (head 7d02aba5c384)
 - default_input_set: baseline-v1
-- active: 6 entities, 1 input_sets (0 historical), 0 bindings (0 retired), 0 open issues (0 resolved)
+- active: 9 entities, 2 input_sets (0 historical), 1 bindings (0 retired), 0 open issues (0 resolved)
 
 ## entities
 - assembly.heat_exchanger (assembly v1, Preliminary)
+- assembly.supply_header (assembly v2, Preliminary)
 - cr.001 (change_request v6, Preliminary)
 - doc.client_bod (document v2, Preliminary)
+- doc.po_header_001 (document v1, Preliminary)
 - project.governance_demo (project v1, Preliminary)
+- requirement.header_min_id (requirement v1, Preliminary)
 - requirement.loop_pressure (requirement v1, Preliminary)
 - system.cooling_loop (system v2, Preliminary)
 
 ## input_sets
 - baseline-v1 (baseline, Preliminary)
+- design-v1 (baseline, Preliminary)
 
 ## bindings
 - (none)
