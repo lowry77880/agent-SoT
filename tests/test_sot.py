@@ -11,6 +11,7 @@ import sys
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HOUSE_ROOT = ROOT if os.path.isfile(os.path.join(ROOT, "manifest.json")) else os.path.join(ROOT, "fixtures", "brenham-house")
 SOT = [sys.executable, os.path.join(ROOT, "sot.py")]
 
 
@@ -64,7 +65,7 @@ class TestHouseSoT(unittest.TestCase):
         self.assertLess(item["result.summary.max_bracing_dcr"], 1.0)
 
     def test_simulate_fail_closed_zero_dead_events(self):
-        log_path = os.path.join(ROOT, "events", "events.jsonl")
+        log_path = os.path.join(HOUSE_ROOT, "events", "events.jsonl")
         with open(log_path, "rb") as _f:
             h0 = hashlib.sha256(_f.read()).hexdigest()
         cur = json.loads(run_sot(
@@ -306,7 +307,7 @@ class TestHouseSoT(unittest.TestCase):
         )
 
         # 3. House store declares domain_plugins/house_renderers.py -> 6 builtin + 3 plugin renderers
-        house_r = sot.available_renderers(ROOT)
+        house_r = sot.available_renderers(HOUSE_ROOT)
         self.assertEqual(len(house_r), len(sot.BUILTIN_RENDERERS) + 3)
         for rname in ("wall_assembly_spec", "structural_schedule", "mep_schedule"):
             self.assertIn(rname, house_r)
@@ -771,10 +772,10 @@ class TestHouseSoT(unittest.TestCase):
             # Copy full house-sot store (which has 61 retired bindings) into isolated temp dir
             dst = os.path.join(td, "house-copy")
             os.makedirs(os.path.join(dst, "events"), exist_ok=True)
-            shutil.copy2(os.path.join(ROOT, "manifest.json"), os.path.join(dst, "manifest.json"))
-            shutil.copy2(os.path.join(ROOT, "events", "events.jsonl"), os.path.join(dst, "events", "events.jsonl"))
+            shutil.copy2(os.path.join(HOUSE_ROOT, "manifest.json"), os.path.join(dst, "manifest.json"))
+            shutil.copy2(os.path.join(HOUSE_ROOT, "events", "events.jsonl"), os.path.join(dst, "events", "events.jsonl"))
             shutil.copytree(os.path.join(ROOT, "schemas"), os.path.join(dst, "schemas"))
-            shutil.copytree(os.path.join(ROOT, "domain_plugins"), os.path.join(dst, "domain_plugins"))
+            shutil.copytree(os.path.join(HOUSE_ROOT, "domain_plugins"), os.path.join(dst, "domain_plugins"))
 
             p_sn = run_sot("--root", dst, "snapshot", "--json")
             self.assertEqual(p_sn.returncode, 0, p_sn.stderr)
@@ -2047,8 +2048,8 @@ class TestHouseSoT(unittest.TestCase):
         p = run_sot("discover")
         self.assertEqual(p.returncode, 0, p.stderr)
         disc_b = len(p.stdout.encode("utf-8"))
-        man_b = os.path.getsize(os.path.join(ROOT, "manifest.json"))
-        idx_b = os.path.getsize(os.path.join(ROOT, "views", "index.json"))
+        man_b = os.path.getsize(os.path.join(HOUSE_ROOT, "manifest.json"))
+        idx_b = os.path.getsize(os.path.join(HOUSE_ROOT, "views", "index.json"))
         total_b = disc_b + man_b + idx_b
         self.assertLess(
             total_b,
@@ -2378,7 +2379,7 @@ class TestHouseSoT(unittest.TestCase):
         self.assertNotIn("code_citation", sot.EVIDENCE_KINDS)
         self.assertNotIn("wall", sot.ENTITY_KINDS)
         self.assertIn("code_citation", available_evidence_kinds())
-        man = json.loads(Path(ROOT, "manifest.json").read_text(encoding="utf-8"))
+        man = json.loads(Path(HOUSE_ROOT, "manifest.json").read_text(encoding="utf-8"))
         for k in ("context-pack", "lineage", "export-delta", "import-delta", "sync", "mcp --http"):
             self.assertIn(k, man["supporting_commands"])
         # P2: read-only allows propose dry-run only

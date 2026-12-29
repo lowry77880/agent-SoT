@@ -13,7 +13,22 @@ import re
 import zlib
 from zoneinfo import ZoneInfo
 
-ROOT = os.path.abspath(os.environ.get("SOT_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _default_root():
+    env = os.environ.get("SOT_ROOT")
+    if env:
+        return os.path.abspath(env)
+    if os.path.isfile(os.path.join(REPO_ROOT, "manifest.json")):
+        return REPO_ROOT
+    brenham = os.path.join(REPO_ROOT, "fixtures", "brenham-house")
+    if os.path.isfile(os.path.join(brenham, "manifest.json")):
+        return brenham
+    return REPO_ROOT
+
+
+ROOT = _default_root()
 LOG = os.path.join(ROOT, "events", "events.jsonl")
 
 

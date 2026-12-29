@@ -19,6 +19,7 @@ import tempfile
 import time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+HOUSE_ROOT = ROOT if os.path.isfile(os.path.join(ROOT, "manifest.json")) else os.path.join(ROOT, "fixtures", "brenham-house")
 SOT = [sys.executable, os.path.join(ROOT, "sot.py")]
 
 
@@ -37,9 +38,9 @@ def measure_onboarding():
     rc, disc_out, disc_err, disc_ms = run_sot(["discover"])
     if rc != 0:
         raise RuntimeError(f"discover failed: {disc_err}")
-    with open(os.path.join(ROOT, "manifest.json"), "rb") as f:
+    with open(os.path.join(HOUSE_ROOT, "manifest.json"), "rb") as f:
         man_bytes = len(f.read())
-    with open(os.path.join(ROOT, "views", "index.json"), "rb") as f:
+    with open(os.path.join(HOUSE_ROOT, "views", "index.json"), "rb") as f:
         idx_bytes = len(f.read())
     disc_bytes = len(disc_out.encode("utf-8"))
     total_bytes = disc_bytes + man_bytes + idx_bytes
@@ -54,7 +55,7 @@ def measure_onboarding():
 
 
 def _default_set():
-    with open(os.path.join(ROOT, "manifest.json"), "r", encoding="utf-8") as f:
+    with open(os.path.join(HOUSE_ROOT, "manifest.json"), "r", encoding="utf-8") as f:
         return json.load(f).get("default_input_set", "permit-basis-v5")
 
 
@@ -91,8 +92,8 @@ def measure_queries():
     t0 = time.perf_counter()
     ver_tag = def_set.rsplit("-", 1)[-1] if "-v" in def_set else "v6"
     bvo_set = f"builder-value-opt-{ver_tag}"
-    if not os.path.exists(os.path.join(ROOT, "input-sets", f"{bvo_set}.json")):
-        cands = sorted(f[:-5] for f in os.listdir(os.path.join(ROOT, "input-sets")) if f.startswith("builder-value-opt-") and f.endswith(".json"))
+    if not os.path.exists(os.path.join(HOUSE_ROOT, "input-sets", f"{bvo_set}.json")):
+        cands = sorted(f[:-5] for f in os.listdir(os.path.join(HOUSE_ROOT, "input-sets")) if f.startswith("builder-value-opt-") and f.endswith(".json"))
         if cands:
             bvo_set = cands[-1]
     rc1, o1, _, _ = run_sot(["compare", def_set, bvo_set, "--only-shared", "--format", "json"])
@@ -138,7 +139,7 @@ def measure_validate():
     m = re.search(r"(\d+) errors, (\d+) warnings", out)
     errors = int(m.group(1)) if m else -1
     warnings = int(m.group(2)) if m else -1
-    with open(os.path.join(ROOT, "views", "index.json"), "r", encoding="utf-8") as f:
+    with open(os.path.join(HOUSE_ROOT, "views", "index.json"), "r", encoding="utf-8") as f:
         idx = json.load(f)
     return {
         "exit_code": rc,
@@ -182,7 +183,7 @@ def measure_mcp_http():
     import threading
     sys.path.insert(0, ROOT)
     import sot
-    sot.set_root(ROOT)
+    sot.set_root(HOUSE_ROOT)
     srv = sot.make_http_server("127.0.0.1", 0, read_only=True)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     port = srv.server_address[1]
@@ -282,7 +283,7 @@ def measure_http_hardening(n=50):
     import threading
     sys.path.insert(0, ROOT)
     import sot
-    sot.set_root(ROOT)
+    sot.set_root(HOUSE_ROOT)
     srv = sot.make_http_server("127.0.0.1", 0, read_only=True, max_body=64 * 1024)
     srv.hub.keepalive = 0.05
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -327,7 +328,7 @@ def measure_http_hardening(n=50):
             "reject_ms": round(reject_ms, 1), "expired": expired, "sweep_ms": round(sweep_ms, 2)}
 
 def measure_contract_ops():
-    with open(os.path.join(ROOT, "views", "index.json"), "r", encoding="utf-8") as f:
+    with open(os.path.join(HOUSE_ROOT, "views", "index.json"), "r", encoding="utf-8") as f:
         head_evt = json.load(f).get("head_event", "evt-0001")
 
     rc_q, out_q, err_q, ms_q = run_sot([
@@ -606,7 +607,7 @@ def main():
         idx = args.index("--events")
         if idx + 1 < len(args):
             scale_events = max(50, int(args[idx + 1]))
-    with open(os.path.join(ROOT, "manifest.json"), "r", encoding="utf-8") as f:
+    with open(os.path.join(HOUSE_ROOT, "manifest.json"), "r", encoding="utf-8") as f:
         ver = json.load(f).get("version", "?")
     if run_scale:
         sc = measure_scale(n_events=scale_events)
