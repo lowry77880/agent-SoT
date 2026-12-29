@@ -19,7 +19,7 @@ Search and RAG are great for recall, but they break down when sources disagree o
 | If you want to… | Go here |
 | --- | --- |
 | **Try it in 60 seconds** (Python 3 stdlib only) | [Quickstart](#quickstart) — spin up a blank store or inspect the bundled example fixtures |
-| **Connect an AI agent via MCP** (stdio or HTTP/SSE) | [Minimal MCP Setup](#2-connect-an-agent-via-mcp) — 22 tools, 8 resources, 9 templates, 4 prompts |
+| **Connect an AI agent via MCP** (stdio or HTTP/SSE) | [Minimal MCP Setup](#2-connect-an-agent-via-mcp) — 27 tools, 8 resources, 9 templates, 4 prompts |
 | **Understand the architecture in 5 minutes** | [Live Interactive Viewer](https://lowry77880.github.io/agent-SoT/viewer.html) — plain-English human guide, interactive 8-step walkthrough, glossary, and live example stores |
 | **Read the technical architecture paper** | [**Current (`v1.7.0`): `docs/paper.md`**](docs/paper.md) · [`v1.0` Paper PDF (`docs/agent-sot-v1-paper.pdf`, archived)](docs/agent-sot-v1-paper.pdf) |
 | **Review empirical testbeds & benchmarks** | [`docs/empirical.md`](docs/empirical.md) — White Rose CCS cycles, Phase 1–3 stress tests & latency tables |
