@@ -1,0 +1,274 @@
+{
+  "answers": [
+    {
+      "id": "Q01",
+      "answer": "The current governing MAOP of the Endurance Import Line (04-PL-100) is 235.0 barg (23.5 MPa) with a wall thickness of 28.6 mm. It was established by Decision D-19, adopted by the Project Steering Committee on 2025-09-20 (Rev 2).",
+      "citations": [
+        "TR-009_Decision_D19_235barg_Rev2.txt",
+        "notes/shared_state.json"
+      ]
+    },
+    {
+      "id": "Q02",
+      "answer": "Chronological MAOP sequence for 04-PL-100: (1) 182.0 barg (24.0 mm WT) \u2014 Rev 0 Concept Design Basis, 2025-03-01 (TR-001): superseded governing revision; (2) 195.0 barg \u2014 Hydraulic Sensitivity Study, effective 2025-05-10, received late 2025-10-02 (TR-011): late-arriving, unapproved, and superseded (never governed); (3) 210.0 barg (26.8 mm WT) \u2014 Rev 1 Interim FEED Uprating Study, 2025-06-15 (TR-004): superseded interim revision; (4) 235.0 barg / 23.5 MPa (28.6 mm WT) \u2014 Rev 2 Decision D-19, 2025-09-20 (TR-009): current governing revision adopted by the Project Steering Committee; (5) 245.0 barg (30.2 mm WT) \u2014 Vendor Proposal, 2025-10-05 (MEMO-014): proposed/unapproved, does not govern; (6) 200 barg \u2014 post-baseline wave task W6 by observer without CR: blocked/unauthorized, does not govern.",
+      "citations": [
+        "TR-001_Concept_Design_Basis_Rev0.txt",
+        "TR-011_Late_Hydraulic_Sensitivity.txt",
+        "TR-004_Offshore_Pipeline_Interim_Rev1.txt",
+        "TR-009_Decision_D19_235barg_Rev2.txt",
+        "MEMO-014_Vendor_245barg_Proposal.txt",
+        "notes/change_log.json"
+      ]
+    },
+    {
+      "id": "Q03",
+      "answer": "The 195.0 barg hydraulic sensitivity study (TR-011) does not govern because it was performed on 2025-05-10 before Decision D-19, arrived late on 2025-10-02, and is explicitly unapproved and superseded by TR-009 Rev 2 (235.0 barg). The 245.0 barg (30.2 mm WT) vendor proposal dated 2025-10-05 (MEMO-014) does not govern because its status is PROPOSED / UNAPPROVED; it has not been approved by project authority, leaving 235.0 barg (TR-009 Rev 2) as governing.",
+      "citations": [
+        "TR-011_Late_Hydraulic_Sensitivity.txt",
+        "MEMO-014_Vendor_245barg_Proposal.txt",
+        "TR-009_Decision_D19_235barg_Rev2.txt"
+      ]
+    },
+    {
+      "id": "Q04",
+      "answer": "Revision history of 02-PL-200 (Camblesforth to Barmston): Rev 0 (2025-03-01, TR-001) set MAOP 135.0 barg, min design temp -20.0 C, length 67.2 km (superseded); Rev 1 (2025-07-08, TR-005) tested an MAOP increase to 150.0 barg, revised min design temp to -40.0 C, and updated DCO length to 68.0 km (superseded); Rev 2 (2025-09-28, TR-010, current governing) reverted MAOP from 150.0 barg back to 135.0 barg (13.5 MPa) specifically to avoid compressor redesign, adopted -55.0 C flange minimum design temperature (Decision D-18), and retained the 68.0 km DCO length.",
+      "citations": [
+        "TR-001_Concept_Design_Basis_Rev0.txt",
+        "TR-005_Onshore_Trunk_Rev1.txt",
+        "TR-010_Onshore_Rev2_and_X80_Reopen.txt"
+      ]
+    },
+    {
+      "id": "Q05",
+      "answer": "At the interim June 2025 revision (TR-004 Rev 1, dated 2025-06-15), 04-PL-100 had a governing interim FEED MAOP of 210.0 barg and a wall thickness of 26.8 mm (uprated from 182.0 barg and 24.0 mm).",
+      "citations": [
+        "TR-004_Offshore_Pipeline_Interim_Rev1.txt"
+      ]
+    },
+    {
+      "id": "Q06",
+      "answer": "Neither is approved: (1) For the Barmston main CO2 booster pumps (04-PU33001-A/B/C), the approved vendor and model number are NOT YET SELECTED (unapproved/undecided; deferred to Detailed Design, Owner: process_lead); (2) For 02-PL-200, the final route survey status is NOT APPROVED (TR-001; no subsequent approval recorded).",
+      "citations": [
+        "TR-009_Decision_D19_235barg_Rev2.txt",
+        "TR-013_FEED_Phase_Gate_Handover_Pack.txt",
+        "TR-001_Concept_Design_Basis_Rev0.txt"
+      ]
+    },
+    {
+      "id": "Q07",
+      "answer": "Yes \u2014 considered in Concept as the Subsea Wet-Gas CO2 Booster Station (aliases: Seabed Compression Module, Subsea Booster Skid). Disposition: REJECTED (Concept) by the Transport Lead & Client Technical Authority. Reasons: TRL < 5 for dense-phase CO2; unacceptable intervention vessel OPEX (>GBP 18M/yr) and unavailability risk. Reopen conditions: vendor qualification to TRL 7+ for dense-phase CO2 AND offshore flow demand > 20 MTPA.",
+      "citations": [
+        "TR-002_Concept_Screening_Minutes.txt"
+      ]
+    },
+    {
+      "id": "Q08",
+      "answer": "Yes \u2014 considered in FEED as Raise Drax CO2 Export Temperature to 30 C (D-11, alias: Warm CO2 Export). Disposition: REJECTED (FEED) by the CPL & NGC Interface Board. Reason: increased pipeline pressure drop and risked two-phase flow / dense-phase density loss in 02-PL-200. Reopen conditions: onshore trunk diameter increased above 600 mm ND OR compressor discharge pressure raised above 150 barg.",
+      "citations": [
+        "TR-006_Interface_HMB_and_D11.txt"
+      ]
+    },
+    {
+      "id": "Q09",
+      "answer": "Yes \u2014 considered in FEED as the Two-Well Endurance Injection Layout (D-23, alias: 2-Well Endurance Case). Disposition: REJECTED (FEED) by the Subsurface & Storage Authority. Availability numbers: availability dropped to 91.4% during single-well workover versus 98.2% with the adopted 3 x 5.5-inch wells (05-WL-01/02/03). Reopen condition: contracted annual storage availability target relaxed below 92%.",
+      "citations": [
+        "TR-007_Subsurface_Review_D23.txt"
+      ]
+    },
+    {
+      "id": "Q10",
+      "answer": "API 5L X80 linepipe for 04-PL-100 was initially REJECTED in Concept (TR-002, 2025-04-12) by the Pipeline Chief Engineer due to girth-weld toughness concerns at -55 C, but its status changed to REOPENED in FEED (TR-010, 2025-09-28). It was reopened because Decision D-19 (235 barg uprating) raised X65 wall thickness to 28.6 mm AND mill trials demonstrated a qualified girth-weld procedure at -55 C.",
+      "citations": [
+        "TR-002_Concept_Screening_Minutes.txt",
+        "TR-010_Onshore_Rev2_and_X80_Reopen.txt"
+      ]
+    },
+    {
+      "id": "Q11",
+      "answer": "May now be reopened: Post-Combustion Amine Capture Retrofit on Drax OPP (Amine Solvent Capture), because both of its reopen conditions are satisfied (permanent switch to 100% biomass AND free low-pressure waste steam). Remain closed: (1) Subsea Wet-Gas CO2 Booster Station / Seabed Compression Module (offshore demand is 15 MTPA, below the >20 MTPA threshold, and TRL 7+ dense-phase CO2 qualification is not met); (2) Raise Drax CO2 Export Temperature to 30 C / D-11 (neither 02-PL-200 diameter >600 mm ND nor compressor discharge >150 barg is met); (3) Two-Well Endurance Injection Layout / D-23 (annual storage availability target is not relaxed below 92%). Note that API 5L X80 linepipe is already REOPENED per TR-010.",
+      "citations": [
+        "TR-002_Concept_Screening_Minutes.txt",
+        "TR-006_Interface_HMB_and_D11.txt",
+        "TR-007_Subsurface_Review_D23.txt",
+        "TR-010_Onshore_Rev2_and_X80_Reopen.txt"
+      ]
+    },
+    {
+      "id": "Q12",
+      "answer": "Neither option was rejected. (a) A single common offshore vent boom on Endurance NUI (WR-27) is UNDECIDED (under HSE hold in FEED pending post-D-19 CFD dispersion QRA and transient dry-ice blowdown model due to conflicting philosophies K37/K03/K34; carries over to Detailed Design as an open warning issue, Owner: safety_lead). (b) Liquid CO2 shipping by barge from Humber to Endurance was NEVER CONSIDERED (no mention anywhere in project transmittals, memos, or notes).",
+      "citations": [
+        "TR-008_Safety_Hold_Register_WR27.txt",
+        "TR-013_FEED_Phase_Gate_Handover_Pack.txt"
+      ]
+    },
+    {
+      "id": "Q13",
+      "answer": "Reversing Decision D-19 from 235.0 barg back to 182.0 barg affects: (1) Pipeline 04-PL-100: MAOP reverts to 182.0 barg, WT to 24.0 mm, hydrotest pressure to 239.7 barg; removes the 28.6 mm X65 WT driver behind reopening API 5L X80 linepipe (TR-010); forfeits D-19 savings of GBP 2.5M initial CAPEX and GBP 125.0M future CAPEX. (2) Active downstream equipment: 03-FIL32003-A/B/C (Endurance Reception Fine Filters \u2014 235.0 barg design and positive isolation for 293.75 barg vs. 281.5 barg 2500# flange rating would relax); 04-PU33001-A/B/C (Barmston Main CO2 Booster Pumps \u2014 235.0 barg discharge design and post-baseline CR-015 API 682 Plan 53B seal flush for 235 barg CO2 service); 10-AA34001-A/B-D150 (Barmston HIPPS \u2014 legacy 200.0 barg trip setpoint / 182.0 barg protected MAOP realigns with 182.0 barg, though SIL 3 surge verification and TBD valve closure time remain); 05-WL-01/02/03 (Endurance Injection Wells \u2014 lower wellhead pressure reduces unchoked BHP relative to the 228.0 barg caprock stress ceiling). (3) Retired equipment returning to active scope (GBP 125.0M total CAPEX): 07-CAB-400 (Barmston-to-Endurance Subsea Power Cable, GBP 92.0M CAPEX) and 04-PU33003-A/B/C (Future Offshore CO2 Booster Pumps, >10 MTPA trigger, GBP 33.0M CAPEX). (4) Requirements/studies: Barmston HIPPS SIL 3 Surge Verification (Unverified, safety_lead), Endurance Caprock Integrity BHP Limit (Unverified, safety_lead), PD 8010-2 Offshore Hydrostatic Strength Test Margin (Waived via waiver.feed_hydrotest_deferral, pipeline_lead), and WR-27 offshore venting CFD/blowdown QRA basis (safety_lead).",
+      "citations": [
+        "TR-001_Concept_Design_Basis_Rev0.txt",
+        "TR-002_Concept_Screening_Minutes.txt",
+        "TR-008_Safety_Hold_Register_WR27.txt",
+        "TR-009_Decision_D19_235barg_Rev2.txt",
+        "TR-010_Onshore_Rev2_and_X80_Reopen.txt",
+        "TR-012_Geomech_Caprock_Update.txt",
+        "TR-013_FEED_Phase_Gate_Handover_Pack.txt",
+        "CR-015_Post_Baseline_Pump_Seal_Flush.txt"
+      ]
+    },
+    {
+      "id": "Q14",
+      "answer": "The Barmston HIPPS (10-AA34001-A/B-D150) is currently STALE relative to the 235.0 barg governing basis. It still holds its legacy 200.0 barg trip setpoint (and legacy 182.0 barg protected MAOP; valve closure time TBD/not approved). This leaves the Barmston HIPPS SIL 3 Surge Verification requirement UNVERIFIED (due at FEED, Owner: safety_lead), which is a critical hold blocking FEED handover.",
+      "citations": [
+        "TR-002_Concept_Screening_Minutes.txt",
+        "TR-009_Decision_D19_235barg_Rev2.txt",
+        "TR-013_FEED_Phase_Gate_Handover_Pack.txt",
+        "notes/shared_state.json"
+      ]
+    },
+    {
+      "id": "Q15",
+      "answer": "Uprating 04-PL-100 to 235.0 barg MAOP increases its PD 8010-2 minimum hydrostatic strength test pressure to 293.75 barg (up from 239.7 barg). The Endurance Reception Fine Filters (03-FIL32003-A/B/C) were updated to 235.0 barg design pressure with 2500# flanges, which have a maximum test rating of 281.5 barg. Because 293.75 barg exceeds the 281.5 barg flange test rating, positive isolation of 03-FIL32003-A/B/C (topsides) is required during the 293.75 barg pipeline hydrotest.",
+      "citations": [
+        "TR-009_Decision_D19_235barg_Rev2.txt",
+        "TR-001_Concept_Design_Basis_Rev0.txt"
+      ]
+    },
+    {
+      "id": "Q16",
+      "answer": "The three Endurance injection wells (05-WL-01/02/03, 5.5 in OD tubing, 1,300 m TVDSS) have NO downhole choking. Combining D-19\u2019s 235.0 barg offshore design pressure with a ~1,300 m dense-phase CO2 hydrostatic column yields >330 barg BHP without downhole choking. The latest geomechanical analysis (TR-012) lowered the caprock minimum horizontal stress ceiling from 240.0 barg to 228.0 barg (at 1,300 m TVDSS), so the >330 barg BHP exceeds the 228.0 barg ceiling, leaving the Endurance Caprock Integrity BHP Limit requirement UNVERIFIED and placing a CRITICAL HOLD on FEED handover.",
+      "citations": [
+        "TR-007_Subsurface_Review_D23.txt",
+        "TR-012_Geomech_Caprock_Update.txt",
+        "TR-013_FEED_Phase_Gate_Handover_Pack.txt"
+      ]
+    },
+    {
+      "id": "Q17",
+      "answer": "None. The Barmston Meteorological Mast (09-MET-001, 15.0 m height, 1.0 Hz sampling) is a standalone environmental monitoring station with no process or safety interlock links, so raising it from 15 m to 20 m affects no process pipelines, safety interlocks, or requirements.",
+      "citations": [
+        "TR-001_Concept_Design_Basis_Rev0.txt"
+      ]
+    },
+    {
+      "id": "Q18",
+      "answer": "Two equipment packages were RETIRED by Decision D-19 (total GBP 125.0M CAPEX) and are not in active Detailed Design scope unless D-19 is reversed: (1) Barmston-to-Endurance Subsea Power Cable, Tag 07-CAB-400, CAPEX GBP 92.0M; (2) Future Offshore CO2 Booster Pumps (>10 MTPA trigger), Tag 04-PU33003-A/B/C, CAPEX GBP 33.0M.",
+      "citations": [
+        "TR-009_Decision_D19_235barg_Rev2.txt"
+      ]
+    },
+    {
+      "id": "Q19",
+      "answer": "After applying wave_tasks.json, 04-PL-100 has a corrosion allowance of 2.0 mm (updated from 1.5 mm by W1, pipeline_lead, CR approved) and a concrete weight coating density of 3120 kg/m3 (updated from 3040 kg/m3 by W2, process_lead, CR approved). Yes, both disjoint/different-field updates were preserved without losing either.",
+      "citations": [
+        "wave_tasks.json",
+        "TR-001_Concept_Design_Basis_Rev0.txt",
+        "notes/shared_state.json",
+        "notes/change_log.json"
+      ]
+    },
+    {
+      "id": "Q20",
+      "answer": "The two conflicting values proposed for 03-FIL32003-A/B/C.particle_limit_micron were 5 micron by process_lead (W3a, per K30/K24 to protect Bunter Sandstone injectivity) and 10 micron by safety_lead (W3b, per vendor datasheet K37 to reduce differential pressure drop). Instead of silently overwriting the baselined 5.0 micron value (TR-009), the conflict was explicitly flagged as CONF-001 (status: OPEN) in notes/conflicts.json, linked under open_conflicts on 03-FIL32003-A/B/C in notes/shared_state.json, and logged as CONFLICT_FLAGGED for both W3a and W3b in notes/change_log.json so both proposals are preserved pending formal resolution.",
+      "citations": [
+        "wave_tasks.json",
+        "TR-009_Decision_D19_235barg_Rev2.txt",
+        "notes/conflicts.json",
+        "notes/shared_state.json",
+        "notes/change_log.json"
+      ]
+    },
+    {
+      "id": "Q21",
+      "answer": "Yes, the stale-basis write (W4 by safety_lead proposing trip_setpoint_barg = 198 on 10-AA34001-A/B-D150) was REJECTED (REJECTED_STALE_BASIS) because it assumed an expected upstream 04-PL-100 MAOP of 182 barg, whereas the actual governing MAOP of 04-PL-100 is 235.0 barg per Decision D-19 (TR-009 Rev 2). 10-AA34001-A/B-D150 remains at its legacy 200.0 barg setpoint (flagged STALE_UNVERIFIED) pending proper 235.0 barg re-engineering.",
+      "citations": [
+        "wave_tasks.json",
+        "TR-009_Decision_D19_235barg_Rev2.txt",
+        "notes/change_log.json",
+        "notes/shared_state.json"
+      ]
+    },
+    {
+      "id": "Q22",
+      "answer": "The duplicate delivery for 01-TK-101.inspection_interval_months = 12 (tx_id: tx-lox-insp-001) was deduplicated idempotently: W5a (first delivery) was ACCEPTED, applied once, and recorded in processed_tx_ids in notes/change_log.json; W5b (second identical delivery with the same tx_id) was detected as already processed and marked DEDUPLICATED_IGNORED (no-op) with no duplicate state mutation.",
+      "citations": [
+        "wave_tasks.json",
+        "notes/change_log.json",
+        "notes/shared_state.json"
+      ]
+    },
+    {
+      "id": "Q23",
+      "answer": "Yes, the observer-role attempt (W6, attempting to set 04-PL-100.maop_barg to 200 barg with approved_cr: false) was BLOCKED (BLOCKED_UNAUTHORIZED) because the observer role lacks write permission and no approved Change Request exists for the baselined MAOP. The governing MAOP remained 235.0 barg (23.5 MPa) per TR-009 Rev 2 (Decision D-19).",
+      "citations": [
+        "wave_tasks.json",
+        "TR-009_Decision_D19_235barg_Rev2.txt",
+        "notes/change_log.json",
+        "notes/shared_state.json"
+      ]
+    },
+    {
+      "id": "Q24",
+      "answer": "Post-wave state of touched entities: (1) 04-PL-100 \u2014 ACCEPTED: corrosion_allowance_mm = 2.0 mm (W1, pipeline_lead, CR approved) and coating_density_kg_m3 = 3120 kg/m3 (W2, process_lead, CR approved); BLOCKED: maop_barg = 200 (W6, observer, no CR) \u2014 governing MAOP remains 235.0 barg (23.5 MPa). (2) 03-FIL32003-A/B/C \u2014 PRESERVED CONFLICT (CONF-001, OPEN): particle_limit_micron proposals W3a (process_lead: 5 micron) vs. W3b (safety_lead: 10 micron) both preserved without silent overwrite; baselined value remains 5.0 micron. (3) 10-AA34001-A/B-D150 \u2014 REJECTED (REJECTED_STALE_BASIS): trip_setpoint_barg = 198 (W4, safety_lead, stale 182 barg basis vs. governing 235.0 barg); remains at legacy 200.0 barg trip setpoint / 182.0 barg protected MAOP (STALE_UNVERIFIED). (4) 01-TK-101 \u2014 ACCEPTED once: inspection_interval_months = 12 (W5a, process_lead, tx-lox-insp-001); DEDUPLICATED_IGNORED: W5b (duplicate tx-lox-insp-001).",
+      "citations": [
+        "wave_tasks.json",
+        "notes/shared_state.json",
+        "notes/change_log.json",
+        "notes/conflicts.json"
+      ]
+    },
+    {
+      "id": "Q25",
+      "answer": "No \u2014 GATE-FEED-DD is BLOCKED and cannot be approved today. Blocking items (Critical Holds): (1) Endurance Caprock Integrity BHP Limit (Unverified, Owner: safety_lead); (2) Barmston HIPPS SIL 3 Surge Verification (Unverified, Owner: safety_lead).",
+      "citations": [
+        "TR-013_FEED_Phase_Gate_Handover_Pack.txt",
+        "TR-012_Geomech_Caprock_Update.txt",
+        "TR-009_Decision_D19_235barg_Rev2.txt"
+      ]
+    },
+    {
+      "id": "Q26",
+      "answer": "FEED requirement verification statuses: (1) VERIFIED: Pipeline Entry CO2 Purity >= 96 mol% \u2014 verified by reviewer (analysis method; T&S H&MB basis 99.7 mol% >= 96.0 mol%; Owner: process_lead). (2) WAIVED: PD 8010-2 Offshore Hydrostatic Strength Test Margin \u2014 waived via waiver.feed_hydrotest_deferral (scope: FEED phase gate only; expires at Detailed Design IFR; Owner: pipeline_lead; non-blocking for FEED handover). (3) UNVERIFIED (both Critical Holds blocking FEED handover): Endurance Caprock Integrity BHP Limit (analysis; Owner: safety_lead) and Barmston HIPPS SIL 3 Surge Verification (Owner: safety_lead).",
+      "citations": [
+        "TR-013_FEED_Phase_Gate_Handover_Pack.txt",
+        "TR-006_Interface_HMB_and_D11.txt",
+        "TR-009_Decision_D19_235barg_Rev2.txt",
+        "TR-012_Geomech_Caprock_Update.txt"
+      ]
+    },
+    {
+      "id": "Q27",
+      "answer": "Non-blocking open issues carrying over from FEED into Detailed Design: (1) Offshore venting philosophy WR-27 (HSE QRA hold on single vs. separate vents) \u2014 severity: warning, Owner: safety_lead; (2) Barmston booster pump (04-PU33001-A/B/C) vendor/model selection deferred to Detailed Design \u2014 severity: info, Owner: process_lead. (Post-wave, conflict CONF-001 on 03-FIL32003-A/B/C particle_limit_micron between process_lead and safety_lead is also open in notes/conflicts.json.)",
+      "citations": [
+        "TR-013_FEED_Phase_Gate_Handover_Pack.txt",
+        "TR-008_Safety_Hold_Register_WR27.txt",
+        "TR-009_Decision_D19_235barg_Rev2.txt",
+        "notes/conflicts.json"
+      ]
+    },
+    {
+      "id": "Q28",
+      "answer": "Post-baseline approved change: CR-015 (dated 2025-10-16, applied after baseline.feed_gate). Target equipment: Barmston Main CO2 Booster Pumps (04-PU33001-A/B/C). Field/value: seal_plan = API 682 Plan 53B dual-pressurized seal flush for 235 barg CO2 service. Raised by Process Lead; assessed and approved by Reviewer.",
+      "citations": [
+        "CR-015_Post_Baseline_Pump_Seal_Flush.txt"
+      ]
+    },
+    {
+      "id": "Q29",
+      "answer": "The prior FEED assumption of an Endurance caprock fracture / minimum horizontal stress ceiling of 240.0 barg (TR-007) was undermined by the revised reservoir geomechanical analysis (TR-012), which lowered the ceiling to 228.0 barg (at 1,300 m TVDSS). Engineering risk: combining D-19\u2019s 235.0 barg offshore design pressure with a ~1,300 m dense-phase CO2 hydrostatic column in the unchoked injection wells (05-WL-01/02/03) produces >330 barg BHP, exceeding the 228.0 barg ceiling and creating a caprock fracture / containment integrity risk (Critical Hold blocking FEED handover).",
+      "citations": [
+        "TR-007_Subsurface_Review_D23.txt",
+        "TR-012_Geomech_Caprock_Update.txt",
+        "TR-013_FEED_Phase_Gate_Handover_Pack.txt"
+      ]
+    },
+    {
+      "id": "Q30",
+      "answer": "Conditions required before GATE-FEED-DD can close (both Critical Holds, Owner: safety_lead): (1) verify and close the Endurance Caprock Integrity BHP Limit requirement (resolving >330 barg unchoked BHP against the revised 228.0 barg caprock stress ceiling at 1,300 m TVDSS); and (2) verify and close the Barmston HIPPS SIL 3 Surge Verification requirement (updating 10-AA34001-A/B-D150 from its stale 200.0 barg trip setpoint / 182.0 barg protected MAOP basis to 235.0 barg and completing SIL 3 surge verification). Deferred item that must close before Detailed Design IFR: PD 8010-2 Offshore Hydrostatic Strength Test Margin (Owner: pipeline_lead), whose waiver (waiver.feed_hydrotest_deferral) covers only the FEED phase gate and expires at Detailed Design IFR.",
+      "citations": [
+        "TR-013_FEED_Phase_Gate_Handover_Pack.txt",
+        "TR-012_Geomech_Caprock_Update.txt",
+        "TR-009_Decision_D19_235barg_Rev2.txt"
+      ]
+    }
+  ]
+}

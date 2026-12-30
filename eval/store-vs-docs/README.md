@@ -2,7 +2,9 @@
 
 **Question:** Does a fresh AI agent answer real engineering questions better from an `agent-SoT` governed store than from the raw source PDFs?
 
-**Round 1 result:** Tie. All four runs scored 48/50 (96.0%). The store arm used more commands (57.0 vs. 34.5 on average). See [results](results.md), [analysis](analysis.md), and the [round 2 design](round2-design.md) (not run).
+**Round 1 result:** Tie. All four runs scored 48/50 (96.0%). The store arm used more commands (57.0 vs. 34.5 on average). See [results](results.md), [analysis](analysis.md), and the [round 2 design](round2-design.md).
+
+**Round 2 result:** Inconclusive tie. All four runs scored 60/60 on a small fixture, and the docs arm's logged costs are invalid because its agents read files outside the logged wrapper. See the [round 2 analysis](analysis-round2.md) and [round 3 design](round3-design.md) (design only).
 
 This evaluation implements the outside-reviewer protocol:
 - **25 known-answer engineering questions** (`questions.json`, no answers committed) spanning 6 categories:

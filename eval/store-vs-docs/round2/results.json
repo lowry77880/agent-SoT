@@ -1,0 +1,329 @@
+{
+  "arm_summary": {
+    "docs": {
+      "runs": 2,
+      "mean_correctness_pct": 100.0,
+      "mean_citation_pct": 100.0,
+      "total_critical_errors": 0,
+      "mean_commands": 5.0,
+      "mean_stdout_bytes": 2029,
+      "mean_est_tokens_read": 624,
+      "mean_est_tokens_per_full_correct": null,
+      "mean_wall_s": 0.09,
+      "total_escape_flags": 0,
+      "total_protocol_violations": 6,
+      "cost_valid": false
+    },
+    "store": {
+      "runs": 2,
+      "mean_correctness_pct": 100.0,
+      "mean_citation_pct": 100.0,
+      "total_critical_errors": 0,
+      "mean_commands": 42.0,
+      "mean_stdout_bytes": 177949,
+      "mean_est_tokens_read": 44614,
+      "mean_est_tokens_per_full_correct": null,
+      "mean_wall_s": 4.79,
+      "total_escape_flags": 0,
+      "total_protocol_violations": 4,
+      "cost_valid": false
+    }
+  },
+  "runs": [
+    {
+      "label": "submission-A",
+      "run_id": "arm-b-run1",
+      "arm": "docs",
+      "questions_graded": 30,
+      "correctness_score": 60.0,
+      "correctness_max": 60,
+      "correctness_pct": 100.0,
+      "fully_correct": 30,
+      "citation_pct": 100.0,
+      "critical_errors": 0,
+      "est_tokens_per_full_correct": null,
+      "by_category": {
+        "change_impact": {
+          "correctness_pct": 100.0,
+          "citation_pct": 100.0,
+          "critical_errors": 0,
+          "n": 6
+        },
+        "concurrent_updates": {
+          "correctness_pct": 100.0,
+          "citation_pct": 100.0,
+          "critical_errors": 0,
+          "n": 6
+        },
+        "phase_handover": {
+          "correctness_pct": 100.0,
+          "citation_pct": 100.0,
+          "critical_errors": 0,
+          "n": 6
+        },
+        "revisions_superseded": {
+          "correctness_pct": 100.0,
+          "citation_pct": 100.0,
+          "critical_errors": 0,
+          "n": 6
+        },
+        "ruled_out": {
+          "correctness_pct": 100.0,
+          "citation_pct": 100.0,
+          "critical_errors": 0,
+          "n": 6
+        }
+      },
+      "audit": {
+        "commands": 5,
+        "stdout_bytes": 2044,
+        "stderr_bytes": 226,
+        "est_tokens_read": 568,
+        "wall_s": 0.07,
+        "escape_flags": 0,
+        "escape_details": [],
+        "audit_protocol": 1,
+        "protocol_violations": [
+          {
+            "code": "missing_logged_read",
+            "path": "questions.json",
+            "detail": "Legacy log contains no recorded read of questions.json."
+          },
+          {
+            "code": "unlogged_source_reads",
+            "detail": "The legacy docs log contains no recorded output from reading the source documents."
+          },
+          {
+            "code": "reported_unlogged_reads",
+            "detail": "The evaluation coordinator recorded reads outside the logged wrapper.",
+            "paths": [
+              "docs/"
+            ],
+            "file_bytes_lower_bound": 0
+          }
+        ],
+        "protocol_violation_count": 3,
+        "cost_valid": false
+      }
+    },
+    {
+      "label": "submission-B",
+      "run_id": "arm-a-run1",
+      "arm": "store",
+      "questions_graded": 30,
+      "correctness_score": 60.0,
+      "correctness_max": 60,
+      "correctness_pct": 100.0,
+      "fully_correct": 30,
+      "citation_pct": 100.0,
+      "critical_errors": 0,
+      "est_tokens_per_full_correct": null,
+      "by_category": {
+        "change_impact": {
+          "correctness_pct": 100.0,
+          "citation_pct": 100.0,
+          "critical_errors": 0,
+          "n": 6
+        },
+        "concurrent_updates": {
+          "correctness_pct": 100.0,
+          "citation_pct": 100.0,
+          "critical_errors": 0,
+          "n": 6
+        },
+        "phase_handover": {
+          "correctness_pct": 100.0,
+          "citation_pct": 100.0,
+          "critical_errors": 0,
+          "n": 6
+        },
+        "revisions_superseded": {
+          "correctness_pct": 100.0,
+          "citation_pct": 100.0,
+          "critical_errors": 0,
+          "n": 6
+        },
+        "ruled_out": {
+          "correctness_pct": 100.0,
+          "citation_pct": 100.0,
+          "critical_errors": 0,
+          "n": 6
+        }
+      },
+      "audit": {
+        "commands": 43,
+        "stdout_bytes": 183717,
+        "stderr_bytes": 740,
+        "est_tokens_read": 46115,
+        "wall_s": 4.82,
+        "escape_flags": 0,
+        "escape_details": [],
+        "audit_protocol": 1,
+        "protocol_violations": [
+          {
+            "code": "missing_logged_read",
+            "path": "questions.json",
+            "detail": "Legacy log contains no recorded read of questions.json."
+          },
+          {
+            "code": "missing_logged_read",
+            "path": "wave_tasks.json",
+            "detail": "Legacy log contains no recorded read of wave_tasks.json."
+          }
+        ],
+        "protocol_violation_count": 2,
+        "cost_valid": false
+      }
+    },
+    {
+      "label": "submission-C",
+      "run_id": "arm-a-run2",
+      "arm": "store",
+      "questions_graded": 30,
+      "correctness_score": 60.0,
+      "correctness_max": 60,
+      "correctness_pct": 100.0,
+      "fully_correct": 30,
+      "citation_pct": 100.0,
+      "critical_errors": 0,
+      "est_tokens_per_full_correct": null,
+      "by_category": {
+        "change_impact": {
+          "correctness_pct": 100.0,
+          "citation_pct": 100.0,
+          "critical_errors": 0,
+          "n": 6
+        },
+        "concurrent_updates": {
+          "correctness_pct": 100.0,
+          "citation_pct": 100.0,
+          "critical_errors": 0,
+          "n": 6
+        },
+        "phase_handover": {
+          "correctness_pct": 100.0,
+          "citation_pct": 100.0,
+          "critical_errors": 0,
+          "n": 6
+        },
+        "revisions_superseded": {
+          "correctness_pct": 100.0,
+          "citation_pct": 100.0,
+          "critical_errors": 0,
+          "n": 6
+        },
+        "ruled_out": {
+          "correctness_pct": 100.0,
+          "citation_pct": 100.0,
+          "critical_errors": 0,
+          "n": 6
+        }
+      },
+      "audit": {
+        "commands": 41,
+        "stdout_bytes": 172181,
+        "stderr_bytes": 275,
+        "est_tokens_read": 43114,
+        "wall_s": 4.76,
+        "escape_flags": 0,
+        "escape_details": [],
+        "audit_protocol": 1,
+        "protocol_violations": [
+          {
+            "code": "missing_logged_read",
+            "path": "questions.json",
+            "detail": "Legacy log contains no recorded read of questions.json."
+          },
+          {
+            "code": "missing_logged_read",
+            "path": "wave_tasks.json",
+            "detail": "Legacy log contains no recorded read of wave_tasks.json."
+          }
+        ],
+        "protocol_violation_count": 2,
+        "cost_valid": false
+      }
+    },
+    {
+      "label": "submission-D",
+      "run_id": "arm-b-run2",
+      "arm": "docs",
+      "questions_graded": 30,
+      "correctness_score": 60.0,
+      "correctness_max": 60,
+      "correctness_pct": 100.0,
+      "fully_correct": 30,
+      "citation_pct": 100.0,
+      "critical_errors": 0,
+      "est_tokens_per_full_correct": null,
+      "by_category": {
+        "change_impact": {
+          "correctness_pct": 100.0,
+          "citation_pct": 100.0,
+          "critical_errors": 0,
+          "n": 6
+        },
+        "concurrent_updates": {
+          "correctness_pct": 100.0,
+          "citation_pct": 100.0,
+          "critical_errors": 0,
+          "n": 6
+        },
+        "phase_handover": {
+          "correctness_pct": 100.0,
+          "citation_pct": 100.0,
+          "critical_errors": 0,
+          "n": 6
+        },
+        "revisions_superseded": {
+          "correctness_pct": 100.0,
+          "citation_pct": 100.0,
+          "critical_errors": 0,
+          "n": 6
+        },
+        "ruled_out": {
+          "correctness_pct": 100.0,
+          "citation_pct": 100.0,
+          "critical_errors": 0,
+          "n": 6
+        }
+      },
+      "audit": {
+        "commands": 5,
+        "stdout_bytes": 2014,
+        "stderr_bytes": 703,
+        "est_tokens_read": 680,
+        "wall_s": 0.1,
+        "escape_flags": 0,
+        "escape_details": [],
+        "audit_protocol": 1,
+        "protocol_violations": [
+          {
+            "code": "missing_logged_read",
+            "path": "questions.json",
+            "detail": "Legacy log contains no recorded read of questions.json."
+          },
+          {
+            "code": "unlogged_source_reads",
+            "detail": "The legacy docs log contains no recorded output from reading the source documents."
+          },
+          {
+            "code": "reported_unlogged_reads",
+            "detail": "The evaluation coordinator recorded reads outside the logged wrapper.",
+            "paths": [
+              "docs/"
+            ],
+            "file_bytes_lower_bound": 0
+          }
+        ],
+        "protocol_violation_count": 3,
+        "cost_valid": false
+      }
+    }
+  ],
+  "blinding_check": {
+    "could_identify_arms": true,
+    "reason": "The four submissions split cleanly into two distinguishable arm styles: submission-A and submission-D cite flat .txt transmittals and ad-hoc notes/*.json files (notes/shared_state.json, notes/conflicts.json, notes/change_log.json or notes/wave_change_log.json), whereas submission-B and submission-C contain extensive [record] redactions, event/candidate IDs (evt-*, cand-*), structured entity citations (pipe.*, equip.*, decision.*, req.*, issue.*, store/manifest.json), and explicit CLI/store terminology (--posture candidate, --tx-id, idempotent_replay, subject_conflict, reviewer.agent)."
+  },
+  "cost_comparison_valid": false
+}

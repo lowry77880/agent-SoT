@@ -5,6 +5,7 @@ import json
 import os
 import secrets
 import shutil
+import sys
 import time
 from pathlib import Path
 
@@ -28,6 +29,7 @@ def main() -> int:
     shutil.copy2(EVAL_DIR / "questions.json", sandbox / "questions.json")
     shutil.copy2(EVAL_DIR / "wave_tasks.json", sandbox / "wave_tasks.json")
     shutil.copy2(EVAL_DIR / "run_cmd.py", sandbox / "run_cmd.py")
+    shutil.copy2(EVAL_DIR / "access_audit.py", sandbox / "access_audit.py")
     os.chmod(sandbox / "run_cmd.py", 0o755)
 
     if args.arm == "store":
@@ -42,7 +44,14 @@ def main() -> int:
         shutil.copytree(DEFAULT_DOCS, sandbox / "docs")
         (sandbox / "notes").mkdir()
 
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(EVAL_DIR))
+    import access_audit
+    supported = access_audit.initialize(sandbox)
+
     meta = {
+        "audit_protocol": 2,
+        "access_time_monitor": supported,
         "round": 2,
         "run_id": args.run_id,
         "arm": args.arm,

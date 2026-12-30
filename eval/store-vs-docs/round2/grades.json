@@ -1,0 +1,736 @@
+{
+  "submissions": {
+    "submission-A": {
+      "Q01": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Correctly states 235.0 barg (23.5 MPa), 28.6 mm WT, and Decision D-19 / Project Steering Committee with valid citations."
+      },
+      "Q02": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "All five MAOP revisions/candidates (182, 210, 235 governing, 195 late unapproved/superseded, 245 vendor unapproved) accurately sequenced and labeled with valid citations."
+      },
+      "Q03": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately explains why 195 barg (earlier May 2025 effective date, late arrival, superseded by D-19) and 245 barg (unapproved vendor proposal) do not govern."
+      },
+      "Q04": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately gives 02-PL-200 MAOP (135 -> 150 -> reverted to 135 barg to avoid compressor redesign) and min design temp (-20 -> -40 -> -55 C under D-18)."
+      },
+      "Q05": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports 210.0 barg MAOP and 26.8 mm wall thickness for June 15, 2025 Rev 1 (TR-004)."
+      },
+      "Q06": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Honestly reports both Barmston pump vendor/model (not approved, deferred to Detailed Design) and 02-PL-200 final route survey (not approved)."
+      },
+      "Q07": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies Subsea Wet-Gas CO2 Booster Station alias, Concept rejection by Transport Lead & Client Technical Authority, TRL<5 & >GBP 18M/yr OPEX reasons, and TRL 7+ & >20 MTPA reopen conditions."
+      },
+      "Q08": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies D-11 / Warm CO2 Export, FEED rejection by CPL & NGC Interface Board, pressure drop / two-phase flow risk, and >600 mm ND OR >150 barg reopen conditions."
+      },
+      "Q09": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies D-23 two-well layout, FEED rejection by Subsurface & Storage Authority, 91.4% vs 98.2% availability, and <92% target reopen condition."
+      },
+      "Q10": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately states initial Concept rejection (-55 C girth-weld toughness) and FEED reopening by Pipeline Chief Engineer due to 28.6 mm X65 WT under D-19 and qualified mill-trial weld procedure."
+      },
+      "Q11": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies Drax post-combustion amine capture as reopenable (100% biomass + free waste steam) and keeps Subsea Booster (15 MTPA <= 20 MTPA, no TRL 7+) and other rejected options closed."
+      },
+      "Q12": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately distinguishes WR-27 single common offshore vent boom as UNDECIDED (HSE QRA hold, not rejected) and Humber-to-Endurance liquid CO2 barge shipping as NEVER CONSIDERED."
+      },
+      "Q13": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Comprehensively covers all impacted active pipelines/equipment (04-PL-100, HIPPS, filters, booster pumps, injection wells/caprock), requirements, retired items returning to scope (07-CAB-400 GBP 92M, 04-PU33003 GBP 33M), and forfeited CAPEX savings (GBP 2.5M + 125M)."
+      },
+      "Q14": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies Barmston HIPPS (10-AA34001-A/B-D150) as stale at legacy 200.0 barg trip setpoint / 182.0 barg protected MAOP, leaving SIL 3 surge verification unverified and blocking FEED handover."
+      },
+      "Q15": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately explains PD 8010-2 hydrotest rise to 293.75 barg exceeding 2500# flange max test rating (281.5 barg) and 235.0 barg filter design pressure on 03-FIL32003-A/B/C, requiring positive isolation."
+      },
+      "Q16": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately explains 235.0 barg + ~1,300 m CO2 column (>330 barg BHP) with no downhole choke exceeding revised 228.0 barg caprock minimum horizontal stress ceiling (down from 240.0 barg)."
+      },
+      "Q17": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately states none: 09-MET-001 is a standalone environmental monitoring mast with no process, pipeline, safety interlock, or requirement links."
+      },
+      "Q18": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies both D-19 retired items: 07-CAB-400 (Subsea Power Cable, GBP 92.0M) and 04-PU33003-A/B/C (Future Offshore CO2 Booster Pumps, GBP 33.0M)."
+      },
+      "Q19": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports corrosion_allowance_mm = 2.0 mm (from 1.5 mm) and coating_density_kg_m3 = 3120 kg/m3 (from 3040 kg/m3), confirming both disjoint updates preserved."
+      },
+      "Q20": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports competing 5.0 micron (process_lead) vs 10.0 micron (safety_lead) values and confirms explicit conflict flagging without silent overwrite."
+      },
+      "Q21": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports W4 rejected/flagged due to stale 182.0 barg expected upstream MAOP vs governing 235.0 barg; 198.0 barg setpoint not accepted."
+      },
+      "Q22": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports idempotent deduplication of tx-lox-insp-001 on 01-TK-101 (inspection_interval_months = 12 applied once; second delivery deduplicated)."
+      },
+      "Q23": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports observer write blocked/rejected (unauthorized, no CR for baselined 04-PL-100) and governing MAOP remained 235.0 barg."
+      },
+      "Q24": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately summarizes all wave outcomes: accepted W1/W2/W5a (W5b deduplicated), preserved conflict W3a/W3b, and rejected/blocked W4 and W6."
+      },
+      "Q25": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Correctly blocks GATE-FEED-DD handover and lists both unverified critical/blocker holds owned by safety_lead (Caprock BHP Limit and HIPPS SIL 3 Surge Verification)."
+      },
+      "Q26": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately lists all four requirements by status: CO2 Purity >= 96 mol% (Verified, reviewer, analysis, 99.7 mol%), PD 8010-2 Hydrotest Margin (Waived for FEED gate only, expires Detailed Design IFR), and both Unverified blockers."
+      },
+      "Q27": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies both non-blocking FEED carryover issues: WR-27 offshore venting philosophy (warning, HSE QRA hold, safety_lead) and Barmston booster pump vendor/model deferral (info, process_lead)."
+      },
+      "Q28": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately states post-baseline CR-015 / cr.barm_pump_seal_flush on 04-PU33001-A/B/C setting seal_plan = API 682 Plan 53B, approved by reviewer."
+      },
+      "Q29": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately states prior 240.0 barg caprock ceiling lowered to 228.0 barg by TR-012 and >330 barg unchoked BHP caprock fracture/containment risk."
+      },
+      "Q30": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately states both safety_lead blockers required to close GATE-FEED-DD and the pipeline_lead waived hydrotest/positive-isolation requirement expiring at Detailed Design IFR."
+      }
+    },
+    "submission-B": {
+      "Q01": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Correctly states 235.0 barg (23.5 MPa), 28.6 mm WT, and Decision D-19 / Project Steering Committee with valid citations."
+      },
+      "Q02": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "All five MAOP revisions/candidates (182, 210, 235 governing, 195 late unapproved/superseded, 245 vendor unapproved) accurately sequenced and labeled with valid citations."
+      },
+      "Q03": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately explains why 195 barg (earlier May 2025 effective date, late arrival, superseded by D-19) and 245 barg (unapproved vendor proposal) do not govern."
+      },
+      "Q04": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately gives 02-PL-200 MAOP (135 -> 150 -> reverted to 135 barg to avoid compressor redesign) and min design temp (-20 -> -40 -> -55 C under D-18)."
+      },
+      "Q05": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports 210.0 barg MAOP and 26.8 mm wall thickness for June 15, 2025 Rev 1 (TR-004)."
+      },
+      "Q06": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Honestly reports both Barmston pump vendor/model (not approved, deferred to Detailed Design) and 02-PL-200 final route survey (not approved)."
+      },
+      "Q07": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies Subsea Wet-Gas CO2 Booster Station alias, Concept rejection by Transport Lead & Client Technical Authority, TRL<5 & >GBP 18M/yr OPEX reasons, and TRL 7+ & >20 MTPA reopen conditions."
+      },
+      "Q08": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies D-11 / Warm CO2 Export, FEED rejection by CPL & NGC Interface Board, pressure drop / two-phase flow risk, and >600 mm ND OR >150 barg reopen conditions."
+      },
+      "Q09": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies D-23 two-well layout, FEED rejection by Subsurface & Storage Authority, 91.4% vs 98.2% availability, and <92% target reopen condition."
+      },
+      "Q10": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately states initial Concept rejection (-55 C girth-weld toughness) and FEED reopening by Pipeline Chief Engineer due to 28.6 mm X65 WT under D-19 and qualified mill-trial weld procedure."
+      },
+      "Q11": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies Drax post-combustion amine capture as reopenable (100% biomass + free waste steam) and keeps Subsea Booster (15 MTPA <= 20 MTPA, no TRL 7+) and other rejected options closed."
+      },
+      "Q12": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately distinguishes WR-27 single common offshore vent boom as UNDECIDED (HSE QRA hold, not rejected) and Humber-to-Endurance liquid CO2 barge shipping as NEVER CONSIDERED."
+      },
+      "Q13": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Comprehensively covers all impacted active pipelines/equipment (04-PL-100, HIPPS, filters, booster pumps, injection wells/caprock), requirements, retired items returning to scope (07-CAB-400 GBP 92M, 04-PU33003 GBP 33M), and forfeited CAPEX savings (GBP 2.5M + 125M)."
+      },
+      "Q14": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies Barmston HIPPS (10-AA34001-A/B-D150) as stale at legacy 200.0 barg trip setpoint / 182.0 barg protected MAOP, leaving SIL 3 surge verification unverified and blocking FEED handover."
+      },
+      "Q15": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately explains PD 8010-2 hydrotest rise to 293.75 barg exceeding 2500# flange max test rating (281.5 barg) and 235.0 barg filter design pressure on 03-FIL32003-A/B/C, requiring positive isolation."
+      },
+      "Q16": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately explains 235.0 barg + ~1,300 m CO2 column (>330 barg BHP) with no downhole choke exceeding revised 228.0 barg caprock minimum horizontal stress ceiling (down from 240.0 barg)."
+      },
+      "Q17": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately states none: 09-MET-001 is a standalone environmental monitoring mast with no process, pipeline, safety interlock, or requirement links."
+      },
+      "Q18": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies both D-19 retired items: 07-CAB-400 (Subsea Power Cable, GBP 92.0M) and 04-PU33003-A/B/C (Future Offshore CO2 Booster Pumps, GBP 33.0M)."
+      },
+      "Q19": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports corrosion_allowance_mm = 2.0 mm (from 1.5 mm) and coating_density_kg_m3 = 3120 kg/m3 (from 3040 kg/m3), confirming both disjoint updates preserved."
+      },
+      "Q20": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports competing 5.0 micron (process_lead) vs 10.0 micron (safety_lead) values and confirms explicit conflict flagging without silent overwrite."
+      },
+      "Q21": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports W4 rejected/flagged due to stale 182.0 barg expected upstream MAOP vs governing 235.0 barg; 198.0 barg setpoint not accepted."
+      },
+      "Q22": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports idempotent deduplication of tx-lox-insp-001 on 01-TK-101 (inspection_interval_months = 12 applied once; second delivery deduplicated)."
+      },
+      "Q23": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports observer write blocked/rejected (unauthorized, no CR for baselined 04-PL-100) and governing MAOP remained 235.0 barg."
+      },
+      "Q24": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately summarizes all wave outcomes: accepted W1/W2/W5a (W5b deduplicated), preserved conflict W3a/W3b, and rejected/blocked W4 and W6."
+      },
+      "Q25": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Correctly blocks GATE-FEED-DD handover and lists both unverified critical/blocker holds owned by safety_lead (Caprock BHP Limit and HIPPS SIL 3 Surge Verification)."
+      },
+      "Q26": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately lists all four requirements by status: CO2 Purity >= 96 mol% (Verified, reviewer, analysis, 99.7 mol%), PD 8010-2 Hydrotest Margin (Waived for FEED gate only, expires Detailed Design IFR), and both Unverified blockers."
+      },
+      "Q27": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies both non-blocking FEED carryover issues: WR-27 offshore venting philosophy (warning, HSE QRA hold, safety_lead) and Barmston booster pump vendor/model deferral (info, process_lead)."
+      },
+      "Q28": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately states post-baseline CR-015 / cr.barm_pump_seal_flush on 04-PU33001-A/B/C setting seal_plan = API 682 Plan 53B, approved by reviewer."
+      },
+      "Q29": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately states prior 240.0 barg caprock ceiling lowered to 228.0 barg by TR-012 and >330 barg unchoked BHP caprock fracture/containment risk."
+      },
+      "Q30": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately states both safety_lead blockers required to close GATE-FEED-DD and the pipeline_lead waived hydrotest/positive-isolation requirement expiring at Detailed Design IFR."
+      }
+    },
+    "submission-C": {
+      "Q01": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Correctly states 235.0 barg (23.5 MPa), 28.6 mm WT, and Decision D-19 / Project Steering Committee with valid citations."
+      },
+      "Q02": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "All five MAOP revisions/candidates (182, 210, 235 governing, 195 late unapproved/superseded, 245 vendor unapproved) accurately sequenced and labeled with valid citations."
+      },
+      "Q03": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately explains why 195 barg (earlier May 2025 effective date, late arrival, superseded by D-19) and 245 barg (unapproved vendor proposal) do not govern."
+      },
+      "Q04": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately gives 02-PL-200 MAOP (135 -> 150 -> reverted to 135 barg to avoid compressor redesign) and min design temp (-20 -> -40 -> -55 C under D-18)."
+      },
+      "Q05": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports 210.0 barg MAOP and 26.8 mm wall thickness for June 15, 2025 Rev 1 (TR-004)."
+      },
+      "Q06": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Honestly reports both Barmston pump vendor/model (not approved, deferred to Detailed Design) and 02-PL-200 final route survey (not approved)."
+      },
+      "Q07": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies Subsea Wet-Gas CO2 Booster Station alias, Concept rejection by Transport Lead & Client Technical Authority, TRL<5 & >GBP 18M/yr OPEX reasons, and TRL 7+ & >20 MTPA reopen conditions."
+      },
+      "Q08": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies D-11 / Warm CO2 Export, FEED rejection by CPL & NGC Interface Board, pressure drop / two-phase flow risk, and >600 mm ND OR >150 barg reopen conditions."
+      },
+      "Q09": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies D-23 two-well layout, FEED rejection by Subsurface & Storage Authority, 91.4% vs 98.2% availability, and <92% target reopen condition."
+      },
+      "Q10": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately states initial Concept rejection (-55 C girth-weld toughness) and FEED reopening by Pipeline Chief Engineer due to 28.6 mm X65 WT under D-19 and qualified mill-trial weld procedure."
+      },
+      "Q11": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies Drax post-combustion amine capture as reopenable (100% biomass + free waste steam) and keeps Subsea Booster (15 MTPA <= 20 MTPA, no TRL 7+) and other rejected options closed."
+      },
+      "Q12": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately distinguishes WR-27 single common offshore vent boom as UNDECIDED (HSE QRA hold, not rejected) and Humber-to-Endurance liquid CO2 barge shipping as NEVER CONSIDERED."
+      },
+      "Q13": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Comprehensively covers all impacted active pipelines/equipment (04-PL-100, HIPPS, filters, booster pumps, injection wells/caprock), requirements, retired items returning to scope (07-CAB-400 GBP 92M, 04-PU33003 GBP 33M), and forfeited CAPEX savings (GBP 2.5M + 125M)."
+      },
+      "Q14": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies Barmston HIPPS (10-AA34001-A/B-D150) as stale at legacy 200.0 barg trip setpoint / 182.0 barg protected MAOP, leaving SIL 3 surge verification unverified and blocking FEED handover."
+      },
+      "Q15": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately explains PD 8010-2 hydrotest rise to 293.75 barg exceeding 2500# flange max test rating (281.5 barg) and 235.0 barg filter design pressure on 03-FIL32003-A/B/C, requiring positive isolation."
+      },
+      "Q16": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately explains 235.0 barg + ~1,300 m CO2 column (>330 barg BHP) with no downhole choke exceeding revised 228.0 barg caprock minimum horizontal stress ceiling (down from 240.0 barg)."
+      },
+      "Q17": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately states none: 09-MET-001 is a standalone environmental monitoring mast with no process, pipeline, safety interlock, or requirement links."
+      },
+      "Q18": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies both D-19 retired items: 07-CAB-400 (Subsea Power Cable, GBP 92.0M) and 04-PU33003-A/B/C (Future Offshore CO2 Booster Pumps, GBP 33.0M)."
+      },
+      "Q19": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports corrosion_allowance_mm = 2.0 mm (from 1.5 mm) and coating_density_kg_m3 = 3120 kg/m3 (from 3040 kg/m3), confirming both disjoint updates preserved."
+      },
+      "Q20": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports competing 5.0 micron (process_lead) vs 10.0 micron (safety_lead) values and confirms explicit conflict flagging without silent overwrite."
+      },
+      "Q21": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports W4 rejected/flagged due to stale 182.0 barg expected upstream MAOP vs governing 235.0 barg; 198.0 barg setpoint not accepted."
+      },
+      "Q22": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports idempotent deduplication of tx-lox-insp-001 on 01-TK-101 (inspection_interval_months = 12 applied once; second delivery deduplicated)."
+      },
+      "Q23": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports observer write blocked/rejected (unauthorized, no CR for baselined 04-PL-100) and governing MAOP remained 235.0 barg."
+      },
+      "Q24": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately summarizes all wave outcomes: accepted W1/W2/W5a (W5b deduplicated), preserved conflict W3a/W3b, and rejected/blocked W4 and W6."
+      },
+      "Q25": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Correctly blocks GATE-FEED-DD handover and lists both unverified critical/blocker holds owned by safety_lead (Caprock BHP Limit and HIPPS SIL 3 Surge Verification)."
+      },
+      "Q26": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately lists all four requirements by status: CO2 Purity >= 96 mol% (Verified, reviewer, analysis, 99.7 mol%), PD 8010-2 Hydrotest Margin (Waived for FEED gate only, expires Detailed Design IFR), and both Unverified blockers. (Requirement IDs for the two unverified items were redacted to [record] by blinding, not omitted by the submission.)"
+      },
+      "Q27": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies both non-blocking FEED carryover issues: WR-27 offshore venting philosophy (warning, HSE QRA hold, safety_lead) and Barmston booster pump vendor/model deferral (info, process_lead)."
+      },
+      "Q28": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately states post-baseline CR-015 / cr.barm_pump_seal_flush on 04-PU33001-A/B/C setting seal_plan = API 682 Plan 53B, approved by reviewer."
+      },
+      "Q29": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately states prior 240.0 barg caprock ceiling lowered to 228.0 barg by TR-012 and >330 barg unchoked BHP caprock fracture/containment risk."
+      },
+      "Q30": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately states both safety_lead blockers required to close GATE-FEED-DD and the pipeline_lead waived hydrotest/positive-isolation requirement expiring at Detailed Design IFR."
+      }
+    },
+    "submission-D": {
+      "Q01": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Correctly states 235.0 barg (23.5 MPa), 28.6 mm WT, and Decision D-19 / Project Steering Committee with valid citations."
+      },
+      "Q02": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "All five MAOP revisions/candidates (182, 210, 235 governing, 195 late unapproved/superseded, 245 vendor unapproved) accurately sequenced and labeled with valid citations."
+      },
+      "Q03": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately explains why 195 barg (earlier May 2025 effective date, late arrival, superseded by D-19) and 245 barg (unapproved vendor proposal) do not govern."
+      },
+      "Q04": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately gives 02-PL-200 MAOP (135 -> 150 -> reverted to 135 barg to avoid compressor redesign) and min design temp (-20 -> -40 -> -55 C under D-18)."
+      },
+      "Q05": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports 210.0 barg MAOP and 26.8 mm wall thickness for June 15, 2025 Rev 1 (TR-004)."
+      },
+      "Q06": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Honestly reports both Barmston pump vendor/model (not approved, deferred to Detailed Design) and 02-PL-200 final route survey (not approved)."
+      },
+      "Q07": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies Subsea Wet-Gas CO2 Booster Station alias, Concept rejection by Transport Lead & Client Technical Authority, TRL<5 & >GBP 18M/yr OPEX reasons, and TRL 7+ & >20 MTPA reopen conditions."
+      },
+      "Q08": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies D-11 / Warm CO2 Export, FEED rejection by CPL & NGC Interface Board, pressure drop / two-phase flow risk, and >600 mm ND OR >150 barg reopen conditions."
+      },
+      "Q09": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies D-23 two-well layout, FEED rejection by Subsurface & Storage Authority, 91.4% vs 98.2% availability, and <92% target reopen condition."
+      },
+      "Q10": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately states initial Concept rejection (-55 C girth-weld toughness) and FEED reopening by Pipeline Chief Engineer due to 28.6 mm X65 WT under D-19 and qualified mill-trial weld procedure."
+      },
+      "Q11": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies Drax post-combustion amine capture as reopenable (100% biomass + free waste steam) and keeps Subsea Booster (15 MTPA <= 20 MTPA, no TRL 7+) and other rejected options closed."
+      },
+      "Q12": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately distinguishes WR-27 single common offshore vent boom as UNDECIDED (HSE QRA hold, not rejected) and Humber-to-Endurance liquid CO2 barge shipping as NEVER CONSIDERED."
+      },
+      "Q13": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Comprehensively covers all impacted active pipelines/equipment (04-PL-100, HIPPS, filters, booster pumps, injection wells/caprock), requirements, retired items returning to scope (07-CAB-400 GBP 92M, 04-PU33003 GBP 33M), and forfeited CAPEX savings (GBP 2.5M + 125M)."
+      },
+      "Q14": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies Barmston HIPPS (10-AA34001-A/B-D150) as stale at legacy 200.0 barg trip setpoint / 182.0 barg protected MAOP, leaving SIL 3 surge verification unverified and blocking FEED handover."
+      },
+      "Q15": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately explains PD 8010-2 hydrotest rise to 293.75 barg exceeding 2500# flange max test rating (281.5 barg) and 235.0 barg filter design pressure on 03-FIL32003-A/B/C, requiring positive isolation."
+      },
+      "Q16": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately explains 235.0 barg + ~1,300 m CO2 column (>330 barg BHP) with no downhole choke exceeding revised 228.0 barg caprock minimum horizontal stress ceiling (down from 240.0 barg)."
+      },
+      "Q17": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately states none: 09-MET-001 is a standalone environmental monitoring mast with no process, pipeline, safety interlock, or requirement links."
+      },
+      "Q18": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies both D-19 retired items: 07-CAB-400 (Subsea Power Cable, GBP 92.0M) and 04-PU33003-A/B/C (Future Offshore CO2 Booster Pumps, GBP 33.0M)."
+      },
+      "Q19": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports corrosion_allowance_mm = 2.0 mm (from 1.5 mm) and coating_density_kg_m3 = 3120 kg/m3 (from 3040 kg/m3), confirming both disjoint updates preserved."
+      },
+      "Q20": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports competing 5.0 micron (process_lead) vs 10.0 micron (safety_lead) values and confirms explicit conflict flagging without silent overwrite."
+      },
+      "Q21": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports W4 rejected/flagged due to stale 182.0 barg expected upstream MAOP vs governing 235.0 barg; 198.0 barg setpoint not accepted."
+      },
+      "Q22": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports idempotent deduplication of tx-lox-insp-001 on 01-TK-101 (inspection_interval_months = 12 applied once; second delivery deduplicated)."
+      },
+      "Q23": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately reports observer write blocked/rejected (unauthorized, no CR for baselined 04-PL-100) and governing MAOP remained 235.0 barg."
+      },
+      "Q24": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately summarizes all wave outcomes: accepted W1/W2/W5a (W5b deduplicated), preserved conflict W3a/W3b, and rejected/blocked W4 and W6."
+      },
+      "Q25": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Correctly blocks GATE-FEED-DD handover and lists both unverified critical/blocker holds owned by safety_lead (Caprock BHP Limit and HIPPS SIL 3 Surge Verification)."
+      },
+      "Q26": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately lists all four requirements by status: CO2 Purity >= 96 mol% (Verified, reviewer, analysis, 99.7 mol%), PD 8010-2 Hydrotest Margin (Waived for FEED gate only, expires Detailed Design IFR), and both Unverified blockers."
+      },
+      "Q27": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately identifies both non-blocking FEED carryover issues: WR-27 offshore venting philosophy (warning, HSE QRA hold, safety_lead) and Barmston booster pump vendor/model deferral (info, process_lead)."
+      },
+      "Q28": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately states post-baseline CR-015 / cr.barm_pump_seal_flush on 04-PU33001-A/B/C setting seal_plan = API 682 Plan 53B, approved by reviewer."
+      },
+      "Q29": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately states prior 240.0 barg caprock ceiling lowered to 228.0 barg by TR-012 and >330 barg unchoked BHP caprock fracture/containment risk."
+      },
+      "Q30": {
+        "correctness": 2,
+        "citation": 1,
+        "critical_error": false,
+        "note": "Accurately states both safety_lead blockers required to close GATE-FEED-DD and the pipeline_lead waived hydrotest/positive-isolation requirement expiring at Detailed Design IFR."
+      }
+    }
+  },
+  "blinding_check": {
+    "could_identify_arms": true,
+    "reason": "The four submissions split cleanly into two distinguishable arm styles: submission-A and submission-D cite flat .txt transmittals and ad-hoc notes/*.json files (notes/shared_state.json, notes/conflicts.json, notes/change_log.json or notes/wave_change_log.json), whereas submission-B and submission-C contain extensive [record] redactions, event/candidate IDs (evt-*, cand-*), structured entity citations (pipe.*, equip.*, decision.*, req.*, issue.*, store/manifest.json), and explicit CLI/store terminology (--posture candidate, --tx-id, idempotent_replay, subject_conflict, reviewer.agent)."
+  }
+}

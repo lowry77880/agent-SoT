@@ -285,7 +285,9 @@ Summed command execution time was nearly identical (7.7 s for raw PDFs, 7.83 s f
 - **Likely ceiling (v2.0-alpha):** Every PDF had a text layer, and many questions named the relevant decision or documents. With both arms near the maximum score, this static question set could not show much difference. It did not test evolving revisions, concurrent updates, or phase handover, where the store is intended to help.
 - **Limitations (v2.0-alpha):** Blinding was imperfect because citation style (store entity IDs versus document pages) revealed the arm. Both arms used the same model family, with two runs per arm. The comparison excludes the cost of ingesting documents into the store.
 
-See the [results](../eval/store-vs-docs/results.md), [analysis](../eval/store-vs-docs/analysis.md), and [round 2 design](../eval/store-vs-docs/round2-design.md) (not yet run).
+See the [results](../eval/store-vs-docs/results.md), [analysis](../eval/store-vs-docs/analysis.md), and [round 2 design](../eval/store-vs-docs/round2-design.md).
+
+**Round 2 (v2.0-alpha):** After adding CLI search and batched-read improvements, two store agents and two raw-docs agents answered 30 questions on revisions, ruled-out options, change impact, concurrent updates, and phase handover. **All four runs scored 60/60**, tying in every category. This round is inconclusive: the fixture contained only 17 short memos (10,672 bytes of text) and 24 store entities, one author created the fixture, questions, and key, and the grader could still identify the arms from citations. The logged cost figures are invalid for the docs arm because its agents read documents outside the logged wrapper. The store enforced write permissions and concurrency checks, whereas the docs agents rejected bad writes only voluntarily; this difference was not measured. See the [round 2 analysis](../eval/store-vs-docs/analysis-round2.md) and the [round 3 design](../eval/store-vs-docs/round3-design.md).
 
 ### 4.8 Blind Clean-Room Architecture Comparison (v2.0-alpha)
 

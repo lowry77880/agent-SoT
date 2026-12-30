@@ -1,0 +1,17 @@
+{
+  "description": "Post-run review: both original docs-arm agents read the source documents with their own file-read tool, bypassing run_cmd.py. Exact files and repeated reads were not logged.",
+  "runs": {
+    "arm-b-run1": [
+      {
+        "path": "docs/",
+        "bytes": 0
+      }
+    ],
+    "arm-b-run2": [
+      {
+        "path": "docs/",
+        "bytes": 0
+      }
+    ]
+  }
+}
