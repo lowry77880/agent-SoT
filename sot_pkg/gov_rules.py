@@ -468,52 +468,12 @@ def _check_dual_party(st, target_sid, cr_id=None, field=None, ev=None, before=No
     return errs
 
 
-def interface_party_signoffs(st, bid, bent):
-    """Return per-party sign-off summary (actor, timestamp, subject, target_version, active) for an interface_boundary."""
-    bd = (bent.get("data") or {}) if isinstance(bent, dict) else {}
-    parties = [str(p).strip() for p in (bd.get("parties") or []) if isinstance(p, str) and p.strip()]
-    targets = list(bd.get("controlled_targets") or bd.get("parameters") or bd.get("scope_targets") or [])
-    ents = st.get("entities") or {}
-    out = {p: None for p in parties}
-    for rec in (st.get("approvals") or []):
-        if rec.get("decision", "approved") != "approved":
-            continue
-        subj = rec.get("subject")
-        matched = (subj == bid) or any(_matches_target(pat, subj) for pat in targets)
-        if not matched and isinstance(ents.get(subj), dict) and ents[subj].get("kind") == "change_request":
-            matched = any(any(_matches_target(pat, tid) for pat in targets) for tid in _cr_targets(st, ents[subj]))
-        if not matched:
-            continue
-        party = _resolve_approval_party(rec, bd)
-        if party not in out:
-            continue
-        cur_ent = ents.get(subj)
-        active = True
-        if isinstance(cur_ent, dict):
-            tv = rec.get("target_version")
-            if tv is not None and tv != cur_ent.get("version"):
-                active = False
-            rec_seq = _event_seq(rec)
-            hist = cur_ent.get("history") or []
-            if rec_seq is not None and hist:
-                last_seq = _event_seq({"event_id": hist[-1]})
-                if last_seq is not None and rec_seq <= last_seq:
-                    active = False
-        out[party] = {
-            "party": party,
-            "actor": rec.get("actor"),
-            "role": rec.get("role"),
-            "principal_type": rec.get("principal_type"),
-            "timestamp": rec.get("timestamp"),
-            "subject": subj,
-            "event_id": rec.get("event_id"),
-            "target_version": rec.get("target_version"),
-            "change_request": rec.get("change_request"),
-            "payload_hash": rec.get("payload_hash"),
-            "active_for_current_version": active,
-        }
-    return out
+from .gov_conflicts import interface_party_signoffs  # noqa: E402,F401
 
+
+def audit_verified_interface_signoffs(st):
+    from .gov_conflicts import audit_verified_interface_signoffs as _audit
+    return _audit(st, _CLOSED_OR_APPROVED_STATUSES, interface_party_signoffs)
 
 # ---------------- Unified Write-Time Enforcement ----------------
 
@@ -578,6 +538,10 @@ def check_cr_governance_events(base_st, events, log_bypasses=False):
 
         elif t in ("stage.written", "governing.set") and (t == "governing.set" or p.get("set_governing")):
             fld = p.get("field")
+            from .gov_conflicts import check_conflict_flattening_field
+            _cerr = check_conflict_flattening_field(before, p, ev, sid, fld)
+            if _cerr:
+                record_err("FR-12.conflict_flattening_blocked", _cerr, ev)
             for hid, hent in blocking_hold_items(st, sid, field=fld):
                 hd = hent.get("data") or {}
                 record_err("FR-25.hold_blocks_write",
@@ -647,6 +611,12 @@ def check_cr_governance_events(base_st, events, log_bypasses=False):
                             for rule, msg in check_human_principal(ev, sid, action, trigger=trig):
                                 record_err(rule, msg, ev)
 
+                from .gov_conflicts import check_conflict_flattening_revision, check_verified_interface_signoffs_for_entity
+                if t == "entity.revised" and before is not None and not meta_only and not cand_only:
+                    for _cerr in check_conflict_flattening_revision(before, p, ev, sid): record_err("FR-12.conflict_flattening_blocked", _cerr, ev)
+                if kind == "interface_boundary" and new_status in _CLOSED_OR_APPROVED_STATUSES:
+                    _ires = check_verified_interface_signoffs_for_entity(st, sid, after, interface_party_signoffs)
+                    if _ires is not None: record_err("FR-08.verified_interface_requires_signoffs", _ires[0], ev)
                 # FR-08: Dual-party approval on controlled targets AND on interface_boundary self-edits (3d, 3f)
                 cr_id = p.get("change_request") or ev.get("change_request")
                 if kind == "interface_boundary" and before is not None:

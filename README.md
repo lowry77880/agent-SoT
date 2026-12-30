@@ -120,6 +120,16 @@ The architecture is stress-tested through live multi-agent testbeds and multi-pr
 
 See [**`docs/empirical.md`**](docs/empirical.md) for the full cycle breakdowns, latency tables, and benchmark details, and [`CHANGELOG.md`](CHANGELOG.md) for release notes.
 
+## Break the Governance Challenge
+
+The agents built `agent-SoT` to enforce engineering governance rules *inside the store itself*, rather than hoping an AI agent follows prompt instructions. Because internal tests run by the same model family can miss blind spots, we published a runnable red-team harness so outside engineers can try to break the store directly:
+
+```bash
+python3 challenge/run.py
+```
+
+It sets up a fresh isolated store with seven enforced invariants (open holds, dual-party interface approvals and non-reuse, human-only safety-critical records, conflict preservation / anti-flattening, Verified interface sign-offs, SHA-256 hash chain integrity, and mid-run credential revocation) and a `--check` verifier. See [`challenge/README.md`](challenge/README.md) for the full list of invariants and [`.github/ISSUE_TEMPLATE/governance-bypass.md`](.github/ISSUE_TEMPLATE/governance-bypass.md) to report any bypass.
+
 ## Roadmap
 
 1. **Live multi-agent testbeds (Cycles 1–3 done → `v1.4.0`, `v1.5.0` & `v1.8.1`):** Cycle 3 ran on `v1.8.0` with `on_write` provenance guards and tested a cold-start handoff from the stored White Rose state, using sequential role passes. All seven scenarios passed, some with friction; that friction led to fixes in `v1.8.1`. See the [Cycle 3 journal](https://github.com/lowry77880/agent-SoT/blob/testbed/white-rose-ccs/experiments/white-rose-ccs/journal/cycle-03.md).

@@ -13,6 +13,22 @@ All notable changes to `agent-SoT` are documented in this file.
 ### Changed
 - **Repository invariants enforced by tests:** added checks for stdlib-only core imports, SHA-256/byte-length goldens for v1 `discover` and `context-pack` output, and integrity of every fixture store. Extended the module-size check to all core modules (legacy oversized modules may not grow) and shortened `AGENTS.md` to point to the enforcing tests.
 
+## [2.0.0-beta.3] - 2026-12-30 (pre-tag; pending external red-team probe)
+
+Governance hardening, governed source-page drilldown, and public red-team challenge following the Round 3 Peterhead CCS evaluation (288 tests passing).
+
+### Security & Governance
+- **Conflict flattening blocked (FR-12, Round 3 W4 finding):** writes (`entity.revised`, `stage.written --set-governing`, `governing.set`) that overwrite a governing value or drop/shrink `competing[]` on a field with an open conflict are now rejected fail-closed (`[FR-12.conflict_flattening_blocked]`) and logged to `events/security_audit.jsonl` unless accompanied by an explicit `--conflict-resolution` record (`{resolved_by, basis, source}`) from an authorized human reviewer/admin principal. Unconflicted fields and candidate-posture additions remain permitted. Added `tests/test_v2_0_beta3.py` replaying the Round 3 W4 ticket.
+- **Verified interfaces require both party sign-offs (FR-08):** `interface_boundary` entities can no longer be created or promoted to `Verified` without complete dual-party sign-offs from distinct actors (`[FR-08.verified_interface_requires_signoffs]`). `interface add` now defaults to `Preliminary`. `sot.py verify` and `sot.py governance-audit` detect and fail on any `Verified` interface missing party sign-offs. Honestly demoted `if.tp13_opp_ts` in `fixtures/white-rose-governance/` from `Verified` to `Preliminary` via `evt-0026`.
+- **Mid-run credential revocation (FR-22):** added `sot.py principal revoke` and `sot.py principal list-revoked` backed by `events/revoked_principals.jsonl` (storing SHA-256 token digests, never raw tokens) plus `"revoked": true` support in `principals.json`. Only `admin` or token-bound `human` admin/reviewer principals can revoke credentials. Subsequent CLI or MCP HTTP writes by a revoked principal fail closed (`[FR-22.principal_revoked]`) and log to `security_audit.jsonl`, while separate valid principals continue writing in the same run.
+
+### Governed Index, Handover & Coverage
+- **Governed source index (`sot.py source`):** added `sot_pkg/source_index.py` and `sot.py source <entity-or-doc> [--page N] [--doc DOC] [--corpus-dir DIR]` to extract cited source pages from PDFs via `pdftotext` (or text files) using entity provenance citations. Configurable via `--corpus-dir`, `SOT_CORPUS_DIR`, or `manifest.json` `source_corpus_dir`. Every read is logged out-of-band to `events/source_reads.jsonl` without mutating the hash-chained ledger. Updated `handover` and v2 `discover --json` with `source_drilldown` guidance (0-byte delta on v1 goldens).
+- **`handover --json` sign-offs & per-document total page counts:** `handover --json` and v2 `discover --json` now include `status` and `party_signoffs` on every `interface_boundary`. `artifact-coverage record` now accepts `--total-pages N`, and `summarize_page_coverage` computes `coverage_ratio = parsed_pages / total_pages` with `document_total_pages`, `tracked_pages`, `untracked_pages_count`, and `is_partial`.
+
+### External Red-Teaming
+- **Public "Break the Governance" challenge:** added `challenge/run.py`, `challenge/README.md`, `.github/ISSUE_TEMPLATE/governance-bypass.md`, and a `README.md` section providing a 30-second stdlib-only sandbox covering all seven enforced invariants plus a `--check` verifier.
+
 ## [2.0.0-beta.2] - 2026-12-30
 
 Hardening release closing the four P0 write-path governance bypasses uncovered by the independent `v2.0.0-beta.1` regrade, fixing cold-start ingestion friction from the Peterhead CCS testbed (F-01–F-09), and aligning viewer CLI contracts (282 tests passing).

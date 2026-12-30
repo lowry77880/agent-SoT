@@ -277,8 +277,8 @@ def load_principals(principals_file):
         if ptype not in ("human", "agent"):
             raise SotError(f"mcp --http: principal_type must be 'human' or 'agent', got {ptype!r}")
         entry = {"actor": actor.strip(), "role": role.strip(), "principal_type": ptype}
-        if info.get("party"):
-            entry["party"] = str(info["party"]).strip()
+        if info.get("party"): entry["party"] = str(info["party"]).strip()
+        if info.get("revoked") is True: entry["revoked"] = True
         out[tok] = entry
     if not out:
         raise SotError("mcp --http: --principals-file contains no token principals (fail-closed)")
@@ -409,12 +409,11 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
                 if not auth.startswith("Bearer "):
                     return False
                 cand = auth[7:].encode()
-                matched = None
+                matched, matched_tok = None, None
                 for tok, pr in hub.principals.items():
-                    if hmac.compare_digest(cand, tok.encode()):
-                        matched = pr
-                if matched is None:
-                    return False
+                    if hmac.compare_digest(cand, tok.encode()): matched, matched_tok = pr, tok
+                from .gov_principals import is_http_principal_revoked
+                if matched is None or is_http_principal_revoked(matched, matched_tok): return False
                 self._principal = matched
                 return True
             if not hub.token:

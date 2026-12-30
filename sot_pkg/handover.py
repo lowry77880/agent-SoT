@@ -1,6 +1,6 @@
 """Phase handover briefing and cold-start orientation summaries for FR-16/FR-25/FR-08/FR-26."""
 from .gov_principals import list_subsystem_maturity
-from .gov_rules import is_hold_item_open, query_rejected_alternatives
+from .gov_rules import interface_party_signoffs, is_hold_item_open, query_rejected_alternatives
 from .provenance import is_provenance_conflicted
 
 
@@ -29,9 +29,11 @@ def governance_v2_orientation_summary(st):
         elif k == "interface_boundary" and str(ent.get("status", "")).lower() not in ("superseded", "retired"):
             interfaces.append({
                 "subject": sid,
+                "status": ent.get("status"),
                 "interface_point": d.get("interface_point"),
                 "parties": d.get("parties") or [],
                 "controlled_targets": d.get("controlled_targets") or d.get("parameters") or [],
+                "party_signoffs": interface_party_signoffs(st, sid, ent),
             })
     maturity = list_subsystem_maturity(st)
     if not (rej or open_holds or interfaces or maturity):
@@ -59,7 +61,7 @@ def governance_v2_orientation_summary(st):
 
 
 def attach_v2_orientation(payload, st):
-    """Attach optional v2 orientation blocks (governance_v2 + coverage_warnings) when present."""
+    """Attach optional v2 orientation blocks (governance_v2 + coverage_warnings + source_drilldown) when present."""
     gv2 = governance_v2_orientation_summary(st)
     if gv2:
         payload["governance_v2"] = gv2
@@ -67,6 +69,14 @@ def attach_v2_orientation(payload, st):
     cov_w = store_coverage_warnings(st)
     if cov_w:
         payload["coverage_warnings"] = cov_w
+    from .source_index import resolve_corpus_dir
+    cdir = resolve_corpus_dir()
+    if gv2 or cov_w or cdir:
+        payload["source_drilldown"] = {
+            "command": "sot.py source <entity-or-doc> [--page N]",
+            "corpus_configured": bool(cdir),
+            "guidance": "The store is a governed index over source documents. Use 'sot.py source <entity-or-doc> [--page N]' to read cited source pages when store summaries lack detail.",
+        }
     return payload
 
 
@@ -165,9 +175,11 @@ def build_handover_brief(st, scope=None, phase=None):
             })
         elif k == "interface_boundary":
             interfaces.append({
-                "subject": sid, "title": ent.get("title"), "interface_point": d.get("interface_point"),
+                "subject": sid, "title": ent.get("title"), "status": ent.get("status"),
+                "interface_point": d.get("interface_point"),
                 "parties": d.get("parties") or [], "controlled_targets": d.get("controlled_targets") or [],
                 "protective_devices": d.get("protective_devices") or [],
+                "party_signoffs": interface_party_signoffs(st, sid, ent),
             })
         elif k not in ("rejected_alternative", "change_request"):
             baseline_params.append({
@@ -246,6 +258,10 @@ def build_handover_brief(st, scope=None, phase=None):
         "rejected_alternatives": rejected,
         "interface_boundaries": interfaces,
         "subsystem_maturity": maturity,
+        "source_drilldown": {
+            "command": "sot.py source <entity-or-doc> [--page N]",
+            "guidance": "This store is a governed index over source documents. When a store summary lacks detail, run 'sot.py source <entity-or-doc> [--page N]' to read the cited source page directly (reads are logged).",
+        },
     }
 
 
@@ -276,9 +292,14 @@ def render_handover_markdown(brief):
         L.append(f"- `{r['subject']}` ({r['phase']}, serves `{r['decision_ref']}`): **{r['option']}** — {r['reason']} | evidence={', '.join(r['evidence_refs'])} | reopen_if={rc}")
     L += ["", f"## 8. Interface Boundaries ({len(brief['interface_boundaries'])})"]
     for ib in brief["interface_boundaries"]:
-        L.append(f"- `{ib['subject']}` @ {ib.get('interface_point') or 'unspecified'}: {' vs '.join(ib['parties'])} | controls={', '.join(ib['controlled_targets'])}")
+        ps = ib.get("party_signoffs") or {}
+        ps_s = ", ".join(f"{p}={(ps[p].get('actor') if isinstance(ps.get(p), dict) else 'missing')}" for p in ib["parties"])
+        L.append(f"- `{ib['subject']}` ({ib.get('status') or 'unspecified'}) @ {ib.get('interface_point') or 'unspecified'}: {' vs '.join(ib['parties'])} | signoffs: {ps_s} | controls={', '.join(ib['controlled_targets'])}")
     L += ["", f"## 9. Subsystem Maturity & Gates ({len(brief['subsystem_maturity'])})"]
     for m in brief["subsystem_maturity"]:
         gates = [g["gate"] if isinstance(g, dict) else str(g) for g in m["completed_gates"]]
         L.append(f"- `{m['subject']}`: {m['maturity_level'] or 'unspecified'} | gates={', '.join(gates) or 'none'}")
+    sd = brief.get("source_drilldown")
+    if isinstance(sd, dict):
+        L += ["", "## 10. Source Document Drilldown", f"- {sd.get('guidance')} (command: `{sd.get('command')}`)"]
     return "\n".join(L)

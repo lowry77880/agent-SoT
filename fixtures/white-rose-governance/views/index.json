@@ -1,10 +1,10 @@
 {
   "generated_from": "events/events.jsonl",
-  "log_head": "e9c8e188ef7332d6d9edd7c15e162004f720e8477d3df55e282f03e5e7701fc8",
-  "head_event": "evt-0025",
+  "log_head": "0628476b79bf0e09b2ab498fb52d7370095c8a2f5feedfab528a4e44faa7e639",
+  "head_event": "evt-0026",
   "default_input_set": "baseline-v1",
   "counts": {
-    "events": 25,
+    "events": 26,
     "entities": 19,
     "input_sets": 1,
     "input_sets_active": 1,
@@ -16,9 +16,9 @@
     "issues_resolved": 0
   },
   "status_counts": {
-    "Preliminary": 5,
+    "Preliminary": 6,
     "Calculated": 0,
-    "Verified": 16
+    "Verified": 15
   },
   "entities": [
     "decision.landfall_method (decision v1, Verified)",
@@ -30,7 +30,7 @@
     "doc.k12 (document v2, Verified)",
     "doc.k33 (document v2, Verified)",
     "hold.tp13_thermal_relief (hold_item v1, Preliminary)",
-    "if.tp13_opp_ts (interface_boundary v1, Verified)",
+    "if.tp13_opp_ts (interface_boundary v1, Preliminary)",
     "project.white_rose_governance (project v1, Preliminary)",
     "ra.direct_pipe_landfall (rejected_alternative v1, Verified)",
     "ra.downhole_choking (rejected_alternative v1, Verified)",

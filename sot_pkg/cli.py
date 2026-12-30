@@ -165,6 +165,7 @@ def main(argv=None):
     p.add_argument("--payload", dest="payload", help="full raw event payload JSON string or @file (alternative to --data)")
     p.add_argument("--change-request", "--cr", dest="change_request", help="approved change_request ID (required under post-baseline change control)")
     p.add_argument("--field-provenance", dest="field_provenance", help="per-field provenance JSON object or @file ({field: {basis: cited|derived|measured|decided|assumed|inherited|projected, sources:[{document,page?,table?,ref?}], competing:[{value,source}], rationale?, decision_ref?}})")
+    p.add_argument("--conflict-resolution", dest="conflict_resolution", help="explicit conflict resolution JSON object or @file ({resolved_by, basis, source}) required to resolve an open competing-value conflict")
     p.add_argument("--supersedes-calc", dest="supersedes_calc", action="append", default=None, help="record calc basis on a specified field: '<binding>:<output>' or '<field>=<binding>:<output>'")
     p.add_argument("--posture", choices=["governing", "candidate"], default="governing", help="claim posture (candidate never overwrites governing values)")
     p.add_argument("--unset", help="comma-separated data keys to delete on entity.revised (null-tombstone; also removes orphaned field_provenance)")
@@ -538,8 +539,8 @@ def main(argv=None):
     ugs.add_argument("--role", help="optional acting role")
     ugs.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
 
-    from .cli_claims import attach_claims_args, register_claims_subcommands; from .cli_artifacts import attach_alpha4_args, register_artifact_subcommands; from .gov_cli import register_gov_cli, run_with_principal; from .cli_cr_reads import attach_cr_read_args, register_cr_read_subcommands
-    attach_temporal_and_stage_args(read_p=r, view_ps=_view_ps, val_p=vl, prop_p=p); register_lifecycle_subparsers(sp); attach_claims_args(read_p=r, query_p=q, delta_p=dl, cmp_p=cm, mcp_p=mcpp); register_claims_subcommands(sp); attach_alpha4_args(prop_p=p, val_p=vl); register_artifact_subcommands(sp); register_gov_cli(sp, ap); register_cr_read_subcommands(sp); attach_cr_read_args(sp, read_p=r, query_p=q)
+    from .cli_claims import attach_claims_args, register_claims_subcommands; from .cli_artifacts import attach_alpha4_args, register_artifact_subcommands; from .gov_cli import register_gov_cli, run_with_principal; from .cli_cr_reads import attach_cr_read_args, register_cr_read_subcommands; from .source_index import register_source_subcommand
+    attach_temporal_and_stage_args(read_p=r, view_ps=_view_ps, val_p=vl, prop_p=p); register_lifecycle_subparsers(sp); attach_claims_args(read_p=r, query_p=q, delta_p=dl, cmp_p=cm, mcp_p=mcpp); register_claims_subcommands(sp); attach_alpha4_args(prop_p=p, val_p=vl); register_artifact_subcommands(sp); register_gov_cli(sp, ap); register_source_subcommand(sp); register_cr_read_subcommands(sp); attach_cr_read_args(sp, read_p=r, query_p=q)
     a = ap.parse_args(argv)
     if a.root:
         set_root(a.root)

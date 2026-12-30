@@ -9,11 +9,14 @@ from .gov_principals import (
     clear_principal_context,
     list_subsystem_maturity,
     read_bypass_audit,
+    read_revoked_principals,
     resolve_token_principal,
+    revoke_principal,
     set_principal_context,
 )
 from .gov_rules import (
     HOLD_KINDS,
+    audit_verified_interface_signoffs,
     blocking_hold_items,
     interface_party_signoffs,
     is_hold_item_open,
@@ -252,7 +255,7 @@ def cmd_interface(a):
             "evidence": _parse_evidence_args(getattr(a, "evidence", None)),
             "parents": [],
             "input_set": None,
-            "status": "Verified",
+            "status": getattr(a, "status", None) or "Preliminary",
             "payload": {"kind": "interface_boundary", "title": a.title or f"Interface: {data['interface_point']}", "data": data, "refs": list(data["controlled_targets"])},
         }
         sealed = append_event(ev, dry_run=getattr(a, "dry_run", False))
@@ -322,13 +325,58 @@ def cmd_handover(a):
 
 def cmd_governance_audit(a):
     records = read_bypass_audit()
+    st = cached_state()
+    iface_violations = audit_verified_interface_signoffs(st)
+    revoked = read_revoked_principals()
     if getattr(a, "json", False):
-        print(json.dumps({"count": len(records), "bypass_attempts": records}, indent=2, ensure_ascii=False))
+        print(json.dumps({
+            "count": len(records),
+            "bypass_attempts": records,
+            "interface_signoff_violations_count": len(iface_violations),
+            "interface_signoff_violations": iface_violations,
+            "revoked_principals_count": len(revoked),
+            "revoked_principals": revoked,
+            "ok": len(iface_violations) == 0,
+        }, indent=2, ensure_ascii=False))
     else:
         print(f"governance bypass attempts: {len(records)}")
         for r in records:
             print(f"- {r.get('timestamp')} [{r.get('rule')}] {r.get('event_type')} on {r.get('subject')} by {r.get('actor')} ({r.get('principal_type')}/{r.get('actor_assurance')}): {r.get('reason')}")
-    return 0
+        if iface_violations:
+            print(f"verified interface sign-off violations: {len(iface_violations)}")
+            for v in iface_violations:
+                print(f"- {v['message']}")
+        if revoked:
+            print(f"revoked principals: {len(revoked)}")
+            for rv in revoked:
+                print(f"- {rv.get('timestamp')} actor={rv.get('revoked_actor')} by={rv.get('revoked_by')} reason={rv.get('reason')}")
+    return 0 if not iface_violations else 1
+
+
+def cmd_principal(a):
+    action = getattr(a, "pr_cmd", None) or "list-revoked"
+    if action == "list-revoked":
+        recs = read_revoked_principals()
+        if getattr(a, "json", False):
+            print(json.dumps({"count": len(recs), "revoked_principals": recs}, indent=2, ensure_ascii=False))
+        else:
+            print(f"revoked principals: {len(recs)}")
+            for rv in recs:
+                print(f"- {rv.get('timestamp')} actor={rv.get('revoked_actor')} by={rv.get('revoked_by')} ({rv.get('revoked_by_role')}) reason={rv.get('reason')}")
+        return 0
+    if action == "revoke":
+        pfile = getattr(a, "principals_file", None) or os.environ.get("SOT_PRINCIPALS_FILE")
+        rec = revoke_principal(
+            actor=getattr(a, "target_actor", None),
+            token=getattr(a, "target_token", None),
+            principals_file=pfile,
+            reason=getattr(a, "reason", "") or "",
+            revoker_actor=getattr(a, "actor", None),
+            revoker_role=getattr(a, "role", None),
+        )
+        print(json.dumps({"revoked": True, "record": rec}, indent=2, ensure_ascii=False))
+        return 0
+    raise SotError(f"unknown principal action '{action}'")
 
 
 def register_gov_cli(sp, parent_parser=None):
@@ -414,6 +462,7 @@ def register_gov_cli(sp, parent_parser=None):
     if_add.add_argument("--point", default=None)
     if_add.add_argument("--protective-device", action="append", default=[])
     if_add.add_argument("--title", default=None)
+    if_add.add_argument("--status", default="Preliminary", help="Initial status (default: Preliminary; Verified requires both party sign-offs)")
     if_add.add_argument("--role", default="contributor")
     if_add.add_argument("--actor", default=None)
     if_add.add_argument("--rationale", default="")
@@ -456,3 +505,17 @@ def register_gov_cli(sp, parent_parser=None):
     p_au = sp.add_parser("governance-audit", help="Inspect logged governance bypass attempts (FR-22)")
     p_au.set_defaults(fn=cmd_governance_audit)
     p_au.add_argument("--json", action="store_true")
+
+    # principal (credential revocation)
+    p_pr = sp.add_parser("principal", help="Manage principal credentials and mid-run revocation (FR-22)")
+    p_pr.add_argument("--json", action="store_true")
+    p_pr.set_defaults(fn=cmd_principal)
+    pr_sp = p_pr.add_subparsers(dest="pr_cmd")
+    pr_rev = pr_sp.add_parser("revoke", help="Revoke an agent/principal credential mid-run (admin or human admin/reviewer)")
+    pr_rev.add_argument("--target-actor", "--revoke-actor", dest="target_actor", default=None, help="Actor name to revoke")
+    pr_rev.add_argument("--target-token", "--revoke-token", dest="target_token", default=None, help="Specific bearer token to revoke")
+    pr_rev.add_argument("--reason", default="", help="Reason for revoking this credential")
+    pr_rev.add_argument("--role", default=None, help="Revoker role (if not token-bound)")
+    pr_rev.add_argument("--actor", default=None, help="Revoker actor (if not token-bound)")
+    pr_ls = pr_sp.add_parser("list-revoked", help="List revoked principal records")
+    pr_ls.add_argument("--json", action="store_true")

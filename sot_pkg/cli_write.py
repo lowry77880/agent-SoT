@@ -199,6 +199,7 @@ def cmd_propose(a):
     if getattr(a, "field_provenance", None):
         fp_obj = _load_json_obj(a.field_provenance, "--field-provenance")
         payload["field_provenance"] = {**(payload.get("field_provenance") if isinstance(payload.get("field_provenance"), dict) else {}), **fp_obj}
+    if getattr(a, "conflict_resolution", None): payload["conflict_resolution"] = _load_json_obj(a.conflict_resolution, "--conflict-resolution")
     if getattr(a, "supersedes_calc", None):
         from .governance import apply_supersedes_calc; apply_supersedes_calc(st, payload, a.supersedes_calc)
     if getattr(a, "posture", "governing") == "candidate" and a.type in ("entity.created", "entity.revised", "requirement.defined", "decision.recorded", "project.defined"):

@@ -24,6 +24,7 @@ __all__ = [
     "validate_page_coverage_record",
     "validate_page_coverage_list",
     "merge_page_coverage",
+    "entity_document_total_pages",
     "summarize_page_coverage",
     "find_related_coverage_warnings",
     "store_coverage_warnings",
@@ -99,8 +100,24 @@ def merge_page_coverage(existing, updates):
     return [by_key[k] for k in sorted(by_key.keys())]
 
 
-def summarize_page_coverage(records):
-    """Return aggregate coverage summary dict for a page_coverage list."""
+def entity_document_total_pages(entity_or_data):
+    """Extract optional per-document total page count from an entity or its data dict."""
+    d = entity_or_data.get("data") if isinstance(entity_or_data, dict) and isinstance(entity_or_data.get("data"), dict) else entity_or_data
+    if not isinstance(d, dict):
+        return None
+    for k in ("total_pages", "document_total_pages", "page_count"):
+        v = d.get(k)
+        if isinstance(v, int) and not isinstance(v, bool) and v >= 1:
+            return v
+    return None
+
+
+def summarize_page_coverage(records, document_total_pages=None):
+    """Return aggregate coverage summary dict for a page_coverage list.
+
+    When document_total_pages is provided, coverage_ratio = parsed_pages / total_pages
+    where total_pages = max(document_total_pages, tracked_pages).
+    """
     counts = {s: 0 for s in PAGE_COVERAGE_STATES}
     unparsed_pages = []
     parsed_count = 0
@@ -114,14 +131,21 @@ def summarize_page_coverage(records):
             unparsed_pages.append(rec.get("page"))
         elif st in PAGE_COVERAGE_STATES:
             parsed_count += 1
-    total = sum(counts.values())
+    tracked = sum(counts.values())
+    doc_tot = document_total_pages if (isinstance(document_total_pages, int) and not isinstance(document_total_pages, bool) and document_total_pages >= 1) else None
+    total = max(doc_tot, tracked) if doc_tot is not None else tracked
+    untracked = max(0, total - tracked)
     return {
         "total_pages": total,
+        "document_total_pages": doc_tot,
+        "tracked_pages": tracked,
+        "untracked_pages_count": untracked,
         "parsed_pages": parsed_count,
         "unparsed_pages": sorted(p for p in unparsed_pages if isinstance(p, int)),
         "counts_by_state": counts,
         "coverage_ratio": round(parsed_count / total, 4) if total else None,
         "has_unparsed": bool(unparsed_pages),
+        "is_partial": bool(unparsed_pages) or untracked > 0,
     }
 
 
@@ -146,7 +170,7 @@ def find_related_coverage_warnings(st, entity_id, entity_body):
     data = entity_body.get("data") if isinstance(entity_body, dict) else {}
     own_cov = data.get("page_coverage") if isinstance(data, dict) else None
     if isinstance(own_cov, list) and own_cov:
-        summ = summarize_page_coverage(own_cov)
+        summ = summarize_page_coverage(own_cov, document_total_pages=entity_document_total_pages(data))
         if summ["has_unparsed"]:
             warnings.append({
                 "code": "unparsed_artifact_pages",
@@ -171,7 +195,7 @@ def find_related_coverage_warnings(st, entity_id, entity_body):
         ocov = odata.get("page_coverage")
         if not isinstance(ocov, list) or not ocov:
             continue
-        summ = summarize_page_coverage(ocov)
+        summ = summarize_page_coverage(ocov, document_total_pages=entity_document_total_pages(odata))
         if not summ["has_unparsed"]:
             continue
         other_slug = other_id.split(".", 1)[1] if "." in other_id else other_id
@@ -211,7 +235,7 @@ def store_coverage_warnings(st):
         pcov = data.get("page_coverage")
         if not isinstance(pcov, list) or not pcov:
             continue
-        summ = summarize_page_coverage(pcov)
+        summ = summarize_page_coverage(pcov, document_total_pages=entity_document_total_pages(data))
         if summ["has_unparsed"]:
             warnings.append({
                 "code": "unparsed_artifact_pages",

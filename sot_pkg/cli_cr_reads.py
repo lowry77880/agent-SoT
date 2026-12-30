@@ -22,7 +22,7 @@ from .checkpoints import (
     save_workspace_checkpoint,
 )
 from .context_values import merge_context_value, parse_context_filter, validate_context_envelope
-from .coverage import merge_page_coverage, PAGE_COVERAGE_STATES, summarize_page_coverage
+from .coverage import entity_document_total_pages, merge_page_coverage, PAGE_COVERAGE_STATES, summarize_page_coverage
 from .quantities import build_unit_table
 
 __all__ = [
@@ -74,7 +74,7 @@ def cmd_artifact_coverage(a):
             cov_list = list((ent.get("data") or {}).get("page_coverage") or [])
             if not cov_list and ent.get("kind") not in ("document", "artifact"):
                 continue
-            summ = summarize_page_coverage(cov_list)
+            summ = summarize_page_coverage(cov_list, document_total_pages=entity_document_total_pages(ent))
             total_pages += summ["total_pages"]
             parsed_pages += summ["parsed_pages"]
             unparsed_total += len(summ["unparsed_pages"])
@@ -113,7 +113,7 @@ def cmd_artifact_coverage(a):
         print(json.dumps({
             "op": "artifact_coverage_show",
             "entity_id": eid,
-            "summary": summarize_page_coverage(cov),
+            "summary": summarize_page_coverage(cov, document_total_pages=entity_document_total_pages(ent)),
             "page_coverage": cov,
         }, indent=2, ensure_ascii=False))
         return 0
@@ -137,11 +137,16 @@ def cmd_artifact_coverage(a):
         if getattr(a, "notes", None):
             rec["notes"] = a.notes
         updates.append(rec)
-    if not updates:
-        raise SotError("artifact-coverage record requires --page/--state or --pages-json")
+    req_total = getattr(a, "total_pages", None)
+    if req_total is not None and int(req_total) < 1:
+        raise SotError("--total-pages must be a positive integer")
+    if not updates and req_total is None:
+        raise SotError("artifact-coverage record requires --page/--state, --pages-json, or --total-pages")
 
     cur_data = copy.deepcopy(ent.get("data") or {})
-    merged = merge_page_coverage(cur_data.get("page_coverage") or [], updates)
+    if req_total is not None:
+        cur_data["total_pages"] = int(req_total)
+    merged = merge_page_coverage(cur_data.get("page_coverage") or [], updates) if updates else list(cur_data.get("page_coverage") or [])
     cur_data["page_coverage"] = merged
     ev = {
         "type": "entity.revised",
@@ -164,7 +169,7 @@ def cmd_artifact_coverage(a):
         "dry_run": bool(getattr(a, "dry_run", False)),
         "entity_id": eid,
         "event_id": sealed["event_id"],
-        "summary": summarize_page_coverage(merged),
+        "summary": summarize_page_coverage(merged, document_total_pages=entity_document_total_pages(cur_data)),
         "page_coverage": merged,
     }, indent=2, ensure_ascii=False))
     return 0
@@ -422,6 +427,7 @@ def register_cr_read_subcommands(sp):
     acr.add_argument("--artifact-field", dest="artifact_field")
     acr.add_argument("--notes")
     acr.add_argument("--pages-json", dest="pages_json", help="JSON array of {page, state, confidence?, linked_entities?, notes?}")
+    acr.add_argument("--total-pages", dest="total_pages", type=int, default=None, help="Total page count of the source document (coverage = parsed/total)")
     acr.add_argument("--role", required=True)
     acr.add_argument("--actor")
     acr.add_argument("--rationale")

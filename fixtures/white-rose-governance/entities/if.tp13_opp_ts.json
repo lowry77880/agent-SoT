@@ -2,12 +2,13 @@
   "id": "if.tp13_opp_ts",
   "kind": "interface_boundary",
   "history": [
-    "evt-0016"
+    "evt-0016",
+    "evt-0026"
   ],
   "versions": {
     "1": {
       "version": 1,
-      "status": "Verified",
+      "status": "Preliminary",
       "data": {
         "interface_point": "TP-13 (Drax AGI)",
         "parties": [
@@ -38,7 +39,7 @@
     }
   },
   "version": 1,
-  "status": "Verified",
+  "status": "Preliminary",
   "data": {
     "interface_point": "TP-13 (Drax AGI)",
     "parties": [

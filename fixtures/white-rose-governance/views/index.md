@@ -1,6 +1,6 @@
 # Agent index (materialized from events/events.jsonl; do not edit)
 
-- events: 25 (head e9c8e188ef73)
+- events: 26 (head 0628476b79bf)
 - default_input_set: baseline-v1
 - active: 19 entities, 1 input_sets (0 historical), 0 bindings (0 retired), 0 open issues (0 resolved)
 
@@ -14,7 +14,7 @@
 - doc.k12 (document v2, Verified)
 - doc.k33 (document v2, Verified)
 - hold.tp13_thermal_relief (hold_item v1, Preliminary)
-- if.tp13_opp_ts (interface_boundary v1, Verified)
+- if.tp13_opp_ts (interface_boundary v1, Preliminary)
 - project.white_rose_governance (project v1, Preliminary)
 - ra.direct_pipe_landfall (rejected_alternative v1, Verified)
 - ra.downhole_choking (rejected_alternative v1, Verified)

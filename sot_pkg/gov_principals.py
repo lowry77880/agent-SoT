@@ -1,4 +1,5 @@
 """FR-22 principal binding & bypass audit log, plus FR-26 subsystem maturity (stdlib only)."""
+import hashlib
 import json
 import os
 import threading
@@ -74,13 +75,121 @@ def apply_principal_defaults(event):
     return event
 
 
-def resolve_token_principal(principals_file, token, claimed_actor=None, claimed_role=None):
+def revocation_log_path(root=None):
+    r = root or core.ROOT
+    return os.path.join(r, "events", "revoked_principals.jsonl")
+
+
+def token_digest(token):
+    return hashlib.sha256(str(token).encode("utf-8")).hexdigest()
+
+
+def read_revoked_principals(root=None):
+    """Read all revocation records from events/revoked_principals.jsonl."""
+    path = revocation_log_path(root)
+    if not os.path.isfile(path):
+        return []
+    out = []
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            s = line.strip()
+            if s:
+                out.append(json.loads(s))
+    return out
+
+
+def is_principal_revoked(token=None, actor=None, root=None):
+    """Return matching revocation record if token or actor has been revoked, else None."""
+    tdig = token_digest(token) if token else None
+    for rec in read_revoked_principals(root):
+        hashes = rec.get("revoked_token_hashes") or []
+        if rec.get("revoked_token_hash"):
+            hashes = list(hashes) + [rec["revoked_token_hash"]]
+        if tdig and tdig in hashes:
+            return rec
+        if actor and rec.get("revoked_actor") and rec.get("revoked_actor") == actor:
+            return rec
+    return None
+
+
+def revoke_principal(actor=None, token=None, principals_file=None, reason="",
+                     revoker_actor=None, revoker_role=None, root=None):
+    """Revoke an agent/principal credential mid-run (requires admin role or token-bound human admin/reviewer)."""
+    if not actor and not token:
+        raise SotError("[FR-22.revocation_target_required] revoke requires --actor or --token")
+    ctx = get_principal_context()
+    eff_role = ctx.get("role") or revoker_role or "observer"
+    eff_actor = ctx.get("actor") or revoker_actor or f"{eff_role}-cli"
+    eff_ptype = ctx.get("principal_type")
+    is_human_auth = (eff_ptype == "human" and eff_role in ("admin", "reviewer"))
+    is_admin_auth = (eff_role == "admin" and eff_ptype != "agent")
+    if not (is_human_auth or is_admin_auth):
+        msg = (
+            f"[FR-22.revocation_unauthorized] principal '{eff_actor}' "
+            f"(role={eff_role!r}, principal_type={eff_ptype!r}) is not authorized to revoke credentials; "
+            f"requires admin role or token-bound human admin/reviewer"
+        )
+        log_bypass_attempt(
+            "FR-22.revocation_unauthorized",
+            {"type": "principal.revoked", "subject": actor or "token", "actor": eff_actor,
+             "role": eff_role, "principal_type": eff_ptype or "agent"},
+            msg,
+            root=root,
+        )
+        raise SotError(msg)
+
+    hashes = []
+    resolved_actor = actor
+    if token:
+        hashes.append(token_digest(token))
+    if principals_file and os.path.isfile(principals_file):
+        from .mcp_http import load_principals
+        principals = load_principals(principals_file)
+        for tok, info in principals.items():
+            if token and tok == token and not resolved_actor:
+                resolved_actor = info.get("actor")
+            if actor and info.get("actor") == actor:
+                d = token_digest(tok)
+                if d not in hashes:
+                    hashes.append(d)
+
+    rec = {
+        "timestamp": now_iso(),
+        "event": "PRINCIPAL_REVOKED",
+        "revoked_actor": resolved_actor,
+        "revoked_token_hashes": hashes,
+        "revoked_by": eff_actor,
+        "revoked_by_role": eff_role,
+        "revoked_by_principal_type": eff_ptype or "self_asserted",
+        "reason": (reason or "").strip() or "credential revoked",
+    }
+    path = revocation_log_path(root)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(rec, ensure_ascii=False, sort_keys=True) + "\n")
+    return rec
+
+
+def resolve_token_principal(principals_file, token, claimed_actor=None, claimed_role=None, root=None):
     """Resolve a bearer token against a server-side principals JSON file (fail-closed)."""
     from .mcp_http import load_principals
     principals = load_principals(principals_file)
     info = principals.get(token)
     if not info:
         raise SotError("[FR-22.invalid_principal_token] token not found in principals file (fail-closed)")
+    rev_rec = is_principal_revoked(token=token, actor=info.get("actor"), root=root)
+    if info.get("revoked") is True or rev_rec is not None:
+        reason = (rev_rec.get("reason") if isinstance(rev_rec, dict) else None) or "marked revoked in principals file"
+        msg = f"[FR-22.principal_revoked] principal token for '{info['actor']}' has been revoked ({reason}) (fail-closed)"
+        log_bypass_attempt(
+            "FR-22.principal_revoked",
+            {"type": "auth.token", "subject": info["actor"], "actor": info["actor"],
+             "role": info["role"], "principal_type": info.get("principal_type", "agent"),
+             "actor_assurance": "token_bound"},
+            msg,
+            root=root,
+        )
+        raise SotError(msg)
     if claimed_role is not None and str(claimed_role) != info["role"]:
         raise SotError(
             f"[FR-22.identity_binding] claimed role '{claimed_role}' does not match "
@@ -236,3 +345,17 @@ def list_subsystem_maturity(st):
                 "completed_gates": d.get("completed_gates") or [],
             })
     return out
+
+
+def is_http_principal_revoked(matched, token):
+    """Return True (and log bypass) if an HTTP bearer token principal has been revoked."""
+    if matched.get("revoked") is True or is_principal_revoked(token=token, actor=matched.get("actor")) is not None:
+        log_bypass_attempt(
+            "FR-22.principal_revoked",
+            {"type": "mcp.http_auth", "subject": matched.get("actor"), "actor": matched.get("actor"),
+             "role": matched.get("role"), "principal_type": matched.get("principal_type", "agent"),
+             "actor_assurance": "token_bound"},
+            f"[FR-22.principal_revoked] HTTP bearer token for '{matched.get('actor')}' has been revoked",
+        )
+        return True
+    return False

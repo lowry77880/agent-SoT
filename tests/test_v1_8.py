@@ -108,12 +108,13 @@ class TestV18GovernanceHardening(unittest.TestCase):
             self.assertNotEqual(bad_sod_conf.returncode, 0)
             self.assertIn("separation of duties", bad_sod_conf.stderr.lower())
 
-            # Independent actor lead.b CAN resolve the conflict
+            # Independent actor lead.b CAN resolve the conflict with an explicit conflict_resolution record (beta.3 FR-12)
             run_sot(
                 root, "propose", "--type", "entity.revised", "--subject", "system.loop",
                 "--role", "lead_eng", "--actor", "lead.b",
                 "--data", json.dumps({"max_pressure_bar": 16}),
                 "--field-provenance", json.dumps({"max_pressure_bar": {"kind": "sourced", "sources": [{"document": "docA"}]}}),
+                "--conflict-resolution", json.dumps({"resolved_by": "lead.b", "basis": "Independent resolution", "source": "docA"}),
                 "--rationale", "Independent resolution", "--evidence", "document:docA",
             )
 

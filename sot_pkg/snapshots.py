@@ -594,6 +594,10 @@ def verify_checkpoints(log_path=None, signing_key=None, signing_key_file=None,
         )
         errors.extend(a_err)
         warnings.extend(a_warn)
+    from .gov_rules import audit_verified_interface_signoffs
+    gov_violations = audit_verified_interface_signoffs(st)
+    for gv in gov_violations:
+        errors.append(gv["message"])
     out = {
         "ok": len(errors) == 0,
         "archive_segments": [os.path.basename(s) for s in segs],
@@ -601,6 +605,7 @@ def verify_checkpoints(log_path=None, signing_key=None, signing_key_file=None,
         "checkpoints_verified": verified,
         "warnings": warnings,
         "errors": errors,
+        "governance_violations": gov_violations,
     }
     if anchor_summary is not None:
         out["anchor"] = anchor_summary
