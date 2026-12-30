@@ -37,3 +37,22 @@ Status of the 8 Round 4 items (all fixed on `main` for `v2.0.0-beta.5`):
 8. **FIXED (LOW):** `is_disallowed_governed_edit()` now protects top-level `tags` on open holds, CRs, and `rejected_alternative` entities.
 - **Near-misses fixed:** `dual_party_on_controlled` enforced on `Verified` `entity.created` matching wildcard interfaces; `TIER_DATA_KEYS` unified between `gov_principals.py` and `authority.py`; candidate `author` overwritten instead of `setdefault`.
 - **Verification:** `_validate_authority_table()` fails closed at import on any unknown field/condition value, and `test_differential_table_vs_commit_gate_matrix` verifies 100% agreement across a 78-case generated matrix (324/324 tests passing).
+
+
+## Round 5 (d1e0164): open in v2.0.0-beta.5
+
+All 26 earlier bypasses were confirmed closed. The tester found 7 new issues (1 critical, 3 high, 2 medium, 1 low), listed in full in `redteam-round5.md`. Our beta.5 claim that every table condition is executed was overstated again: six or more declared condition values are still inert in `evaluate_authority_table()`. They are enforced, if at all, by imperative checks, and the 78-case differential matrix missed the scenarios where the two disagree (10 of 10 mismatched).
+
+1. CRITICAL: wrapping a tier field in a candidate envelope hides `safety_critical`, and the next event in the same batch can change a human-only value without authentication.
+2. HIGH: inert table conditions (`human_if_protected`, `dual_party_on_boundary_edit`, `policy_sod`, `block_closure`, `block_approval`, `verified_requires_human_if_protected`, `free_data_keys`).
+3. HIGH: policy separation of duties can be bypassed by swapping the CR target, replaying an approval indefinitely, batch ordering, or default admin roles.
+4. HIGH: a store can be initialized with policy but without a token, so it never latches governed mode.
+5. MEDIUM: `status.changed` to Calculated ignores holds and dual approval.
+6. MEDIUM: an agent reviewer can mark an entity with an open conflict as Verified.
+7. LOW: interface `tags` are still freely editable.
+
+### Where this leaves the security claims
+
+Five rounds of outside testing found 6, 3, 9, 8, and 7 issues. Every earlier bypass stays closed, but new ones keep appearing because enforcement has grown by patching. The honest position for beta.5: governance reliably stops cooperative agents from making mistakes, and has stopped every bypass reported so far. It is not yet proven against a determined adversary.
+
+The planned fix is a small governance kernel rewritten clean-room, where the table is the only evaluator, tested by a fuzzer that generates random event sequences and checks the invariants against an independent oracle, instead of relying on example tests. Until then, new reports go in this file.
