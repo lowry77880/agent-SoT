@@ -60,7 +60,7 @@ ROLES = ["architect", "structural_engineer", "energy_modeler", "homeowner",
          "admin", "contributor", "reviewer", "observer", "system"]
 # Domain-neutral core kinds; domain plugins add their own via ENTITY_KINDS (house: wall/opening/space).
 ENTITY_KINDS = ["project", "site", "assembly", "material",
-                "system", "requirement", "decision", "issue", "document", "change_request", "instrument"]
+                "system", "requirement", "decision", "issue", "document", "change_request", "instrument", "rejected_alternative", "hold_item", "interface_boundary"]
 EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requirement.defined",
                "input_set.defined", "input_set.promoted", "calc.bound", "calc.run_recorded", "calc.retired",
                "view.defined", "view.updated", "status.changed", "decision.recorded",
@@ -304,13 +304,13 @@ def seal(event, prev):
     event.setdefault("evidence", [])
     event.setdefault("payload", {})
     event.setdefault("actor_assurance", get_actor_assurance())
+    from .gov_principals import apply_principal_defaults; apply_principal_defaults(event)
     event["seq"] = (prev["seq"] + 1) if prev else 1
     event["event_id"] = f"evt-{event['seq']:04d}"
     event["prev_hash"] = prev["hash"] if prev else None
     event.pop("hash", None)
     event["hash"] = sha(event)
     return event
-
 
 
 def _prov_of(ev):
@@ -601,7 +601,7 @@ def apply_event(st, ev):
             "scope": p.get("scope"),
             "conditions": p.get("conditions"),
             "target_version": p.get("target_version"),
-            "actor": ev.get("actor"),
+            "actor": ev.get("actor"), "party": p.get("party") or ev.get("party"), "principal_type": ev.get("principal_type"),
             "role": ev.get("role"),
             "timestamp": ev.get("timestamp"),
             "rationale": ev.get("rationale"),

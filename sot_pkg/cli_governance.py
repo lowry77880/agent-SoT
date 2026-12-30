@@ -255,6 +255,8 @@ def cmd_approve(a):
         payload["conditions"] = a.conditions
     if target_version is not None:
         payload["target_version"] = target_version
+    if getattr(a, "party", None):
+        payload["party"] = a.party
     ev = {
         "type": "approval.recorded",
         "subject": sid,

@@ -273,7 +273,13 @@ def load_principals(principals_file):
         actor = info.get("actor")
         if not isinstance(role, str) or not role.strip() or not isinstance(actor, str) or not actor.strip():
             raise SotError(f"mcp --http: principal entry must include non-empty 'actor' and 'role'")
-        out[tok] = {"actor": actor.strip(), "role": role.strip()}
+        ptype = str(info.get("principal_type") or "agent").strip().lower()
+        if ptype not in ("human", "agent"):
+            raise SotError(f"mcp --http: principal_type must be 'human' or 'agent', got {ptype!r}")
+        entry = {"actor": actor.strip(), "role": role.strip(), "principal_type": ptype}
+        if info.get("party"):
+            entry["party"] = str(info["party"]).strip()
+        out[tok] = entry
     if not out:
         raise SotError("mcp --http: --principals-file contains no token principals (fail-closed)")
     return out
@@ -610,7 +616,11 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
                     out.append(_err(m.get("id"), -32001, viol))
                     continue
                 method = m.get("method") if isinstance(m, dict) else None
-                core.set_actor_assurance("token_bound" if pr else "self_asserted")
+                from .gov_principals import clear_principal_context, set_principal_context
+                if pr:
+                    set_principal_context(principal_type=pr.get("principal_type", "agent"), assurance="token_bound", party=pr.get("party"), actor=pr["actor"], role=pr["role"])
+                else:
+                    clear_principal_context()
                 try:
                     if method in ("resources/subscribe", "resources/unsubscribe"):
                         with hub.lock:
@@ -635,7 +645,7 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
                         with hub.rwlock.read_lock():
                             resp, _ = handle_mcp_message_with_notifications(m, subscriptions=None)
                 finally:
-                    core.set_actor_assurance("self_asserted")
+                    clear_principal_context()
                 self._audit(200, tool=tool_name, route=route)
                 if resp is not None:
                     out.append(resp)

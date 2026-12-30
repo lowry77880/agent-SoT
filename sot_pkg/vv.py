@@ -41,8 +41,10 @@ def check_claim(st, ev, independent=True):
     if auth:
         errs.append(auth)
     from .preflight import entity_hold_checks
+    from .gov_rules import check_hold_item_blocks_verification
     for _, reason, _ in entity_hold_checks(rid, req):
         errs.append(f"hold/seal violation: {reason}")
+    errs.extend(check_hold_item_blocks_verification(st, rid, req))
     perrs = validate_plan(d)
     if perrs:
         return errs + perrs

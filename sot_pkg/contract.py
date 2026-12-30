@@ -665,6 +665,7 @@ def get_schema_contract(op=None, event_type=None, full=True):
             "events": ev_index,
             "store_capabilities": {
                 **caps,
+                **({"governance": {k: v for k, v in caps["governance"].items() if v not in ("off", [], None)}} if "governance" in caps else {}),
                 "plugins": [{"path": pl["path"]} for pl in caps["plugins"]],
             },
         }

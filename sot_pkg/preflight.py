@@ -117,6 +117,17 @@ def may_write_preflight(
             _escalate("denied")
             reasons.append(reason)
             hints.append(hint)
+    from .gov_rules import blocking_hold_items, matching_interface_boundaries
+    for hid, hent in blocking_hold_items(st, subject, field):
+        hd = hent.get("data") or {}
+        _escalate("denied")
+        reasons.append(f"[FR-25.hold_blocks_write] open {hd.get('hold_kind', 'HOLD')} '{hid}' (owner={hd.get('owner')}) blocks '{subject}'")
+        hints.append(f"Close hold_item '{hid}' via an authorized reviewer before approving/finalizing '{subject}'.")
+    for bid, bent in matching_interface_boundaries(st, subject, field):
+        parties = (bent.get("data") or {}).get("parties") or []
+        _escalate("requires_cr")
+        reasons.append(f"[FR-08.dual_party_approval_required] interface_boundary '{bid}' requires dual-party approval from {parties}")
+        hints.append(f"Record approvals from all parties ({', '.join(parties)}) before modifying '{subject}'.")
 
     # 3. Active lease check (informational / conflict guard)
     try:
@@ -441,14 +452,18 @@ def check_hold_events(base_st, events):
 
 def enforce_hold_events(base_st, events):
     from .vv import check_verification_events
+    from .gov_rules import enforce_cr_governance_events
     errors = check_hold_events(base_st, events)
     errors += [e for e in check_verification_events(base_st, events) if e not in errors]
     if errors:
         raise SotError("event validation failed (log unchanged):" + "".join("\n  " + e for e in errors))
+    enforce_cr_governance_events(base_st, events)
 
 
 def apply_simulate_checks(base_st, new_sealed, mdoc, val_errors, val_all_warnings):
     apply_simulate_governance_checks(base_st, new_sealed, mdoc, val_errors, val_all_warnings)
     val_errors.extend(e for e in check_hold_events(base_st, new_sealed) if e not in val_errors)
     from .vv import check_verification_events
+    from .gov_rules import check_cr_governance_events
     val_errors.extend(e for e in check_verification_events(base_st, new_sealed) if e not in val_errors)
+    val_errors.extend(e for e in check_cr_governance_events(base_st, new_sealed, log_bypasses=False) if e not in val_errors)
