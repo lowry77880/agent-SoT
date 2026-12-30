@@ -1,6 +1,6 @@
 # Agent index (materialized from events/events.jsonl; do not edit)
 
-- events: 147 (head 7d7cc035f78f)
+- events: 147 (head d66b81315da8)
 - default_input_set: baseline-v1
 - active: 92 entities, 1 input_sets (0 historical), 0 bindings (0 retired), 7 open issues (0 resolved)
 

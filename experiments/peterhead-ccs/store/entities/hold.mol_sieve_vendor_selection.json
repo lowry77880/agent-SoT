@@ -26,9 +26,14 @@
       "provenance": {
         "role": "reviewer",
         "actor": "ingest.reviewer",
-        "timestamp": "2026-12-30T11:57:44-06:00",
+        "timestamp": "2026-12-30T12:26:32-06:00",
         "rationale": "Register TBC hold.mol_sieve_vendor_selection blocking system.compression_conditioning",
-        "evidence": []
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf#p22"
+          }
+        ]
       },
       "event_id": "evt-0142"
     }
@@ -53,9 +58,14 @@
   "provenance": {
     "role": "reviewer",
     "actor": "ingest.reviewer",
-    "timestamp": "2026-12-30T11:57:44-06:00",
+    "timestamp": "2026-12-30T12:26:32-06:00",
     "rationale": "Register TBC hold.mol_sieve_vendor_selection blocking system.compression_conditioning",
-    "evidence": []
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P08.pdf#p22"
+      }
+    ]
   },
   "materialized": true
 }

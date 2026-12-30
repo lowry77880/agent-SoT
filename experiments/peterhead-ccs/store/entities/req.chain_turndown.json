@@ -28,7 +28,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:30-06:00",
+        "timestamp": "2026-12-30T12:26:14-06:00",
         "rationale": "Full CCS chain must support 65% turndown operation",
         "evidence": [
           {
@@ -62,7 +62,7 @@
   "provenance": {
     "role": "admin",
     "actor": "ingest.lead",
-    "timestamp": "2026-12-30T11:57:30-06:00",
+    "timestamp": "2026-12-30T12:26:14-06:00",
     "rationale": "Full CCS chain must support 65% turndown operation",
     "evidence": [
       {

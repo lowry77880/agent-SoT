@@ -26,9 +26,14 @@
       "provenance": {
         "role": "reviewer",
         "actor": "ingest.reviewer",
-        "timestamp": "2026-12-30T11:57:44-06:00",
+        "timestamp": "2026-12-30T12:26:32-06:00",
         "rationale": "Register HOLD hold.gt13_275kv_cable_replacement blocking system.power_plant",
-        "evidence": []
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf#p22"
+          }
+        ]
       },
       "event_id": "evt-0143"
     }
@@ -53,9 +58,14 @@
   "provenance": {
     "role": "reviewer",
     "actor": "ingest.reviewer",
-    "timestamp": "2026-12-30T11:57:44-06:00",
+    "timestamp": "2026-12-30T12:26:32-06:00",
     "rationale": "Register HOLD hold.gt13_275kv_cable_replacement blocking system.power_plant",
-    "evidence": []
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P08.pdf#p22"
+      }
+    ]
   },
   "materialized": true
 }

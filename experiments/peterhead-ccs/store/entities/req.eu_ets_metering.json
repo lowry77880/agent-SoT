@@ -28,7 +28,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:29-06:00",
+        "timestamp": "2026-12-30T12:26:14-06:00",
         "rationale": "EU ETS Tier 4 requires <= 2.5% measurement uncertainty for dense-phase CO2 transfer",
         "evidence": [
           {
@@ -62,7 +62,7 @@
   "provenance": {
     "role": "admin",
     "actor": "ingest.lead",
-    "timestamp": "2026-12-30T11:57:29-06:00",
+    "timestamp": "2026-12-30T12:26:14-06:00",
     "rationale": "EU ETS Tier 4 requires <= 2.5% measurement uncertainty for dense-phase CO2 transfer",
     "evidence": [
       {

@@ -31,7 +31,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:25-06:00",
+        "timestamp": "2026-12-30T12:26:10-06:00",
         "rationale": "Register source document P18 (KKD 11.003 Appendix 2, Rev K04, 164 pages)",
         "evidence": [
           {
@@ -889,7 +889,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:25-06:00",
+        "timestamp": "2026-12-30T12:26:10-06:00",
         "rationale": "Record per-page poppler pdftotext extraction coverage for P18 (163 text_parsed, 1 unparsed_image_only)",
         "evidence": [
           {
@@ -1747,7 +1747,7 @@
   "provenance": {
     "role": "admin",
     "actor": "ingest.lead",
-    "timestamp": "2026-12-30T11:57:25-06:00",
+    "timestamp": "2026-12-30T12:26:10-06:00",
     "rationale": "Record per-page poppler pdftotext extraction coverage for P18 (163 text_parsed, 1 unparsed_image_only)",
     "evidence": [
       {

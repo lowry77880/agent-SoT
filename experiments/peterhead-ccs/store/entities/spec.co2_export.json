@@ -67,7 +67,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:27-06:00",
+        "timestamp": "2026-12-30T12:26:11-06:00",
         "rationale": "Ingest Export CO2 specification with O2 1 vs 5 ppmv cross-document conflict and TCM aldehyde findings",
         "evidence": [
           {
@@ -142,7 +142,7 @@
           "kind": "sourced"
         },
         "o2_max": {
-          "kind": "conflicted",
+          "basis": "cited",
           "sources": [
             {
               "document": "P01",
@@ -185,7 +185,8 @@
               }
             }
           ],
-          "rationale": "P12/P13/P15 specify O2 <= 1 ppmv to prevent 13Cr tubing corrosion; late-FEED P01/P02/P08 relax to <= 5 ppmv with O2 reactor impact deferred to Execute."
+          "rationale": "P12/P13/P15 specify O2 <= 1 ppmv to prevent 13Cr tubing corrosion; late-FEED P01/P02/P08 relax to <= 5 ppmv with O2 reactor impact deferred to Execute.",
+          "kind": "conflicted"
         },
         "volatiles_max": {
           "basis": "cited",
@@ -307,12 +308,12 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:40-06:00",
+        "timestamp": "2026-12-30T12:26:27-06:00",
         "rationale": "Register common engineering aliases for spec.co2_export",
         "evidence": [
           {
             "kind": "statement",
-            "ref": "alias_registration"
+            "ref": "document:P01.pdf#p1"
           }
         ]
       },
@@ -362,7 +363,7 @@
           "kind": "sourced"
         },
         "o2_max": {
-          "kind": "conflicted",
+          "basis": "cited",
           "sources": [
             {
               "document": "P01",
@@ -405,7 +406,8 @@
               }
             }
           ],
-          "rationale": "P12/P13/P15 specify O2 <= 1 ppmv to prevent 13Cr tubing corrosion; late-FEED P01/P02/P08 relax to <= 5 ppmv with O2 reactor impact deferred to Execute."
+          "rationale": "P12/P13/P15 specify O2 <= 1 ppmv to prevent 13Cr tubing corrosion; late-FEED P01/P02/P08 relax to <= 5 ppmv with O2 reactor impact deferred to Execute.",
+          "kind": "conflicted"
         },
         "volatiles_max": {
           "basis": "cited",
@@ -527,12 +529,12 @@
   "provenance": {
     "role": "admin",
     "actor": "ingest.lead",
-    "timestamp": "2026-12-30T11:57:40-06:00",
+    "timestamp": "2026-12-30T12:26:27-06:00",
     "rationale": "Register common engineering aliases for spec.co2_export",
     "evidence": [
       {
         "kind": "statement",
-        "ref": "alias_registration"
+        "ref": "document:P01.pdf#p1"
       }
     ]
   },
@@ -581,7 +583,7 @@
       "kind": "sourced"
     },
     "o2_max": {
-      "kind": "conflicted",
+      "basis": "cited",
       "sources": [
         {
           "document": "P01",
@@ -624,7 +626,8 @@
           }
         }
       ],
-      "rationale": "P12/P13/P15 specify O2 <= 1 ppmv to prevent 13Cr tubing corrosion; late-FEED P01/P02/P08 relax to <= 5 ppmv with O2 reactor impact deferred to Execute."
+      "rationale": "P12/P13/P15 specify O2 <= 1 ppmv to prevent 13Cr tubing corrosion; late-FEED P01/P02/P08 relax to <= 5 ppmv with O2 reactor impact deferred to Execute.",
+      "kind": "conflicted"
     },
     "volatiles_max": {
       "basis": "cited",

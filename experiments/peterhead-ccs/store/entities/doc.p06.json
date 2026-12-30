@@ -54,7 +54,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:22-06:00",
+        "timestamp": "2026-12-30T12:26:06-06:00",
         "rationale": "Register source document P06 (KKD 11.003 Appendix 5, Rev K04, 34 pages)",
         "evidence": [
           {
@@ -308,7 +308,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:22-06:00",
+        "timestamp": "2026-12-30T12:26:07-06:00",
         "rationale": "Record per-page poppler pdftotext extraction coverage for P06 (10 text_parsed, 24 unparsed_image_only)",
         "evidence": [
           {
@@ -562,7 +562,7 @@
   "provenance": {
     "role": "admin",
     "actor": "ingest.lead",
-    "timestamp": "2026-12-30T11:57:22-06:00",
+    "timestamp": "2026-12-30T12:26:07-06:00",
     "rationale": "Record per-page poppler pdftotext extraction coverage for P06 (10 text_parsed, 24 unparsed_image_only)",
     "evidence": [
       {

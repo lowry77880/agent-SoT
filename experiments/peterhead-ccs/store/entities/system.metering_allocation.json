@@ -40,7 +40,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:28-06:00",
+        "timestamp": "2026-12-30T12:26:12-06:00",
         "rationale": "Ingest custody transfer, EU ETS, and CfD metering design basis",
         "evidence": [
           {
@@ -147,7 +147,7 @@
         "completed_gates": [
           {
             "gate": "Metering_Strategy_K03",
-            "completed_at": "2026-12-30T11:57:39-06:00",
+            "completed_at": "2026-12-30T12:26:25-06:00",
             "by": "ingest.reviewer"
           }
         ]
@@ -163,9 +163,14 @@
       "provenance": {
         "role": "reviewer",
         "actor": "ingest.reviewer",
-        "timestamp": "2026-12-30T11:57:39-06:00",
+        "timestamp": "2026-12-30T12:26:25-06:00",
         "rationale": "Record end-of-FEED maturity level (feed_partial_hazid) and completed gates for system.metering_allocation (P08 pp.79-80)",
-        "evidence": []
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf#p79"
+          }
+        ]
       },
       "event_id": "evt-0119",
       "field_provenance": {
@@ -257,7 +262,7 @@
     "completed_gates": [
       {
         "gate": "Metering_Strategy_K03",
-        "completed_at": "2026-12-30T11:57:39-06:00",
+        "completed_at": "2026-12-30T12:26:25-06:00",
         "by": "ingest.reviewer"
       }
     ]
@@ -273,9 +278,14 @@
   "provenance": {
     "role": "reviewer",
     "actor": "ingest.reviewer",
-    "timestamp": "2026-12-30T11:57:39-06:00",
+    "timestamp": "2026-12-30T12:26:25-06:00",
     "rationale": "Record end-of-FEED maturity level (feed_partial_hazid) and completed gates for system.metering_allocation (P08 pp.79-80)",
-    "evidence": []
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P08.pdf#p79"
+      }
+    ]
   },
   "field_provenance": {
     "dense_phase_co2_meter_type": {

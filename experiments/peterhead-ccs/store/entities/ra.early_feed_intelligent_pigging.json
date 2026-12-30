@@ -33,7 +33,7 @@
       "provenance": {
         "role": "reviewer",
         "actor": "ingest.reviewer",
-        "timestamp": "2026-12-30T11:57:34-06:00",
+        "timestamp": "2026-12-30T12:26:19-06:00",
         "rationale": "Record rejected alternative ra.early_feed_intelligent_pigging",
         "evidence": [
           {
@@ -76,7 +76,7 @@
   "provenance": {
     "role": "reviewer",
     "actor": "ingest.reviewer",
-    "timestamp": "2026-12-30T11:57:34-06:00",
+    "timestamp": "2026-12-30T12:26:19-06:00",
     "rationale": "Record rejected alternative ra.early_feed_intelligent_pigging",
     "evidence": [
       {

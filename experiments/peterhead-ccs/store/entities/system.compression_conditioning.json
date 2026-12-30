@@ -81,7 +81,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:27-06:00",
+        "timestamp": "2026-12-30T12:26:11-06:00",
         "rationale": "Ingest CO2 compression and conditioning plant specs and flag max export flowrate spread (137 vs 138 vs 138.3 t/h)",
         "evidence": [
           {
@@ -141,7 +141,7 @@
           "kind": "sourced"
         },
         "export_flowrate_design_max": {
-          "kind": "conflicted",
+          "basis": "cited",
           "sources": [
             {
               "document": "P01",
@@ -174,7 +174,8 @@
               }
             }
           ],
-          "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h."
+          "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h.",
+          "kind": "conflicted"
         },
         "o2_removal_design_flow": {
           "basis": "cited",
@@ -390,7 +391,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:28-06:00",
+        "timestamp": "2026-12-30T12:26:13-06:00",
         "rationale": "Record context-qualified CO2 export flowrate for case=normal (P01 p.6)",
         "evidence": [
           {
@@ -434,7 +435,7 @@
           "kind": "sourced"
         },
         "export_flowrate_design_max": {
-          "kind": "conflicted",
+          "basis": "cited",
           "sources": [
             {
               "document": "P01",
@@ -467,7 +468,8 @@
               }
             }
           ],
-          "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h."
+          "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h.",
+          "kind": "conflicted"
         },
         "o2_removal_design_flow": {
           "basis": "cited",
@@ -711,7 +713,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:28-06:00",
+        "timestamp": "2026-12-30T12:26:13-06:00",
         "rationale": "Record context-qualified CO2 export flowrate for case=design_load_max_p01 (P01 p.46)",
         "evidence": [
           {
@@ -755,7 +757,7 @@
           "kind": "sourced"
         },
         "export_flowrate_design_max": {
-          "kind": "conflicted",
+          "basis": "cited",
           "sources": [
             {
               "document": "P01",
@@ -788,7 +790,8 @@
               }
             }
           ],
-          "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h."
+          "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h.",
+          "kind": "conflicted"
         },
         "o2_removal_design_flow": {
           "basis": "cited",
@@ -1050,7 +1053,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:29-06:00",
+        "timestamp": "2026-12-30T12:26:13-06:00",
         "rationale": "Record context-qualified CO2 export flowrate for case=max_dense_phase_p02 (P02 p.127)",
         "evidence": [
           {
@@ -1094,7 +1097,7 @@
           "kind": "sourced"
         },
         "export_flowrate_design_max": {
-          "kind": "conflicted",
+          "basis": "cited",
           "sources": [
             {
               "document": "P01",
@@ -1127,7 +1130,8 @@
               }
             }
           ],
-          "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h."
+          "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h.",
+          "kind": "conflicted"
         },
         "o2_removal_design_flow": {
           "basis": "cited",
@@ -1407,7 +1411,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:29-06:00",
+        "timestamp": "2026-12-30T12:26:13-06:00",
         "rationale": "Record context-qualified CO2 export flowrate for case=design_case_p08 (P08 p.29)",
         "evidence": [
           {
@@ -1451,7 +1455,7 @@
           "kind": "sourced"
         },
         "export_flowrate_design_max": {
-          "kind": "conflicted",
+          "basis": "cited",
           "sources": [
             {
               "document": "P01",
@@ -1484,7 +1488,8 @@
               }
             }
           ],
-          "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h."
+          "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h.",
+          "kind": "conflicted"
         },
         "o2_removal_design_flow": {
           "basis": "cited",
@@ -1753,12 +1758,12 @@
         "completed_gates": [
           {
             "gate": "HAZID",
-            "completed_at": "2026-12-30T11:57:38-06:00",
+            "completed_at": "2026-12-30T12:26:24-06:00",
             "by": "ingest.reviewer"
           },
           {
             "gate": "HAZOP_44_nodes_594_actions",
-            "completed_at": "2026-12-30T11:57:38-06:00",
+            "completed_at": "2026-12-30T12:26:24-06:00",
             "by": "ingest.reviewer"
           }
         ]
@@ -1777,9 +1782,14 @@
       "provenance": {
         "role": "reviewer",
         "actor": "ingest.reviewer",
-        "timestamp": "2026-12-30T11:57:38-06:00",
+        "timestamp": "2026-12-30T12:26:24-06:00",
         "rationale": "Record end-of-FEED maturity level (feed_complete_hazop) and completed gates for system.compression_conditioning (P08 pp.79-80)",
-        "evidence": []
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf#p79"
+          }
+        ]
       },
       "event_id": "evt-0113",
       "field_provenance": {
@@ -1816,7 +1826,7 @@
           "kind": "sourced"
         },
         "export_flowrate_design_max": {
-          "kind": "conflicted",
+          "basis": "cited",
           "sources": [
             {
               "document": "P01",
@@ -1849,7 +1859,8 @@
               }
             }
           ],
-          "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h."
+          "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h.",
+          "kind": "conflicted"
         },
         "o2_removal_design_flow": {
           "basis": "cited",
@@ -2118,12 +2129,12 @@
         "completed_gates": [
           {
             "gate": "HAZID",
-            "completed_at": "2026-12-30T11:57:38-06:00",
+            "completed_at": "2026-12-30T12:26:24-06:00",
             "by": "ingest.reviewer"
           },
           {
             "gate": "HAZOP_44_nodes_594_actions",
-            "completed_at": "2026-12-30T11:57:38-06:00",
+            "completed_at": "2026-12-30T12:26:24-06:00",
             "by": "ingest.reviewer"
           }
         ],
@@ -2146,12 +2157,12 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:40-06:00",
+        "timestamp": "2026-12-30T12:26:26-06:00",
         "rationale": "Register common engineering aliases for system.compression_conditioning",
         "evidence": [
           {
             "kind": "statement",
-            "ref": "alias_registration"
+            "ref": "document:P01.pdf#p1"
           }
         ]
       },
@@ -2190,7 +2201,7 @@
           "kind": "sourced"
         },
         "export_flowrate_design_max": {
-          "kind": "conflicted",
+          "basis": "cited",
           "sources": [
             {
               "document": "P01",
@@ -2223,7 +2234,8 @@
               }
             }
           ],
-          "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h."
+          "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h.",
+          "kind": "conflicted"
         },
         "o2_removal_design_flow": {
           "basis": "cited",
@@ -2492,12 +2504,12 @@
     "completed_gates": [
       {
         "gate": "HAZID",
-        "completed_at": "2026-12-30T11:57:38-06:00",
+        "completed_at": "2026-12-30T12:26:24-06:00",
         "by": "ingest.reviewer"
       },
       {
         "gate": "HAZOP_44_nodes_594_actions",
-        "completed_at": "2026-12-30T11:57:38-06:00",
+        "completed_at": "2026-12-30T12:26:24-06:00",
         "by": "ingest.reviewer"
       }
     ],
@@ -2520,12 +2532,12 @@
   "provenance": {
     "role": "admin",
     "actor": "ingest.lead",
-    "timestamp": "2026-12-30T11:57:40-06:00",
+    "timestamp": "2026-12-30T12:26:26-06:00",
     "rationale": "Register common engineering aliases for system.compression_conditioning",
     "evidence": [
       {
         "kind": "statement",
-        "ref": "alias_registration"
+        "ref": "document:P01.pdf#p1"
       }
     ]
   },
@@ -2563,7 +2575,7 @@
       "kind": "sourced"
     },
     "export_flowrate_design_max": {
-      "kind": "conflicted",
+      "basis": "cited",
       "sources": [
         {
           "document": "P01",
@@ -2596,7 +2608,8 @@
           }
         }
       ],
-      "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h."
+      "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h.",
+      "kind": "conflicted"
     },
     "o2_removal_design_flow": {
       "basis": "cited",

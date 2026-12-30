@@ -75,7 +75,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:27-06:00",
+        "timestamp": "2026-12-30T12:26:12-06:00",
         "rationale": "Ingest Goldeneye storage complex parameters and flag legacy 10-yr vs 15-yr injection period reference in P15",
         "evidence": [
           {
@@ -237,7 +237,7 @@
           "kind": "sourced"
         },
         "design_injection_life": {
-          "kind": "conflicted",
+          "basis": "cited",
           "sources": [
             {
               "document": "P09",
@@ -265,7 +265,8 @@
               }
             }
           ],
-          "rationale": "P09 Decision 2 extended project life from 10 to 15 years, but P15 p.56 retains a 10-year geomechanical injection reference alongside 15-year figures on pp.9 and 100."
+          "rationale": "P09 Decision 2 extended project life from 10 to 15 years, but P15 p.56 retains a 10-year geomechanical injection reference alongside 15-year figures on pp.9 and 100.",
+          "kind": "conflicted"
         }
       }
     },
@@ -324,17 +325,17 @@
         "completed_gates": [
           {
             "gate": "Storage_Development_Plan_K03",
-            "completed_at": "2026-12-30T11:57:39-06:00",
+            "completed_at": "2026-12-30T12:26:25-06:00",
             "by": "ingest.reviewer"
           },
           {
             "gate": "Geomechanical_Model",
-            "completed_at": "2026-12-30T11:57:39-06:00",
+            "completed_at": "2026-12-30T12:26:25-06:00",
             "by": "ingest.reviewer"
           },
           {
             "gate": "MMV_Plan",
-            "completed_at": "2026-12-30T11:57:39-06:00",
+            "completed_at": "2026-12-30T12:26:25-06:00",
             "by": "ingest.reviewer"
           }
         ]
@@ -355,9 +356,14 @@
       "provenance": {
         "role": "reviewer",
         "actor": "ingest.reviewer",
-        "timestamp": "2026-12-30T11:57:39-06:00",
+        "timestamp": "2026-12-30T12:26:25-06:00",
         "rationale": "Record end-of-FEED maturity level (feed_complete_hazop) and completed gates for system.goldeneye_storage (P08 pp.79-80)",
-        "evidence": []
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf#p79"
+          }
+        ]
       },
       "event_id": "evt-0118",
       "field_provenance": {
@@ -492,7 +498,7 @@
           "kind": "sourced"
         },
         "design_injection_life": {
-          "kind": "conflicted",
+          "basis": "cited",
           "sources": [
             {
               "document": "P09",
@@ -520,7 +526,8 @@
               }
             }
           ],
-          "rationale": "P09 Decision 2 extended project life from 10 to 15 years, but P15 p.56 retains a 10-year geomechanical injection reference alongside 15-year figures on pp.9 and 100."
+          "rationale": "P09 Decision 2 extended project life from 10 to 15 years, but P15 p.56 retains a 10-year geomechanical injection reference alongside 15-year figures on pp.9 and 100.",
+          "kind": "conflicted"
         }
       }
     },
@@ -579,17 +586,17 @@
         "completed_gates": [
           {
             "gate": "Storage_Development_Plan_K03",
-            "completed_at": "2026-12-30T11:57:39-06:00",
+            "completed_at": "2026-12-30T12:26:25-06:00",
             "by": "ingest.reviewer"
           },
           {
             "gate": "Geomechanical_Model",
-            "completed_at": "2026-12-30T11:57:39-06:00",
+            "completed_at": "2026-12-30T12:26:25-06:00",
             "by": "ingest.reviewer"
           },
           {
             "gate": "MMV_Plan",
-            "completed_at": "2026-12-30T11:57:39-06:00",
+            "completed_at": "2026-12-30T12:26:25-06:00",
             "by": "ingest.reviewer"
           }
         ],
@@ -614,12 +621,12 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:41-06:00",
+        "timestamp": "2026-12-30T12:26:27-06:00",
         "rationale": "Register common engineering aliases for system.goldeneye_storage",
         "evidence": [
           {
             "kind": "statement",
-            "ref": "alias_registration"
+            "ref": "document:P01.pdf#p1"
           }
         ]
       },
@@ -756,7 +763,7 @@
           "kind": "sourced"
         },
         "design_injection_life": {
-          "kind": "conflicted",
+          "basis": "cited",
           "sources": [
             {
               "document": "P09",
@@ -784,7 +791,8 @@
               }
             }
           ],
-          "rationale": "P09 Decision 2 extended project life from 10 to 15 years, but P15 p.56 retains a 10-year geomechanical injection reference alongside 15-year figures on pp.9 and 100."
+          "rationale": "P09 Decision 2 extended project life from 10 to 15 years, but P15 p.56 retains a 10-year geomechanical injection reference alongside 15-year figures on pp.9 and 100.",
+          "kind": "conflicted"
         }
       }
     }
@@ -843,17 +851,17 @@
     "completed_gates": [
       {
         "gate": "Storage_Development_Plan_K03",
-        "completed_at": "2026-12-30T11:57:39-06:00",
+        "completed_at": "2026-12-30T12:26:25-06:00",
         "by": "ingest.reviewer"
       },
       {
         "gate": "Geomechanical_Model",
-        "completed_at": "2026-12-30T11:57:39-06:00",
+        "completed_at": "2026-12-30T12:26:25-06:00",
         "by": "ingest.reviewer"
       },
       {
         "gate": "MMV_Plan",
-        "completed_at": "2026-12-30T11:57:39-06:00",
+        "completed_at": "2026-12-30T12:26:25-06:00",
         "by": "ingest.reviewer"
       }
     ],
@@ -878,12 +886,12 @@
   "provenance": {
     "role": "admin",
     "actor": "ingest.lead",
-    "timestamp": "2026-12-30T11:57:41-06:00",
+    "timestamp": "2026-12-30T12:26:27-06:00",
     "rationale": "Register common engineering aliases for system.goldeneye_storage",
     "evidence": [
       {
         "kind": "statement",
-        "ref": "alias_registration"
+        "ref": "document:P01.pdf#p1"
       }
     ]
   },
@@ -1019,7 +1027,7 @@
       "kind": "sourced"
     },
     "design_injection_life": {
-      "kind": "conflicted",
+      "basis": "cited",
       "sources": [
         {
           "document": "P09",
@@ -1047,7 +1055,8 @@
           }
         }
       ],
-      "rationale": "P09 Decision 2 extended project life from 10 to 15 years, but P15 p.56 retains a 10-year geomechanical injection reference alongside 15-year figures on pp.9 and 100."
+      "rationale": "P09 Decision 2 extended project life from 10 to 15 years, but P15 p.56 retains a 10-year geomechanical injection reference alongside 15-year figures on pp.9 and 100.",
+      "kind": "conflicted"
     }
   },
   "materialized": true

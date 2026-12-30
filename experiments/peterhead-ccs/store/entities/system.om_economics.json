@@ -47,7 +47,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:28-06:00",
+        "timestamp": "2026-12-30T12:26:13-06:00",
         "rationale": "Ingest full-chain availability, Base Case CAPEX breakdown, and flag P16 Table 5-2 availability discrepancy",
         "evidence": [
           {
@@ -82,7 +82,7 @@
           "kind": "sourced"
         },
         "availability_15yr_annualised_pct": {
-          "kind": "conflicted",
+          "basis": "cited",
           "sources": [
             {
               "document": "P16",
@@ -110,7 +110,8 @@
               }
             }
           ],
-          "rationale": "P16 p.29 Table 5-2 lists 86% +/- 1% alongside 304 days (which is 83.3% of 365) and 17% losses (61 days), while the text below states 83.3% annualised average."
+          "rationale": "P16 p.29 Table 5-2 lists 86% +/- 1% alongside 304 days (which is 83.3% of 365) and 17% losses (61 days), while the text below states 83.3% annualised average.",
+          "kind": "conflicted"
         },
         "availability_days_per_year": {
           "basis": "cited",
@@ -277,7 +278,7 @@
   "provenance": {
     "role": "admin",
     "actor": "ingest.lead",
-    "timestamp": "2026-12-30T11:57:28-06:00",
+    "timestamp": "2026-12-30T12:26:13-06:00",
     "rationale": "Ingest full-chain availability, Base Case CAPEX breakdown, and flag P16 Table 5-2 availability discrepancy",
     "evidence": [
       {
@@ -311,7 +312,7 @@
       "kind": "sourced"
     },
     "availability_15yr_annualised_pct": {
-      "kind": "conflicted",
+      "basis": "cited",
       "sources": [
         {
           "document": "P16",
@@ -339,7 +340,8 @@
           }
         }
       ],
-      "rationale": "P16 p.29 Table 5-2 lists 86% +/- 1% alongside 304 days (which is 83.3% of 365) and 17% losses (61 days), while the text below states 83.3% annualised average."
+      "rationale": "P16 p.29 Table 5-2 lists 86% +/- 1% alongside 304 days (which is 83.3% of 365) and 17% losses (61 days), while the text below states 83.3% annualised average.",
+      "kind": "conflicted"
     },
     "availability_days_per_year": {
       "basis": "cited",

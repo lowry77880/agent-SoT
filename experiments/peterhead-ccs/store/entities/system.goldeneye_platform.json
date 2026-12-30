@@ -62,7 +62,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:27-06:00",
+        "timestamp": "2026-12-30T12:26:12-06:00",
         "rationale": "Ingest Goldeneye offshore platform topsides design envelope",
         "evidence": [
           {
@@ -268,12 +268,12 @@
         "completed_gates": [
           {
             "gate": "HAZID",
-            "completed_at": "2026-12-30T11:57:39-06:00",
+            "completed_at": "2026-12-30T12:26:25-06:00",
             "by": "ingest.reviewer"
           },
           {
             "gate": "HAZOP_7_nodes_75_actions",
-            "completed_at": "2026-12-30T11:57:39-06:00",
+            "completed_at": "2026-12-30T12:26:25-06:00",
             "by": "ingest.reviewer"
           }
         ]
@@ -292,9 +292,14 @@
       "provenance": {
         "role": "reviewer",
         "actor": "ingest.reviewer",
-        "timestamp": "2026-12-30T11:57:39-06:00",
+        "timestamp": "2026-12-30T12:26:25-06:00",
         "rationale": "Record end-of-FEED maturity level (feed_complete_hazop) and completed gates for system.goldeneye_platform (P08 pp.79-80)",
-        "evidence": []
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf#p79"
+          }
+        ]
       },
       "event_id": "evt-0116",
       "field_provenance": {
@@ -477,12 +482,12 @@
     "completed_gates": [
       {
         "gate": "HAZID",
-        "completed_at": "2026-12-30T11:57:39-06:00",
+        "completed_at": "2026-12-30T12:26:25-06:00",
         "by": "ingest.reviewer"
       },
       {
         "gate": "HAZOP_7_nodes_75_actions",
-        "completed_at": "2026-12-30T11:57:39-06:00",
+        "completed_at": "2026-12-30T12:26:25-06:00",
         "by": "ingest.reviewer"
       }
     ]
@@ -501,9 +506,14 @@
   "provenance": {
     "role": "reviewer",
     "actor": "ingest.reviewer",
-    "timestamp": "2026-12-30T11:57:39-06:00",
+    "timestamp": "2026-12-30T12:26:25-06:00",
     "rationale": "Record end-of-FEED maturity level (feed_complete_hazop) and completed gates for system.goldeneye_platform (P08 pp.79-80)",
-    "evidence": []
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P08.pdf#p79"
+      }
+    ]
   },
   "field_provenance": {
     "structure_type": {

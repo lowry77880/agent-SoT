@@ -26,9 +26,14 @@
       "provenance": {
         "role": "reviewer",
         "actor": "ingest.reviewer",
-        "timestamp": "2026-12-30T11:57:44-06:00",
+        "timestamp": "2026-12-30T12:26:33-06:00",
         "rationale": "Register TBD hold.co2_intervention_rig_qualification blocking system.offshore_wells",
-        "evidence": []
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf#p22"
+          }
+        ]
       },
       "event_id": "evt-0144"
     }
@@ -53,9 +58,14 @@
   "provenance": {
     "role": "reviewer",
     "actor": "ingest.reviewer",
-    "timestamp": "2026-12-30T11:57:44-06:00",
+    "timestamp": "2026-12-30T12:26:33-06:00",
     "rationale": "Register TBD hold.co2_intervention_rig_qualification blocking system.offshore_wells",
-    "evidence": []
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P08.pdf#p22"
+      }
+    ]
   },
   "materialized": true
 }

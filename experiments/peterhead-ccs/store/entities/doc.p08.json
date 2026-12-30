@@ -29,7 +29,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:22-06:00",
+        "timestamp": "2026-12-30T12:26:07-06:00",
         "rationale": "Register source document P08 (KKD 11.133, Rev K03, 135 pages)",
         "evidence": [
           {
@@ -764,7 +764,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:23-06:00",
+        "timestamp": "2026-12-30T12:26:07-06:00",
         "rationale": "Record per-page poppler pdftotext extraction coverage for P08 (135 text_parsed, 0 unparsed_image_only)",
         "evidence": [
           {
@@ -1499,7 +1499,7 @@
   "provenance": {
     "role": "admin",
     "actor": "ingest.lead",
-    "timestamp": "2026-12-30T11:57:23-06:00",
+    "timestamp": "2026-12-30T12:26:07-06:00",
     "rationale": "Record per-page poppler pdftotext extraction coverage for P08 (135 text_parsed, 0 unparsed_image_only)",
     "evidence": [
       {

@@ -70,7 +70,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:26-06:00",
+        "timestamp": "2026-12-30T12:26:11-06:00",
         "rationale": "Ingest Cansolv DC201 Carbon Capture Plant parameters and flag WWTP BDEP vs Decision 6 conflict",
         "evidence": [
           {
@@ -203,7 +203,7 @@
           "kind": "sourced"
         },
         "wwtp_acid_wash_disposal": {
-          "kind": "conflicted",
+          "basis": "cited",
           "sources": [
             {
               "document": "P09",
@@ -231,7 +231,8 @@
               }
             }
           ],
-          "rationale": "P09 p.9 explicitly notes late-FEED WWTP simplification is not reflected in P02 (BDEP 11.003)."
+          "rationale": "P09 p.9 explicitly notes late-FEED WWTP simplification is not reflected in P02 (BDEP 11.003).",
+          "kind": "conflicted"
         },
         "wwtp_maintenance_export_flow": {
           "basis": "cited",
@@ -306,17 +307,17 @@
         "completed_gates": [
           {
             "gate": "HAZID",
-            "completed_at": "2026-12-30T11:57:38-06:00",
+            "completed_at": "2026-12-30T12:26:24-06:00",
             "by": "ingest.reviewer"
           },
           {
             "gate": "HAZOP_44_nodes_594_actions",
-            "completed_at": "2026-12-30T11:57:38-06:00",
+            "completed_at": "2026-12-30T12:26:24-06:00",
             "by": "ingest.reviewer"
           },
           {
             "gate": "TCM_Mongstad_DC201_Pilot",
-            "completed_at": "2026-12-30T11:57:38-06:00",
+            "completed_at": "2026-12-30T12:26:24-06:00",
             "by": "ingest.reviewer"
           }
         ]
@@ -336,9 +337,14 @@
       "provenance": {
         "role": "reviewer",
         "actor": "ingest.reviewer",
-        "timestamp": "2026-12-30T11:57:38-06:00",
+        "timestamp": "2026-12-30T12:26:24-06:00",
         "rationale": "Record end-of-FEED maturity level (feed_complete_hazop) and completed gates for system.capture_plant (P08 pp.79-80)",
-        "evidence": []
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf#p79"
+          }
+        ]
       },
       "event_id": "evt-0112",
       "field_provenance": {
@@ -448,7 +454,7 @@
           "kind": "sourced"
         },
         "wwtp_acid_wash_disposal": {
-          "kind": "conflicted",
+          "basis": "cited",
           "sources": [
             {
               "document": "P09",
@@ -476,7 +482,8 @@
               }
             }
           ],
-          "rationale": "P09 p.9 explicitly notes late-FEED WWTP simplification is not reflected in P02 (BDEP 11.003)."
+          "rationale": "P09 p.9 explicitly notes late-FEED WWTP simplification is not reflected in P02 (BDEP 11.003).",
+          "kind": "conflicted"
         },
         "wwtp_maintenance_export_flow": {
           "basis": "cited",
@@ -551,17 +558,17 @@
         "completed_gates": [
           {
             "gate": "HAZID",
-            "completed_at": "2026-12-30T11:57:38-06:00",
+            "completed_at": "2026-12-30T12:26:24-06:00",
             "by": "ingest.reviewer"
           },
           {
             "gate": "HAZOP_44_nodes_594_actions",
-            "completed_at": "2026-12-30T11:57:38-06:00",
+            "completed_at": "2026-12-30T12:26:24-06:00",
             "by": "ingest.reviewer"
           },
           {
             "gate": "TCM_Mongstad_DC201_Pilot",
-            "completed_at": "2026-12-30T11:57:38-06:00",
+            "completed_at": "2026-12-30T12:26:24-06:00",
             "by": "ingest.reviewer"
           }
         ],
@@ -586,12 +593,12 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:40-06:00",
+        "timestamp": "2026-12-30T12:26:26-06:00",
         "rationale": "Register common engineering aliases for system.capture_plant",
         "evidence": [
           {
             "kind": "statement",
-            "ref": "alias_registration"
+            "ref": "document:P01.pdf#p1"
           }
         ]
       },
@@ -703,7 +710,7 @@
           "kind": "sourced"
         },
         "wwtp_acid_wash_disposal": {
-          "kind": "conflicted",
+          "basis": "cited",
           "sources": [
             {
               "document": "P09",
@@ -731,7 +738,8 @@
               }
             }
           ],
-          "rationale": "P09 p.9 explicitly notes late-FEED WWTP simplification is not reflected in P02 (BDEP 11.003)."
+          "rationale": "P09 p.9 explicitly notes late-FEED WWTP simplification is not reflected in P02 (BDEP 11.003).",
+          "kind": "conflicted"
         },
         "wwtp_maintenance_export_flow": {
           "basis": "cited",
@@ -806,17 +814,17 @@
     "completed_gates": [
       {
         "gate": "HAZID",
-        "completed_at": "2026-12-30T11:57:38-06:00",
+        "completed_at": "2026-12-30T12:26:24-06:00",
         "by": "ingest.reviewer"
       },
       {
         "gate": "HAZOP_44_nodes_594_actions",
-        "completed_at": "2026-12-30T11:57:38-06:00",
+        "completed_at": "2026-12-30T12:26:24-06:00",
         "by": "ingest.reviewer"
       },
       {
         "gate": "TCM_Mongstad_DC201_Pilot",
-        "completed_at": "2026-12-30T11:57:38-06:00",
+        "completed_at": "2026-12-30T12:26:24-06:00",
         "by": "ingest.reviewer"
       }
     ],
@@ -841,12 +849,12 @@
   "provenance": {
     "role": "admin",
     "actor": "ingest.lead",
-    "timestamp": "2026-12-30T11:57:40-06:00",
+    "timestamp": "2026-12-30T12:26:26-06:00",
     "rationale": "Register common engineering aliases for system.capture_plant",
     "evidence": [
       {
         "kind": "statement",
-        "ref": "alias_registration"
+        "ref": "document:P01.pdf#p1"
       }
     ]
   },
@@ -957,7 +965,7 @@
       "kind": "sourced"
     },
     "wwtp_acid_wash_disposal": {
-      "kind": "conflicted",
+      "basis": "cited",
       "sources": [
         {
           "document": "P09",
@@ -985,7 +993,8 @@
           }
         }
       ],
-      "rationale": "P09 p.9 explicitly notes late-FEED WWTP simplification is not reflected in P02 (BDEP 11.003)."
+      "rationale": "P09 p.9 explicitly notes late-FEED WWTP simplification is not reflected in P02 (BDEP 11.003).",
+      "kind": "conflicted"
     },
     "wwtp_maintenance_export_flow": {
       "basis": "cited",

@@ -21,7 +21,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:31-06:00",
+        "timestamp": "2026-12-30T12:26:16-06:00",
         "rationale": "Record project decision decision.d01_contracting_epc",
         "evidence": [
           {
@@ -48,7 +48,7 @@
   "provenance": {
     "role": "admin",
     "actor": "ingest.lead",
-    "timestamp": "2026-12-30T11:57:31-06:00",
+    "timestamp": "2026-12-30T12:26:16-06:00",
     "rationale": "Record project decision decision.d01_contracting_epc",
     "evidence": [
       {

@@ -29,7 +29,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:26-06:00",
+        "timestamp": "2026-12-30T12:26:10-06:00",
         "rationale": "Register source document P19 (KKD 11.066, Rev K03, 10 pages)",
         "evidence": [
           {
@@ -124,7 +124,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:26-06:00",
+        "timestamp": "2026-12-30T12:26:10-06:00",
         "rationale": "Record per-page poppler pdftotext extraction coverage for P19 (10 text_parsed, 0 unparsed_image_only)",
         "evidence": [
           {
@@ -219,7 +219,7 @@
   "provenance": {
     "role": "admin",
     "actor": "ingest.lead",
-    "timestamp": "2026-12-30T11:57:26-06:00",
+    "timestamp": "2026-12-30T12:26:10-06:00",
     "rationale": "Record per-page poppler pdftotext extraction coverage for P19 (10 text_parsed, 0 unparsed_image_only)",
     "evidence": [
       {

@@ -72,7 +72,8 @@
         "reviewer",
         "observer",
         "system"
-      ]
+      ],
+      "description": "Default domain-neutral roles; runtime validation binds this enum to manifest.json roles."
     },
     "timestamp": {
       "type": "string",

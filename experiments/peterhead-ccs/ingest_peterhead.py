@@ -190,7 +190,7 @@ def main():
             "gas_turbine_tag": cited("P01", 16),
             "gas_turbine_model": cited("P01", 16),
             "gt13_upgrade_package": {
-                "kind": "conflicted",
+                "basis": "cited",
                 "sources": [{"document": "P09", "page": 19, "ref": "PCF D026"}, {"document": "P08", "page": 22}],
                 "competing": [
                     {"value": "GT13 without CMF+/SP7 upgrade (Engineering FEED baseline)", "source": {"document": "P18", "page": 1}},
@@ -250,7 +250,7 @@ def main():
             "produced_co2_h2o_before_dehyd": cited("P02", 158),
             "produced_co2_o2_before_deox": cited("P02", 158),
             "wwtp_acid_wash_disposal": {
-                "kind": "conflicted",
+                "basis": "cited",
                 "sources": [{"document": "P09", "page": 9, "ref": "Decision 6"}, {"document": "P08", "page": 22}],
                 "competing": [
                     {"value": "Complex on-site bio-treater WWTP treating amine acid wash effluent", "source": {"document": "P02", "page": 104}},
@@ -292,7 +292,7 @@ def main():
             "parasitic_load": cited("P01", 5, "Table ES-1"),
             "export_flowrate_normal": cited("P01", 6, "Table ES-1"),
             "export_flowrate_design_max": {
-                "kind": "conflicted",
+                "basis": "cited",
                 "sources": [{"document": "P01", "page": 46, "table": "Table 5-3"}],
                 "competing": [
                     {"value": "137 t/h (Design Load Max Case)", "source": {"document": "P01", "page": 46, "table": "Table 5-3"}},
@@ -340,7 +340,7 @@ def main():
             "h2o_max_vol": cited("P01", 47, "Table 5-3"),
             "h2o_max_mass": cited("P02", 159),
             "o2_max": {
-                "kind": "conflicted",
+                "basis": "cited",
                 "sources": [{"document": "P01", "page": 47, "table": "Table 5-3"}, {"document": "P08", "page": 29, "table": "Table 2-4"}],
                 "competing": [
                     {"value": "1 ppmv (0.000001 mole fraction)", "source": {"document": "P12", "page": 17}},
@@ -492,7 +492,7 @@ def main():
         fp={
             "existing_well_ids": cited("P13", 14),
             "wells_worked_over": {
-                "kind": "conflicted",
+                "basis": "cited",
                 "sources": [{"document": "P01", "page": 21}, {"document": "P08", "page": 42}, {"document": "P13", "page": 8}],
                 "competing": [
                     {"value": "4 injection wells ('Reduce from five injection wells to four')", "source": {"document": "P09", "page": 19, "table": "Table A-1"}},
@@ -552,7 +552,7 @@ def main():
             "containment_period_min": cited("P15", 9),
             "co2_tracer": cited("P08", 22),
             "design_injection_life": {
-                "kind": "conflicted",
+                "basis": "cited",
                 "sources": [{"document": "P09", "page": 19, "ref": "PCF D018"}, {"document": "P15", "page": 9}],
                 "competing": [
                     {"value": "10-year CO2 injection period (geomechanical model conditioning)", "source": {"document": "P15", "page": 56}},
@@ -638,7 +638,7 @@ def main():
         fp={
             "design_life": cited("P09", 19, "Table A-1"),
             "availability_15yr_annualised_pct": {
-                "kind": "conflicted",
+                "basis": "cited",
                 "sources": [{"document": "P16", "page": 29}, {"document": "P08", "page": 75}],
                 "competing": [
                     {"value": "83.3% annualised average over 15-year life (304/365 days)", "source": {"document": "P16", "page": 29}},
@@ -1028,7 +1028,8 @@ def main():
         cmd = [
             "maturity", "set", subsys, "--level", lvl,
             "--role", "reviewer", "--actor", "ingest.reviewer",
-            "--rationale", f"Record end-of-FEED maturity level ({lvl}) and completed gates for {subsys} (P08 pp.79-80)"
+            "--rationale", f"Record end-of-FEED maturity level ({lvl}) and completed gates for {subsys} (P08 pp.79-80)",
+            "--evidence", "document:P08.pdf#p79"
         ]
         for g in gates:
             cmd.extend(["--gate", g])
@@ -1053,7 +1054,8 @@ def main():
         sot([
             "alias", "add", eid, *als,
             "--role", "admin", "--actor", "ingest.lead",
-            "--rationale", f"Register common engineering aliases for {eid}"
+            "--rationale", f"Register common engineering aliases for {eid}",
+            "--evidence", "document:P01.pdf#p1"
         ], label=f"alias {eid}")
 
     print(f"Aliases added for {len(aliases)} entities.")
@@ -1089,7 +1091,8 @@ def main():
         cmd = [
             "interface", "add", ifid, "--title", title, "--point", point,
             "--role", "reviewer", "--actor", "ingest.reviewer",
-            "--rationale", f"Register multi-party interface boundary {ifid}"
+            "--rationale", f"Register multi-party interface boundary {ifid}",
+            "--evidence", "document:P01.pdf#p1"
         ]
         for p in parties:
             cmd.extend(["--party-name", p])
@@ -1131,7 +1134,8 @@ def main():
             "hold", "add", hid, "--blocks", blk, "--owner", owner,
             "--hold-kind", hkind, "--closure-phase", cphase, "--reason", reason,
             "--role", "reviewer", "--actor", "ingest.reviewer",
-            "--rationale", f"Register {hkind} {hid} blocking {blk}"
+            "--rationale", f"Register {hkind} {hid} blocking {blk}",
+            "--evidence", "document:P08.pdf#p22"
         ], label=f"hold {hid}")
 
     print(f"{len(holds)} holds & open items registered.")

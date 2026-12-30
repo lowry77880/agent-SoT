@@ -33,7 +33,7 @@
       "provenance": {
         "role": "reviewer",
         "actor": "ingest.reviewer",
-        "timestamp": "2026-12-30T11:57:36-06:00",
+        "timestamp": "2026-12-30T12:26:20-06:00",
         "rationale": "Record rejected alternative ra.drill_new_injection_wells",
         "evidence": [
           {
@@ -76,7 +76,7 @@
   "provenance": {
     "role": "reviewer",
     "actor": "ingest.reviewer",
-    "timestamp": "2026-12-30T11:57:36-06:00",
+    "timestamp": "2026-12-30T12:26:20-06:00",
     "rationale": "Record rejected alternative ra.drill_new_injection_wells",
     "evidence": [
       {

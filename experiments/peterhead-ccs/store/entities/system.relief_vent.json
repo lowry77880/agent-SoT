@@ -41,7 +41,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:28-06:00",
+        "timestamp": "2026-12-30T12:26:12-06:00",
         "rationale": "Ingest CO2 relief and venting philosophy (no flare system)",
         "evidence": [
           {
@@ -144,7 +144,7 @@
         "completed_gates": [
           {
             "gate": "Relief_Flare_Vent_Study_K03",
-            "completed_at": "2026-12-30T11:57:39-06:00",
+            "completed_at": "2026-12-30T12:26:26-06:00",
             "by": "ingest.reviewer"
           }
         ]
@@ -161,9 +161,14 @@
       "provenance": {
         "role": "reviewer",
         "actor": "ingest.reviewer",
-        "timestamp": "2026-12-30T11:57:39-06:00",
+        "timestamp": "2026-12-30T12:26:26-06:00",
         "rationale": "Record end-of-FEED maturity level (feed_complete_hazop) and completed gates for system.relief_vent (P08 pp.79-80)",
-        "evidence": []
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf#p79"
+          }
+        ]
       },
       "event_id": "evt-0120",
       "field_provenance": {
@@ -255,7 +260,7 @@
     "completed_gates": [
       {
         "gate": "Relief_Flare_Vent_Study_K03",
-        "completed_at": "2026-12-30T11:57:39-06:00",
+        "completed_at": "2026-12-30T12:26:26-06:00",
         "by": "ingest.reviewer"
       }
     ]
@@ -272,9 +277,14 @@
   "provenance": {
     "role": "reviewer",
     "actor": "ingest.reviewer",
-    "timestamp": "2026-12-30T11:57:39-06:00",
+    "timestamp": "2026-12-30T12:26:26-06:00",
     "rationale": "Record end-of-FEED maturity level (feed_complete_hazop) and completed gates for system.relief_vent (P08 pp.79-80)",
-    "evidence": []
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P08.pdf#p79"
+      }
+    ]
   },
   "field_provenance": {
     "flare_required": {

@@ -26,9 +26,14 @@
       "provenance": {
         "role": "reviewer",
         "actor": "ingest.reviewer",
-        "timestamp": "2026-12-30T11:57:43-06:00",
+        "timestamp": "2026-12-30T12:26:32-06:00",
         "rationale": "Register HOLD hold.cfd_eu_ets_metering_uncertainty blocking system.metering_allocation",
-        "evidence": []
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf#p22"
+          }
+        ]
       },
       "event_id": "evt-0141"
     }
@@ -53,9 +58,14 @@
   "provenance": {
     "role": "reviewer",
     "actor": "ingest.reviewer",
-    "timestamp": "2026-12-30T11:57:43-06:00",
+    "timestamp": "2026-12-30T12:26:32-06:00",
     "rationale": "Register HOLD hold.cfd_eu_ets_metering_uncertainty blocking system.metering_allocation",
-    "evidence": []
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P08.pdf#p22"
+      }
+    ]
   },
   "materialized": true
 }

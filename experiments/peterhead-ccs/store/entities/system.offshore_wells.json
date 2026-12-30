@@ -55,7 +55,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:27-06:00",
+        "timestamp": "2026-12-30T12:26:12-06:00",
         "rationale": "Ingest Goldeneye well completion design and flag P09 vs P01/P08/P13 well-role terminology discrepancy",
         "evidence": [
           {
@@ -93,7 +93,7 @@
           "kind": "sourced"
         },
         "wells_worked_over": {
-          "kind": "conflicted",
+          "basis": "cited",
           "sources": [
             {
               "document": "P01",
@@ -125,7 +125,8 @@
               }
             }
           ],
-          "rationale": "P09 Appendix 1 labels PCF C004 'Reduce from five injection wells to four', whereas P01/P02/P08/P13/P20 specify 4 worked-over wells consisting of 3 injectors + 1 monitoring well (GYA03)."
+          "rationale": "P09 Appendix 1 labels PCF C004 'Reduce from five injection wells to four', whereas P01/P02/P08/P13/P20 specify 4 worked-over wells consisting of 3 injectors + 1 monitoring well (GYA03).",
+          "kind": "conflicted"
         },
         "co2_injector_wells": {
           "basis": "cited",
@@ -275,17 +276,17 @@
         "completed_gates": [
           {
             "gate": "Well_Concept_Select_K02",
-            "completed_at": "2026-12-30T11:57:39-06:00",
+            "completed_at": "2026-12-30T12:26:25-06:00",
             "by": "ingest.reviewer"
           },
           {
             "gate": "WFS_K02",
-            "completed_at": "2026-12-30T11:57:39-06:00",
+            "completed_at": "2026-12-30T12:26:25-06:00",
             "by": "ingest.reviewer"
           },
           {
             "gate": "WTS_K03",
-            "completed_at": "2026-12-30T11:57:39-06:00",
+            "completed_at": "2026-12-30T12:26:25-06:00",
             "by": "ingest.reviewer"
           }
         ]
@@ -305,9 +306,14 @@
       "provenance": {
         "role": "reviewer",
         "actor": "ingest.reviewer",
-        "timestamp": "2026-12-30T11:57:39-06:00",
+        "timestamp": "2026-12-30T12:26:25-06:00",
         "rationale": "Record end-of-FEED maturity level (feed_complete_hazop) and completed gates for system.offshore_wells (P08 pp.79-80)",
-        "evidence": []
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf#p79"
+          }
+        ]
       },
       "event_id": "evt-0117",
       "field_provenance": {
@@ -322,7 +328,7 @@
           "kind": "sourced"
         },
         "wells_worked_over": {
-          "kind": "conflicted",
+          "basis": "cited",
           "sources": [
             {
               "document": "P01",
@@ -354,7 +360,8 @@
               }
             }
           ],
-          "rationale": "P09 Appendix 1 labels PCF C004 'Reduce from five injection wells to four', whereas P01/P02/P08/P13/P20 specify 4 worked-over wells consisting of 3 injectors + 1 monitoring well (GYA03)."
+          "rationale": "P09 Appendix 1 labels PCF C004 'Reduce from five injection wells to four', whereas P01/P02/P08/P13/P20 specify 4 worked-over wells consisting of 3 injectors + 1 monitoring well (GYA03).",
+          "kind": "conflicted"
         },
         "co2_injector_wells": {
           "basis": "cited",
@@ -504,17 +511,17 @@
         "completed_gates": [
           {
             "gate": "Well_Concept_Select_K02",
-            "completed_at": "2026-12-30T11:57:39-06:00",
+            "completed_at": "2026-12-30T12:26:25-06:00",
             "by": "ingest.reviewer"
           },
           {
             "gate": "WFS_K02",
-            "completed_at": "2026-12-30T11:57:39-06:00",
+            "completed_at": "2026-12-30T12:26:25-06:00",
             "by": "ingest.reviewer"
           },
           {
             "gate": "WTS_K03",
-            "completed_at": "2026-12-30T11:57:39-06:00",
+            "completed_at": "2026-12-30T12:26:25-06:00",
             "by": "ingest.reviewer"
           }
         ],
@@ -539,12 +546,12 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:40-06:00",
+        "timestamp": "2026-12-30T12:26:27-06:00",
         "rationale": "Register common engineering aliases for system.offshore_wells",
         "evidence": [
           {
             "kind": "statement",
-            "ref": "alias_registration"
+            "ref": "document:P01.pdf#p1"
           }
         ]
       },
@@ -561,7 +568,7 @@
           "kind": "sourced"
         },
         "wells_worked_over": {
-          "kind": "conflicted",
+          "basis": "cited",
           "sources": [
             {
               "document": "P01",
@@ -593,7 +600,8 @@
               }
             }
           ],
-          "rationale": "P09 Appendix 1 labels PCF C004 'Reduce from five injection wells to four', whereas P01/P02/P08/P13/P20 specify 4 worked-over wells consisting of 3 injectors + 1 monitoring well (GYA03)."
+          "rationale": "P09 Appendix 1 labels PCF C004 'Reduce from five injection wells to four', whereas P01/P02/P08/P13/P20 specify 4 worked-over wells consisting of 3 injectors + 1 monitoring well (GYA03).",
+          "kind": "conflicted"
         },
         "co2_injector_wells": {
           "basis": "cited",
@@ -743,17 +751,17 @@
     "completed_gates": [
       {
         "gate": "Well_Concept_Select_K02",
-        "completed_at": "2026-12-30T11:57:39-06:00",
+        "completed_at": "2026-12-30T12:26:25-06:00",
         "by": "ingest.reviewer"
       },
       {
         "gate": "WFS_K02",
-        "completed_at": "2026-12-30T11:57:39-06:00",
+        "completed_at": "2026-12-30T12:26:25-06:00",
         "by": "ingest.reviewer"
       },
       {
         "gate": "WTS_K03",
-        "completed_at": "2026-12-30T11:57:39-06:00",
+        "completed_at": "2026-12-30T12:26:25-06:00",
         "by": "ingest.reviewer"
       }
     ],
@@ -778,12 +786,12 @@
   "provenance": {
     "role": "admin",
     "actor": "ingest.lead",
-    "timestamp": "2026-12-30T11:57:40-06:00",
+    "timestamp": "2026-12-30T12:26:27-06:00",
     "rationale": "Register common engineering aliases for system.offshore_wells",
     "evidence": [
       {
         "kind": "statement",
-        "ref": "alias_registration"
+        "ref": "document:P01.pdf#p1"
       }
     ]
   },
@@ -799,7 +807,7 @@
       "kind": "sourced"
     },
     "wells_worked_over": {
-      "kind": "conflicted",
+      "basis": "cited",
       "sources": [
         {
           "document": "P01",
@@ -831,7 +839,8 @@
           }
         }
       ],
-      "rationale": "P09 Appendix 1 labels PCF C004 'Reduce from five injection wells to four', whereas P01/P02/P08/P13/P20 specify 4 worked-over wells consisting of 3 injectors + 1 monitoring well (GYA03)."
+      "rationale": "P09 Appendix 1 labels PCF C004 'Reduce from five injection wells to four', whereas P01/P02/P08/P13/P20 specify 4 worked-over wells consisting of 3 injectors + 1 monitoring well (GYA03).",
+      "kind": "conflicted"
     },
     "co2_injector_wells": {
       "basis": "cited",

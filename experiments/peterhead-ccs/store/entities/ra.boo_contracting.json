@@ -33,7 +33,7 @@
       "provenance": {
         "role": "reviewer",
         "actor": "ingest.reviewer",
-        "timestamp": "2026-12-30T11:57:33-06:00",
+        "timestamp": "2026-12-30T12:26:18-06:00",
         "rationale": "Record rejected alternative ra.boo_contracting",
         "evidence": [
           {
@@ -76,7 +76,7 @@
   "provenance": {
     "role": "reviewer",
     "actor": "ingest.reviewer",
-    "timestamp": "2026-12-30T11:57:33-06:00",
+    "timestamp": "2026-12-30T12:26:18-06:00",
     "rationale": "Record rejected alternative ra.boo_contracting",
     "evidence": [
       {

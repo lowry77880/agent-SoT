@@ -30,7 +30,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:21-06:00",
+        "timestamp": "2026-12-30T12:26:05-06:00",
         "rationale": "Register source document P02 (KKD 11.003, Rev K05, 218 pages)",
         "evidence": [
           {
@@ -1177,7 +1177,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:21-06:00",
+        "timestamp": "2026-12-30T12:26:06-06:00",
         "rationale": "Record per-page poppler pdftotext extraction coverage for P02 (218 text_parsed, 0 unparsed_image_only)",
         "evidence": [
           {
@@ -2328,12 +2328,12 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:41-06:00",
+        "timestamp": "2026-12-30T12:26:28-06:00",
         "rationale": "Register common engineering aliases for doc.p02",
         "evidence": [
           {
             "kind": "statement",
-            "ref": "alias_registration"
+            "ref": "document:P01.pdf#p1"
           }
         ]
       },
@@ -3479,12 +3479,12 @@
   "provenance": {
     "role": "admin",
     "actor": "ingest.lead",
-    "timestamp": "2026-12-30T11:57:41-06:00",
+    "timestamp": "2026-12-30T12:26:28-06:00",
     "rationale": "Register common engineering aliases for doc.p02",
     "evidence": [
       {
         "kind": "statement",
-        "ref": "alias_registration"
+        "ref": "document:P01.pdf#p1"
       }
     ]
   },

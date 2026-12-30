@@ -82,7 +82,8 @@
             "reviewer",
             "observer",
             "system"
-          ]
+          ],
+          "description": "Default domain-neutral roles; runtime validation binds this enum to manifest.json roles."
         },
         "actor": {
           "type": "string",
@@ -167,9 +168,6 @@
           "object",
           "null"
         ],
-        "required": [
-          "kind"
-        ],
         "properties": {
           "kind": {
             "enum": [
@@ -248,8 +246,36 @@
           },
           "decision_ref": {
             "type": "string"
+          },
+          "basis": {
+            "oneOf": [
+              {
+                "enum": [
+                  "cited",
+                  "derived",
+                  "measured",
+                  "decided",
+                  "assumed",
+                  "inherited",
+                  "projected"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "binding": {
+                    "type": "string"
+                  },
+                  "output": {
+                    "type": "string"
+                  }
+                }
+              }
+            ],
+            "description": "Canonical provenance basis enum (preferred over legacy kind)."
           }
-        }
+        },
+        "description": "Canonical v2 provenance uses basis (cited|derived|measured|decided|assumed|inherited|projected) plus competing[] for active conflicts; legacy kind is still accepted."
       }
     }
   }

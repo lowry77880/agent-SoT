@@ -23,7 +23,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:32-06:00",
+        "timestamp": "2026-12-30T12:26:17-06:00",
         "rationale": "Record project decision decision.d09_methanol_st_fergus",
         "evidence": [
           {
@@ -52,7 +52,7 @@
   "provenance": {
     "role": "admin",
     "actor": "ingest.lead",
-    "timestamp": "2026-12-30T11:57:32-06:00",
+    "timestamp": "2026-12-30T12:26:17-06:00",
     "rationale": "Record project decision decision.d09_methanol_st_fergus",
     "evidence": [
       {

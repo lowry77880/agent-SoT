@@ -60,7 +60,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:29-06:00",
+        "timestamp": "2026-12-30T12:26:13-06:00",
         "rationale": "Enforce export CO2 composition limits to prevent carbonic acid corrosion, 13Cr pitting, running ductile fracture, and reservoir plugging",
         "evidence": [
           {
@@ -126,7 +126,7 @@
   "provenance": {
     "role": "admin",
     "actor": "ingest.lead",
-    "timestamp": "2026-12-30T11:57:29-06:00",
+    "timestamp": "2026-12-30T12:26:13-06:00",
     "rationale": "Enforce export CO2 composition limits to prevent carbonic acid corrosion, 13Cr pitting, running ductile fracture, and reservoir plugging",
     "evidence": [
       {

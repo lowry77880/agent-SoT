@@ -18,7 +18,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:33-06:00",
+        "timestamp": "2026-12-30T12:26:17-06:00",
         "rationale": "Record project decision decision.site_selection_peterhead",
         "evidence": [
           {
@@ -42,7 +42,7 @@
   "provenance": {
     "role": "admin",
     "actor": "ingest.lead",
-    "timestamp": "2026-12-30T11:57:33-06:00",
+    "timestamp": "2026-12-30T12:26:17-06:00",
     "rationale": "Record project decision decision.site_selection_peterhead",
     "evidence": [
       {

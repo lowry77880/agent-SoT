@@ -26,9 +26,14 @@
       "provenance": {
         "role": "reviewer",
         "actor": "ingest.reviewer",
-        "timestamp": "2026-12-30T11:57:43-06:00",
+        "timestamp": "2026-12-30T12:26:30-06:00",
         "rationale": "Register HOLD hold.o2_reactor_5ppmv_impact blocking spec.co2_export",
-        "evidence": []
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf#p22"
+          }
+        ]
       },
       "event_id": "evt-0137"
     }
@@ -53,9 +58,14 @@
   "provenance": {
     "role": "reviewer",
     "actor": "ingest.reviewer",
-    "timestamp": "2026-12-30T11:57:43-06:00",
+    "timestamp": "2026-12-30T12:26:30-06:00",
     "rationale": "Register HOLD hold.o2_reactor_5ppmv_impact blocking spec.co2_export",
-    "evidence": []
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P08.pdf#p22"
+      }
+    ]
   },
   "materialized": true
 }

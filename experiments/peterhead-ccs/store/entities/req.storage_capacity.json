@@ -36,7 +36,7 @@
       "provenance": {
         "role": "admin",
         "actor": "ingest.lead",
-        "timestamp": "2026-12-30T11:57:29-06:00",
+        "timestamp": "2026-12-30T12:26:14-06:00",
         "rationale": "Storage complex must demonstrably contain >= 15 Mt CO2 for > 1,000 years",
         "evidence": [
           {
@@ -78,7 +78,7 @@
   "provenance": {
     "role": "admin",
     "actor": "ingest.lead",
-    "timestamp": "2026-12-30T11:57:29-06:00",
+    "timestamp": "2026-12-30T12:26:14-06:00",
     "rationale": "Storage complex must demonstrably contain >= 15 Mt CO2 for > 1,000 years",
     "evidence": [
       {
