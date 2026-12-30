@@ -157,7 +157,7 @@ def main(argv=None):
     p.add_argument("--role", required=True)
     p.add_argument("--actor")
     p.add_argument("--rationale", required=True)
-    p.add_argument("--status", default="Preliminary", help="event status (default: Preliminary)")
+    p.add_argument("--status", default=None, help="event status (default: Preliminary)")
     p.add_argument("--input-set", "-s")
     p.add_argument("--kind")
     p.add_argument("--title")

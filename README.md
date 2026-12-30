@@ -82,7 +82,7 @@ python3 sot.py view view.agent_brief --role energy_modeler
 python3 sot.py validate --strict --since evt-0226       # hash chain + referential + schema checks
 python3 sot.py check-stale --active-only                # calc bindings whose inputs changed
 python3 sot.py --root fixtures/microgrid validate --strict
-python3 -m unittest discover -s tests -q                # full stdlib test suite (219/219)
+python3 -m unittest discover -s tests -q                # full stdlib test suite (228/228)
 ```
 
 > **Note on `--since evt-0226`:** On `fixtures/brenham-house/`, 12 early bootstrap events (`evt-0051`–`evt-0061`, `evt-0073`) predate mandatory evidence recording. `--since evt-0226` validates the full hash chain while scoping strict evidence warnings to events after that cutoff. Both `fixtures/microgrid/` and fresh `sot.py init` stores pass `validate --strict` from `evt-0001`.
@@ -103,7 +103,7 @@ See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the full design, [`docs/paper.md`](
 
 ### Lifecycle Stages, Bi-Temporal Facts & Preflight (`v2.0-alpha.2`)
 
-Fields can now hold coexisting lifecycle stages (`design`, `specified`, `purchased`, `as_built`, configurable in `manifest.json`) with per-stage provenance, governed `set-governing` switches, stage-targeted requirement/calc checks, and automatic `stage_divergence` review items. Events support optional valid-time `effective_at`/`effective_until` alongside recorded `timestamp`, enabling `--as-of` (recorded replay), `--effective-at` (valid-time slice), late-arriving backdated facts without history rewrites, and S2 instrument calibration windows with retroactive `record-drift` suspect flagging. Agents can check write permissions before writing via `may-write` (CLI + MCP). Try the walkthrough: `bash docs/lifecycle-walkthrough.sh` (`fixtures/lifecycle-demo/`). Coding agents working on this repo should start with [`AGENTS.md`](AGENTS.md).
+Fields can now hold coexisting lifecycle stages (`design`, `specified`, `purchased`, `as_built`, configurable in `manifest.json`) with per-stage provenance, governed `set-governing` switches, stage-targeted requirement/calc checks, and automatic `stage_divergence` review items. Events support optional valid-time `effective_at`/`effective_until` alongside recorded `timestamp`, enabling `--as-of` (recorded replay), `--effective-at` (valid-time slice), late-arriving backdated facts without history rewrites, and S2 instrument calibration windows with retroactive `record-drift` suspect flagging. Agents can check write permissions before writing via `may-write` (CLI + MCP); the final write rechecks holds and seals, which only a reviewer can place or release in a separate write. Try the walkthrough: `bash docs/lifecycle-walkthrough.sh` (`fixtures/lifecycle-demo/`). Coding agents working on this repo should start with [`AGENTS.md`](AGENTS.md).
 
 ### Typed Quantities (`v2.0-alpha.1`)
 

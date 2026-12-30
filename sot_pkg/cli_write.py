@@ -88,6 +88,7 @@ from .plugins import available_renderers, get_calcs_dir
 from .sync import DeltaConflictError, export_delta, import_delta
 from .lineage import lineage, render_lineage_md
 from .context import context_pack
+from .preflight import preserve_hold_control_status
 from .views import (
     _fmt_val,
     _project_summary_parts,
@@ -251,7 +252,7 @@ def cmd_propose(a):
         payload["change_request_ref"] = a.change_request
     ev = {"type": a.type, "subject": a.subject, "actor": actor, "role": a.role,
           "timestamp": ts, "rationale": a.rationale, "evidence": evidence,
-          "parents": parents, "input_set": a.input_set, "status": status, "payload": payload}
+          "parents": parents, "input_set": a.input_set, "status": preserve_hold_control_status(st, a.type, a.subject, payload, status, bool(a.status)), "payload": payload}
     from .cli_lifecycle import apply_propose_temporal_args; apply_propose_temporal_args(a, ev, payload)
     if a.type == "input_set.defined" and getattr(a, "inherit_bindings", False):
         parent_set = payload.get("extends")

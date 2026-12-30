@@ -23,6 +23,7 @@ from .calcs_dag import (
     _topo_sort_bindings, calc_dependencies, select_inputs, topo_levels_bindings as _topo_levels_bindings,
 )
 from .plugins import evaluate_invariants
+from .preflight import apply_simulate_checks, enforce_hold_events, preserve_hold_control_status
 
 __all__ = ["_allowed_roles", "run_simulate"]
 
@@ -156,7 +157,7 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
         sid = rev.get("subject")
         r_role = rev.get("role") or role
         r_actor = rev.get("actor") or (actor if r_role == role else f"{r_role}.agent")
-        st_val = rev.get("status", "Preliminary")
+        st_val = preserve_hold_control_status(sim_st, "entity.revised", sid, rev, rev.get("status", "Preliminary"), "status" in rev)
         if st_val == "Verified" and "verify" not in store_permissions().get(r_role, set()): raise SotError(f"role '{r_role}' may not set status Verified")
         prev_e = sim_st["entities"].get(sid)
         parents = [prev_e["history"][-1]] if prev_e and prev_e.get("history") else []
@@ -555,8 +556,7 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
     for fv in check_field_provenance_events(base_st, new_sealed, mdoc):
         msg = f"field provenance violation: {fv['message']}"
         if msg not in val_errors: val_errors.append(msg)
-    from .governance import apply_simulate_governance_checks
-    apply_simulate_governance_checks(base_st, new_sealed, mdoc, val_errors, val_all_warnings)
+    apply_simulate_checks(base_st, new_sealed, mdoc, val_errors, val_all_warnings)
     # Also enforce declarative cross-field invariants on the simulated target/ephemeral set
     # even when it has no active bindings yet (e.g. ephemeral entity edit or new scenario without bindings).
     sim_inv_st = sim_eval_st if ephemeral_set else sim_st
@@ -661,6 +661,7 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
                     rebased_onto_head = onto_id
                 else:
                     check_expected_head(latest, eff_expected_head or base_head_hash)
+            enforce_hold_events(latest_st, to_write)
             with open(core.LOG, "a", encoding="utf-8") as f:
                 for s in to_write:
                     f.write(json.dumps(s, ensure_ascii=False) + "\n")

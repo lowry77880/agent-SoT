@@ -39,6 +39,18 @@ def _parse_json_or_scalar(raw):
         return raw
 
 
+def _stage_read_guard(a, ent):
+    """Reject a stage write if its entity changed after the merged value was read."""
+    try:
+        mdoc = manifest()
+    except Exception:
+        mdoc = {}
+    # Preserve opt-in stores' requirement that the caller itself supplies a concurrency guard.
+    if isinstance(mdoc, dict) and str(mdoc.get("require_expected_version", "off")).lower() == "enforce":
+        return None
+    return {a.subject: int(ent.get("version", 1))}
+
+
 def cmd_stage_write(a):
     check_role(a.role, "propose")
     st = cached_state()
@@ -115,7 +127,8 @@ def cmd_stage_write(a):
     if getattr(a, "change_request", None):
         ev["change_request"] = a.change_request
     dry_run = bool(getattr(a, "dry_run", False))
-    sealed = append_event(ev, dry_run=dry_run, expected_head=getattr(a, "expected_head", None))
+    sealed = append_event(ev, dry_run=dry_run, expected_head=getattr(a, "expected_head", None),
+                          expected_subject_versions=_stage_read_guard(a, ent))
     print(json.dumps({
         "dry_run": dry_run,
         "appended": not dry_run,
@@ -168,7 +181,8 @@ def cmd_set_governing(a):
     if getattr(a, "change_request", None):
         ev["change_request"] = a.change_request
     dry_run = bool(getattr(a, "dry_run", False))
-    sealed = append_event(ev, dry_run=dry_run, expected_head=getattr(a, "expected_head", None))
+    sealed = append_event(ev, dry_run=dry_run, expected_head=getattr(a, "expected_head", None),
+                          expected_subject_versions=_stage_read_guard(a, ent))
     print(json.dumps({
         "dry_run": dry_run,
         "appended": not dry_run,
@@ -472,6 +486,8 @@ def build_lifecycle_mcp_argv(name, a, add_opt):
 
 def run_v2_precommit_checks(base_st, sealed_list, mdoc=None):
     """Run v2.0-alpha.2 stage governance and S2 calibration-window pre-commit checks."""
+    from .preflight import enforce_hold_events
+    enforce_hold_events(base_st, sealed_list)
     from .stages import StageError, check_stage_events
     st_errs = check_stage_events(base_st, sealed_list, mdoc=mdoc)
     if st_errs:

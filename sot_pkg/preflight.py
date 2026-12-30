@@ -18,6 +18,7 @@ from .core import (
     store_roles,
 )
 from .governance import (
+    apply_simulate_governance_checks,
     check_authority_events,
     check_change_control_events,
     load_active_baselines,
@@ -110,22 +111,12 @@ def may_write_preflight(
         reasons.append(f"role '{eff_role}' lacks 'propose' permission in manifest.role_permissions")
         hints.append("Use a role granted 'propose' permission to write to this store.")
 
-    # 2. Entity status / hold-point check
+    # 2. Entity status / hold-point check (shared with commit-time enforcement)
     if exists:
-        status = ent.get("status")
-        if status in _LOCKED_STATUSES:
+        for _, reason, hint in entity_hold_checks(subject, ent):
             _escalate("denied")
-            reasons.append(f"subject '{subject}' has locked status '{status}'")
-            hints.append(f"Cannot directly revise a '{status}' subject; clear hold or open a governed revision.")
-        edata = ent.get("data") or {}
-        if isinstance(edata, dict) and (edata.get("hold") is True or edata.get("sealed") is True):
-            _escalate("denied")
-            reasons.append(f"subject '{subject}' has an active hold/sealed flag")
-            hints.append("Clear the hold flag via an authorized reviewer before writing.")
-        if "hold" in (ent.get("tags") or []):
-            _escalate("denied")
-            reasons.append(f"subject '{subject}' is tagged 'hold'")
-            hints.append("Remove the 'hold' tag via an authorized reviewer before writing.")
+            reasons.append(reason)
+            hints.append(hint)
 
     # 3. Active lease check (informational / conflict guard)
     try:
@@ -238,3 +229,215 @@ def may_write_preflight(
         "active_baselines": active_bls,
         "approved_change_requests": matching_crs,
     }
+
+
+def _active_holds(ent):
+    """Return the individual active hold/seal markers on an entity."""
+    active = set()
+    if not isinstance(ent, dict):
+        return active
+    status = ent.get("status")
+    if isinstance(status, str) and status in _LOCKED_STATUSES:
+        active.add("status:" + status)
+    data = ent.get("data") or {}
+    if isinstance(data, dict):
+        for key in ("hold", "sealed"):
+            if data.get(key) is True:
+                active.add(key)
+    if "hold" in (ent.get("tags") or []):
+        active.add("tag")
+    return active
+
+
+def entity_hold_checks(subject, ent):
+    """Shared hold/seal decision used by may-write and every governed write path."""
+    active = _active_holds(ent)
+    checks = []
+    for key in sorted(k for k in active if k.startswith("status:")):
+        status = key.split(":", 1)[1]
+        checks.append((key, f"subject '{subject}' has locked status '{status}'",
+                       f"Cannot directly revise a '{status}' subject; clear hold or open a governed revision."))
+    if active & {"hold", "sealed"}:
+        checks.append(("flags", f"subject '{subject}' has an active hold/sealed flag",
+                       "Clear the hold flag via an authorized reviewer before writing."))
+    if "tag" in active:
+        checks.append(("tag", f"subject '{subject}' is tagged 'hold'",
+                       "Remove the 'hold' tag via an authorized reviewer before writing."))
+    return checks
+
+
+def can_control_holds(role):
+    return {"propose", "verify"} <= store_permissions().get(role, set())
+
+
+_CREATE_TYPES = frozenset({"project.defined", "entity.created", "requirement.defined", "decision.recorded"})
+_MUTATE_TYPES = _CREATE_TYPES | {"entity.revised", "status.changed"}
+_APPROVED_CR = frozenset({"approved", "implemented", "verified"})
+
+
+def _hold_content(ent):
+    data = dict(ent.get("data") or {})
+    fp = dict(ent.get("field_provenance") or {})
+    for key in ("hold", "sealed"):
+        data.pop(key, None)
+        fp.pop(key, None)
+    tags = ent.get("tags") or []
+    return {
+        "kind": ent.get("kind"), "title": ent.get("title"), "refs": ent.get("refs") or [],
+        "tags": [t for t in tags if t != "hold"] if isinstance(tags, list) else tags,
+        "data": data, "field_provenance": fp,
+    }
+
+
+def _is_control_only(before, after, ev):
+    if ev.get("type") not in ("entity.revised", "status.changed"):
+        return False
+    if _active_holds(before) == _active_holds(after):
+        return False
+    if ev.get("effective_at") or ev.get("effective_until"):
+        return False
+    old_status, new_status = before.get("status"), after.get("status")
+    if old_status != new_status and old_status not in _LOCKED_STATUSES and new_status not in _LOCKED_STATUSES:
+        return False
+    p_data = (ev.get("payload") or {}).get("data") or {}
+    for key in ("hold", "sealed"):
+        if key in p_data and p_data[key] is not None and not isinstance(p_data[key], bool):
+            return False
+    return _hold_content(before) == _hold_content(after)
+
+
+def preserve_hold_control_status(st, etype, subject, payload, status, explicit):
+    """An omitted status on a reviewer's standalone hold change preserves the entity's status."""
+    if explicit or etype != "entity.revised":
+        return status
+    ent = (st.get("entities") or {}).get(subject)
+    if not ent or not isinstance(payload, dict):
+        return status
+    current = ent.get("status", status)
+    data = payload.get("data") or {}
+    touches = isinstance(data, dict) and any(k in data for k in ("hold", "sealed"))
+    if "tags" in payload and isinstance(payload["tags"], list):
+        touches = touches or (("hold" in payload["tags"]) != ("hold" in (ent.get("tags") or [])))
+    if not touches or current in _LOCKED_STATUSES:
+        return status
+    after = copy.deepcopy(ent)
+    ad = dict(after.get("data") or {})
+    for k, v in (data.items() if isinstance(data, dict) else []):
+        if v is None:
+            ad.pop(k, None)
+        else:
+            ad[k] = v
+    after["data"] = ad
+    for k in ("title", "refs", "tags"):
+        if k in payload:
+            after[k] = payload[k]
+    # Only preserve status for writes whose payload is limited to hold controls.
+    if isinstance(data, dict) and any(k not in ("hold", "sealed") for k in data):
+        return status
+    if _hold_content(ent) != _hold_content(after):
+        return status
+    return current
+
+
+def _cr_hold_checks(st, cr):
+    from fnmatch import fnmatchcase
+    from .governance import _cr_target_entries
+    ents = st.get("entities") or {}
+    found = []
+    seen = set()
+    for pat, _ in _cr_target_entries(cr):
+        pat = str(pat)
+        if any(c in pat for c in "*?["):
+            targets = [eid for eid in ents if fnmatchcase(eid, pat)]
+        elif pat in ents:
+            targets = [pat]
+        else:
+            subject, field, _ = parse_target_subject_field(st, pat)
+            targets = [subject] if subject in ents and field else []
+        for eid in targets:
+            if eid not in seen:
+                seen.add(eid)
+                found.extend(entity_hold_checks(eid, ents[eid]))
+    return found
+
+
+def check_hold_events(base_st, events):
+    """Check new events sequentially against the state at commit time. Replay does not call this."""
+    from .snapshots import clone_state_shallow, cow_apply
+    errors = []
+    st = base_st
+    copied = set()
+    cloned = False
+
+    def deny(checks, extra=""):
+        reason = "; ".join(c[1] for c in checks)
+        errors.append(
+            f"hold/seal violation: {reason}.{extra} "
+            "A reviewer with 'propose' and 'verify' permissions must place or release holds in a separate control-only write."
+        )
+
+    for i, ev in enumerate(events):
+        t, sid = ev.get("type"), ev.get("subject")
+        p = ev.get("payload") or {}
+        if not isinstance(p, dict):
+            p = {}
+        ents = st.get("entities") or {}
+        before = ents.get(sid)
+        if not cloned and (len(events) > 1 or t in _MUTATE_TYPES):
+            st = clone_state_shallow(base_st)
+            copied = set()
+            cloned = True
+
+        if t == "approval.recorded" and p.get("decision", "approved") != "rejected":
+            checks = entity_hold_checks(sid, before)
+            if before and before.get("kind") == "change_request":
+                checks = checks + _cr_hold_checks(st, before)
+            if checks:
+                deny(checks, " Approved changes and approvals do not override holds.")
+        elif t == "input_set.defined":
+            overrides = p.get("overrides") or {}
+            if isinstance(overrides, dict):
+                for target, patch in overrides.items():
+                    if patch:
+                        checks = entity_hold_checks(target, ents.get(target))
+                        if checks:
+                            deny(checks, " Input-set overrides cannot substitute values for held entities.")
+
+        if t in _MUTATE_TYPES:
+            cow_apply(st, ev, copied)
+            after = (st.get("entities") or {}).get(sid)
+            if t == "status.changed" and before is None:
+                after = None
+            if before is not None and after is not None:
+                old, new = _active_holds(before), _active_holds(after)
+                checks = entity_hold_checks(sid, before)
+                if old or (new - old):
+                    added = []
+                    if new - old:
+                        added = entity_hold_checks(sid, after)
+                    if not (can_control_holds(ev.get("role")) and _is_control_only(before, after, ev)):
+                        deny(checks or added)
+            # Change-request approvals are checked against the resulting CR.
+            if after is not None and after.get("kind") == "change_request" and t in (_CREATE_TYPES | {"entity.revised"}):
+                ad = after.get("data") or {}
+                pd = p.get("data") or {}
+                if isinstance(ad, dict) and isinstance(pd, dict) and ad.get("cr_status") in _APPROVED_CR:
+                    transitioned = before is None or "cr_status" in pd or "affected_targets" in pd
+                    if transitioned:
+                        checks = _cr_hold_checks(st, after)
+                        if checks:
+                            deny(checks, f" Change request '{sid}' cannot advance while a target is held.")
+        elif cloned and i < len(events) - 1:
+            cow_apply(st, ev, copied)
+    return list(dict.fromkeys(errors))
+
+
+def enforce_hold_events(base_st, events):
+    errors = check_hold_events(base_st, events)
+    if errors:
+        raise SotError("event validation failed (log unchanged):" + "".join("\n  " + e for e in errors))
+
+
+def apply_simulate_checks(base_st, new_sealed, mdoc, val_errors, val_all_warnings):
+    apply_simulate_governance_checks(base_st, new_sealed, mdoc, val_errors, val_all_warnings)
+    val_errors.extend(e for e in check_hold_events(base_st, new_sealed) if e not in val_errors)

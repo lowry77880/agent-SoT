@@ -6,6 +6,9 @@ All notable changes to `agent-SoT` are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- **Holds and seals enforced at write time:** all governed write paths share the `may-write` hold/seal checks and recheck current state at commit. Only roles with `propose` and `verify` permissions can place or release holds, in separate control-only writes. `stage-write` and `set-governing` reject concurrent changes to the same entity instead of overwriting them. Historical ledgers remain replayable.
+
 ### Changed
 - **Repository invariants enforced by tests:** added checks for stdlib-only core imports, SHA-256/byte-length goldens for v1 `discover` and `context-pack` output, and integrity of every fixture store. Extended the module-size check to all core modules (legacy oversized modules may not grow) and shortened `AGENTS.md` to point to the enforcing tests.
 
