@@ -592,6 +592,7 @@ def build_mcp_tools():
          "inputSchema": {"type": "object", "required": ["role"], "properties": {
              "entity": {"type": "string"}, "role": role_prop, "actor": {"type": "string"},
              "rationale": {"type": "string"}, "dry_run": {"type": "boolean", "default": False}}}},
+        *__import__("sot_pkg.cli_lifecycle", fromlist=["build_lifecycle_mcp_tools"]).build_lifecycle_mcp_tools(role_prop),
     ]
 
 
@@ -648,12 +649,9 @@ def get_schema_contract(op=None, event_type=None, full=True):
     if gov_cap is not None:
         caps["governance"] = gov_cap
     if full:
-        caps["quantity_format"] = "{v, unit, tol?, unc?, case?, atm_ref?}"
+        caps["quantity_format"] = "{v, unit, tol?, unc?, case?, atm_ref?}"; caps["stage_format"] = "{governing, stages: {stage: val_or_qty}}"; caps["temporal"] = ["effective_at", "effective_until", "--as-of", "--effective-at"]
     if not full:
-        ev_index = {}
-        for et, sch in ev_schemas.items():
-            req = list(sch.get("required") or []) if isinstance(sch, dict) else []
-            ev_index[et] = req if len(req) <= 3 else (req[:2] + [f"+{len(req) - 2}"])
+        ev_index = {et: (list(sch.get("required") or [])[:1] if isinstance(sch, dict) else []) for et, sch in ev_schemas.items()}
         return {
             "schema_version": "mcp-tool-contract/1.0",
             "mode": "summary",

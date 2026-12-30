@@ -1,0 +1,54 @@
+{
+  "id": "material.smp_a",
+  "kind": "material",
+  "history": [
+    "evt-0012"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "h2o_ppm": 12.1
+      },
+      "title": "Gas Sample A (Day 20)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-29T18:46:30-06:00",
+        "rationale": "Sample A measured before interim check",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "lab-run-01"
+          }
+        ]
+      },
+      "event_id": "evt-0012",
+      "effective_at": "2026-01-21"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "h2o_ppm": 12.1
+  },
+  "title": "Gas Sample A (Day 20)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.agent",
+    "timestamp": "2026-12-29T18:46:30-06:00",
+    "rationale": "Sample A measured before interim check",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "lab-run-01"
+      }
+    ]
+  },
+  "materialized": true
+}

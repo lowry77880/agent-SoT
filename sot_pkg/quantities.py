@@ -977,11 +977,21 @@ def validate_entity_quantities(st, mdoc=None, touched_subjects=None):
             continue
         kind = ent.get("kind", "")
 
+        from .stages import is_stage_envelope, stage_entry_value
         def _walk(obj, prefix=""):
             for k, val in obj.items():
                 path = f"{prefix}.{k}" if prefix else k
                 spec = _field_spec_for(field_schemas, kind, path)
-                if looks_like_quantity(val):
+                if is_stage_envelope(val):
+                    for sname, sentry in val["stages"].items():
+                        sval = stage_entry_value(sentry)
+                        if looks_like_quantity(sval):
+                            errors.extend(validate_quantity(sval, unit_table=unit_table, field_spec=spec, field_path=f"{eid}.{path}@{sname}"))
+                        elif spec and _is_num(sval):
+                            du = spec.get("default_unit")
+                            hint = f"; run 'sot.py migrate-units' to upgrade with default_unit '{du}'" if du else ""
+                            warnings.append(f"[info:unitless] {eid}.{path}@{sname}: bare number {sval!r} on dimensioned field '{spec.get('dimension')}'{hint}")
+                elif looks_like_quantity(val):
                     errs = validate_quantity(val, unit_table=unit_table, field_spec=spec, field_path=f"{eid}.{path}")
                     errors.extend(errs)
                 elif spec and _is_num(val):
@@ -997,11 +1007,13 @@ def validate_entity_quantities(st, mdoc=None, touched_subjects=None):
     return errors, warnings
 
 
-def _resolve_contract_path(snap, path):
-    """Resolve 'entity_id.field.sub' from a resolved snapshot."""
-    parts = path.split(".")
+def _resolve_contract_path(snap, path, stage=None):
+    """Resolve 'entity_id.field.sub[@stage]' from a resolved snapshot, unwrapping stage envelopes."""
+    from .stages import is_stage_envelope, split_stage_selector, unwrap_stage_value
+    base_path, path_stage = split_stage_selector(path)
+    eff_stage = stage if stage is not None else path_stage
+    parts = base_path.split(".")
     entities = snap.get("entities") or {}
-    # Match longest entity id prefix (entity ids often contain dots like 'equipment.hx_1')
     for i in range(len(parts) - 1, 0, -1):
         eid = ".".join(parts[:i])
         if eid in entities:
@@ -1011,6 +1023,11 @@ def _resolve_contract_path(snap, path):
                     cur = cur[p]
                 else:
                     return False, None
+            if is_stage_envelope(cur):
+                ok, val, _, _ = unwrap_stage_value(cur, stage=eff_stage)
+                return ok, val
+            if eff_stage is not None:
+                return False, None
             return True, cur
     return False, None
 
@@ -1030,7 +1047,7 @@ def prepare_calc_inputs(snap, input_contracts, unit_table=None, atm_ref=None, md
         path = spec.get("path")
         if not path:
             raise QuantityError(f"calc input contract '{var_name}' missing 'path'")
-        found, raw_val = _resolve_contract_path(snap, path)
+        found, raw_val = _resolve_contract_path(snap, path, stage=spec.get("stage"))
         if not found or raw_val is None:
             if spec.get("required", True):
                 raise QuantityError(f"calc input '{var_name}' ({path}) is missing from snapshot")

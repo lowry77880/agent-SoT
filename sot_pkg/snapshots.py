@@ -123,6 +123,7 @@ def clone_state_shallow(base_st):
         "cr_links": {k: list(v) for k, v in (base_st.get("cr_links") or {}).items()},
         "waivers": {k: copy.deepcopy(v) for k, v in (base_st.get("waivers") or {}).items()},
         "units": {k: copy.deepcopy(v) for k, v in (base_st.get("units") or {}).items()},
+        "calibration_drifts": copy.deepcopy(base_st.get("calibration_drifts") or []),
         "events": list(base_st["events"]) if isinstance(base_st.get("events"), list) else None,
         "event_count": base_st.get("event_count", 0),
         "head_event_id": base_st.get("head_event_id"),

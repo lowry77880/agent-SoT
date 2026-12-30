@@ -1,0 +1,54 @@
+{
+  "id": "material.smp_b",
+  "kind": "material",
+  "history": [
+    "evt-0013"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "h2o_ppm": 14.5
+      },
+      "title": "Gas Sample B (Day 60)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-29T18:46:30-06:00",
+        "rationale": "Sample B measured in drift window",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "lab-run-02"
+          }
+        ]
+      },
+      "event_id": "evt-0013",
+      "effective_at": "2026-03-02"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "h2o_ppm": 14.5
+  },
+  "title": "Gas Sample B (Day 60)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.agent",
+    "timestamp": "2026-12-29T18:46:30-06:00",
+    "rationale": "Sample B measured in drift window",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "lab-run-02"
+      }
+    ]
+  },
+  "materialized": true
+}

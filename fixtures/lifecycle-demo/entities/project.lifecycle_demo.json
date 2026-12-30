@@ -1,0 +1,53 @@
+{
+  "id": "project.lifecycle_demo",
+  "kind": "project",
+  "history": [
+    "evt-0001"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "domain": "process"
+      },
+      "title": "lifecycle-demo — event-sourced source of truth",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.init",
+        "timestamp": "2026-12-29T18:46:29-06:00",
+        "rationale": "Initialize event-sourced store 'lifecycle-demo'.",
+        "evidence": [
+          {
+            "kind": "note",
+            "ref": "sot.py init"
+          }
+        ]
+      },
+      "event_id": "evt-0001"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "domain": "process"
+  },
+  "title": "lifecycle-demo — event-sourced source of truth",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.init",
+    "timestamp": "2026-12-29T18:46:29-06:00",
+    "rationale": "Initialize event-sourced store 'lifecycle-demo'.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "sot.py init"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,65 @@
+{
+  "id": "inst.gcms_01",
+  "kind": "instrument",
+  "history": [
+    "evt-0011"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "calibration": {
+          "certificate": "cal.gcms_2026",
+          "valid_from": "2026-01-01",
+          "valid_to": "2026-06-01",
+          "last_good_check": "2026-02-15",
+          "policy": "reject"
+        }
+      },
+      "title": "Lab GC-MS 01",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-29T18:46:30-06:00",
+        "rationale": "Register calibrated GC-MS instrument",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "cal.gcms_2026"
+          }
+        ]
+      },
+      "event_id": "evt-0011"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "calibration": {
+      "certificate": "cal.gcms_2026",
+      "valid_from": "2026-01-01",
+      "valid_to": "2026-06-01",
+      "last_good_check": "2026-02-15",
+      "policy": "reject"
+    }
+  },
+  "title": "Lab GC-MS 01",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.agent",
+    "timestamp": "2026-12-29T18:46:30-06:00",
+    "rationale": "Register calibrated GC-MS instrument",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "cal.gcms_2026"
+      }
+    ]
+  },
+  "materialized": true
+}

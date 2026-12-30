@@ -1949,6 +1949,8 @@ def compute_suspect_items(st, eval_time=None):
                     "confirm_cmd": f"sot.py confirm-suspect {eid} --field legacy_waiver --source {eid} --revision {rev_token}",
                 })
 
+    from .temporal import compute_temporal_and_calibration_suspects
+    items.extend(compute_temporal_and_calibration_suspects(st))
     return items
 
 

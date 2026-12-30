@@ -1,0 +1,104 @@
+{
+  "id": "system.wellhead",
+  "kind": "system",
+  "history": [
+    "evt-0008",
+    "evt-0009",
+    "evt-0010"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "pressure_barg": 150
+      },
+      "title": "Injection Wellhead",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-29T18:46:30-06:00",
+        "rationale": "Initial wellhead pressure",
+        "evidence": [
+          {
+            "kind": "statement",
+            "ref": "wellhead-log-jan"
+          }
+        ]
+      },
+      "event_id": "evt-0008",
+      "effective_at": "2026-01-01"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "pressure_barg": 180
+      },
+      "title": "Injection Wellhead",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-29T18:46:30-06:00",
+        "rationale": "March pressure reading",
+        "evidence": [
+          {
+            "kind": "statement",
+            "ref": "wellhead-log-mar"
+          }
+        ]
+      },
+      "event_id": "evt-0009",
+      "effective_at": "2026-03-01"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "pressure_barg": 165
+      },
+      "title": "Injection Wellhead",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-29T18:46:30-06:00",
+        "rationale": "Late-arriving February field log (backdated without rewriting history)",
+        "evidence": [
+          {
+            "kind": "statement",
+            "ref": "wellhead-log-feb"
+          }
+        ]
+      },
+      "event_id": "evt-0010",
+      "effective_at": "2026-02-01"
+    }
+  },
+  "version": 3,
+  "status": "Preliminary",
+  "data": {
+    "pressure_barg": 165
+  },
+  "title": "Injection Wellhead",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.agent",
+    "timestamp": "2026-12-29T18:46:30-06:00",
+    "rationale": "Late-arriving February field log (backdated without rewriting history)",
+    "evidence": [
+      {
+        "kind": "statement",
+        "ref": "wellhead-log-feb"
+      }
+    ]
+  },
+  "materialized": true
+}

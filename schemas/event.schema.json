@@ -51,7 +51,8 @@
         "suspect.confirmed",
         "waiver.granted",
         "waiver.closed",
-        "unit.defined"
+        "unit.defined",
+        "calibration.drift_discovered"
       ]
     },
     "subject": {
@@ -76,7 +77,15 @@
     },
     "timestamp": {
       "type": "string",
-      "description": "ISO-8601 with UTC offset."
+      "description": "ISO-8601 with UTC offset (recorded time)."
+    },
+    "effective_at": {
+      "type": "string",
+      "description": "Optional valid-time ISO-8601 date or timestamp (defaults to timestamp)."
+    },
+    "effective_until": {
+      "type": "string",
+      "description": "Optional valid-time expiry ISO-8601 date or timestamp."
     },
     "rationale": {
       "type": "string",

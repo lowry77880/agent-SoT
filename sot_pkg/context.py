@@ -31,8 +31,12 @@ def _scalars_with_truncated(d, limit=None):
     out = {}
     truncated = []
     from .quantities import format_quantity, is_quantity
+    from .stages import format_stage_compact, is_stage_envelope
     for k in sorted(d):
         v = d[k]
+        if is_stage_envelope(v) and (limit is None or len(out) < limit):
+            out[k] = format_stage_compact(v)
+            continue
         if is_quantity(v) and (limit is None or len(out) < limit):
             out[k] = format_quantity(v)
             continue
@@ -64,6 +68,10 @@ def _forms(st, nid, meta):
             full_rec["field_provenance"] = e["field_provenance"]
         if ptags:
             full_rec["provenance_tags"] = ptags
+        from .stages import entity_stage_summaries
+        _ss = entity_stage_summaries(e.get("data"))
+        if _ss:
+            full_rec["stages_summary"] = _ss
         summ_data, _trunc_fields = _scalars_with_truncated(e.get("data"))
         summ_rec = dict(base, data=summ_data)
         if ptags:

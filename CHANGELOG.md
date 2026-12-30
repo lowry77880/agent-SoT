@@ -4,6 +4,30 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [2.0.0-alpha.2] - 2026-12-29
+
+### Added — v2.0-alpha Increment 2: Lifecycle Stages, Bi-Temporal Facts, S2 Calibration Windows & Preflight
+- **Coexisting lifecycle stages (`sot_pkg/stages.py`, RFC Pivot 2 / V2):**
+  - Entity fields may hold staged envelopes `{"governing": "purchased", "stages": {"design": ..., "specified": ..., "purchased": ..., "as_built": ...}}` (stage vocabulary configurable in `manifest.json` via `lifecycle_stages`).
+  - Each stage carries its own provenance and composes cleanly with typed quantities and tolerances.
+  - New `stage-write` and `set-governing` CLI commands + MCP tools: writes target a stage without clobbering sibling stages; changing `governing` is a governed write (requires verifying role or approved change request).
+  - Requirement checks and calc input contracts resolve `governing` by default or target a named stage (`field@as_built` or `stage: "as_built"`).
+  - Stage divergence beyond tolerance (e.g. design 10 ± 0.2 mm vs as-built 9.6 mm) surfaces automatically as structured `stage_divergence` review items in `validate`.
+  - `read`, `context-pack`, `view`, and `_diff_data` render staged fields compactly (governing value + short stage summary) with 0 B delta on v1 stores.
+- **Bi-temporal facts (`sot_pkg/temporal.py`, RFC Pivot 3 / T1, T2):**
+  - Optional `effective_at` (valid time) and `effective_until` alongside immutable recorded `timestamp` on any event (`propose`, `stage-write`, `set-governing`, `record-drift`).
+  - `--as-of` (recorded-time replay by seq, event_id, or ISO timestamp) and `--effective-at` (valid-time slice) on `read`, `view`, and `validate` (CLI + MCP).
+  - Late-arriving backdated facts append cleanly without rewriting log history; valid-time replay orders entity revisions by `(effective_at, seq)` and flags overlapping downstream calcs suspect (`backdated_fact`).
+- **S2 calibration validity windows & drift discovery (`sot_pkg/temporal.py`):**
+  - Instrument entities (`kind: "instrument"`) declare `data.calibration = {valid_from, valid_to, certificate?, policy?}`.
+  - Measurements referencing an instrument (`--instrument`, `field_provenance.<f>.instrument`, or stage provenance) are checked against the window using `effective_at` (`reject` pre-commit or `warn` + suspect per policy).
+  - New `calibration.drift_discovered` event + `record-drift` CLI/MCP tool retroactively flags only measurements and downstream calcs inside `[out_of_tolerance_since, detected_at]` as `calibration_drift` suspect.
+- **Write preflight `may-write` (`sot_pkg/preflight.py`):**
+  - Read-only CLI + MCP preflight (`may-write <subject[.field[@stage]]>`) returning `allowed`, `needs_change_request`, or `denied` with reasons and actionable hints (role permissions, authority policy/SoD, active baselines, stage governing-switch rules, holds/sealed status, active leases).
+- **Repo agent guide & lifecycle demo:**
+  - Added concise root `AGENTS.md` (<50 lines) for coding agents working on this repo.
+  - Added `fixtures/lifecycle-demo/` and `docs/lifecycle-walkthrough.sh`, plus 24 new tests in `tests/test_v2_0_alpha2.py` (160 total, green on Python 3.10–3.13) and a forbidden-write recognition check in `bench.py`.
+
 ## [2.0.0-alpha.1] - 2026-12-29
 
 ### Added — v2.0-alpha Increment 1: Typed Quantities (RFC Pivot 1 + S1)

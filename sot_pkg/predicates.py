@@ -59,15 +59,22 @@ class RequirementViolationError(SotError):
 
 
 def get_dotted(obj, path):
-    """Traverse a dotted path inside a nested dict. Returns (found, value)."""
+    """Traverse a dotted path (optionally 'field@stage') inside a nested dict. Returns (found, value)."""
     if not isinstance(path, str) or not path:
         return False, None
+    from .stages import is_stage_envelope, split_stage_selector, unwrap_stage_value
+    base_path, stage = split_stage_selector(path)
     cur = obj
-    for part in path.split("."):
+    for part in base_path.split("."):
         if isinstance(cur, dict) and part in cur:
             cur = cur[part]
         else:
             return False, None
+    if is_stage_envelope(cur):
+        ok, val, _, _ = unwrap_stage_value(cur, stage=stage)
+        return ok, val
+    if stage is not None:
+        return False, None
     return True, cur
 
 
@@ -506,6 +513,8 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
             expected = c.get("value")
             if not isinstance(field, str) or not field or not isinstance(op, str):
                 continue
+            if isinstance(c.get("stage"), str) and c["stage"].strip() and "@" not in field:
+                field = f"{field}@{c['stage'].strip()}"
             layer_name, is_floor = _layer_info(rdata, floor_set, constraint=c)
 
             if op == "all_equal":

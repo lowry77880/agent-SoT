@@ -1,0 +1,30 @@
+{
+  "id": "baseline-v1",
+  "kind": "baseline",
+  "title": "lifecycle-demo (baseline-v1)",
+  "description": "",
+  "extends": null,
+  "members": {
+    "project.lifecycle_demo": 1
+  },
+  "overrides": {},
+  "status": "Preliminary",
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.init",
+    "timestamp": "2026-12-29T18:46:29-06:00",
+    "rationale": "Pin initial baseline input set 'baseline-v1'.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "sot.py init"
+      }
+    ]
+  },
+  "event_id": "evt-0002",
+  "resolved_input_set_hash": "38ecb8ca0870408273707b99e564bcc203df20c14e00964d7b80988a47d08ddd",
+  "resolved_members": {
+    "project.lifecycle_demo": 1
+  },
+  "materialized": true
+}

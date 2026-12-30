@@ -470,6 +470,9 @@ def render(st, view_id, set_id=None, fmt=None, full=False):
 
 def _fmt_val(v):
     from .quantities import format_quantity, is_quantity
+    from .stages import format_stage_compact, is_stage_envelope
+    if is_stage_envelope(v):
+        return format_stage_compact(v)
     if is_quantity(v):
         return format_quantity(v)
     return v if isinstance(v, str) else canonical(v)
@@ -760,6 +763,9 @@ def write_projection(name, set_id, text, fmt):
 # ---------------------------------------------------------------- validation
 
 def _diff_data(a, b, prefix=""):
+    from .stages import format_stage_compact, is_stage_envelope
+    if is_stage_envelope(a) or is_stage_envelope(b):
+        return [] if a == b else [(prefix or "(root)", format_stage_compact(a) if is_stage_envelope(a) else a, format_stage_compact(b) if is_stage_envelope(b) else b)]
     diffs = []
     if type(a) != type(b):
         return [(prefix or "(root)", a, b)]

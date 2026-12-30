@@ -267,7 +267,8 @@ def cmd_read(a):
     check_role(a.role, "read")
     if not (a.purpose or "").strip():
         raise SotError("read requires --purpose")
-    st = cached_state()
+    from .cli_lifecycle import load_state_for_read_args
+    st = load_state_for_read_args(a)
     target = a.target
     raw_set = a.input_set
     if raw_set in (None, "@head"):
@@ -285,6 +286,10 @@ def cmd_read(a):
         "log_head": state_head(st)[1],
         "permitted_ops": [o for o in OPS5 + ["verify"] if o in store_permissions().get(a.role, set())],
     }
+    if getattr(a, "as_of", None) is not None:
+        receipt["as_of"] = a.as_of
+    if getattr(a, "effective_at", None) is not None:
+        receipt["effective_at"] = a.effective_at
     issue_matches = [i for i in st["issues"] if i["id"] == target] if target else []
     if target is None or target == "state":
         if set_id == "@head" and st.get("_retired_bindings_pruned"):
@@ -325,6 +330,20 @@ def cmd_read(a):
             nsi = normalized_entity_quantities(body.get("data") or {}, unit_table=build_unit_table(st), mdoc=mdoc)
             if nsi:
                 body = dict(body, normalized_si=nsi)
+        from .stages import entity_stage_summaries, is_stage_envelope, unwrap_stage_value
+        ss = entity_stage_summaries(body.get("data"))
+        if ss:
+            body = dict(body, stages_summary=ss)
+            if getattr(a, "stage", None):
+                resolved_d = {}
+                for fk, fv in (body.get("data") or {}).items():
+                    if is_stage_envelope(fv):
+                        ok, sv, _, _ = unwrap_stage_value(fv, stage=a.stage)
+                        if ok:
+                            resolved_d[fk] = sv
+                    else:
+                        resolved_d[fk] = fv
+                body = dict(body, stage_view=a.stage, stage_data=resolved_d)
     elif target in st["entities"]:
         raise SotError(f"{target} exists but is not a member of input set {set_id}")
     elif target in st["bindings"]:

@@ -49,6 +49,7 @@ KNOWN_MANIFEST_KEYS = frozenset({
     "floor_layers", "roles", "role_permissions", "entity_kinds", "agent_contract",
     "supporting_commands", "schemas", "plugins", "calcs_dir", "invariants",
     "require_field_provenance", "protect_sourced_fields",
+    "lifecycle_stages", "stage_divergence_tolerance", "calibration_policy",
     "provenance_exempt_keys", "provenance_exempt_kinds",
     "authority_policy", "authority_policy_file", "change_control",
     "atm_ref", "field_schemas",
@@ -342,6 +343,7 @@ def _prepare_candidate_from_cache(event_list, expected_head=None, expected_subje
     if cc_errs:
         subj = cc_errs[0].get("subject") or (sealed_list[0].get("subject") if sealed_list else "unknown")
         raise ChangeControlError(subj, cc_errs)
+    from .cli_lifecycle import run_v2_precommit_checks; run_v2_precommit_checks(base_st, sealed_list, mdoc)
     base_req_viols = evaluate_requirement_predicates(base_st["entities"], st=base_st)
     touched_subjects = {s["subject"] for s in sealed_list}
     cand_st = clone_and_apply(base_st, sealed_list)
@@ -663,6 +665,7 @@ def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None
     from .quantities import validate_entity_quantities
     _qe, _qw = validate_entity_quantities(st, mdoc=mdoc, touched_subjects=touched_subjects)
     errors.extend(_qe); warnings.extend(_qw)
+    from .stages import check_stage_divergence; warnings.extend(f"stage_divergence: {d['summary']}" for d in check_stage_divergence(st, mdoc=mdoc))
     after_viols = evaluate_requirement_predicates(st["entities"], ignore_requirements=ignore_req_violations, st=st)
     if base_req_violations is not None:
         is_calc_run_only = bool(new_events) and all(e.get("type") == "calc.run_recorded" for e in new_events)

@@ -1,0 +1,308 @@
+{
+  "id": "assembly.transfer_pipe",
+  "kind": "assembly",
+  "history": [
+    "evt-0004",
+    "evt-0005",
+    "evt-0006",
+    "evt-0007"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "wall_thickness": {
+          "governing": "design",
+          "stages": {
+            "design": {
+              "v": 10.0,
+              "unit": "mm",
+              "tol": {
+                "abs": 0.2
+              },
+              "provenance": {
+                "kind": "derived",
+                "sources": [
+                  {
+                    "document": "CALC-WALL-01"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "title": "CO2 Transfer Pipe",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-29T18:46:29-06:00",
+        "rationale": "Initial FEED wall thickness design",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "CALC-WALL-01"
+          }
+        ]
+      },
+      "event_id": "evt-0004",
+      "effective_at": "2026-01-10"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "wall_thickness": {
+          "governing": "design",
+          "stages": {
+            "design": {
+              "v": 10.0,
+              "unit": "mm",
+              "tol": {
+                "abs": 0.2
+              },
+              "provenance": {
+                "kind": "derived",
+                "sources": [
+                  {
+                    "document": "CALC-WALL-01"
+                  }
+                ]
+              }
+            },
+            "purchased": {
+              "v": 9.8,
+              "unit": "mm",
+              "provenance": {
+                "kind": "sourced",
+                "sources": [
+                  {
+                    "document": "MTR-881"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "title": "CO2 Transfer Pipe",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "contributor.agent",
+        "timestamp": "2026-12-29T18:46:29-06:00",
+        "rationale": "Vendor mill test report",
+        "evidence": [
+          {
+            "kind": "statement",
+            "ref": "stage-write:purchased"
+          }
+        ]
+      },
+      "event_id": "evt-0005",
+      "effective_at": "2026-02-15"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "wall_thickness": {
+          "governing": "design",
+          "stages": {
+            "design": {
+              "v": 10.0,
+              "unit": "mm",
+              "tol": {
+                "abs": 0.2
+              },
+              "provenance": {
+                "kind": "derived",
+                "sources": [
+                  {
+                    "document": "CALC-WALL-01"
+                  }
+                ]
+              }
+            },
+            "purchased": {
+              "v": 9.8,
+              "unit": "mm",
+              "provenance": {
+                "kind": "sourced",
+                "sources": [
+                  {
+                    "document": "MTR-881"
+                  }
+                ]
+              }
+            },
+            "as_built": {
+              "v": 9.6,
+              "unit": "mm",
+              "provenance": {
+                "kind": "sourced",
+                "sources": [
+                  {
+                    "document": "UT-FIELD-14"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "title": "CO2 Transfer Pipe",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "contributor.agent",
+        "timestamp": "2026-12-29T18:46:29-06:00",
+        "rationale": "Field UT inspection",
+        "evidence": [
+          {
+            "kind": "statement",
+            "ref": "stage-write:as_built"
+          }
+        ]
+      },
+      "event_id": "evt-0006",
+      "effective_at": "2026-04-05"
+    },
+    "4": {
+      "version": 4,
+      "status": "Preliminary",
+      "data": {
+        "wall_thickness": {
+          "governing": "purchased",
+          "stages": {
+            "design": {
+              "v": 10.0,
+              "unit": "mm",
+              "tol": {
+                "abs": 0.2
+              },
+              "provenance": {
+                "kind": "derived",
+                "sources": [
+                  {
+                    "document": "CALC-WALL-01"
+                  }
+                ]
+              }
+            },
+            "purchased": {
+              "v": 9.8,
+              "unit": "mm",
+              "provenance": {
+                "kind": "sourced",
+                "sources": [
+                  {
+                    "document": "MTR-881"
+                  }
+                ]
+              }
+            },
+            "as_built": {
+              "v": 9.6,
+              "unit": "mm",
+              "provenance": {
+                "kind": "sourced",
+                "sources": [
+                  {
+                    "document": "UT-FIELD-14"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "title": "CO2 Transfer Pipe",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-29T18:46:29-06:00",
+        "rationale": "Promote purchased MTR as governing stage",
+        "evidence": [
+          {
+            "kind": "statement",
+            "ref": "set-governing:purchased"
+          }
+        ]
+      },
+      "event_id": "evt-0007",
+      "effective_at": "2026-02-20"
+    }
+  },
+  "version": 4,
+  "status": "Preliminary",
+  "data": {
+    "wall_thickness": {
+      "governing": "purchased",
+      "stages": {
+        "design": {
+          "v": 10.0,
+          "unit": "mm",
+          "tol": {
+            "abs": 0.2
+          },
+          "provenance": {
+            "kind": "derived",
+            "sources": [
+              {
+                "document": "CALC-WALL-01"
+              }
+            ]
+          }
+        },
+        "purchased": {
+          "v": 9.8,
+          "unit": "mm",
+          "provenance": {
+            "kind": "sourced",
+            "sources": [
+              {
+                "document": "MTR-881"
+              }
+            ]
+          }
+        },
+        "as_built": {
+          "v": 9.6,
+          "unit": "mm",
+          "provenance": {
+            "kind": "sourced",
+            "sources": [
+              {
+                "document": "UT-FIELD-14"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "title": "CO2 Transfer Pipe",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.agent",
+    "timestamp": "2026-12-29T18:46:29-06:00",
+    "rationale": "Promote purchased MTR as governing stage",
+    "evidence": [
+      {
+        "kind": "statement",
+        "ref": "set-governing:purchased"
+      }
+    ]
+  },
+  "materialized": true
+}

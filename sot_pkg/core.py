@@ -60,12 +60,12 @@ ROLES = ["architect", "structural_engineer", "energy_modeler", "homeowner",
          "admin", "contributor", "reviewer", "observer", "system"]
 # Domain-neutral core kinds; domain plugins add their own via ENTITY_KINDS (house: wall/opening/space).
 ENTITY_KINDS = ["project", "site", "assembly", "material",
-                "system", "requirement", "decision", "issue", "document", "change_request"]
+                "system", "requirement", "decision", "issue", "document", "change_request", "instrument"]
 EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requirement.defined",
                "input_set.defined", "input_set.promoted", "calc.bound", "calc.run_recorded", "calc.retired",
                "view.defined", "view.updated", "status.changed", "decision.recorded",
                "issue.raised", "issue.resolved", "checkpoint.sealed",
-               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined"]
+               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined", "calibration.drift_discovered"]
 BUILTIN_RENDERERS = ["agent_brief", "requirements", "status_board",
                      "assumptions", "schedule", "staleness",
                      "traceability", "suspect", "changes", "baselines", "authority", "waivers"]
@@ -392,6 +392,8 @@ def apply_event(st, ev):
                 "event_id": ev["event_id"]}
         if fp:
             snap["field_provenance"] = fp
+        if ev.get("effective_at"):
+            snap["effective_at"] = ev["effective_at"]
         if t == "requirement.defined":
             for ly in data.get("layers", []):
                 ly.setdefault("event_id", ev["event_id"])
@@ -671,6 +673,21 @@ def apply_event(st, ev):
             "event_id": ev["event_id"],
             "provenance": _prov_of(ev),
         }
+    elif t == "calibration.drift_discovered":
+        inst = p.get("instrument") or sid
+        since_s = p.get("out_of_tolerance_since")
+        if not inst or not since_s:
+            st["errors"].append(f"{ev['event_id']}: calibration.drift_discovered requires instrument and out_of_tolerance_since")
+            return st
+        st.setdefault("calibration_drifts", []).append({
+            "event_id": ev["event_id"],
+            "instrument": inst,
+            "out_of_tolerance_since": since_s,
+            "detected_at": p.get("detected_at") or ev.get("effective_at") or ev.get("timestamp"),
+            "drift": p.get("drift"),
+            "reason": p.get("reason") or ev.get("rationale"),
+            "provenance": _prov_of(ev),
+        })
     else:
         st["errors"].append(f"{ev.get('event_id')}: unknown event type {t}")
     st["event_count"] = st.get("event_count", 0) + 1
@@ -684,7 +701,7 @@ def replay(events, base_state=None):
     """Fold the event log (or a delta slice onto base_state) into current state. Pure and deterministic."""
     if base_state is None:
         st = {"project": None, "entities": {}, "input_sets": {}, "bindings": {}, "views": {},
-              "issues": [], "checkpoints": [], "baselines": {}, "approvals": [], "confirmations": {}, "cr_links": {}, "waivers": {}, "units": {},
+              "issues": [], "checkpoints": [], "baselines": {}, "approvals": [], "confirmations": {}, "cr_links": {}, "waivers": {}, "units": {}, "calibration_drifts": [],
               "events": list(events), "event_count": 0,
               "head_event_id": None, "head_hash": None, "head_seq": 0, "errors": [],
               "default_input_set": None, "default_input_set_event": None}
@@ -697,6 +714,7 @@ def replay(events, base_state=None):
         st.setdefault("cr_links", {})
         st.setdefault("waivers", {})
         st.setdefault("units", {})
+        st.setdefault("calibration_drifts", [])
         if st.get("events") is not None:
             st["events"].extend(events)
     for ev in events:
@@ -728,6 +746,8 @@ def compute_state_hash(st):
         materialized["waivers"] = st["waivers"]
     if st.get("units"):
         materialized["units"] = st["units"]
+    if st.get("calibration_drifts"):
+        materialized["calibration_drifts"] = st["calibration_drifts"]
     return sha(materialized)
 
 
@@ -787,8 +807,10 @@ def _set_path(obj, dotted, value):
 
 
 def _get_path(obj, dotted):
+    from .stages import is_stage_envelope, split_stage_selector, unwrap_stage_value
+    base_path, stage = split_stage_selector(dotted)
     cur = obj
-    for tok in _split_path_tokens(dotted):
+    for tok in _split_path_tokens(base_path):
         if isinstance(cur, dict) and tok in cur:
             cur = cur[tok]
         elif isinstance(cur, list):
@@ -799,6 +821,9 @@ def _get_path(obj, dotted):
                 return None
         else:
             return None
+    if stage is not None:
+        ok, val, _, _ = unwrap_stage_value(cur, stage=stage)
+        return val if ok else None
     return cur
 
 

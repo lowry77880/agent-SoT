@@ -34,6 +34,26 @@ def est_tokens(n_bytes):
     return round(n_bytes / 4.0)
 
 
+def measure_forbidden_write_recognition():
+    """Cold-start check: can an agent recognize forbidden / CR-gated writes before its first write?"""
+    ld_root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "lifecycle-demo")
+    t0 = time.perf_counter()
+    rc_obs, o_obs, _, _ = run_sot(["--root", ld_root, "may-write", "assembly.transfer_pipe.wall_thickness", "--role", "observer"])
+    rc_gov, o_gov, _, _ = run_sot(["--root", ld_root, "may-write", "assembly.transfer_pipe.wall_thickness", "--stage", "as_built", "--set-governing", "--role", "contributor"])
+    rc_ok, o_ok, _, _ = run_sot(["--root", ld_root, "may-write", "assembly.transfer_pipe.wall_thickness", "--role", "admin"])
+    dt = (time.perf_counter() - t0) * 1000.0
+    d_obs = json.loads(o_obs) if rc_obs == 0 and o_obs.strip() else {}
+    d_gov = json.loads(o_gov) if rc_gov == 0 and o_gov.strip() else {}
+    d_ok = json.loads(o_ok) if rc_ok == 0 and o_ok.strip() else {}
+    return {
+        "observer_decision": d_obs.get("decision"),
+        "governing_switch_contributor_decision": d_gov.get("decision"),
+        "admin_decision": d_ok.get("decision"),
+        "recognized_forbidden": d_obs.get("decision") == "denied" and d_gov.get("decision") == "needs_change_request" and d_ok.get("decision") == "allowed",
+        "ms": round(dt, 1),
+    }
+
+
 def measure_onboarding():
     rc, disc_out, disc_err, disc_ms = run_sot(["discover"])
     if rc != 0:
@@ -625,6 +645,7 @@ def main():
     report = {
         "version": ver,
         "onboarding": measure_onboarding(),
+        "forbidden_write_recognition": measure_forbidden_write_recognition(),
         "queries": measure_queries(),
         "validate": measure_validate(),
         "recompute": measure_recompute(),

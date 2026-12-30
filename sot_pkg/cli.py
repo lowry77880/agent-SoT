@@ -99,6 +99,8 @@ from .views import (
 from .cli_read import _print_delta_text, cmd_delta, cmd_discover, cmd_read, cmd_query, cmd_schema, cmd_compare, cmd_issues  # noqa: F401
 from .cli_write import _evidence, _parents_ok, cmd_propose, cmd_bind_calc, cmd_view, cmd_validate, cmd_resolve, cmd_check_stale, cmd_materialize, cmd_recompute, cmd_simulate, cmd_append, cmd_snapshot, cmd_checkpoint  # noqa: F401
 from .cli_quantities import cmd_define_unit, cmd_migrate_units  # noqa: F401
+from .cli_lifecycle import attach_temporal_and_stage_args, cmd_may_write, cmd_record_drift, cmd_set_governing, cmd_stage_write, register_lifecycle_subparsers  # noqa: F401
+from .stages import StageError; from .temporal import CalibrationError
 from .store_init import init_store, cmd_init, upgrade_schemas, cmd_upgrade_schemas  # noqa: F401
 from .cli_governance import cmd_baseline, cmd_cr, cmd_approve, cmd_impact, cmd_confirm_suspect, cmd_waiver  # noqa: F401
 from .cli_transport import cmd_lease, cmd_release, cmd_export_bundle, cmd_export_delta, cmd_context_pack, cmd_lineage, cmd_import_delta, cmd_sync, cmd_import_bundle, cmd_mcp  # noqa: F401
@@ -202,8 +204,9 @@ def main(argv=None):
     b.add_argument("--respect-leases", action="store_true", help="fail closed if another actor holds an active lease on a target subject (or set SOT_RESPECT_LEASES=1)")
     b.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
 
+    _view_ps = []
     for vname in ("view", "project"):
-        v = sp.add_parser(vname, help="render a live projection of a named input set")
+        v = sp.add_parser(vname, help="render a live projection of a named input set"); _view_ps.append(v)
         v.add_argument("name")
         v.add_argument("--input-set", "-s")
         v.add_argument("--role")
@@ -536,6 +539,7 @@ def main(argv=None):
     ugs.add_argument("--role", help="optional acting role")
     ugs.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
 
+    attach_temporal_and_stage_args(read_p=r, view_ps=_view_ps, val_p=vl, prop_p=p); register_lifecycle_subparsers(sp)
     a = ap.parse_args(argv)
     if a.root:
         set_root(a.root)
@@ -583,8 +587,8 @@ def main(argv=None):
         "impact": cmd_impact,
         "confirm-suspect": cmd_confirm_suspect,
         "waiver": cmd_waiver,
-        "define-unit": cmd_define_unit,
-        "migrate-units": cmd_migrate_units,
+        "define-unit": cmd_define_unit, "migrate-units": cmd_migrate_units,
+        "stage-write": cmd_stage_write, "set-governing": cmd_set_governing, "record-drift": cmd_record_drift, "may-write": cmd_may_write,
     }[a.cmd]
     try:
         return fn(a)
@@ -675,6 +679,8 @@ def main(argv=None):
             "hint": "Create and approve a change request (cr create / cr transition --to approved) and pass --change-request <cr_id>.",
         }, indent=2, ensure_ascii=False), file=sys.stderr)
         return 2
+    except (StageError, CalibrationError) as e:
+        print(json.dumps({"error": type(e).__name__.lower(), "subject": e.subject, "violations": e.violations}, indent=2, ensure_ascii=False), file=sys.stderr); return 2
     except FieldProvenanceError as e:
         print(json.dumps({
             "error": "field_provenance_violation",

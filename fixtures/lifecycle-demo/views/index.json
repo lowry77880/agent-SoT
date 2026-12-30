@@ -1,0 +1,43 @@
+{
+  "generated_from": "events/events.jsonl",
+  "log_head": "cdffbc4a18f4943647f06c4264fa6d2e400c2cefa365bc477347bc867b47330c",
+  "head_event": "evt-0014",
+  "default_input_set": "baseline-v1",
+  "counts": {
+    "events": 14,
+    "entities": 6,
+    "input_sets": 1,
+    "input_sets_active": 1,
+    "bindings": 0,
+    "bindings_retired": 0,
+    "views": 1,
+    "issues": 0,
+    "issues_open": 0,
+    "issues_resolved": 0
+  },
+  "status_counts": {
+    "Preliminary": 8,
+    "Calculated": 0,
+    "Verified": 0
+  },
+  "entities": [
+    "assembly.transfer_pipe (assembly v4, Preliminary)",
+    "inst.gcms_01 (instrument v1, Preliminary)",
+    "material.smp_a (material v1, Preliminary)",
+    "material.smp_b (material v1, Preliminary)",
+    "project.lifecycle_demo (project v1, Preliminary)",
+    "system.wellhead (system v3, Preliminary)"
+  ],
+  "input_sets": [
+    "baseline-v1 (baseline, Preliminary)"
+  ],
+  "historical_input_sets_count": 0,
+  "bindings": [],
+  "other_set_bindings_counts": {},
+  "retired_bindings_count": 0,
+  "views": [
+    "view.agent_brief renderer=agent_brief input_set=baseline-v1"
+  ],
+  "issues": [],
+  "resolved_issues_count": 0
+}

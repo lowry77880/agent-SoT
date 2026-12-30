@@ -250,6 +250,7 @@ def cmd_propose(a):
     ev = {"type": a.type, "subject": a.subject, "actor": actor, "role": a.role,
           "timestamp": ts, "rationale": a.rationale, "evidence": evidence,
           "parents": parents, "input_set": a.input_set, "status": status, "payload": payload}
+    from .cli_lifecycle import apply_propose_temporal_args; apply_propose_temporal_args(a, ev, payload)
     if a.type == "input_set.defined" and getattr(a, "inherit_bindings", False):
         parent_set = payload.get("extends")
         if not parent_set:
@@ -378,15 +379,14 @@ def cmd_bind_calc(a):
     return 0
 
 def cmd_view(a):
-    if a.role:
-        check_role(a.role, "view")
-    st = cached_state()
+    if a.role: check_role(a.role, "view")
+    from .cli_lifecycle import load_state_for_read_args; st = load_state_for_read_args(a)
     text = render(st, a.name, a.input_set, a.format, full=getattr(a, "full", False))
     set_id = a.input_set or (st["views"].get(a.name) or {}).get("input_set")
     if set_id == "default":
         set_id = default_input_set(st)
     fmt = a.format or (st["views"].get(a.name) or {}).get("format", "markdown")
-    if not a.no_write:
+    if not a.no_write and not getattr(a, "as_of", None) and not getattr(a, "effective_at", None):
         fn = write_projection(a.name, set_id, text, fmt)
         sys.stderr.write(f"[projection written: projections/{fn}]\n")
     print(text, end="")
@@ -395,16 +395,15 @@ def cmd_view(a):
 
 def cmd_validate(a):
     if getattr(a, "role", None): check_role(a.role, "discover")
-    st = cached_state()
+    from .cli_lifecycle import load_state_for_read_args; st = load_state_for_read_args(a)
     errors, all_warnings = validate(st)
     since_id = getattr(a, "since", None)
     warnings, legacy_warnings = filter_warnings_since(st, all_warnings, since_id)
     strict = bool(getattr(a, "strict", False))
     as_json = bool(getattr(a, "json", False))
     materialized = False
-    if not errors:
-        materialize(st)
-        materialized = True
+    if not errors and not getattr(a, "as_of", None) and not getattr(a, "effective_at", None):
+        materialize(st); materialized = True
     _ip = ("[info:legacy-provenance] ", "[info:unitless] ")
     _strip_info = lambda w: next((w[len(p):] for p in _ip if w.startswith(p)), w)
     info_notices, blocking_warnings = [w for w in warnings if w.startswith(_ip)], [w for w in warnings if not w.startswith(_ip)]
@@ -417,6 +416,8 @@ def cmd_validate(a):
                "errors": errors, "warnings": warnings, "info": [_strip_info(w) for w in info_notices],
                "blocking_warnings_count": len(blocking_warnings), "legacy_warnings_count": len(legacy_warnings),
                "hash_chain_intact": not any("hash" in e or "prev_hash" in e for e in errors), "materialized": materialized}
+        if getattr(a, "as_of", None): out["as_of"] = a.as_of
+        if getattr(a, "effective_at", None): out["effective_at"] = a.effective_at
         print(json.dumps(out, indent=2, ensure_ascii=False))
         return 0 if ok else 1
     for w in blocking_warnings: print("WARN  " + w)
