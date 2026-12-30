@@ -43,7 +43,7 @@ Status of the 8 Round 4 items (all fixed on `main` for `v2.0.0-beta.5`):
 
 All 26 earlier bypasses were confirmed closed. The tester found 7 new issues (1 critical, 3 high, 2 medium, 1 low), listed in full in `redteam-round5.md`. Our beta.5 claim that every table condition is executed was overstated again: six or more declared condition values are still inert in `evaluate_authority_table()`. They are enforced, if at all, by imperative checks, and the 78-case differential matrix missed the scenarios where the two disagree (10 of 10 mismatched).
 
-1. CRITICAL: wrapping a tier field in a candidate envelope hides `safety_critical`, and the next event in the same batch can change a human-only value without authentication.
+1. **FIXED (CRITICAL):** candidate-posture writes to `TIER_DATA_KEYS` are now rejected (`FR-22.tier_key_candidate_forbidden`), `_is_candidate_only_revision()` excludes `TIER_DATA_KEYS`, and `ent_human_trigger()` / `tier_protection` unwrap `governing_value` as defense in depth.
 2. HIGH: inert table conditions (`human_if_protected`, `dual_party_on_boundary_edit`, `policy_sod`, `block_closure`, `block_approval`, `verified_requires_human_if_protected`, `free_data_keys`).
 3. HIGH: policy separation of duties can be bypassed by swapping the CR target, replaying an approval indefinitely, batch ordering, or default admin roles.
 4. HIGH: a store can be initialized with policy but without a token, so it never latches governed mode.

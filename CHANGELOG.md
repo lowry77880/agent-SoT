@@ -4,6 +4,19 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [Unreleased] - 2026-12-30
+
+### Security & Bug Fixes
+- **Round 5 CRITICAL fixed (`FR-22.tier_key_candidate_forbidden`):** Candidate-posture writes to `TIER_DATA_KEYS` (`approval_tier`, `governance_tier`, `criticality`, `safety_critical`, `commercial_commitment`) are now rejected in `AUTHORITY_TABLE` and excluded from `_is_candidate_only_revision()`; `ent_human_trigger()` and `tier_protection` unwrap `governing_value` / stage envelopes as defense in depth. Added regression test replaying the exact two-event batch from `docs/security/redteam-round5.md` Finding 1 and marked item 1 fixed in `docs/security/KNOWN-ISSUES.md`.
+- **Preflight crash fixed (`sot_pkg/preflight.py:128`):** Fixed `sot.py may-write` crashing with `KeyError: 'requires_cr'` on `interface_boundary`-controlled entities (`_escalate("needs_change_request")`) with regression test.
+
+### Added — Missing-Input Register for Physical Engineering Projects (FR-28)
+- **Schema & Authority Table:** Added first-class `missing_input` entity kind (`schemas/entity.schema.json`) and `reference.recorded` event (`schemas/event.schema.json`), registered in `AUTHORITY_TABLE` and routed through `commit_gate.py`.
+- **Enforcement:** Open `missing_input` items block `Verified` transitions (`FR-28.missing_input_blocks_verified`) and `baseline.created` (`FR-28.missing_input_blocks_baseline`) for entities in `affected_scope`. Registering the referenced `document` auto-resolves matching open `missing_input` items to `received`; ruling one `ruled_out_of_scope` requires a token-bound human principal with a written `out_of_scope_basis` (`FR-28.written_basis_required`).
+- **CLI & Scanner (`sot_pkg/missing_inputs.py`, `sot_pkg/cli_refs.py`):** Added `sot.py ref add|list|rule-out|scan` and `sot.py coverage`, plus configurable `pdftotext` regex cross-reference scanning.
+- **Orientation, Handover & Coverage:** `handover` and `discover` list open missing inputs first with citing document and page (preserving 0-byte v1 golden compatibility when none exist); `coverage` and `artifact-coverage list` report documents referenced but not provided.
+- **Peterhead CCS Testbed:** Scanned all 20 Peterhead PDFs (1,888 pp) and recorded 21 verified unprovided external deliverables (17 KKD reports + 4 standalone PCCS reports) as open `missing_input` items in `experiments/peterhead-ccs/store` on `testbed/peterhead-ccs`.
+
 ## [Unreleased]
 
 ### Fixed

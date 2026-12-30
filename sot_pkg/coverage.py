@@ -248,4 +248,16 @@ def store_coverage_warnings(st):
                     f"unparsed_image_only page(s): {summ['unparsed_pages']}"
                 ),
             })
+    from .missing_inputs import list_missing_inputs
+    for m in list_missing_inputs(st, include_closed=False):
+        pg = f" p.{m['citing_page']}" if m.get("citing_page") is not None else ""
+        warnings.append({
+            "code": "referenced_document_not_provided",
+            "entity_id": m["subject"],
+            "target_id": m["target_id"],
+            "citing_doc": m["citing_doc"],
+            "citing_page": m["citing_page"],
+            "affected_scope": m["affected_scope"],
+            "message": f"Referenced document '{m['target_id']}' (cited by {m['citing_doc']}{pg}) is not in the document register",
+        })
     return warnings

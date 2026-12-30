@@ -35,7 +35,8 @@
         "instrument",
         "rejected_alternative",
         "hold_item",
-        "interface_boundary"
+        "interface_boundary",
+        "missing_input"
       ]
     },
     "version": {

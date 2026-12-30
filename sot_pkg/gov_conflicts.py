@@ -30,6 +30,7 @@ GOVERNED_FREE_DATA_KEYS = {
     "hold_item": frozenset({"notes", "note", "description", "summary", "aliases", "caveats"}),
     "change_request": frozenset({"notes", "note", "description", "summary", "aliases", "caveats"}),
     "rejected_alternative": frozenset({"notes", "note", "description", "summary", "aliases", "caveats"}),
+    "missing_input": frozenset({"notes", "note", "description", "summary", "aliases", "caveats"}),
 }
 
 

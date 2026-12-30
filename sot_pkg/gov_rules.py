@@ -308,6 +308,9 @@ def _is_candidate_only_revision(before, p, new_status, old_status):
     changed = _changed_data_keys(before, p_data)
     if not changed:
         return False
+    from .gov_principals import TIER_DATA_KEYS
+    if changed & set(TIER_DATA_KEYS):
+        return False
     from .candidate_ops import is_candidate_only_field_update
     b_data = before.get("data") or {}
     for k in changed:
@@ -582,6 +585,10 @@ def check_cr_governance_events(base_st, events, log_bypasses=False):
                 elif kind == "interface_boundary":
                     for msg in validate_interface_boundary_data(sid, ad):
                         record_err("FR-08.interface_boundary_schema", msg, ev)
+                elif kind == "missing_input":
+                    from .missing_inputs import validate_missing_input_data
+                    for msg in validate_missing_input_data(sid, ad):
+                        record_err("FR-28.written_basis_required" if "written_basis_required" in msg else "FR-28.schema", msg, ev)
                 for msg in validate_maturity_fields(sid, ad):
                     record_err("FR-26.invalid_maturity_level" if "maturity_level" in msg else "FR-26.invalid_gate", msg, ev)
 

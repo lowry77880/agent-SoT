@@ -57,7 +57,8 @@
         "vv.recorded",
         "principal.revoked",
         "conflict.resolved",
-        "store.governance_enabled"
+        "store.governance_enabled",
+        "reference.recorded"
       ]
     },
     "subject": {

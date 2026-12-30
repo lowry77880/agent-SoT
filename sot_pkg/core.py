@@ -59,12 +59,12 @@ ROLES = ["architect", "structural_engineer", "energy_modeler", "homeowner",
          "admin", "contributor", "reviewer", "observer", "system"]
 # Domain-neutral core kinds; domain plugins add their own via ENTITY_KINDS (house: wall/opening/space).
 ENTITY_KINDS = ["project", "site", "assembly", "material",
-                "system", "requirement", "decision", "issue", "document", "change_request", "instrument", "rejected_alternative", "hold_item", "interface_boundary"]
+                "system", "requirement", "decision", "issue", "document", "change_request", "instrument", "rejected_alternative", "hold_item", "interface_boundary", "missing_input"]
 EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requirement.defined",
                "input_set.defined", "input_set.promoted", "calc.bound", "calc.run_recorded", "calc.retired",
                "view.defined", "view.updated", "status.changed", "decision.recorded",
                "issue.raised", "issue.resolved", "checkpoint.sealed",
-               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined", "calibration.drift_discovered", "policy.updated", "vv.recorded", "principal.revoked", "conflict.resolved", "store.governance_enabled"]
+               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined", "calibration.drift_discovered", "policy.updated", "vv.recorded", "principal.revoked", "conflict.resolved", "store.governance_enabled", "reference.recorded"]
 BUILTIN_RENDERERS = ["agent_brief", "requirements", "status_board",
                      "assumptions", "schedule", "staleness",
                      "traceability", "suspect", "changes", "baselines", "authority", "waivers"]
@@ -417,6 +417,7 @@ def apply_event(st, ev):
         e["history"].append(ev["event_id"])
         if t == "project.defined":
             st["project"] = sid
+        if e.get("kind") == "document": from .missing_inputs import auto_resolve_missing_inputs_for_document; auto_resolve_missing_inputs_for_document(st, sid, e, ev)
     elif t == "input_set.defined":
         if sid in st["input_sets"]:
             st["errors"].append(f"{ev['event_id']}: duplicate input_set.defined for immutable input set '{sid}'")
@@ -700,6 +701,7 @@ def apply_event(st, ev):
     elif t == "principal.revoked": from .gov_principals import apply_revocation_event; apply_revocation_event(st, ev); st["governance_enabled"] = bool(st.get("governance_enabled") or ev.get("actor_assurance") == "token_bound")
     elif t == "conflict.resolved": from .gov_conflicts import apply_conflict_resolved_event; apply_conflict_resolved_event(st, ev)
     elif t == "store.governance_enabled": st["governance_enabled"], st["governance_enabled_event"] = True, ev.get("event_id")
+    elif t == "reference.recorded": from .missing_inputs import apply_reference_recorded_event; apply_reference_recorded_event(st, ev)
     else:
         st["errors"].append(f"{ev.get('event_id')}: unknown event type {t}")
     st["event_count"] = st.get("event_count", 0) + 1
@@ -713,7 +715,7 @@ def replay(events, base_state=None):
     """Fold the event log (or a delta slice onto base_state) into current state. Pure and deterministic."""
     if base_state is None:
         st = {"project": None, "entities": {}, "input_sets": {}, "bindings": {}, "views": {},
-              "issues": [], "checkpoints": [], "baselines": {}, "approvals": [], "confirmations": {}, "cr_links": {}, "waivers": {}, "units": {}, "calibration_drifts": [],
+              "issues": [], "checkpoints": [], "baselines": {}, "approvals": [], "confirmations": {}, "cr_links": {}, "waivers": {}, "units": {}, "calibration_drifts": [], "references": [],
               "events": list(events), "event_count": 0,
               "head_event_id": None, "head_hash": None, "head_seq": 0, "errors": [],
               "default_input_set": None, "default_input_set_event": None, "governance_enabled": False, "governance_enabled_event": None}
@@ -726,7 +728,7 @@ def replay(events, base_state=None):
         st.setdefault("cr_links", {})
         st.setdefault("waivers", {})
         st.setdefault("units", {})
-        st.setdefault("calibration_drifts", [])
+        st.setdefault("calibration_drifts", []); st.setdefault("references", [])
         if st.get("events") is not None:
             st["events"].extend(events)
     for ev in events:
@@ -748,18 +750,9 @@ def compute_state_hash(st):
         "views": st.get("views", {}),
         "issues": st.get("issues", []),
     }
-    if st.get("baselines"):
-        materialized["baselines"] = st["baselines"]
-    if st.get("approvals"):
-        materialized["approvals"] = st["approvals"]
-    if st.get("confirmations"):
-        materialized["confirmations"] = st["confirmations"]
-    if st.get("waivers"):
-        materialized["waivers"] = st["waivers"]
-    if st.get("units"):
-        materialized["units"] = st["units"]
-    if st.get("calibration_drifts"):
-        materialized["calibration_drifts"] = st["calibration_drifts"]
+    for _mk in ("baselines", "approvals", "confirmations", "waivers", "units", "calibration_drifts", "references"):
+        if st.get(_mk):
+            materialized[_mk] = st[_mk]
     return sha(materialized)
 
 

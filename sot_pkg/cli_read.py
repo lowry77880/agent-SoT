@@ -192,6 +192,14 @@ def cmd_discover(a):
     def_set = default_input_set(st)
     show_all = bool(getattr(a, "all", False))
     print(f"default_input_set: {def_set}")
+    from .missing_inputs import list_missing_inputs
+    open_mis = list_missing_inputs(st, include_closed=False)
+    if open_mis:
+        print(f"missing_inputs ({len(open_mis)} referenced, not provided):")
+        for mi in open_mis:
+            pg = f" p.{mi['citing_page']}" if mi.get("citing_page") is not None else ""
+            sc = ", ".join(mi.get("affected_scope") or []) or "unscoped"
+            print(f"  - {mi['subject']} -> {mi['target_id']} (cited by {mi['citing_doc']}{pg}; affects: {sc})")
     for label in ("entities", "input_sets", "bindings", "views", "issues"):
         if label == "input_sets":
             if show_all:

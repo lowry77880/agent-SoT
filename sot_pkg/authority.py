@@ -13,6 +13,7 @@ from . import core
 from .gov_principals import (
     HUMAN_REQUIRED_TIERS,
     TIER_DATA_KEYS,
+    unwrap_tier_value,
     check_human_principal,
     ent_human_trigger,
     ent_requires_human,
@@ -68,6 +69,7 @@ SCHEMA_EVENT_TYPES = (
     "principal.revoked",
     "conflict.resolved",
     "store.governance_enabled",
+    "reference.recorded",
 )
 
 # Complete set of entity kinds from schemas/entity.schema.json (17)
@@ -89,6 +91,7 @@ SCHEMA_ENTITY_KINDS = (
     "rejected_alternative",
     "hold_item",
     "interface_boundary",
+    "missing_input",
 )
 
 GOVERNED_ENTITY_KINDS = frozenset({
@@ -96,6 +99,7 @@ GOVERNED_ENTITY_KINDS = frozenset({
     "hold_item",
     "change_request",
     "rejected_alternative",
+    "missing_input",
 })
 
 STORE_SCOPED_EVENTS = frozenset({
@@ -114,6 +118,7 @@ STORE_SCOPED_EVENTS = frozenset({
     "view.defined",
     "view.updated",
     "unit.defined",
+    "reference.recorded",
 })
 
 ENTITY_SCOPED_EVENTS = frozenset(SCHEMA_EVENT_TYPES) - STORE_SCOPED_EVENTS
@@ -185,6 +190,7 @@ _GOVERNED_FREE_KEYS = {
     "hold_item": frozenset({"notes", "note", "description", "summary", "aliases", "caveats"}),
     "change_request": frozenset({"notes", "note", "description", "summary", "aliases", "caveats"}),
     "rejected_alternative": frozenset({"notes", "note", "description", "summary", "aliases", "caveats"}),
+    "missing_input": frozenset({"notes", "note", "description", "summary", "aliases", "caveats"}),
 }
 
 
@@ -270,7 +276,7 @@ def _build_authority_table():
         roles=_REVIEWER_ADMIN_ROLES,
         governed_store_only=True,
     )
-    for et in ("calc.bound", "calc.run_recorded", "calc.retired", "view.defined", "view.updated", "unit.defined"):
+    for et in ("calc.bound", "calc.run_recorded", "calc.retired", "view.defined", "view.updated", "unit.defined", "reference.recorded"):
         tbl[(et, "store")] = _rule(principal="any")
 
     # 2. Policy authority approval target (1 entry)
@@ -293,7 +299,7 @@ def _build_authority_table():
                     conflicts="require_open_conflict",
                 )
             elif et == "approval.recorded":
-                is_gov = kind in ("interface_boundary", "hold_item", "rejected_alternative")
+                is_gov = kind in ("interface_boundary", "hold_item", "rejected_alternative", "missing_input")
                 tbl[(et, kind)] = _rule(
                     principal="token_bound_human" if is_gov else "human_if_protected",
                     holds="block_approval",
@@ -322,6 +328,11 @@ def _build_authority_table():
                     tbl[(et, kind)] = _rule(
                         principal="human_if_protected",
                         status_gate="verified_requires_human",
+                        free_data_keys=_GOVERNED_FREE_KEYS[kind],
+                    )
+                elif kind == "missing_input":
+                    tbl[(et, kind)] = _rule(
+                        principal="any",
                         free_data_keys=_GOVERNED_FREE_KEYS[kind],
                     )
                 elif kind == "change_request":
@@ -361,6 +372,15 @@ def _build_authority_table():
                     tbl[(et, kind)] = _rule(
                         principal="human_if_protected",
                         holds="block_write",
+                        conflicts="preserve_open_conflict",
+                        status_gate="verified_requires_human",
+                        tier_protection=True,
+                        free_data_keys=_GOVERNED_FREE_KEYS[kind],
+                    )
+                elif kind == "missing_input":
+                    tbl[(et, kind)] = _rule(
+                        principal="human_if_protected",
+                        holds="protect_open_hold",
                         conflicts="preserve_open_conflict",
                         status_gate="verified_requires_human",
                         tier_protection=True,
@@ -667,25 +687,12 @@ def evaluate_authority_table(st, ev, *, before=None, after=None, record_err=None
             for code, msg in check_human_principal(ev, sid, "modify protected rejected_alternative", trigger="kind='rejected_alternative'"):
                 _emit(code, msg)
 
-    # 9. Execute tier_protection using canonical TIER_DATA_KEYS + tag-based tiers (Finding #2b & Near-Miss #3)
-    if rule["tier_protection"] and t == "entity.revised" and before is not None and after is not None:
-        cand_only = _is_candidate_only_revision(before, p, new_status, old_status)
-        if not cand_only:
-            b_tags, a_tags = _tier_tags(before), _tier_tags(after)
-            if b_tags and not (b_tags <= a_tags):
-                removed = sorted(b_tags - a_tags)
-                for code, msg in check_human_principal(ev, sid, f"strip/downgrade tier tag {removed}", trigger=f"tag '{removed[0]}'"):
-                    _emit(code, msg)
-            if ent_requires_human(before, authority_policy_mode=pol_mode) and not ent_requires_human(after, authority_policy_mode=pol_mode):
-                trig = ent_human_trigger(before, authority_policy_mode=pol_mode) or "governance_tier"
-                for code, msg in check_human_principal(ev, sid, "strip/downgrade governance tier", trigger=trig):
-                    _emit(code, msg)
-            elif ent_requires_human(before, authority_policy_mode=pol_mode):
-                b_data, a_data = before.get("data") or {}, after.get("data") or {}
-                for tier_key in TIER_DATA_KEYS:
-                    if b_data.get(tier_key) != a_data.get(tier_key):
-                        trig = ent_human_trigger(before, authority_policy_mode=pol_mode) or f"data.{tier_key}"
-                        for code, msg in check_human_principal(ev, sid, f"modify {tier_key}", trigger=trig):
-                            _emit(code, msg)
+    # 9. Tier protection & candidate-wrapped tier key rejection (Round 5 CRITICAL)
+    from .gov_principals import check_tier_protection_for_event
+    check_tier_protection_for_event(ev, sid, t, p, before, after, new_status, old_status, pol_mode, rule["tier_protection"], _emit)
+
+    # 10. FR-28: Missing-input governance (clearing requires human + basis; open blocks Verified & baselines)
+    from .missing_inputs import evaluate_missing_input_authority
+    evaluate_missing_input_authority(st, ev, scope, t, sid, p, before, after, new_status, old_status, _CLOSED_STATUSES, _GOVERNED_FREE_KEYS["missing_input"], _emit)
 
     return errs

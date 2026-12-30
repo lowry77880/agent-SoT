@@ -42,7 +42,7 @@ _MUTATING_CMDS = frozenset({
     "cr", "approve", "baseline", "confirm-suspect", "waiver",
     "policy", "migrate-policy",
     "artifact-coverage", "alias", "context-write",
-    "rejected-alt", "hold", "interface", "maturity",
+    "rejected-alt", "hold", "interface", "maturity", "ref",
 })
 
 
@@ -85,6 +85,8 @@ def cmd_artifact_coverage(a):
                 "summary": summ,
                 "page_coverage": cov_list,
             })
+        from .missing_inputs import referenced_not_provided_summary
+        ref_summ = referenced_not_provided_summary(st)
         print(json.dumps({
             "op": "artifact_coverage_list",
             "count": len(items),
@@ -94,7 +96,10 @@ def cmd_artifact_coverage(a):
                 "parsed_pages": parsed_pages,
                 "unparsed_pages_count": unparsed_total,
                 "coverage_ratio": round(parsed_pages / total_pages, 4) if total_pages else None,
+                "total_cross_references": ref_summ["total_cross_references"],
+                "referenced_not_provided_count": ref_summ["referenced_not_provided_count"],
             },
+            "referenced_not_provided": ref_summ["referenced_not_provided"],
             "entities": items,
         }, indent=2, ensure_ascii=False))
         return 0

@@ -1,6 +1,7 @@
 """Phase handover briefing and cold-start orientation summaries for FR-16/FR-25/FR-08/FR-26."""
 from .gov_principals import list_subsystem_maturity
 from .gov_rules import interface_party_signoffs, is_hold_item_open, query_rejected_alternatives
+from .missing_inputs import list_missing_inputs
 from .provenance import is_provenance_conflicted
 
 
@@ -36,9 +37,22 @@ def governance_v2_orientation_summary(st):
                 "party_signoffs": interface_party_signoffs(st, sid, ent),
             })
     maturity = list_subsystem_maturity(st)
-    if not (rej or open_holds or interfaces or maturity):
+    missing_inputs = list_missing_inputs(st, include_closed=False)
+    if not (missing_inputs or rej or open_holds or interfaces or maturity):
         return None
     out = {}
+    if missing_inputs:
+        out["missing_inputs"] = [
+            {
+                "subject": m["subject"],
+                "target_id": m["target_id"],
+                "citing_doc": m["citing_doc"],
+                "citing_page": m["citing_page"],
+                "context": m["context"],
+                "affected_scope": m["affected_scope"],
+            }
+            for m in missing_inputs
+        ]
     if rej:
         out["rejected_alternatives"] = [
             {
@@ -86,6 +100,13 @@ def render_gov_v2_brief_lines(st):
     if not summary:
         return []
     L = []
+    if summary.get("missing_inputs"):
+        L += ["", "## Missing inputs (referenced but not provided)"]
+        for m in summary["missing_inputs"]:
+            pg = f" p.{m['citing_page']}" if m.get("citing_page") is not None else ""
+            sc = ", ".join(m.get("affected_scope") or []) or "unscoped"
+            ctx = f" — \"{m['context'][:120]}\"" if m.get("context") else ""
+            L.append(f"- `{m['subject']}` target=`{m['target_id']}` (cited by {m['citing_doc']}{pg}, affects: {sc}){ctx}")
     if summary.get("rejected_alternatives"):
         L += ["", "## Rejected alternatives (do not re-litigate without reopen trigger)"]
         for r in summary["rejected_alternatives"]:
@@ -246,9 +267,16 @@ def build_handover_brief(st, scope=None, phase=None):
 
     rejected = query_rejected_alternatives(st, subsystem=scope, phase=phase) if scope else query_rejected_alternatives(st, phase=phase)
 
+    missing_inputs = [
+        m for m in list_missing_inputs(st, include_closed=False)
+        if not scope
+        or _in_scope(m["subject"], ents.get(m["subject"], {}), scope)
+        or any(scope.lower() in s.lower() for s in (m.get("affected_scope") or []))
+    ]
     return {
         "scope": scope or "full_project",
         "phase": phase,
+        "missing_inputs": missing_inputs,
         "authoritative_baseline_parameters": baseline_params,
         "open_conflicts": open_conflicts,
         "unpropagated_changes": unpropagated,
@@ -267,7 +295,14 @@ def build_handover_brief(st, scope=None, phase=None):
 
 def render_handover_markdown(brief):
     L = [f"# Phase Handover Brief — {brief['scope']}", ""]
-    L.append(f"## 1. Baseline Parameters ({len(brief['authoritative_baseline_parameters'])})")
+    mis = brief.get("missing_inputs") or []
+    L.append(f"## 0. Open Missing Inputs ({len(mis)})")
+    for m in mis:
+        pg = f" p.{m['citing_page']}" if m.get("citing_page") is not None else ""
+        sc = ", ".join(m.get("affected_scope") or []) or "unscoped"
+        ctx = f" — \"{m['context'][:120]}\"" if m.get("context") else ""
+        L.append(f"- `{m['subject']}` target=`{m['target_id']}` (cited by {m['citing_doc']}{pg}, affects: {sc}){ctx}")
+    L += ["", f"## 1. Baseline Parameters ({len(brief['authoritative_baseline_parameters'])})"]
     for p in brief["authoritative_baseline_parameters"]:
         ml = f" | maturity={p['maturity_level']}" if p.get("maturity_level") else ""
         L.append(f"- `{p['subject']}` ({p['kind']} v{p['version']}, {p['status']}{ml}) — {p.get('title') or ''}")

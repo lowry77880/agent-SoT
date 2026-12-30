@@ -322,18 +322,43 @@ def read_bypass_audit(root=None):
     return out
 
 
+def unwrap_tier_value(val, _depth=0):
+    """Unwrap candidate/stage envelopes to the underlying governing value (defense in depth)."""
+    if _depth > 6 or not isinstance(val, dict):
+        return val
+    if val.get("posture") == "candidate":
+        return None
+    if isinstance(val.get("candidates"), list) and ("governing_value" in val or "stages" in val):
+        if "governing_value" in val:
+            return unwrap_tier_value(val.get("governing_value"), _depth + 1)
+    if isinstance(val.get("$candidates"), list):
+        if "value" in val:
+            return unwrap_tier_value(val.get("value"), _depth + 1)
+        if "governing" in val:
+            return unwrap_tier_value(val.get("governing"), _depth + 1)
+        return None
+    if isinstance(val.get("stages"), dict) and "governing" in val:
+        gov_stage = val.get("governing")
+        entry = val["stages"].get(gov_stage)
+        if isinstance(entry, dict) and "value" in entry:
+            return unwrap_tier_value(entry.get("value"), _depth + 1)
+        return unwrap_tier_value(entry, _depth + 1)
+    return val
+
+
 def ent_human_trigger(ent, authority_policy_mode="off"):
     """Return human-readable reason why ent requires a human principal, or None."""
     if not isinstance(ent, dict):
         return None
     d = ent.get("data") or {}
     for k in ("approval_tier", "governance_tier", "criticality"):
-        val = str(d.get(k, "")).strip().lower()
+        raw = unwrap_tier_value(d.get(k))
+        val = str(raw if raw is not None else "").strip().lower()
         if val in HUMAN_REQUIRED_TIERS:
             return f"data.{k}='{val}'"
-    if d.get("safety_critical") is True:
+    if unwrap_tier_value(d.get("safety_critical")) is True:
         return "data.safety_critical=true"
-    if d.get("commercial_commitment") is True:
+    if unwrap_tier_value(d.get("commercial_commitment")) is True:
         return "data.commercial_commitment=true"
     mode = str(authority_policy_mode or "off").strip().lower()
     if mode != "off":
@@ -432,3 +457,41 @@ def is_http_principal_revoked(matched, token):
         )
         return True
     return False
+
+
+def check_tier_protection_for_event(ev, sid, t, p, before, after, new_status, old_status, pol_mode, tier_protection, emit):
+    """Reject candidate-wrapped tier keys (Round 5 CRITICAL) and enforce tier_protection."""
+    if t in ("entity.created", "entity.revised") and isinstance(p.get("data"), dict):
+        from .claims import is_candidate_envelope, is_field_with_candidates
+        p_data = p.get("data") or {}
+        for tier_key in TIER_DATA_KEYS:
+            if tier_key in p_data:
+                tv = p_data.get(tier_key)
+                if is_candidate_envelope(tv) or is_field_with_candidates(tv) or (isinstance(tv, dict) and "$candidates" in tv):
+                    emit(
+                        "FR-22.tier_key_candidate_forbidden",
+                        f"[FR-22.tier_key_candidate_forbidden] tier field '{tier_key}' on '{sid}' cannot be written with candidate posture",
+                    )
+
+    if tier_protection and t == "entity.revised" and before is not None and after is not None:
+        from .gov_rules import _is_candidate_only_revision
+        cand_only = _is_candidate_only_revision(before, p, new_status, old_status)
+        if not cand_only:
+            b_tags = {str(x).strip().lower() for x in (before.get("tags") or [])} & HUMAN_REQUIRED_TIERS
+            a_tags = {str(x).strip().lower() for x in (after.get("tags") or [])} & HUMAN_REQUIRED_TIERS
+            if b_tags and not (b_tags <= a_tags):
+                removed = sorted(b_tags - a_tags)
+                for code, msg in check_human_principal(ev, sid, f"strip/downgrade tier tag {removed}", trigger=f"tag '{removed[0]}'"):
+                    emit(code, msg)
+            if ent_requires_human(before, authority_policy_mode=pol_mode) and not ent_requires_human(after, authority_policy_mode=pol_mode):
+                trig = ent_human_trigger(before, authority_policy_mode=pol_mode) or "governance_tier"
+                for code, msg in check_human_principal(ev, sid, "strip/downgrade governance tier", trigger=trig):
+                    emit(code, msg)
+            elif ent_requires_human(before, authority_policy_mode=pol_mode):
+                b_data, a_data = before.get("data") or {}, after.get("data") or {}
+                for tier_key in TIER_DATA_KEYS:
+                    b_raw, a_raw = b_data.get(tier_key), a_data.get(tier_key)
+                    if b_raw != a_raw or unwrap_tier_value(b_raw) != unwrap_tier_value(a_raw):
+                        trig = ent_human_trigger(before, authority_policy_mode=pol_mode) or f"data.{tier_key}"
+                        for code, msg in check_human_principal(ev, sid, f"modify {tier_key}", trigger=trig):
+                            emit(code, msg)

@@ -125,9 +125,16 @@ def may_write_preflight(
         hints.append(f"Close hold_item '{hid}' via an authorized reviewer before approving/finalizing '{subject}'.")
     for bid, bent in matching_interface_boundaries(st, subject, field):
         parties = (bent.get("data") or {}).get("parties") or []
-        _escalate("requires_cr")
+        _escalate("needs_change_request")
         reasons.append(f"[FR-08.dual_party_approval_required] interface_boundary '{bid}' requires dual-party approval from {parties}")
         hints.append(f"Record approvals from all parties ({', '.join(parties)}) before modifying '{subject}'.")
+    from .missing_inputs import blocking_missing_inputs
+    for mid, ment in blocking_missing_inputs(st, subject, field):
+        md = ment.get("data") or {}
+        if str(status or "").strip().lower() in ("verified", "approved", "baselined", "closed"):
+            _escalate("denied")
+        reasons.append(f"[FR-28.missing_input_blocks_verified] open missing_input '{mid}' (target={md.get('target_id')}, cited by {md.get('citing_doc')} p.{md.get('citing_page')}) affects '{subject}'")
+        hints.append(f"Register document '{md.get('target_id')}' or have a human principal rule '{mid}' out of scope with a written basis.")
 
     # 3. Active lease check (informational / conflict guard)
     try:

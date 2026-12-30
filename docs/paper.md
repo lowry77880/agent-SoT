@@ -336,6 +336,14 @@ To move from architectural proof-of-concept to empirical evidence that practitio
 
 `v2.0.0-beta.3` implements the governed-index pattern via `sot.py source <entity-or-doc> [--page N]` and publishes a runnable public "Break the Governance" harness (`challenge/run.py`) so outside engineers can probe all seven enforced invariants directly. No further internal store-vs-docs rounds are planned; the next evaluation should be run by someone outside the project, without relying on fixtures, answer keys, or graders produced by agents that built the store.
 
+### Missing-Input Register & Cross-Reference Completeness (FR-28)
+
+Physical engineering source packages routinely cite drawings, specifications, or deliverables that were never handed over—a failure mode that page-level extraction coverage alone cannot catch (counting pages read does not count documents referenced but absent). `agent-SoT` adds a first-class `missing_input` entity kind and `reference.recorded` event routed through the commit gate and `AUTHORITY_TABLE`:
+
+- **Capture & scanning:** `sot.py ref add --from <doc> --page N --to <id> --context "<quote>" [--affects ...]` records cross-references and opens a `missing_input` item whenever the target identifier is absent from the document register. `sot.py ref scan` scans `pdftotext` output using configurable regex patterns (EPC project numbers, KKD deliverables, CSI spec sections, drawing/sheet callouts, and explicit cross-reference phrasing).
+- **Enforcement vs. recording:** Open `missing_input` items *enforce* blocks on `Verified` transitions (`FR-28.missing_input_blocks_verified`) and `baseline.created` (`FR-28.missing_input_blocks_baseline`) for entities matching `affected_scope`. Clearing requires either registering the missing `document` entity (which deterministically auto-resolves the `missing_input` to `received`) or a token-bound human principal ruling it `ruled_out_of_scope` with a written `out_of_scope_basis` (`FR-28.written_basis_required`). Cross-references without `affected_scope` are *recorded* and surfaced first in `handover`, `discover`, and `coverage`, but do not block writes until scoped.
+- **Peterhead CCS corpus scan (20 PDFs, 1,888 pages):** Scanning all 20 PDFs yielded 2,536 regex hits across 305 unique document identifiers: 25 matched the 20 registered PDFs directly and 280 were flagged as not directly registered. An evenly spaced 20-item manual spot-check showed 20/20 (100%) were real document identifiers (3 regex-noise items—a TOC page-number run and two truncated drawing prefixes—appeared outside the 20-item sample), while also surfacing an important corpus nuance: 14/20 spot-checked IDs (193 of the 280 overall) are real sheets bundled inside the 5 Appendix compilation PDFs (`P03`/`P04`/`P05`/`P06`/`P18`) rather than standalone missing files. Filtering to external deliverables cited outside those compilations identified 84 unprovided targets, including 17 standalone KKD deliverables (e.g., `KKD 11.064` Technology Maturation Plan, `KKD 11.058` Scope of Work for Execute Contracts, `KKD 11.043` Cost Estimate Report, `KKD 11.108` Static Geological Models) and 4 standalone PCCS reports, which were recorded as 21 open `missing_input` items in the Peterhead CCS testbed store.
+
 ### Phase 3: 3-Backend A/B Benchmark (~1.0M–2.5M tokens)
 
 - **Status:** This comparison is retained as a possible design for an external evaluation; it is not another planned internal round.
@@ -364,7 +372,7 @@ Every phase records four standardized metrics for open, reproducible comparison:
 git clone https://github.com/lowry77880/agent-SoT.git
 cd agent-SoT
 
-# Verify the full test suite (current main: 324/324; 98/98 in v1.7.0; 53/53 in v1.0.0 baseline) and run benchmarks
+# Verify the full test suite (current main: 330/330; 98/98 in v1.7.0; 53/53 in v1.0.0 baseline) and run benchmarks
 python3 -m unittest discover -s tests
 python3 bench.py
 
