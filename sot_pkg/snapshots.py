@@ -595,9 +595,15 @@ def verify_checkpoints(log_path=None, signing_key=None, signing_key_file=None,
         errors.extend(a_err)
         warnings.extend(a_warn)
     from .gov_rules import audit_verified_interface_signoffs
+    from .gov_principals import read_legacy_revocation_sidefile
     gov_violations = audit_verified_interface_signoffs(st)
     for gv in gov_violations:
         errors.append(gv["message"])
+    legacy_revs = read_legacy_revocation_sidefile(os.path.dirname(os.path.dirname(lp)))
+    chained_actors = {r.get("revoked_actor") for r in (st.get("revoked_principals") or [])}
+    unmigrated = [r.get("revoked_actor") for r in legacy_revs if r.get("revoked_actor") not in chained_actors]
+    if unmigrated:
+        warnings.append(f"unhashed legacy revocation side-file entries not in hash-chained log: {', '.join(str(x) for x in unmigrated)}")
     out = {
         "ok": len(errors) == 0,
         "archive_segments": [os.path.basename(s) for s in segs],

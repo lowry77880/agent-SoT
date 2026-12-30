@@ -39,6 +39,10 @@ class TestCleanRoomIntegration(unittest.TestCase):
             res = _run_sot(self.store, *args)
             self.assertEqual(res.returncode, 0, res.stderr)
 
+        self.pfile = str(Path(self.tmp) / "principals.json")
+        with open(self.pfile, "w", encoding="utf-8") as _pf:
+            json.dump({"tokens": {"tok-human-rev": {"actor": "rev-1", "role": "reviewer", "principal_type": "human"}}}, _pf)
+
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
@@ -68,7 +72,8 @@ class TestCleanRoomIntegration(unittest.TestCase):
         self.assertIn("hold.thermal_relief", hold_warns[0].get("hold_ids", []))
 
         rc = _run_sot(
-            self.store, "hold", "close", "hold.thermal_relief",
+            self.store, "--principals-file", self.pfile, "--principal-token", "tok-human-rev",
+            "hold", "close", "hold.thermal_relief",
             "--role", "reviewer", "--actor", "rev-1", "--rationale", "Study complete",
         )
         self.assertEqual(rc.returncode, 0, rc.stderr)
@@ -169,6 +174,7 @@ class TestCleanRoomIntegration(unittest.TestCase):
         )
         self.assertEqual(ha.returncode, 0, ha.stderr)
         hc_args = [
+            "--principals-file", self.pfile, "--principal-token", "tok-human-rev",
             "hold", "close", "hold.vendor_data",
             "--role", "reviewer", "--actor", "rev-1",
             "--rationale", "Vendor datasheet verified",

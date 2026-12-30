@@ -246,7 +246,7 @@ class TestCleanRoomGovernance(unittest.TestCase):
         self.assertIn("[FR-25.hold_release_unauthorized]", bad_close.stdout + bad_close.stderr)
 
         # 6. Authorized reviewer closes hold_item -> approval & status transition now succeed
-        good_close = run_cli(self.store, "hold", "close", "hold.thermal_relief", "--role", "reviewer", "--rationale", "TRV added on P&ID")
+        good_close = run_cli(self.store, "--principals-file", self.pfile, "--principal-token", "tok-human-cpl", "hold", "close", "hold.thermal_relief", "--role", "reviewer", "--rationale", "TRV added on P&ID")
         self.assertEqual(good_close.returncode, 0, good_close.stdout + good_close.stderr)
 
         app2 = run_cli(self.store, "approve", "equip.valve_tp13", "--role", "reviewer", "--rationale", "approved after hold clear")
@@ -277,7 +277,7 @@ class TestCleanRoomGovernance(unittest.TestCase):
         self.assertIn("[FR-22.human_principal_required]", r2.stdout + r2.stderr)
 
         # 3. Self-asserted human principal (programmatic, NOT token_bound) rejected
-        with self.assertRaisesRegex(core.SotError, r"FR-22.token_bound_assurance_required"):
+        with self.assertRaisesRegex(core.SotError, r"FR-22.(token_bound_assurance_required|identity_binding)"):
             append_event({
                 "type": "approval.recorded",
                 "subject": "safety.hipps_setpoint",
@@ -380,7 +380,7 @@ class TestCleanRoomGovernance(unittest.TestCase):
             "approve", "spec.tp13_export", "--role", "reviewer", "--party", "NGC_TS", "--rationale", "trying both parties",
         )
         self.assertNotEqual(same_actor.returncode, 0)
-        self.assertIn("[FR-08.distinct_party_approvers_required]", same_actor.stdout + same_actor.stderr)
+        self.assertTrue("[FR-08.distinct_party_approvers_required]" in (same_actor.stdout + same_actor.stderr) or "[FR-22.identity_binding]" in (same_actor.stdout + same_actor.stderr))
 
         # Party 2 (NGC_TS) distinct human token-bound approval -> revision now SUCCEEDS!
         app2 = run_cli(

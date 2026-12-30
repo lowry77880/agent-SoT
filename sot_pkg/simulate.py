@@ -661,18 +661,14 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
                     rebased_onto_head = onto_id
                 else:
                     check_expected_head(latest, eff_expected_head or base_head_hash)
-            enforce_hold_events(latest_st, to_write)
-            with open(core.LOG, "a", encoding="utf-8") as f:
-                for s in to_write:
-                    f.write(json.dumps(s, ensure_ascii=False) + "\n")
-                f.flush()
-                os.fsync(f.fileno())
-            advance_state_cache(final_st, core.LOG)
-            if os.path.isfile(snapshot_path(core.LOG)):
-                write_snapshot(final_st, core.LOG)
-            materialize(final_st)
+            from .commit_gate import commit_already_locked
+            raw_to_write = [
+                {k: v for k, v in s.items() if k not in ("seq", "event_id", "prev_hash", "hash")}
+                for s in to_write
+            ]
+            written_sealed, final_st = commit_already_locked(latest_st, raw_to_write, dry_run=False)
         committed = True
-        committed_event_ids = [s["event_id"] for s in to_write]
+        committed_event_ids = [s["event_id"] for s in written_sealed]
 
     res_out = {
         "ok": ok,

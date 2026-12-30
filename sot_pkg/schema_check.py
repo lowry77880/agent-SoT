@@ -291,9 +291,9 @@ def validate_event_schema(ev):
     schema = load_store_schema("event.schema.json")
     if schema is None:
         return
-    if ev.get("type") == "vv.recorded":  # additive event; older store schemas need no rewrite
+    if ev.get("type") in ("vv.recorded", "principal.revoked"):  # additive events; older store schemas need no rewrite
         enum = schema.get("properties", {}).get("type", {}).get("enum")
-        if isinstance(enum, list) and "vv.recorded" not in enum: enum.append("vv.recorded")
+        if isinstance(enum, list) and ev["type"] not in enum: enum.append(ev["type"])
     violations = validate_json_schema(ev, schema, "$")
     if violations:
         raise SchemaValidationError("schemas/event.schema.json", violations)
@@ -308,92 +308,32 @@ def _validate_candidate(events_after, ignore_req_violations=None):
 
 
 def _prepare_candidate_from_cache(event_list, expected_head=None, expected_subject_versions=None):
-    base_st = cached_state()
-    check_expected_head_state(base_st, expected_head)
-    if expected_subject_versions:
-        check_expected_subject_versions(base_st, expected_subject_versions)
-    _, base_head_hash, base_head_seq, _ = state_head(base_st)
-    prev = state_head_prev(base_st)
-    sealed_list = []
-    for ev in event_list:
-        s = seal(ev, prev)
-        validate_event_schema(s)
-        sealed_list.append(s)
-        prev = s
-    ign_reqs = {s["subject"] for s in sealed_list if s.get("type") == "requirement.defined"} or None
-    mdoc = {}
-    mp = os.path.join(core.ROOT, "manifest.json")
-    if os.path.isfile(mp):
-        try:
-            mdoc = read_json(mp)
-        except (OSError, json.JSONDecodeError):
-            mdoc = {}
-    if isinstance(mdoc, dict) and str(mdoc.get("require_expected_version", "off")).lower() == "enforce" and not expected_subject_versions and not expected_head:
-        unguarded = [s["subject"] for s in sealed_list if s.get("type") == "entity.revised"]
-        if unguarded: raise SotError(f"stale-read protection: revision of {unguarded[0]} requires --expected-version/--if-match or --expected-head")
-    fp_viols = check_field_provenance_events(base_st, sealed_list, mdoc)
-    if fp_viols:
-        subj = fp_viols[0].get("subject") or (sealed_list[0].get("subject") if sealed_list else "unknown")
-        raise FieldProvenanceError(subj, fp_viols)
-    from .governance import AuthorityError, ChangeControlError, check_authority_events, check_change_control_events
-    auth_errs, _ = check_authority_events(base_st, sealed_list, mdoc)
-    if auth_errs:
-        subj = auth_errs[0].get("subject") or (sealed_list[0].get("subject") if sealed_list else "unknown")
-        raise AuthorityError(subj, auth_errs)
-    cc_errs, _ = check_change_control_events(base_st, sealed_list, mdoc)
-    if cc_errs:
-        subj = cc_errs[0].get("subject") or (sealed_list[0].get("subject") if sealed_list else "unknown")
-        raise ChangeControlError(subj, cc_errs)
-    from .cli_lifecycle import run_v2_precommit_checks; run_v2_precommit_checks(base_st, sealed_list, mdoc)
-    base_req_viols = evaluate_requirement_predicates(base_st["entities"], st=base_st)
-    touched_subjects = {s["subject"] for s in sealed_list}
-    cand_st = clone_and_apply(base_st, sealed_list)
-    errors, _ = validate(
-        cand_st,
-        ignore_req_violations=ign_reqs,
-        new_events=sealed_list,
-        base_head_seq=base_head_seq,
-        base_head_hash=base_head_hash,
-        base_req_violations=base_req_viols,
-        touched_subjects=touched_subjects,
+    from .commit_gate import prepare_and_gate_events
+    return prepare_and_gate_events(
+        cached_state(), event_list,
+        expected_head=expected_head,
+        expected_subject_versions=expected_subject_versions,
     )
-    if errors:
-        raise SotError("event validation failed (log unchanged):\n  " + "\n  ".join(errors))
-    return sealed_list, cand_st
 
 
 def _append_sealed_locked(event_list, expected_head=None, expected_subject_versions=None):
-    from .views import materialize
-    with log_write_lock():
-        from .idempotency import check_tx_id_events, stamp_active_tx_id
-        event_list = stamp_active_tx_id(event_list)
-        _replayed = check_tx_id_events(cached_state(), event_list)
-        if _replayed is not None:
-            return _replayed
-        sealed_list, st = _prepare_candidate_from_cache(
-            event_list,
-            expected_head=expected_head,
-            expected_subject_versions=expected_subject_versions,
-        )
-        with open(core.LOG, "a", encoding="utf-8") as f:
-            for s in sealed_list:
-                f.write(json.dumps(s, ensure_ascii=False) + "\n")
-            f.flush()
-            os.fsync(f.fileno())
-        advance_state_cache(st, core.LOG)
-        if os.path.isfile(snapshot_path(core.LOG)):
-            write_snapshot(st, core.LOG)
-        materialize(st)
-        return sealed_list
+    from .commit_gate import commit_events_locked
+    return commit_events_locked(
+        event_list,
+        expected_head=expected_head,
+        expected_subject_versions=expected_subject_versions,
+        dry_run=False,
+    )
 
 
 def append_event(event, dry_run=False, expected_head=None, expected_subject_versions=None):
-    if not dry_run: return _append_sealed_locked([event], expected_head=expected_head, expected_subject_versions=expected_subject_versions)[0]
-    return _prepare_candidate_from_cache([event], expected_head=expected_head, expected_subject_versions=expected_subject_versions)[0][0]
+    from .commit_gate import commit_events_locked
+    return commit_events_locked([event], expected_head=expected_head, expected_subject_versions=expected_subject_versions, dry_run=dry_run)[0]
+
 
 def append_events_batch(event_list, dry_run=False, expected_head=None, expected_subject_versions=None):
-    if not dry_run: return _append_sealed_locked(event_list, expected_head=expected_head, expected_subject_versions=expected_subject_versions)
-    return _prepare_candidate_from_cache(event_list, expected_head=expected_head, expected_subject_versions=expected_subject_versions)[0]
+    from .commit_gate import commit_events_locked
+    return commit_events_locked(event_list, expected_head=expected_head, expected_subject_versions=expected_subject_versions, dry_run=dry_run)
 
 
 # ---------------------------------------------------------------- replay

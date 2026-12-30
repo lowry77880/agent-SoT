@@ -148,18 +148,9 @@ def import_delta(delta, dry_run=False, rebase=False):
         }
         if not new:
             return res
-        for e in new:
-            validate_event_schema(e)
-        st = _validate_candidate(local + new)
-        from .vv import check_imported_verification; check_imported_verification(local, new)
-        if dry_run:
-            return res
-        with open(core.LOG, "a", encoding="utf-8") as f:
-            for e in new:
-                f.write(json.dumps(e, ensure_ascii=False) + "\n")
-            f.flush()
-            os.fsync(f.fileno())
-        if os.path.isfile(snapshot_path(core.LOG)):
-            write_snapshot(st, core.LOG)
-        materialize(st)
+        from .commit_gate import commit_already_locked
+        from .vv import check_imported_verification
+        check_imported_verification(local, new)
+        base_st = core.replay(local)
+        commit_already_locked(base_st, new, dry_run=bool(dry_run), is_import=True, preserve_sealed=True)
     return res

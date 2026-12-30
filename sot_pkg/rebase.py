@@ -215,18 +215,9 @@ def rebase_delta_locked(local, base_idx, common_prefix_len, evs, delta, dry_run=
     if dry_run:
         return res
 
+    from .commit_gate import replace_log_after_gate_locked
     active_merged = merged[archive_count:]
-    tmp_path = core.LOG + ".rebase.tmp"
-    with open(tmp_path, "w", encoding="utf-8") as f:
-        for e in active_merged:
-            f.write(json.dumps(e, ensure_ascii=False) + "\n")
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp_path, core.LOG)
-    advance_state_cache(merged_st, core.LOG)
-    if os.path.isfile(snapshot_path(core.LOG)):
-        write_snapshot(merged_st, core.LOG)
-    materialize(merged_st)
+    replace_log_after_gate_locked(anc_st, merged[anc_idx + 1:], active_merged, merged_st, is_import=True)
     return res
 
 

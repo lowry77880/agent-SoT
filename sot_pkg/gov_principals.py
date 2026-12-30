@@ -66,13 +66,37 @@ def clear_principal_context():
 
 
 def apply_principal_defaults(event):
-    """Attach principal_type and party from thread-local bound context onto an event being sealed."""
+    """Enforce bound principal identity onto an event being sealed (never trust forged fields)."""
     ctx = get_principal_context()
-    if ctx.get("principal_type") and "principal_type" not in event:
-        event["principal_type"] = ctx["principal_type"]
-    if ctx.get("party") and "party" not in event:
-        event["party"] = ctx["party"]
+    if ctx.get("actor_assurance") == "token_bound":
+        if ctx.get("actor"): event["actor"] = ctx["actor"]
+        if ctx.get("role"): event["role"] = ctx["role"]
+        if ctx.get("principal_type"): event["principal_type"] = ctx["principal_type"]
+        if ctx.get("party"): event["party"] = ctx["party"]
+        event["actor_assurance"] = "token_bound"
+    else:
+        event["actor_assurance"] = "self_asserted"
+        if event.get("principal_type") == "human":
+            event.pop("principal_type", None)
     return event
+
+
+def apply_revocation_event(st, ev):
+    """Replay a hash-chained principal.revoked event into state['revoked_principals']."""
+    p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+    rec = {
+        "event_id": ev.get("event_id"),
+        "timestamp": ev.get("timestamp"),
+        "event": "PRINCIPAL_REVOKED",
+        "revoked_actor": p.get("revoked_actor") or ev.get("subject"),
+        "revoked_token_hashes": list(p.get("revoked_token_hashes") or []),
+        "revoked_by": ev.get("actor"),
+        "revoked_by_role": ev.get("role"),
+        "revoked_by_principal_type": ev.get("principal_type") or "self_asserted",
+        "reason": p.get("reason") or ev.get("rationale") or "credential revoked",
+        "hash_chained": True,
+    }
+    st.setdefault("revoked_principals", []).append(rec)
 
 
 def revocation_log_path(root=None):
@@ -84,8 +108,8 @@ def token_digest(token):
     return hashlib.sha256(str(token).encode("utf-8")).hexdigest()
 
 
-def read_revoked_principals(root=None):
-    """Read all revocation records from events/revoked_principals.jsonl."""
+def read_legacy_revocation_sidefile(root=None):
+    """Read legacy unhashed revocation records from events/revoked_principals.jsonl (if any)."""
     path = revocation_log_path(root)
     if not os.path.isfile(path):
         return []
@@ -98,10 +122,33 @@ def read_revoked_principals(root=None):
     return out
 
 
-def is_principal_revoked(token=None, actor=None, root=None):
+def read_revoked_principals(root=None, st=None):
+    """Read all revocation records from the hash-chained ledger (plus any legacy side-file entries)."""
+    out = []
+    if st is not None:
+        out.extend(st.get("revoked_principals") or [])
+    else:
+        r = root or core.ROOT
+        log_p = os.path.join(r, "events", "events.jsonl")
+        if os.path.isfile(log_p):
+            try:
+                cur_st = core.cached_state() if (root is None or os.path.abspath(r) == os.path.abspath(core.ROOT)) else core.replay(core.load_events(log_p))
+                out.extend(cur_st.get("revoked_principals") or [])
+            except Exception:
+                pass
+    seen = {(r.get("revoked_actor"), tuple(r.get("revoked_token_hashes") or [])) for r in out}
+    for leg in read_legacy_revocation_sidefile(root):
+        key = (leg.get("revoked_actor"), tuple(leg.get("revoked_token_hashes") or []))
+        if key not in seen:
+            out.append(leg)
+            seen.add(key)
+    return out
+
+
+def is_principal_revoked(token=None, actor=None, root=None, st=None):
     """Return matching revocation record if token or actor has been revoked, else None."""
     tdig = token_digest(token) if token else None
-    for rec in read_revoked_principals(root):
+    for rec in read_revoked_principals(root=root, st=st):
         hashes = rec.get("revoked_token_hashes") or []
         if rec.get("revoked_token_hash"):
             hashes = list(hashes) + [rec["revoked_token_hash"]]
@@ -114,25 +161,25 @@ def is_principal_revoked(token=None, actor=None, root=None):
 
 def revoke_principal(actor=None, token=None, principals_file=None, reason="",
                      revoker_actor=None, revoker_role=None, root=None):
-    """Revoke an agent/principal credential mid-run (requires admin role or token-bound human admin/reviewer)."""
+    """Revoke an agent/principal credential via a hash-chained principal.revoked event (requires token-bound human admin/reviewer)."""
     if not actor and not token:
-        raise SotError("[FR-22.revocation_target_required] revoke requires --actor or --token")
+        raise SotError("[FR-22.revocation_target_required] revoke requires --target-actor or --target-token")
     ctx = get_principal_context()
     eff_role = ctx.get("role") or revoker_role or "observer"
     eff_actor = ctx.get("actor") or revoker_actor or f"{eff_role}-cli"
     eff_ptype = ctx.get("principal_type")
-    is_human_auth = (eff_ptype == "human" and eff_role in ("admin", "reviewer"))
-    is_admin_auth = (eff_role == "admin" and eff_ptype != "agent")
-    if not (is_human_auth or is_admin_auth):
+    eff_assur = ctx.get("actor_assurance") or core.get_actor_assurance()
+    is_human_auth = (eff_ptype == "human" and eff_assur == "token_bound" and eff_role in ("admin", "reviewer"))
+    if not is_human_auth:
         msg = (
             f"[FR-22.revocation_unauthorized] principal '{eff_actor}' "
-            f"(role={eff_role!r}, principal_type={eff_ptype!r}) is not authorized to revoke credentials; "
-            f"requires admin role or token-bound human admin/reviewer"
+            f"(role={eff_role!r}, principal_type={eff_ptype!r}, assurance={eff_assur!r}) is not authorized to revoke credentials; "
+            f"requires token-bound human admin or reviewer"
         )
         log_bypass_attempt(
             "FR-22.revocation_unauthorized",
             {"type": "principal.revoked", "subject": actor or "token", "actor": eff_actor,
-             "role": eff_role, "principal_type": eff_ptype or "agent"},
+             "role": eff_role, "principal_type": eff_ptype or "agent", "actor_assurance": eff_assur},
             msg,
             root=root,
         )
@@ -153,21 +200,39 @@ def revoke_principal(actor=None, token=None, principals_file=None, reason="",
                 if d not in hashes:
                     hashes.append(d)
 
-    rec = {
+    clean_reason = (reason or "").strip() or "credential revoked"
+    ev = {
+        "type": "principal.revoked",
+        "subject": resolved_actor or f"token:{hashes[0][:12]}",
+        "actor": eff_actor,
+        "role": eff_role,
         "timestamp": now_iso(),
+        "rationale": clean_reason,
+        "evidence": [],
+        "parents": [],
+        "input_set": None,
+        "status": "Verified",
+        "payload": {
+            "revoked_actor": resolved_actor,
+            "revoked_token_hashes": hashes,
+            "reason": clean_reason,
+        },
+    }
+    from .schema_check import append_event
+    sealed = append_event(ev)
+    return {
+        "event_id": sealed.get("event_id"),
+        "hash": sealed.get("hash"),
+        "timestamp": sealed.get("timestamp"),
         "event": "PRINCIPAL_REVOKED",
         "revoked_actor": resolved_actor,
         "revoked_token_hashes": hashes,
         "revoked_by": eff_actor,
         "revoked_by_role": eff_role,
-        "revoked_by_principal_type": eff_ptype or "self_asserted",
-        "reason": (reason or "").strip() or "credential revoked",
+        "revoked_by_principal_type": eff_ptype,
+        "reason": clean_reason,
+        "hash_chained": True,
     }
-    path = revocation_log_path(root)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "a", encoding="utf-8") as f:
-        f.write(json.dumps(rec, ensure_ascii=False, sort_keys=True) + "\n")
-    return rec
 
 
 def resolve_token_principal(principals_file, token, claimed_actor=None, claimed_role=None, root=None):

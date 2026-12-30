@@ -108,9 +108,12 @@ class TestV18GovernanceHardening(unittest.TestCase):
             self.assertNotEqual(bad_sod_conf.returncode, 0)
             self.assertIn("separation of duties", bad_sod_conf.stderr.lower())
 
-            # Independent actor lead.b CAN resolve the conflict with an explicit conflict_resolution record (beta.3 FR-12)
+            # Independent actor lead.b CAN resolve the conflict with an explicit conflict_resolution record & human token (beta.3 FR-12)
+            pfile_18 = os.path.join(td, "principals_18.json")
+            with open(pfile_18, "w", encoding="utf-8") as _pf: json.dump({"tokens": {"tok-lead-b": {"actor": "lead.b", "role": "lead_eng", "principal_type": "human"}}}, _pf)
             run_sot(
-                root, "propose", "--type", "entity.revised", "--subject", "system.loop",
+                root, "--principals-file", str(pfile_18), "--principal-token", "tok-lead-b",
+                "propose", "--type", "entity.revised", "--subject", "system.loop",
                 "--role", "lead_eng", "--actor", "lead.b",
                 "--data", json.dumps({"max_pressure_bar": 16}),
                 "--field-provenance", json.dumps({"max_pressure_bar": {"kind": "sourced", "sources": [{"document": "docA"}]}}),

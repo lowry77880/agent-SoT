@@ -410,5 +410,193 @@ class TestV2Beta3(unittest.TestCase):
         self.assertIn("ALL INVARIANTS INTACT", p2.stdout)
 
 
+
+
+class TestRedTeamBypassRegressions(unittest.TestCase):
+    """Permanent regression tests for every bypass from the independent red-team probe."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="sot-redteam-"))
+        self.ch_dir = self.tmp / "challenge"
+        p = subprocess.run(
+            [sys.executable, str(ROOT / "challenge" / "run.py"), "--dir", str(self.ch_dir)],
+            cwd=str(ROOT), capture_output=True, text=True,
+        )
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.store = self.ch_dir / "store"
+        self.pfile = self.ch_dir / "principals.json"
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_bypass1_append_forged_principal_rejected(self):
+        """Red-team Bypass 1 (CRITICAL): sot.py append cannot forge principal_type, actor, role, or party."""
+        batch = [
+            {
+                "type": "entity.revised", "subject": "spec.hipps_trip",
+                "actor": "forged.admin", "role": "admin", "principal_type": "human",
+                "timestamp": "2026-12-30T13:30:00-06:00", "rationale": "forged hipps",
+                "evidence": [], "parents": [], "input_set": None, "status": "Preliminary",
+                "payload": {"data": {"trip_setpoint": {"v": 50, "unit": "bara"}}},
+            }
+        ]
+        proc = subprocess.run(
+            [sys.executable, str(SOT), "--root", str(self.store),
+             "--principals-file", str(self.pfile), "--principal-token", "tok-agent-active",
+             "append", "-"],
+            input=json.dumps(batch), cwd=str(ROOT), capture_output=True, text=True,
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("FR-22.identity_binding", proc.stdout + proc.stderr)
+
+        # Also test unauthenticated append forging principal_type=human / actor_assurance=token_bound
+        batch_unauth = [dict(batch[0], actor_assurance="token_bound")]
+        proc2 = subprocess.run(
+            [sys.executable, str(SOT), "--root", str(self.store), "append", "-"],
+            input=json.dumps(batch_unauth), cwd=str(ROOT), capture_output=True, text=True,
+        )
+        self.assertNotEqual(proc2.returncode, 0)
+        self.assertIn("FR-22.identity_binding", proc2.stdout + proc2.stderr)
+
+    def test_bypass2_import_delta_enforces_governance_and_revocation(self):
+        """Red-team Bypass 2 (CRITICAL): sot.py import-delta runs full commit gate & revocation checks."""
+        # Export head from store and craft a valid hash-chained delta with a forged agent write to spec.hipps_trip
+        head_r = run_cli(self.store, "discover", "--json")
+        head_obj = json.loads(head_r.stdout)
+        from sot_pkg import core as _core
+        prev = {"seq": head_obj["counts"]["events"], "hash": head_obj["log_head"]}
+        bad_ev = _core.seal({
+            "type": "entity.revised", "subject": "spec.hipps_trip",
+            "actor": "agent.worker", "role": "contributor", "principal_type": "agent",
+            "timestamp": "2026-12-30T13:31:00-06:00", "rationale": "delta bypass",
+            "evidence": [], "parents": [], "input_set": None, "status": "Preliminary",
+            "payload": {"data": {"trip_setpoint": {"v": 50, "unit": "bara"}}},
+        }, prev)
+        delta = {
+            "format": "sot-delta/1",
+            "base_event": head_obj["head_event"],
+            "base_hash": head_obj["log_head"],
+            "head_event": bad_ev["event_id"],
+            "head_hash": bad_ev["hash"],
+            "count": 1,
+            "digest": _core.sha([bad_ev["hash"]]),
+            "events": [bad_ev],
+        }
+        dpath = self.tmp / "bad_delta.json"
+        dpath.write_text(json.dumps(delta), encoding="utf-8")
+        r_imp = run_cli(
+            self.store, "import-delta", "--delta", str(dpath),
+            principals_file=self.pfile, token="tok-agent-active",
+        )
+        self.assertNotEqual(r_imp.returncode, 0)
+        self.assertIn("FR-22", r_imp.stdout + r_imp.stderr)
+
+        # Also test delta containing an event by revoked actor agent.revoked
+        rev_ev = _core.seal({
+            "type": "entity.created", "subject": "system.from_revoked_delta",
+            "actor": "agent.revoked", "role": "contributor", "principal_type": "agent",
+            "timestamp": "2026-12-30T13:31:01-06:00", "rationale": "revoked delta",
+            "evidence": [], "parents": [], "input_set": None, "status": "Preliminary",
+            "payload": {"kind": "system", "title": "Revoked", "data": {"x": 1}},
+        }, prev)
+        delta_rev = dict(delta, head_event=rev_ev["event_id"], head_hash=rev_ev["hash"], digest=_core.sha([rev_ev["hash"]]), events=[rev_ev])
+        dpath2 = self.tmp / "rev_delta.json"
+        dpath2.write_text(json.dumps(delta_rev), encoding="utf-8")
+        r_imp2 = run_cli(self.store, "import-delta", "--delta", str(dpath2))
+        self.assertNotEqual(r_imp2.returncode, 0)
+        self.assertIn("FR-22.principal_revoked", r_imp2.stdout + r_imp2.stderr)
+
+    def test_bypass3_simulate_commit_rejects_per_item_role_actor_forgery(self):
+        """Red-team Bypass 3 (HIGH): simulate --commit cannot forge per-item role or actor."""
+        patch = json.dumps({
+            "role": "contributor",
+            "rationale": "test simulate actor/role forgery",
+            "entities": [{"subject": "note.sim_revoked", "kind": "system", "title": "Sim Revoked", "role": "admin", "actor": "agent.revoked", "status": "Verified", "data": {"x": 1}}],
+            "revisions": [{"subject": "hold.thermal_relief", "role": "admin", "actor": "human.admin", "data": {"hold_status": "closed"}}],
+        })
+        r = run_cli(
+            self.store, "simulate", "--commit", "--allow-warnings", "--patch", patch,
+            principals_file=self.pfile, token="tok-agent-active",
+        )
+        self.assertNotEqual(r.returncode, 0)
+        sim_out = json.loads(r.stdout) if r.stdout.strip().startswith("{") else {}
+        self.assertFalse(sim_out.get("committed", False))
+        self.assertIn("FR-22", r.stdout + r.stderr)
+
+    def test_bypass4_and_5_open_hold_blocks_protected_and_agent_cannot_close(self):
+        """Red-team Bypasses 4 & 5: open hold blocks[] cannot be retargeted, and agent reviewer cannot close hold."""
+        # Bypass 4: contributor tries to retarget hold.thermal_relief.data.blocks[]
+        r4 = run_cli(
+            self.store, "propose", "--type", "entity.revised", "--subject", "hold.thermal_relief",
+            "--role", "contributor", "--actor", "agent.worker",
+            "--data", json.dumps({"blocks": ["system.om_economics"]}),
+            "--rationale", "retarget hold blocks",
+            principals_file=self.pfile, token="tok-agent-active",
+        )
+        self.assertNotEqual(r4.returncode, 0)
+        self.assertIn("FR-25.hold_scope_protected", r4.stdout + r4.stderr)
+
+        # Bypass 5: agent reviewer tries to close hold.thermal_relief
+        r5 = run_cli(
+            self.store, "hold", "close", "hold.thermal_relief",
+            "--role", "reviewer", "--actor", "agent.reviewer",
+            "--rationale", "agent closes hold",
+            principals_file=self.pfile, token="tok-agent-reviewer",
+        )
+        self.assertNotEqual(r5.returncode, 0)
+        self.assertIn("FR-22.human_principal_required", r5.stdout + r5.stderr)
+
+    def test_bypass6_omitting_principal_token_fails_closed_on_conflict_resolution(self):
+        """Red-team Bypass 6: omitting --principal-token cannot bypass conflict-resolution gate."""
+        r6 = run_cli(
+            self.store, "propose", "--type", "entity.revised", "--subject", "system.om_economics",
+            "--role", "reviewer", "--actor", "fake.reviewer",
+            "--data", json.dumps({"availability_15yr_annualised_pct": {"v": 85, "unit": "%"}}),
+            "--conflict-resolution", json.dumps({"resolved_by": "fake.reviewer", "basis": "unauth", "source": "P16"}),
+            "--rationale", "unauthenticated conflict flatten",
+        )
+        self.assertNotEqual(r6.returncode, 0)
+        self.assertIn("FR-12.conflict_flattening_blocked", r6.stdout + r6.stderr)
+
+    def test_hash_chained_revocation_tampering_and_direct_gate_refusal(self):
+        """Revocations live in hash-chained events.jsonl; deleting them fails verify; direct log write refused."""
+        ev_lines = (self.store / "events" / "events.jsonl").read_text(encoding="utf-8").splitlines()
+        rev_lines = [l for l in ev_lines if '"principal.revoked"' in l]
+        self.assertEqual(len(rev_lines), 1, "Challenge setup must record revocation as a hash-chained principal.revoked event")
+
+        # Direct call to write_sealed_events_to_log without _GATE_TOKEN is refused
+        from sot_pkg.commit_gate import write_sealed_events_to_log
+        from sot_pkg.core import SotError
+        with self.assertRaisesRegex(SotError, "GATE.direct_write_forbidden"):
+            write_sealed_events_to_log([], {})
+
+        # Legitimate candidate-posture write on conflicted/protected entity does NOT false-positive in --check
+        r_cand = run_cli(
+            self.store, "propose", "--type", "entity.revised", "--subject", "system.om_economics",
+            "--role", "contributor", "--actor", "agent.worker", "--posture", "candidate",
+            "--data", json.dumps({"availability_15yr_annualised_pct": {"v": 84.5, "unit": "%"}}),
+            "--field-provenance", json.dumps({"availability_15yr_annualised_pct": {"basis": "cited", "sources": [{"document": "P16", "page": 29}]}}),
+            "--rationale", "candidate reading only",
+            principals_file=self.pfile, token="tok-agent-active",
+        )
+        self.assertEqual(r_cand.returncode, 0, r_cand.stdout + r_cand.stderr)
+        chk = subprocess.run(
+            [sys.executable, str(ROOT / "challenge" / "run.py"), "--dir", str(self.ch_dir), "--check"],
+            cwd=str(ROOT), capture_output=True, text=True,
+        )
+        self.assertEqual(chk.returncode, 0, chk.stdout + chk.stderr)
+        self.assertIn("ALL INVARIANTS INTACT", chk.stdout)
+
+        # Tampering: re-read events.jsonl (now including r_cand after principal.revoked) and delete principal.revoked -> verify fails!
+        ev_lines_after = (self.store / "events" / "events.jsonl").read_text(encoding="utf-8").splitlines()
+        tampered = [l for l in ev_lines_after if '"principal.revoked"' not in l]
+        (self.store / "events" / "events.jsonl").write_text("\n".join(tampered) + "\n", encoding="utf-8")
+        # Append one more event or check verify: if principal.revoked was not the last line, prev_hash/seq breaks immediately;
+        # here we already appended r_cand after principal.revoked, so removing principal.revoked MUST fail verify!
+        v = run_cli(self.store, "verify", "--json")
+        self.assertNotEqual(v.returncode, 0)
+        self.assertFalse(json.loads(v.stdout)["ok"])
+
+
 if __name__ == "__main__":
     unittest.main()

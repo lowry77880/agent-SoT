@@ -65,7 +65,7 @@ EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requireme
                "input_set.defined", "input_set.promoted", "calc.bound", "calc.run_recorded", "calc.retired",
                "view.defined", "view.updated", "status.changed", "decision.recorded",
                "issue.raised", "issue.resolved", "checkpoint.sealed",
-               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined", "calibration.drift_discovered", "policy.updated", "vv.recorded"]
+               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined", "calibration.drift_discovered", "policy.updated", "vv.recorded", "principal.revoked"]
 BUILTIN_RENDERERS = ["agent_brief", "requirements", "status_board",
                      "assumptions", "schedule", "staleness",
                      "traceability", "suspect", "changes", "baselines", "authority", "waivers"]
@@ -303,7 +303,7 @@ def seal(event, prev):
     event.setdefault("parents", [])
     event.setdefault("evidence", [])
     event.setdefault("payload", {})
-    event.setdefault("actor_assurance", get_actor_assurance())
+    event["actor_assurance"] = get_actor_assurance()
     from .gov_principals import apply_principal_defaults; apply_principal_defaults(event)
     event["seq"] = (prev["seq"] + 1) if prev else 1
     event["event_id"] = f"evt-{event['seq']:04d}"
@@ -697,9 +697,8 @@ def apply_event(st, ev):
             "provenance": _prov_of(ev),
         })
     elif t == "vv.recorded": from .vv import apply_vv_event; apply_vv_event(st, ev)
-    elif t == "policy.updated":
-        from .policy import apply_policy_event
-        apply_policy_event(st, ev)
+    elif t == "policy.updated": from .policy import apply_policy_event; apply_policy_event(st, ev)
+    elif t == "principal.revoked": from .gov_principals import apply_revocation_event; apply_revocation_event(st, ev)
     else:
         st["errors"].append(f"{ev.get('event_id')}: unknown event type {t}")
     st["event_count"] = st.get("event_count", 0) + 1

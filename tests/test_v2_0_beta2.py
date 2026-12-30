@@ -155,7 +155,8 @@ class TestV2Beta2GovernanceAndContracts(unittest.TestCase):
 
         # Positive control: after authorized reviewer closes hold, governed data write succeeds
         r_close = run_cli(
-            self.store, "hold", "close", "hold.trv_sizing", "--role", "reviewer",
+            self.store, "--principals-file", self.pfile, "--principal-token", "tok-human-cpl",
+            "hold", "close", "hold.trv_sizing", "--role", "reviewer",
             "--rationale", "Sizing verified", "--evidence", "document:K12.pdf#p54",
         )
         self.assertEqual(r_close.returncode, 0, r_close.stdout + r_close.stderr)

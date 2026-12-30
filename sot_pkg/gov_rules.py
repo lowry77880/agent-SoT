@@ -526,6 +526,12 @@ def check_cr_governance_events(base_st, events, log_bypasses=False):
                             record_err("FR-08.distinct_party_approvers_required",
                                        f"[FR-08.distinct_party_approvers_required] actor '{ev.get('actor')}' already approved '{sid}' for party '{prev_party}' and cannot also approve for '{party}'", ev)
 
+        elif t == "principal.revoked":
+            if ev.get("role") not in ("admin", "reviewer"):
+                record_err("FR-22.revocation_unauthorized", f"[FR-22.revocation_unauthorized] role '{ev.get('role')}' cannot append principal.revoked", ev)
+            for rule, msg in check_human_principal(ev, sid, "credential revocation", trigger="principal.revoked"):
+                record_err(rule, msg, ev)
+
         elif t == "issue.resolved":
             for hid, hent in blocking_hold_items(st, sid):
                 hd = hent.get("data") or {}
@@ -568,10 +574,18 @@ def check_cr_governance_events(base_st, events, log_bypasses=False):
                 elif kind == "hold_item":
                     for msg in validate_hold_item_data(sid, ad):
                         record_err("FR-25.schema", msg, ev)
-                    if before is not None and is_hold_item_open(before) and not is_hold_item_open(after):
-                        if not can_control_holds(ev.get("role")):
-                            record_err("FR-25.hold_release_unauthorized",
-                                       f"[FR-25.hold_release_unauthorized] role '{ev.get('role')}' cannot close/release hold_item '{sid}'; requires reviewer with 'propose' and 'verify' permissions", ev)
+                    if before is not None and is_hold_item_open(before):
+                        closing = not is_hold_item_open(after)
+                        retiring = str(after.get("status", "")).strip().lower() in ("superseded", "retired")
+                        scope_keys = {"blocks", "hold_status", "status", "hold_kind", "owner", "closure_phase", "required_by_phase", "scope", "targets"}
+                        rescoping = bool(_changed_data_keys(before, p.get("data") if isinstance(p.get("data"), dict) else {}) & scope_keys)
+                        if closing or retiring or rescoping:
+                            act_desc = "close/release" if closing else ("retire" if retiring else "modify scope of")
+                            if not can_control_holds(ev.get("role")):
+                                rule_id = "FR-25.hold_release_unauthorized" if closing else "FR-25.hold_scope_protected"
+                                record_err(rule_id, f"[{rule_id}] role '{ev.get('role')}' cannot {act_desc} open hold_item '{sid}'; requires human reviewer/admin with hold-control permissions", ev)
+                            for rule, msg in check_human_principal(ev, sid, f"{act_desc} open hold_item", trigger="open hold_item"):
+                                record_err(rule, msg, ev)
                 elif kind == "interface_boundary":
                     for msg in validate_interface_boundary_data(sid, ad):
                         record_err("FR-08.interface_boundary_schema", msg, ev)

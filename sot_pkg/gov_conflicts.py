@@ -108,18 +108,21 @@ def validate_conflict_resolution(res, ev, sid, field):
             f"[FR-12.conflict_flattening_blocked] conflict_resolution for '{sid}.{field}' is incomplete; "
             f"missing required field(s): {', '.join(missing)}"
         )
+    from . import core
     role = ev.get("role")
     ctx = get_principal_context()
     ptype = ev.get("principal_type") or ctx.get("principal_type")
+    assurance = ev.get("actor_assurance") or ctx.get("actor_assurance") or core.get_actor_assurance()
     if not can_control_holds(role):
         return (
             f"[FR-12.conflict_flattening_blocked] role '{role}' is not authorized to resolve open conflict "
             f"on '{sid}.{field}'; requires reviewer or admin principal"
         )
-    if ptype == "agent":
+    if ptype != "human" or assurance != "token_bound":
         return (
-            f"[FR-12.conflict_flattening_blocked] agent principal '{ev.get('actor')}' cannot unilaterally "
-            f"resolve open conflict on '{sid}.{field}'; requires an authorized human reviewer/admin principal"
+            f"[FR-12.conflict_flattening_blocked] principal '{ev.get('actor')}' "
+            f"(principal_type={ptype!r}, assurance={assurance!r}) cannot resolve open conflict "
+            f"on '{sid}.{field}'; requires token-bound human reviewer/admin principal"
         )
     return None
 
