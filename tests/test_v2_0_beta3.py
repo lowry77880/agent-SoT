@@ -783,7 +783,7 @@ class TestRedTeamRound2Regressions(unittest.TestCase):
             "--rationale", "Hijack default_input_set",
         )
         self.assertNotEqual(r_prom.returncode, 0, "Unauthenticated input_set.promoted succeeded on governed store!")
-        self.assertIn("FR-22.governed_input_set_requires_token_human", r_prom.stderr)
+        self.assertIn("FR-22.human_principal_required", r_prom.stderr)
 
     def test_r2_nearmiss_simulate_commit_rejects_forged_identity(self):
         """simulate --commit rejects mismatched actor/role in patch instead of silently rewriting."""

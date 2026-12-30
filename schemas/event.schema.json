@@ -56,7 +56,8 @@
         "policy.updated",
         "vv.recorded",
         "principal.revoked",
-        "conflict.resolved"
+        "conflict.resolved",
+        "store.governance_enabled"
       ]
     },
     "subject": {

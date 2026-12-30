@@ -142,16 +142,16 @@ class TestV2Beta2GovernanceAndContracts(unittest.TestCase):
         )
         self.assertEqual(r_pcand.returncode, 0, r_pcand.stdout + r_pcand.stderr)
 
-        # Explicit exception 2 (F-04): metadata-only writes (maturity set, alias add) MUST SUCCEED
+        # Beta.5 (Round 4 Finding #5): metadata writes (maturity set, alias add) must respect open holds
         r_mat = run_cli(
             self.store, "maturity", "set", "equip.thermal_relief", "--level", "feed_complete_hazop",
             "--gate", "HAZOP", "--role", "reviewer", "--evidence", "document:K12.pdf#p53",
         )
-        self.assertEqual(r_mat.returncode, 0, r_mat.stdout + r_mat.stderr)
+        self.assertEqual(r_mat.returncode, 2, r_mat.stdout + r_mat.stderr)
         r_al = run_cli(
             self.store, "alias", "add", "equip.thermal_relief", "TRV-13", "--role", "contributor",
         )
-        self.assertEqual(r_al.returncode, 0, r_al.stdout + r_al.stderr)
+        self.assertEqual(r_al.returncode, 2, r_al.stdout + r_al.stderr)
 
         # Positive control: after authorized reviewer closes hold, governed data write succeeds
         r_close = run_cli(
@@ -191,11 +191,11 @@ class TestV2Beta2GovernanceAndContracts(unittest.TestCase):
         self.assertIn("FR-08.dual_party_approval_required", r_3d.stdout + r_3d.stderr)
         self.assertTrue(any(rec.get("rule") == "FR-08.dual_party_approval_required" and rec.get("subject") == "if.tp13" for rec in read_audit(self.store)))
 
-        # F-04 metadata-only write on interface-controlled target (maturity set) succeeds without dual-party approval
+        # Beta.5 (Round 4 Finding #5): maturity set on interface-controlled target requires dual-party approval
         self.assertEqual(run_cli(
             self.store, "maturity", "set", "spec.tp13_export", "--level", "feed_complete_hazop",
             "--role", "reviewer", "--evidence", "document:K02.pdf#p18",
-        ).returncode, 0)
+        ).returncode, 2)
 
         # 3e positive control: both CPL & NGC approve spec.tp13_export (bound to current version + payload hash)
         patch_30 = {"temp_c": 30}

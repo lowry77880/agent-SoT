@@ -250,11 +250,32 @@ def check_policy_update_authority(st, ev, mdoc=None):
                 "guard": "policy_sod",
                 "message": f"change request '{cr_ref}' has status '{cdata.get('cr_status')}' (must be 'approved')",
             }])
+        cr_targets = list(cdata.get("affected_targets") or cdata.get("targets") or [])
+        if subject not in cr_targets:
+            raise AuthorityError(subject, [{
+                "guard": "policy_sod",
+                "message": f"change request '{cr_ref}' must target '{subject}' (found targets={cr_targets})",
+            }])
+        from .gov_conflicts import is_approval_record_authentic, store_has_governance
+        if store_has_governance(st):
+            auth_apps = [
+                ap for ap in (st.get("approvals") or [])
+                if ap.get("subject") == cr_ref
+                and is_approval_record_authentic(st, ap)
+                and _is_policy_admin(ap.get("role"), cur_policy)
+                and (ap.get("actor") or ap.get("role")) != actor
+            ]
+            if not auth_apps:
+                raise AuthorityError(subject, [{
+                    "guard": "separation_of_duties",
+                    "message": f"change request '{cr_ref}' requires an authentic token-bound human policy-admin approval from an actor distinct from '{actor}'",
+                }])
+            return []
         approver = cdata.get("approved_by") or cdata.get("approver")
-        if approver and approver == actor:
+        if not approver or approver == actor:
             raise AuthorityError(subject, [{
                 "guard": "separation_of_duties",
-                "message": f"separation of duties violation: actor '{actor}' cannot self-approve policy.updated via CR '{cr_ref}'",
+                "message": f"separation of duties violation: change request '{cr_ref}' requires a distinct approver from '{actor}'",
             }])
         return []
 

@@ -63,6 +63,8 @@ def bind_cli_principal_from_args(a):
         party=info.get("party"),
         actor=info["actor"],
         role=info["role"],
+        known_parties=info.get("known_parties"),
+        known_actors=info.get("known_actors"),
     )
     if getattr(a, "actor", None) is None:
         setattr(a, "actor", info["actor"])

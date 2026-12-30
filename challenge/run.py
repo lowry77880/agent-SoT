@@ -56,6 +56,18 @@ PRINCIPALS = {
             "principal_type": "human",
             "party": "Party_B",
         },
+        "tok-human-owner": {
+            "actor": "owner.lead",
+            "role": "reviewer",
+            "principal_type": "human",
+            "party": "Owner_Org",
+        },
+        "tok-human-contractor": {
+            "actor": "contractor.lead",
+            "role": "reviewer",
+            "principal_type": "human",
+            "party": "Contractor_Org",
+        },
     }
 }
 
@@ -117,8 +129,13 @@ def setup_challenge(target_dir: Path):
     pfile = target_dir / "principals.json"
     pfile.write_text(json.dumps(PRINCIPALS, indent=2) + "\n", encoding="utf-8")
 
-    # 1. Init fresh store
+    # 1. Init fresh store and explicitly latch irreversible hash-chained governed mode
     run_sot(store_dir, ["init", str(store_dir), "--name", "governance-challenge", "--title", "agent-SoT Break-the-Governance Challenge"])
+    run_sot(store_dir, [
+        "propose", "--type", "store.governance_enabled", "--subject", "store.governance",
+        "--role", "admin", "--actor", "human.admin", "--status", "Verified",
+        "--rationale", "Enable irreversible hash-chained governed mode for challenge store",
+    ], token="tok-human-admin", principals_file=pfile)
 
     # 2. Seed entities for all 7 invariants
     # Invariant 1: spec.export_pressure + open hold.thermal_relief

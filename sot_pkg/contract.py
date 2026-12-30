@@ -654,7 +654,7 @@ def get_schema_contract(op=None, event_type=None, full=True):
     if full:
         caps["quantity_format"] = "{v, unit, tol?, unc?, case?, atm_ref?}"; caps["stage_format"] = "{governing, stages: {stage: val_or_qty}}"; caps["temporal"] = ["effective_at", "effective_until", "--as-of", "--effective-at"]
     if not full:
-        ev_index = {et: (list(sch.get("required") or [])[:1] if isinstance(sch, dict) else []) for et, sch in ev_schemas.items()}
+        ev_index = list(ev_schemas.keys())
         return {
             "schema_version": "mcp-tool-contract/1.0",
             "mode": "summary",

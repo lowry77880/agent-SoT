@@ -1,13 +1,23 @@
-"""Single declarative authority table for agent-SoT (deny-by-default).
+"""Single declarative authority table and enforcer for agent-SoT (deny-by-default).
 
 Every (event_type, kind_or_scope) combination is declared as data in AUTHORITY_TABLE.
-The commit gate evaluates every incoming event against this table before any write
-reaches events/events.jsonl. Any unlisted event type or unregistered entity kind is
-DENIED fail-closed ([FR-22.authority_table_denied]).
+Every rule field has a closed vocabulary validated at import time; any unknown field
+or condition value fails closed at import with ValueError.
+
+The commit gate evaluates every event through evaluate_authority_table(), which
+executes ALL 10 rule fields: principal, roles, approvals, holds, conflicts,
+status_gate, tier_protection, creation_rule, free_data_keys, governed_store_only.
+Any unlisted event type or unregistered entity kind is DENIED fail-closed.
 """
 from . import core
-from .gov_principals import check_human_principal, ent_human_trigger, ent_requires_human, get_principal_context
-from .preflight import can_control_holds
+from .gov_principals import (
+    HUMAN_REQUIRED_TIERS,
+    TIER_DATA_KEYS,
+    check_human_principal,
+    ent_human_trigger,
+    ent_requires_human,
+    get_principal_context,
+)
 
 __all__ = [
     "SCHEMA_EVENT_TYPES",
@@ -15,12 +25,20 @@ __all__ = [
     "GOVERNED_ENTITY_KINDS",
     "STORE_SCOPED_EVENTS",
     "ENTITY_SCOPED_EVENTS",
+    "RULE_FIELDS",
+    "VALID_PRINCIPALS",
+    "VALID_APPROVALS",
+    "VALID_HOLDS",
+    "VALID_CONFLICTS",
+    "VALID_STATUS_GATES",
+    "VALID_CREATION_RULES",
     "AUTHORITY_TABLE",
+    "is_store_governed",
     "lookup_authority_rule",
     "evaluate_authority_table",
 ]
 
-# Complete set of event types from schemas/event.schema.json (27)
+# Complete set of event types from schemas/event.schema.json (28)
 SCHEMA_EVENT_TYPES = (
     "project.defined",
     "entity.created",
@@ -49,6 +67,7 @@ SCHEMA_EVENT_TYPES = (
     "vv.recorded",
     "principal.revoked",
     "conflict.resolved",
+    "store.governance_enabled",
 )
 
 # Complete set of entity kinds from schemas/entity.schema.json (17)
@@ -80,6 +99,7 @@ GOVERNED_ENTITY_KINDS = frozenset({
 })
 
 STORE_SCOPED_EVENTS = frozenset({
+    "store.governance_enabled",
     "policy.updated",
     "principal.revoked",
     "checkpoint.sealed",
@@ -98,7 +118,68 @@ STORE_SCOPED_EVENTS = frozenset({
 
 ENTITY_SCOPED_EVENTS = frozenset(SCHEMA_EVENT_TYPES) - STORE_SCOPED_EVENTS
 
-_DEFAULT_FREE_META = frozenset({"maturity_level", "completed_gates", "aliases", "page_coverage"})
+# Closed vocabularies for all 10 rule fields (validated at import time!)
+RULE_FIELDS = frozenset({
+    "principal",
+    "roles",
+    "approvals",
+    "holds",
+    "conflicts",
+    "status_gate",
+    "tier_protection",
+    "creation_rule",
+    "free_data_keys",
+    "governed_store_only",
+})
+
+VALID_PRINCIPALS = frozenset({
+    "any",
+    "token_bound_human",
+    "human_if_protected",
+    "human_if_overrides",
+    "human_if_rotate_else_token_bound",
+})
+
+VALID_APPROVALS = frozenset({
+    "none",
+    "dual_party_on_controlled",
+    "dual_party_on_boundary_edit",
+    "dual_party_on_conflict",
+    "policy_sod",
+})
+
+VALID_HOLDS = frozenset({
+    "none",
+    "block_write",
+    "block_closure",
+    "block_approval",
+    "block_overrides",
+    "block_verification",
+    "protect_open_hold",
+})
+
+VALID_CONFLICTS = frozenset({
+    "none",
+    "preserve_open_conflict",
+    "require_open_conflict",
+})
+
+VALID_STATUS_GATES = frozenset({
+    "none",
+    "verified_requires_human_if_protected",
+    "verified_requires_dual_signoffs",
+    "verified_requires_human",
+})
+
+VALID_CREATION_RULES = frozenset({
+    "none",
+    "human_governed_object",
+})
+
+_POLICY_ADMIN_ROLES = frozenset({"admin", "owner", "architect", "governance", "lead"})
+_REVIEWER_ADMIN_ROLES = frozenset({"admin", "reviewer"})
+_CLOSED_STATUSES = frozenset({"approved", "authoritative", "afc", "closed", "resolved", "verified", "issued", "baseline"})
+
 _GOVERNED_FREE_KEYS = {
     "interface_boundary": frozenset({"notes", "note", "description", "summary", "aliases", "caveats", "tags"}),
     "hold_item": frozenset({"notes", "note", "description", "summary", "aliases", "caveats"}),
@@ -107,79 +188,86 @@ _GOVERNED_FREE_KEYS = {
 }
 
 
+def is_store_governed(st):
+    """Return True iff governed mode has been explicitly latched in the hash-chained store state."""
+    return bool(isinstance(st, dict) and st.get("governance_enabled") is True)
+
+
 def _rule(
     *,
     principal="any",
     roles=None,
-    dual_party=False,
-    require_cr=False,
-    check_holds=False,
-    check_conflicts=False,
-    check_verified_safety=False,
-    protect_tier_downgrade=False,
+    approvals="none",
+    holds="none",
+    conflicts="none",
+    status_gate="none",
+    tier_protection=False,
+    creation_rule="none",
     free_data_keys=frozenset(),
     governed_store_only=False,
-    require_authentic_approvals=False,
 ):
     return {
         "principal": principal,
         "roles": frozenset(roles) if roles is not None else None,
-        "dual_party": dual_party,
-        "require_cr": require_cr,
-        "check_holds": check_holds,
-        "check_conflicts": check_conflicts,
-        "check_verified_safety": check_verified_safety,
-        "protect_tier_downgrade": protect_tier_downgrade,
+        "approvals": approvals,
+        "holds": holds,
+        "conflicts": conflicts,
+        "status_gate": status_gate,
+        "tier_protection": bool(tier_protection),
+        "creation_rule": creation_rule,
         "free_data_keys": frozenset(free_data_keys),
-        "governed_store_only": governed_store_only,
-        "require_authentic_approvals": require_authentic_approvals,
+        "governed_store_only": bool(governed_store_only),
     }
 
 
 def _build_authority_table():
     tbl = {}
 
-    # 1. Store-scoped events (14 entries)
+    # 1. Store-scoped events (15 entries)
+    tbl[("store.governance_enabled", "store")] = _rule(
+        principal="any",
+        roles=_POLICY_ADMIN_ROLES,
+    )
     tbl[("policy.updated", "store")] = _rule(
         principal="token_bound_human",
-        roles=("admin", "owner", "architect", "governance", "lead"),
+        roles=_POLICY_ADMIN_ROLES,
+        approvals="policy_sod",
         governed_store_only=True,
-        require_authentic_approvals=True,
     )
     tbl[("principal.revoked", "store")] = _rule(
         principal="token_bound_human",
-        roles=("admin", "reviewer"),
+        roles=_REVIEWER_ADMIN_ROLES,
     )
     tbl[("checkpoint.sealed", "store")] = _rule(
-        principal="token_bound_reviewer_human_on_rotate",
-        roles=("admin", "reviewer"),
+        principal="human_if_rotate_else_token_bound",
+        roles=_REVIEWER_ADMIN_ROLES,
         governed_store_only=True,
     )
     tbl[("baseline.created", "store")] = _rule(
         principal="token_bound_human",
-        roles=("admin", "reviewer"),
+        roles=_REVIEWER_ADMIN_ROLES,
         governed_store_only=True,
     )
     tbl[("waiver.granted", "store")] = _rule(
         principal="token_bound_human",
-        roles=("admin", "reviewer"),
-        check_holds=True,
+        roles=_REVIEWER_ADMIN_ROLES,
+        holds="block_write",
         governed_store_only=True,
     )
     tbl[("waiver.closed", "store")] = _rule(
         principal="token_bound_human",
-        roles=("admin", "reviewer"),
+        roles=_REVIEWER_ADMIN_ROLES,
         governed_store_only=True,
     )
     tbl[("input_set.defined", "store")] = _rule(
-        principal="token_bound_human_on_overrides",
-        roles=("admin", "reviewer"),
-        check_holds=True,
+        principal="human_if_overrides",
+        roles=_REVIEWER_ADMIN_ROLES,
+        holds="block_overrides",
         governed_store_only=True,
     )
     tbl[("input_set.promoted", "store")] = _rule(
         principal="token_bound_human",
-        roles=("admin", "reviewer"),
+        roles=_REVIEWER_ADMIN_ROLES,
         governed_store_only=True,
     )
     for et in ("calc.bound", "calc.run_recorded", "calc.retired", "view.defined", "view.updated", "unit.defined"):
@@ -188,7 +276,7 @@ def _build_authority_table():
     # 2. Policy authority approval target (1 entry)
     tbl[("approval.recorded", "policy.authority")] = _rule(
         principal="token_bound_human",
-        roles=("admin", "owner", "architect", "governance", "lead"),
+        roles=_POLICY_ADMIN_ROLES,
         governed_store_only=True,
     )
 
@@ -199,103 +287,138 @@ def _build_authority_table():
             if et == "conflict.resolved":
                 tbl[(et, kind)] = _rule(
                     principal="token_bound_human",
-                    roles=("admin", "reviewer"),
-                    dual_party=True,
-                    check_holds=True,
-                    check_conflicts=True,
-                    require_authentic_approvals=True,
+                    roles=None,
+                    approvals="dual_party_on_conflict",
+                    holds="block_write",
+                    conflicts="require_open_conflict",
                 )
             elif et == "approval.recorded":
-                is_gov_kind = kind in ("interface_boundary", "hold_item", "rejected_alternative")
+                is_gov = kind in ("interface_boundary", "hold_item", "rejected_alternative")
                 tbl[(et, kind)] = _rule(
-                    principal="token_bound_human" if is_gov_kind else "token_bound_human_on_protected",
-                    check_holds=True,
+                    principal="token_bound_human" if is_gov else "human_if_protected",
+                    holds="block_approval",
                 )
             elif et == "vv.recorded":
-                tbl[(et, kind)] = _rule(principal="any", check_holds=True)
+                tbl[(et, kind)] = _rule(principal="any", holds="block_verification")
             elif et == "issue.resolved":
-                tbl[(et, kind)] = _rule(principal="any", check_holds=True)
+                tbl[(et, kind)] = _rule(principal="any", holds="block_closure")
             elif et in ("issue.raised", "suspect.confirmed", "calibration.drift_discovered"):
                 tbl[(et, kind)] = _rule(principal="any")
             elif et in ("project.defined", "entity.created", "requirement.defined", "decision.recorded"):
                 if kind == "interface_boundary":
                     tbl[(et, kind)] = _rule(
-                        principal="token_bound_human_on_protected",
-                        dual_party=True,
-                        check_holds=True,
-                        check_verified_safety=True,
+                        principal="human_if_protected",
+                        status_gate="verified_requires_dual_signoffs",
+                        creation_rule="human_governed_object",
                         free_data_keys=_GOVERNED_FREE_KEYS[kind],
-                    )
-                elif kind in ("hold_item", "change_request", "rejected_alternative"):
-                    tbl[(et, kind)] = _rule(
-                        principal="token_bound_human_on_protected",
-                        check_holds=True,
-                        check_verified_safety=True,
-                        free_data_keys=_GOVERNED_FREE_KEYS[kind],
-                    )
-                else:
-                    tbl[(et, kind)] = _rule(
-                        principal="token_bound_human_on_protected",
-                        check_holds=True,
-                        check_verified_safety=True,
-                        free_data_keys=_DEFAULT_FREE_META,
-                    )
-            elif et in ("entity.revised", "status.changed"):
-                if kind == "interface_boundary":
-                    tbl[(et, kind)] = _rule(
-                        principal="token_bound_human_on_protected",
-                        dual_party=True,
-                        check_holds=True,
-                        check_conflicts=True,
-                        check_verified_safety=True,
-                        protect_tier_downgrade=True,
-                        free_data_keys=_GOVERNED_FREE_KEYS[kind],
-                        require_authentic_approvals=True,
                     )
                 elif kind == "hold_item":
                     tbl[(et, kind)] = _rule(
-                        principal="token_bound_human_on_protected",
-                        roles=("admin", "reviewer"),
-                        check_conflicts=True,
-                        protect_tier_downgrade=True,
+                        principal="human_if_protected",
+                        creation_rule="human_governed_object",
                         free_data_keys=_GOVERNED_FREE_KEYS[kind],
                     )
                 elif kind == "rejected_alternative":
                     tbl[(et, kind)] = _rule(
-                        principal="token_bound_human_on_protected",
-                        check_holds=True,
-                        check_conflicts=True,
-                        check_verified_safety=True,
-                        protect_tier_downgrade=True,
+                        principal="human_if_protected",
+                        status_gate="verified_requires_human",
                         free_data_keys=_GOVERNED_FREE_KEYS[kind],
-                        governed_store_only=True,
                     )
                 elif kind == "change_request":
                     tbl[(et, kind)] = _rule(
-                        principal="token_bound_human_on_protected",
-                        dual_party=True,
-                        check_holds=True,
-                        check_conflicts=True,
-                        check_verified_safety=True,
-                        protect_tier_downgrade=True,
+                        principal="human_if_protected",
+                        holds="block_closure",
+                        status_gate="verified_requires_human_if_protected",
                         free_data_keys=_GOVERNED_FREE_KEYS[kind],
-                        require_authentic_approvals=True,
                     )
                 else:
                     tbl[(et, kind)] = _rule(
-                        principal="token_bound_human_on_protected",
-                        dual_party=True,
-                        check_holds=True,
-                        check_conflicts=True,
-                        check_verified_safety=True,
-                        protect_tier_downgrade=True,
-                        free_data_keys=_DEFAULT_FREE_META,
-                        require_authentic_approvals=True,
+                        principal="human_if_protected",
+                        approvals="dual_party_on_controlled",
+                        holds="block_closure",
+                        status_gate="verified_requires_human_if_protected",
+                    )
+            elif et in ("entity.revised", "status.changed"):
+                if kind == "interface_boundary":
+                    tbl[(et, kind)] = _rule(
+                        principal="human_if_protected",
+                        approvals="dual_party_on_boundary_edit",
+                        holds="block_write",
+                        conflicts="preserve_open_conflict",
+                        status_gate="verified_requires_dual_signoffs",
+                        tier_protection=True,
+                        free_data_keys=_GOVERNED_FREE_KEYS[kind],
+                    )
+                elif kind == "hold_item":
+                    tbl[(et, kind)] = _rule(
+                        principal="human_if_protected",
+                        holds="protect_open_hold",
+                        conflicts="preserve_open_conflict",
+                        tier_protection=True,
+                        free_data_keys=_GOVERNED_FREE_KEYS[kind],
+                    )
+                elif kind == "rejected_alternative":
+                    tbl[(et, kind)] = _rule(
+                        principal="human_if_protected",
+                        holds="block_write",
+                        conflicts="preserve_open_conflict",
+                        status_gate="verified_requires_human",
+                        tier_protection=True,
+                        free_data_keys=_GOVERNED_FREE_KEYS[kind],
+                    )
+                elif kind == "change_request":
+                    tbl[(et, kind)] = _rule(
+                        principal="human_if_protected",
+                        approvals="dual_party_on_controlled",
+                        holds="block_closure",
+                        conflicts="preserve_open_conflict",
+                        status_gate="verified_requires_human_if_protected",
+                        tier_protection=True,
+                        free_data_keys=_GOVERNED_FREE_KEYS[kind],
+                    )
+                else:
+                    tbl[(et, kind)] = _rule(
+                        principal="human_if_protected",
+                        approvals="dual_party_on_controlled",
+                        holds="block_write",
+                        conflicts="preserve_open_conflict",
+                        status_gate="verified_requires_human_if_protected",
+                        tier_protection=True,
                     )
     return tbl
 
 
+def _validate_authority_table(tbl):
+    """Fail closed at import if any table entry contains an unknown field or condition value."""
+    for key, rule in tbl.items():
+        if not isinstance(key, tuple) or len(key) != 2:
+            raise ValueError(f"Invalid AUTHORITY_TABLE key: {key!r}")
+        if set(rule.keys()) != RULE_FIELDS:
+            raise ValueError(f"AUTHORITY_TABLE[{key!r}] invalid fields: {set(rule.keys()) ^ RULE_FIELDS}")
+        if rule["principal"] not in VALID_PRINCIPALS:
+            raise ValueError(f"AUTHORITY_TABLE[{key!r}] unknown principal: {rule['principal']!r}")
+        if rule["roles"] is not None and not isinstance(rule["roles"], frozenset):
+            raise ValueError(f"AUTHORITY_TABLE[{key!r}] roles must be None or frozenset")
+        if rule["approvals"] not in VALID_APPROVALS:
+            raise ValueError(f"AUTHORITY_TABLE[{key!r}] unknown approvals: {rule['approvals']!r}")
+        if rule["holds"] not in VALID_HOLDS:
+            raise ValueError(f"AUTHORITY_TABLE[{key!r}] unknown holds: {rule['holds']!r}")
+        if rule["conflicts"] not in VALID_CONFLICTS:
+            raise ValueError(f"AUTHORITY_TABLE[{key!r}] unknown conflicts: {rule['conflicts']!r}")
+        if rule["status_gate"] not in VALID_STATUS_GATES:
+            raise ValueError(f"AUTHORITY_TABLE[{key!r}] unknown status_gate: {rule['status_gate']!r}")
+        if not isinstance(rule["tier_protection"], bool):
+            raise ValueError(f"AUTHORITY_TABLE[{key!r}] tier_protection must be bool")
+        if rule["creation_rule"] not in VALID_CREATION_RULES:
+            raise ValueError(f"AUTHORITY_TABLE[{key!r}] unknown creation_rule: {rule['creation_rule']!r}")
+        if not isinstance(rule["free_data_keys"], frozenset):
+            raise ValueError(f"AUTHORITY_TABLE[{key!r}] free_data_keys must be frozenset")
+        if not isinstance(rule["governed_store_only"], bool):
+            raise ValueError(f"AUTHORITY_TABLE[{key!r}] governed_store_only must be bool")
+
+
 AUTHORITY_TABLE = _build_authority_table()
+_validate_authority_table(AUTHORITY_TABLE)
 
 
 def _resolve_event_scope(st, ev):
@@ -324,13 +447,10 @@ def _resolve_event_scope(st, ev):
     elif t == "calibration.drift_discovered":
         kind = "instrument"
     elif t in ("suspect.confirmed", "vv.recorded", "approval.recorded", "conflict.resolved"):
-        # Unknown/missing entity: if subject doesn't exist, let downstream existence check report it,
-        # or map to domain_entity only if entity-scoped event has no kind yet.
         if ent is None:
             return t, "domain_entity"
     if kind in SCHEMA_ENTITY_KINDS:
         return t, kind
-    # Custom domain-plugin or manifest-declared kinds registered via available_entity_kinds() map to "domain_entity"
     from .plugins import available_entity_kinds
     if kind and (kind in core.ENTITY_KINDS or kind in available_entity_kinds()):
         return t, "domain_entity"
@@ -344,10 +464,37 @@ def lookup_authority_rule(event_type, scope):
     return AUTHORITY_TABLE.get((event_type, scope))
 
 
-def evaluate_authority_table(st, ev, *, before=None, after=None, record_err=None):
-    """Evaluate one event against AUTHORITY_TABLE. Unlisted (event_type, kind) is DENIED fail-closed."""
-    from .gov_conflicts import store_has_governance
-    from .gov_rules import blocking_hold_items
+def _has_wildcard(items):
+    return any(isinstance(x, str) and any(c in x for c in "*?[") for x in (items or []))
+
+
+def _tier_tags(ent):
+    if not isinstance(ent, dict):
+        return set()
+    return {str(t).strip().lower() for t in (ent.get("tags") or [])} & HUMAN_REQUIRED_TIERS
+
+
+def evaluate_authority_table(st, ev, *, before=None, after=None, record_err=None, consumed_ids=None, rotate=False):
+    """Execute ALL 10 fields of AUTHORITY_TABLE[(event_type, scope)] for one event.
+
+    Any unlisted (event_type, scope) is DENIED fail-closed.
+    """
+    from .gov_conflicts import (
+        check_conflict_flattening_revision,
+        check_verified_interface_signoffs_for_entity,
+        interface_party_signoffs,
+        is_disallowed_governed_edit,
+        validate_conflict_resolved_event,
+    )
+    from .gov_rules import (
+        _authority_policy_mode,
+        _check_dual_party,
+        _is_candidate_only_revision,
+        blocking_hold_items,
+        check_hold_item_blocks_verification,
+        is_hold_item_open,
+    )
+    from .preflight import can_control_holds
 
     t, scope = _resolve_event_scope(st, ev)
     rule = lookup_authority_rule(t, scope)
@@ -365,7 +512,7 @@ def evaluate_authority_table(st, ev, *, before=None, after=None, record_err=None
         )
         return errs
 
-    gov_store = store_has_governance(st)
+    gov_store = is_store_governed(st)
     if rule["governed_store_only"] and not gov_store:
         return errs
 
@@ -375,22 +522,98 @@ def evaluate_authority_table(st, ev, *, before=None, after=None, record_err=None
     role = ev.get("role")
     sid = ev.get("subject")
     p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+    new_status = str((after or ev).get("status", "")).strip().lower()
+    old_status = str(before.get("status", "")).strip().lower() if isinstance(before, dict) else ""
+    pol_mode = _authority_policy_mode(st)
 
-    # Store-scoped and policy.authority rules enforced directly from table data
-    if scope in ("store", "policy.authority") and rule["principal"] == "token_bound_human":
-        allowed_roles = rule["roles"]
-        role_ok = (allowed_roles is None) or (role in allowed_roles) or can_control_holds(role)
-        if not role_ok:
-            _emit(
-                "FR-22.authority_role_denied",
-                f"[FR-22.authority_role_denied] role '{role}' cannot perform '{t}' on '{sid}'; allowed={sorted(allowed_roles)}",
-            )
+    # 1 & 2. Execute principal and strict roles (NO can_control_holds override!)
+    allowed_roles = rule["roles"]
+    if allowed_roles is not None and role not in allowed_roles:
+        _emit(
+            "FR-22.authority_role_denied",
+            f"[FR-22.authority_role_denied] role '{role}' cannot perform '{t}' on '{sid}' ({scope}); allowed={sorted(allowed_roles)}",
+        )
+
+    princ = rule["principal"]
+    if princ == "token_bound_human":
         if ptype != "human" or assurance != "token_bound":
             for code, msg in check_human_principal(ev, sid, f"{t} ({scope})", trigger=f"authority_table:{t}"):
                 _emit(code, msg)
+    elif princ == "human_if_rotate_else_token_bound":
+        is_rot = bool(rotate or p.get("archive_segment"))
+        if assurance != "token_bound":
+            _emit(
+                "FR-22.checkpoint_requires_token",
+                f"[FR-22.checkpoint_requires_token] '{t}' on governed store requires a token-bound principal "
+                f"(got actor={ev.get('actor')!r}, role={role!r}, assurance={assurance!r})",
+            )
+        if is_rot and ptype != "human":
+            _emit(
+                "FR-22.human_principal_required",
+                f"[FR-22.human_principal_required] checkpoint --rotate on governed store requires principal_type='human', got {ptype!r}",
+            )
+    elif princ == "human_if_overrides":
+        overrides = p.get("overrides") if isinstance(p.get("overrides"), dict) else {}
+        has_overrides = any(bool(v) for v in overrides.values())
+        if has_overrides:
+            if assurance != "token_bound" or ptype != "human":
+                _emit(
+                    "FR-22.governed_input_set_requires_token_human",
+                    f"[FR-22.governed_input_set_requires_token_human] '{t}' with overrides on governed store requires a token-bound human reviewer/admin principal "
+                    f"(got actor={ev.get('actor')!r}, role={role!r}, principal_type={ptype!r}, assurance={assurance!r})",
+                )
+        elif assurance != "token_bound":
+            _emit(
+                "FR-22.governed_input_set_requires_token_human",
+                f"[FR-22.governed_input_set_requires_token_human] '{t}' on governed store requires a token-bound reviewer/admin principal "
+                f"(got actor={ev.get('actor')!r}, role={role!r}, principal_type={ptype!r}, assurance={assurance!r})",
+            )
 
-    # Waiver targets must also respect open first-class holds
-    if t == "waiver.granted" and rule["check_holds"]:
+    # 3. Execute creation_rule (Finding #7: hold_item & interface_boundary creation)
+    if rule["creation_rule"] == "human_governed_object" and before is None and after is not None:
+        ad = after.get("data") or {}
+        wildcard_targets = _has_wildcard(ad.get("blocks") if scope == "hold_item" else (ad.get("controlled_targets") or ad.get("parameters") or ad.get("scope_targets")))
+        if gov_store or wildcard_targets:
+            if role not in _REVIEWER_ADMIN_ROLES:
+                _emit(
+                    "FR-22.authority_role_denied",
+                    f"[FR-22.authority_role_denied] role '{role}' cannot create {scope} '{sid}' (requires reviewer/admin)",
+                )
+            if ptype != "human" or assurance != "token_bound":
+                for code, msg in check_human_principal(ev, sid, f"create {scope}", trigger=f"creation_rule:{scope}" + (" (wildcard)" if wildcard_targets else "")):
+                    _emit(code, msg)
+        if scope == "interface_boundary":
+            known_parties = ctx.get("known_parties")
+            if known_parties:
+                kp_set = set(known_parties)
+                ka_set = set(ctx.get("known_actors") or ())
+                party_actors = ad.get("party_actors") if isinstance(ad.get("party_actors"), dict) else {}
+                for party_name in (ad.get("parties") or []):
+                    pn = str(party_name).strip()
+                    mapped = [a for a in (party_actors.get(pn) or []) if a in ka_set]
+                    if pn and pn not in kp_set and not mapped:
+                        _emit(
+                            "FR-08.unknown_interface_party",
+                            f"[FR-08.unknown_interface_party] interface_boundary '{sid}' party '{pn}' does not match any known principal in principals registry",
+                        )
+
+    # 4. Execute holds
+    h_mode = rule["holds"]
+    if h_mode == "block_overrides":
+        overrides = p.get("overrides") if isinstance(p.get("overrides"), dict) else {}
+        for target, patch in overrides.items():
+            if not patch:
+                continue
+            for hid, hent in blocking_hold_items(st, target):
+                hd = hent.get("data") or {}
+                _emit(
+                    "FR-25.hold_blocks_write",
+                    f"[FR-25.hold_blocks_write] open {hd.get('hold_kind', 'HOLD')} '{hid}' (owner={hd.get('owner')}) blocks input_set.defined override on '{target}'",
+                )
+    elif h_mode == "block_verification" and t == "vv.recorded" and p.get("result") in ("pass", "waived"):
+        for msg in check_hold_item_blocks_verification(st, sid, before):
+            _emit("FR-25.hold_blocks_verification", msg)
+    elif h_mode == "block_write" and t == "waiver.granted":
         targets = list(p.get("targets") or [])
         if p.get("requirement"):
             targets.append(p["requirement"])
@@ -401,19 +624,68 @@ def evaluate_authority_table(st, ev, *, before=None, after=None, record_err=None
                     "FR-25.hold_blocks_write",
                     f"[FR-25.hold_blocks_write] open {hd.get('hold_kind', 'HOLD')} '{hid}' (owner={hd.get('owner')}) blocks waiver.granted targeting '{tid}'",
                 )
-
-    # Tier-downgrade / safety-tier stripping protection on ANY entity revision (even Preliminary!)
-    if rule["protect_tier_downgrade"] and t == "entity.revised" and before is not None and after is not None:
-        if ent_requires_human(before) and not ent_requires_human(after):
-            trig = ent_human_trigger(before) or "governance_tier"
-            for code, msg in check_human_principal(ev, sid, "strip/downgrade governance tier", trigger=trig):
+    elif h_mode == "protect_open_hold" and scope == "hold_item" and before is not None and after is not None and is_hold_item_open(before):
+        closing = not is_hold_item_open(after)
+        retiring = new_status in ("superseded", "retired")
+        if closing or retiring or is_disallowed_governed_edit("hold_item", before, p, new_status, old_status):
+            act_desc = "close/release" if closing else ("retire" if retiring else "modify protected field of")
+            if not can_control_holds(role):
+                rule_id = "FR-25.hold_release_unauthorized" if closing else "FR-25.hold_scope_protected"
+                _emit(rule_id, f"[{rule_id}] role '{role}' cannot {act_desc} open hold_item '{sid}'; requires human reviewer/admin with hold-control permissions")
+            for code, msg in check_human_principal(ev, sid, f"{act_desc} open hold_item", trigger="open hold_item"):
                 _emit(code, msg)
-        elif ent_requires_human(before):
-            b_data, a_data = before.get("data") or {}, after.get("data") or {}
-            for tier_key in ("governance_tier", "safety_tier", "safety_class"):
-                if b_data.get(tier_key) != a_data.get(tier_key):
-                    trig = ent_human_trigger(before) or f"data.{tier_key}"
-                    for code, msg in check_human_principal(ev, sid, f"modify {tier_key}", trigger=trig):
-                        _emit(code, msg)
+
+    # 5. Execute conflicts
+    c_mode = rule["conflicts"]
+    if c_mode == "require_open_conflict" and t == "conflict.resolved":
+        for msg in validate_conflict_resolved_event(st, before, ev):
+            _emit("FR-12.conflict_flattening_blocked", msg)
+    elif c_mode == "preserve_open_conflict" and t == "entity.revised" and before is not None:
+        for msg in check_conflict_flattening_revision(st, before, p, ev, sid):
+            _emit("FR-12.conflict_flattening_blocked", msg)
+
+    # 6. Execute status_gate
+    sg = rule["status_gate"]
+    if sg == "verified_requires_human" and gov_store and after is not None and new_status in _CLOSED_STATUSES:
+        if before is None or new_status != old_status:
+            for code, msg in check_human_principal(ev, sid, f"create/verify {scope}", trigger=f"status_gate:{scope}"):
+                _emit(code, msg)
+    elif sg == "verified_requires_dual_signoffs" and after is not None and new_status in _CLOSED_STATUSES:
+        ires = check_verified_interface_signoffs_for_entity(st, sid, after, interface_party_signoffs)
+        if ires is not None:
+            _emit("FR-08.verified_interface_requires_signoffs", ires[0])
+
+    # 7. Execute approvals on entity.created matching wildcard interface_boundary (Near-Miss #2)
+    if rule["approvals"] == "dual_party_on_controlled" and before is None and after is not None and new_status in _CLOSED_STATUSES:
+        cr_id = p.get("change_request") or p.get("change_request_ref") or ev.get("change_request")
+        for code, msg in _check_dual_party(st, sid, cr_id=cr_id, ev=ev, before=None, consumed_ids=consumed_ids):
+            _emit(code, msg)
+
+    # 8. Execute free_data_keys on governed kinds (rejected_alternative)
+    if scope == "rejected_alternative" and before is not None and after is not None:
+        if (gov_store or old_status in _CLOSED_STATUSES) and is_disallowed_governed_edit("rejected_alternative", before, p, new_status, old_status):
+            for code, msg in check_human_principal(ev, sid, "modify protected rejected_alternative", trigger="kind='rejected_alternative'"):
+                _emit(code, msg)
+
+    # 9. Execute tier_protection using canonical TIER_DATA_KEYS + tag-based tiers (Finding #2b & Near-Miss #3)
+    if rule["tier_protection"] and t == "entity.revised" and before is not None and after is not None:
+        cand_only = _is_candidate_only_revision(before, p, new_status, old_status)
+        if not cand_only:
+            b_tags, a_tags = _tier_tags(before), _tier_tags(after)
+            if b_tags and not (b_tags <= a_tags):
+                removed = sorted(b_tags - a_tags)
+                for code, msg in check_human_principal(ev, sid, f"strip/downgrade tier tag {removed}", trigger=f"tag '{removed[0]}'"):
+                    _emit(code, msg)
+            if ent_requires_human(before, authority_policy_mode=pol_mode) and not ent_requires_human(after, authority_policy_mode=pol_mode):
+                trig = ent_human_trigger(before, authority_policy_mode=pol_mode) or "governance_tier"
+                for code, msg in check_human_principal(ev, sid, "strip/downgrade governance tier", trigger=trig):
+                    _emit(code, msg)
+            elif ent_requires_human(before, authority_policy_mode=pol_mode):
+                b_data, a_data = before.get("data") or {}, after.get("data") or {}
+                for tier_key in TIER_DATA_KEYS:
+                    if b_data.get(tier_key) != a_data.get(tier_key):
+                        trig = ent_human_trigger(before, authority_policy_mode=pol_mode) or f"data.{tier_key}"
+                        for code, msg in check_human_principal(ev, sid, f"modify {tier_key}", trigger=trig):
+                            _emit(code, msg)
 
     return errs

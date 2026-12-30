@@ -21,7 +21,6 @@ __all__ = [
     "check_verified_interface_signoffs_for_entity",
     "audit_verified_interface_signoffs",
     "store_has_governance",
-    "check_input_set_governance",
 ]
 
 # Explicit allowlist of freely editable non-governance data keys per governed entity kind.
@@ -46,6 +45,8 @@ def is_disallowed_governed_edit(kind, before, p, new_status, old_status):
     if "title" in p and p.get("title") != before.get("title"):
         return True
     if "refs" in p and p.get("refs") != before.get("refs"):
+        return True
+    if "tags" in p and p.get("tags") != before.get("tags") and "tags" not in free_keys:
         return True
     p_data = p.get("data") if isinstance(p.get("data"), dict) else {}
     b_data = before.get("data") or {}
@@ -393,70 +394,6 @@ def audit_verified_interface_signoffs(st, closed_statuses, interface_party_signo
 
 
 def store_has_governance(st):
-    """Return True if the store has a token registry, revocations, or any governed entity."""
-    if st.get("revoked_principals") or os.environ.get("SOT_PRINCIPAL_TOKEN") or os.environ.get("SOT_PRINCIPALS_FILE"):
-        return True
-    if core.ROOT and any(os.path.isfile(os.path.join(core.ROOT, p)) for p in ("principals.json", "tokens.json", os.path.join("governance", "principals.json"))):
-        return True
-    for ent in (st.get("entities") or {}).values():
-        if not isinstance(ent, dict):
-            continue
-        if ent.get("kind") in ("interface_boundary", "hold_item"):
-            return True
-        from .gov_principals import ent_requires_human
-        if ent_requires_human(ent):
-            return True
-    return False
-
-
-def check_input_set_governance(st, ev):
-    """Require token-bound human admin/reviewer for input_set.promoted and governed input_set.defined."""
-    t = ev.get("type")
-    if t not in ("input_set.defined", "input_set.promoted"):
-        return []
-    if not store_has_governance(st):
-        return []
-    ctx = get_principal_context()
-    ptype = ev.get("principal_type") or ctx.get("principal_type")
-    assurance = ev.get("actor_assurance") or ctx.get("actor_assurance") or core.get_actor_assurance()
-    role = ev.get("role")
-    errs = []
-    if t == "input_set.promoted":
-        if assurance != "token_bound" or ptype != "human" or not can_control_holds(role):
-            errs.append((
-                "FR-22.governed_input_set_requires_token_human",
-                f"[FR-22.governed_input_set_requires_token_human] '{t}' on governed store requires a token-bound human reviewer/admin principal "
-                f"(got actor={ev.get('actor')!r}, role={role!r}, principal_type={ptype!r}, assurance={assurance!r})",
-            ))
-    elif t == "input_set.defined":
-        p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
-        overrides = p.get("overrides") if isinstance(p.get("overrides"), dict) else {}
-        has_overrides = any(bool(v) for v in overrides.values())
-        if has_overrides:
-            from .gov_rules import blocking_hold_items
-            for target, patch in overrides.items():
-                if not patch:
-                    continue
-                for hid, hent in blocking_hold_items(st, target):
-                    hd = hent.get("data") or {}
-                    errs.append((
-                        "FR-25.hold_blocks_write",
-                        f"[FR-25.hold_blocks_write] open {hd.get('hold_kind', 'HOLD')} '{hid}' (owner={hd.get('owner')}) blocks input_set.defined override on '{target}'",
-                    ))
-            if assurance != "token_bound" or ptype != "human" or not can_control_holds(role):
-                errs.append((
-                    "FR-22.governed_input_set_requires_token_human",
-                    f"[FR-22.governed_input_set_requires_token_human] '{t}' with overrides on governed store requires a token-bound human reviewer/admin principal "
-                    f"(got actor={ev.get('actor')!r}, role={role!r}, principal_type={ptype!r}, assurance={assurance!r})",
-                ))
-        else:
-            has_auth_store = bool(st.get("revoked_principals")) or bool(os.environ.get("SOT_PRINCIPAL_TOKEN") or os.environ.get("SOT_PRINCIPALS_FILE")) or (
-                bool(core.ROOT) and any(os.path.isfile(os.path.join(core.ROOT, fp)) for fp in ("principals.json", "tokens.json", os.path.join("governance", "principals.json")))
-            )
-            if has_auth_store and (assurance != "token_bound" or not can_control_holds(role)):
-                errs.append((
-                    "FR-22.governed_input_set_requires_token_human",
-                    f"[FR-22.governed_input_set_requires_token_human] '{t}' on governed store requires a token-bound reviewer/admin principal "
-                    f"(got actor={ev.get('actor')!r}, role={role!r}, principal_type={ptype!r}, assurance={assurance!r})",
-                ))
-    return errs
+    """Return True iff governed mode is explicitly enabled in the hash-chained store state."""
+    from .authority import is_store_governed
+    return is_store_governed(st)

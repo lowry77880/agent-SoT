@@ -13,6 +13,27 @@ All notable changes to `agent-SoT` are documented in this file.
 ### Changed
 - **Repository invariants enforced by tests:** added checks for stdlib-only core imports, SHA-256/byte-length goldens for v1 `discover` and `context-pack` output, and integrity of every fixture store. Extended the module-size check to all core modules (legacy oversized modules may not grow) and shortened `AGENTS.md` to point to the enforcing tests.
 
+## [2.0.0-beta.5] - 2026-12-30 (untagged, on `main`)
+
+### Correction on `v2.0.0-beta.4`
+- The `v2.0.0-beta.4` notes overstated how much `sot_pkg/authority.py` enforced: `evaluate_authority_table()` actually executed only a subset of its declared fields, silently ignored custom principal strings such as `token_bound_reviewer_human_on_rotate`, and left much of the real enforcement in older imperative checks in `gov_rules.py`, `gov_conflicts.py`, and `policy.py` that disagreed with the table. `v2.0.0-beta.5` fixes that structurally.
+
+### Added
+- **Executable closed-vocabulary authority table (`sot_pkg/authority.py`, 250 entries):** Every entry uses a closed vocabulary across 10 fields (`principal`, `roles`, `approvals`, `holds`, `conflicts`, `status_gate`, `tier_protection`, `creation_rule`, `free_data_keys`, `governed_store_only`) validated at import time by `_validate_authority_table()` (any unknown field or condition value raises `ValueError` at import). Every field is executed by `evaluate_authority_table()`.
+- **Explicit irreversible governed mode (`store.governance_enabled`):** Added hash-chained `store.governance_enabled` event (`core.EVENT_TYPES` + `schemas/event.schema.json`, plus `project.defined` genesis `governance_enabled: true` and permanent latching on token-bound `policy.updated`/`principal.revoked`). Governed mode can never be disabled and is never inferred from caller environment variables or entity scans.
+- **Differential matrix & Round 4 regressions (`tests/test_v2_0_beta5.py`):** Added import-time closed-vocabulary tests, a 78-case generated differential matrix (`event_type x kind x principal_type x assurance x role x state`) verifying 100% agreement between `evaluate_authority_table()` and the commit gate, and fail-closed regressions for all 8 Round 4 findings + 3 near-misses (324/324 tests passing).
+
+### Fixed (Round 4 Red-Team Findings #1–#8 & Near-Misses)
+- **#1 (`checkpoint.sealed` via `append`):** `human_if_rotate_else_token_bound` is executed directly in `evaluate_authority_table()` and delegated to by `commit_gate.validate_checkpoint_authority()`, closing unauthenticated/contributor `checkpoint.sealed` via `append` as well as agent-reviewer rotated checkpoints.
+- **#2a & #2b (Explicit governed mode & tag-based tier protection):** `is_store_governed(st)` reads only the hash-chained `st["governance_enabled"]` property; `tier_protection` protects both canonical `TIER_DATA_KEYS` (closing the key-list mismatch near-miss) and `HUMAN_REQUIRED_TIERS` tags even on `Preliminary` entities.
+- **#3 (`policy.updated` CR Separation of Duties):** `policy.py:check_policy_update_authority()` now verifies `change_request_ref` targets `policy.authority` and carries an authentic (`is_approval_record_authentic`) token-bound human policy-admin `approval.recorded` event from a distinct actor.
+- **#4 (`rejected_alternative` creation & approval):** `token_bound_human` is enforced across all scopes (including `approval.recorded` on `rejected_alternative`), and `status_gate="verified_requires_human"` blocks agent creation of `Verified` `rejected_alternative` entities on governed stores.
+- **#5 (`_METADATA_ONLY_DATA_KEYS` bypass):** Removed the `meta_only` exemption from `FR-22`, `FR-25`, and `FR-08` on governed/protected entities so `maturity_level`, `completed_gates`, `aliases`, and `page_coverage` respect holds, dual-party approvals, and human-only protection.
+- **#6 (`can_control_holds` role override):** Removed `or can_control_holds(role)` from `evaluate_authority_table()` so `roles` declared in `AUTHORITY_TABLE` are enforced strictly (blocking `reviewer` on `policy.authority`).
+- **#7 (Wildcard hold & ghost-party interface creation):** `creation_rule="human_governed_object"` requires token-bound human reviewer/admin for creating `hold_item`/`interface_boundary` on governed stores or with wildcards, and validates `interface_boundary.data.parties` against loaded `principals.json` parties/actors (`FR-08.unknown_interface_party`).
+- **#8 (Top-level `tags` on open holds):** `is_disallowed_governed_edit()` now checks top-level `payload.tags` against `free_data_keys`.
+- **Near-misses:** Enforced `dual_party_on_controlled` on `Verified` `entity.created` matching wildcard `interface_boundary` targets, aligned `TIER_DATA_KEYS` between `gov_principals.py` and `authority.py`, and overwrote caller-supplied `author` inside candidate envelopes in `core.py` instead of using `setdefault`.
+
 ## [2.0.0-beta.4] - 2026-12-30 (untagged, on `main`)
 
 ### Added

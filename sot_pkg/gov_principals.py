@@ -26,6 +26,7 @@ HUMAN_REQUIRED_TIERS = frozenset({
     "interface_cross_scope",
 })
 PRINCIPAL_TYPES = ("human", "agent")
+TIER_DATA_KEYS = ("approval_tier", "governance_tier", "criticality", "safety_critical", "commercial_commitment")
 
 _PRINCIPAL_LOCAL = threading.local()
 
@@ -36,7 +37,7 @@ def get_principal_context():
     return dict(ctx) if isinstance(ctx, dict) else {}
 
 
-def set_principal_context(principal_type=None, assurance=None, party=None, actor=None, role=None, token_id=None):
+def set_principal_context(principal_type=None, assurance=None, party=None, actor=None, role=None, token_id=None, known_parties=None, known_actors=None):
     """Set thread-local principal context and synchronize core actor_assurance."""
     if principal_type is not None and principal_type not in PRINCIPAL_TYPES:
         raise SotError(
@@ -56,6 +57,10 @@ def set_principal_context(principal_type=None, assurance=None, party=None, actor
         ctx["role"] = role
     if token_id is not None:
         ctx["token_id"] = token_id
+    if known_parties is not None:
+        ctx["known_parties"] = tuple(known_parties)
+    if known_actors is not None:
+        ctx["known_actors"] = tuple(known_actors)
     _PRINCIPAL_LOCAL.ctx = ctx
 
 
@@ -265,7 +270,10 @@ def resolve_token_principal(principals_file, token, claimed_actor=None, claimed_
             f"[FR-22.identity_binding] claimed actor '{claimed_actor}' does not match "
             f"token-bound principal actor '{info['actor']}'"
         )
-    return dict(info)
+    out = dict(info)
+    out["known_parties"] = sorted({v.get("party") for v in principals.values() if isinstance(v, dict) and v.get("party")})
+    out["known_actors"] = sorted({v.get("actor") for v in principals.values() if isinstance(v, dict) and v.get("actor")})
+    return out
 
 
 def audit_log_path(root=None):

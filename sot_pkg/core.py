@@ -16,7 +16,6 @@ from zoneinfo import ZoneInfo
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-
 def _default_root():
     env = os.environ.get("SOT_ROOT")
     if env:
@@ -65,7 +64,7 @@ EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requireme
                "input_set.defined", "input_set.promoted", "calc.bound", "calc.run_recorded", "calc.retired",
                "view.defined", "view.updated", "status.changed", "decision.recorded",
                "issue.raised", "issue.resolved", "checkpoint.sealed",
-               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined", "calibration.drift_discovered", "policy.updated", "vv.recorded", "principal.revoked", "conflict.resolved"]
+               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined", "calibration.drift_discovered", "policy.updated", "vv.recorded", "principal.revoked", "conflict.resolved", "store.governance_enabled"]
 BUILTIN_RENDERERS = ["agent_brief", "requirements", "status_board",
                      "assumptions", "schedule", "staleness",
                      "traceability", "suspect", "changes", "baselines", "authority", "waivers"]
@@ -357,7 +356,7 @@ def apply_event(st, ev):
                     deleted_keys.append(k)
                 elif is_candidate_envelope(v):
                     cand_v = copy.deepcopy(v)
-                    cand_v.setdefault("author", {"actor": ev.get("actor"), "role": ev.get("role"), "event_id": ev.get("event_id")})
+                    cand_v["author"] = {"actor": ev.get("actor"), "role": ev.get("role"), "event_id": ev.get("event_id")}
                     data[k] = merge_candidate_into_field(data.get(k), cand_v)
                 else:
                     data[k] = copy.deepcopy(v)
@@ -383,7 +382,7 @@ def apply_event(st, ev):
             data = copy.deepcopy(p.get("data", {}))
             for _ck, _cv in list(data.items()):
                 if is_candidate_envelope(_cv):
-                    _cv.setdefault("author", {"actor": ev.get("actor"), "role": ev.get("role"), "event_id": ev.get("event_id")})
+                    _cv["author"] = {"actor": ev.get("actor"), "role": ev.get("role"), "event_id": ev.get("event_id")}
             raw_fp = p.get("field_provenance") if isinstance(p.get("field_provenance"), dict) else {}
             if raw_fp:
                 from .provenance import normalize_field_provenance
@@ -697,9 +696,10 @@ def apply_event(st, ev):
             "provenance": _prov_of(ev),
         })
     elif t == "vv.recorded": from .vv import apply_vv_event; apply_vv_event(st, ev)
-    elif t == "policy.updated": from .policy import apply_policy_event; apply_policy_event(st, ev)
-    elif t == "principal.revoked": from .gov_principals import apply_revocation_event; apply_revocation_event(st, ev)
+    elif t == "policy.updated": from .policy import apply_policy_event; apply_policy_event(st, ev); st["governance_enabled"] = bool(st.get("governance_enabled") or ev.get("actor_assurance") == "token_bound")
+    elif t == "principal.revoked": from .gov_principals import apply_revocation_event; apply_revocation_event(st, ev); st["governance_enabled"] = bool(st.get("governance_enabled") or ev.get("actor_assurance") == "token_bound")
     elif t == "conflict.resolved": from .gov_conflicts import apply_conflict_resolved_event; apply_conflict_resolved_event(st, ev)
+    elif t == "store.governance_enabled": st["governance_enabled"], st["governance_enabled_event"] = True, ev.get("event_id")
     else:
         st["errors"].append(f"{ev.get('event_id')}: unknown event type {t}")
     st["event_count"] = st.get("event_count", 0) + 1
@@ -716,7 +716,7 @@ def replay(events, base_state=None):
               "issues": [], "checkpoints": [], "baselines": {}, "approvals": [], "confirmations": {}, "cr_links": {}, "waivers": {}, "units": {}, "calibration_drifts": [],
               "events": list(events), "event_count": 0,
               "head_event_id": None, "head_hash": None, "head_seq": 0, "errors": [],
-              "default_input_set": None, "default_input_set_event": None}
+              "default_input_set": None, "default_input_set_event": None, "governance_enabled": False, "governance_enabled_event": None}
     else:
         st = base_state
         st.setdefault("checkpoints", [])

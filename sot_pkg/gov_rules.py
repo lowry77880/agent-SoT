@@ -540,22 +540,11 @@ def check_cr_governance_events(base_st, events, log_bypasses=False):
             for rule, msg in check_human_principal(ev, sid, "credential revocation", trigger="principal.revoked"):
                 record_err(rule, msg, ev)
 
-        elif t == "conflict.resolved":
-            from .gov_conflicts import validate_conflict_resolved_event
-            for _cerr in validate_conflict_resolved_event(st, before, ev): record_err("FR-12.conflict_flattening_blocked", _cerr, ev)
-        elif t in ("input_set.defined", "input_set.promoted"):
-            from .gov_conflicts import check_input_set_governance
-            for rule, msg in check_input_set_governance(st, ev): record_err(rule, msg, ev)
-
         elif t == "issue.resolved":
             for hid, hent in blocking_hold_items(st, sid):
                 hd = hent.get("data") or {}
                 record_err("FR-25.hold_blocks_closure",
                            f"[FR-25.hold_blocks_closure] open {hd.get('hold_kind', 'HOLD')} '{hid}' (owner={hd.get('owner')}) blocks resolving issue '{sid}'", ev)
-
-        elif t == "vv.recorded" and p.get("result") in ("pass", "waived"):
-            for msg in check_hold_item_blocks_verification(st, sid, before):
-                record_err("FR-25.hold_blocks_verification", msg, ev)
 
         elif t in ("stage.written", "governing.set") and (t == "governing.set" or p.get("set_governing")):
             fld = p.get("field")
@@ -581,29 +570,15 @@ def check_cr_governance_events(base_st, events, log_bypasses=False):
             after = (st.get("entities") or {}).get(sid)
             if t == "status.changed" and before is None:
                 after = None
-            evaluate_authority_table(st, ev, before=before, after=after, record_err=record_err)
+            evaluate_authority_table(st, ev, before=before, after=after, record_err=record_err, consumed_ids=consumed_approvals)
             if after is not None:
                 kind, ad = after.get("kind"), after.get("data") or {}
                 if kind == "rejected_alternative":
                     for msg in validate_rejected_alternative_data(sid, ad):
                         record_err("FR-16.schema", msg, ev)
-                    from .gov_conflicts import is_disallowed_governed_edit, store_has_governance
-                    if before is not None and (store_has_governance(st) or str(before.get("status", "")).strip().lower() in _CLOSED_OR_APPROVED_STATUSES) and is_disallowed_governed_edit("rejected_alternative", before, p, str(after.get("status", "")).strip().lower(), str(before.get("status", "")).strip().lower()):
-                        for rule, msg in check_human_principal(ev, sid, "modify protected rejected_alternative", trigger="kind='rejected_alternative'"): record_err(rule, msg, ev)
                 elif kind == "hold_item":
                     for msg in validate_hold_item_data(sid, ad):
                         record_err("FR-25.schema", msg, ev)
-                    if before is not None and is_hold_item_open(before):
-                        from .gov_conflicts import is_disallowed_governed_edit
-                        closing = not is_hold_item_open(after)
-                        retiring = str(after.get("status", "")).strip().lower() in ("superseded", "retired")
-                        if closing or retiring or is_disallowed_governed_edit("hold_item", before, p, str(after.get("status", "")).strip().lower(), str(before.get("status", "")).strip().lower()):
-                            act_desc = "close/release" if closing else ("retire" if retiring else "modify protected field of")
-                            if not can_control_holds(ev.get("role")):
-                                rule_id = "FR-25.hold_release_unauthorized" if closing else "FR-25.hold_scope_protected"
-                                record_err(rule_id, f"[{rule_id}] role '{ev.get('role')}' cannot {act_desc} open hold_item '{sid}'; requires human reviewer/admin with hold-control permissions", ev)
-                            for rule, msg in check_human_principal(ev, sid, f"{act_desc} open hold_item", trigger="open hold_item"):
-                                record_err(rule, msg, ev)
                 elif kind == "interface_boundary":
                     for msg in validate_interface_boundary_data(sid, ad):
                         record_err("FR-08.interface_boundary_schema", msg, ev)
@@ -612,12 +587,11 @@ def check_cr_governance_events(base_st, events, log_bypasses=False):
 
                 new_status = str(after.get("status", "")).strip().lower()
                 old_status = str(before.get("status", "")).strip().lower() if before else ""
-                meta_only = (t == "entity.revised") and _is_metadata_only_revision(before, p, new_status, old_status)
                 cand_only = (t == "entity.revised") and _is_candidate_only_revision(before, p, new_status, old_status)
                 has_meta_field_change = (t == "entity.revised" and before is not None and any(mk in p and p.get(mk) != before.get(mk) for mk in ("title", "tags", "refs")))
                 has_fp_change = (t == "entity.revised" and before is not None and bool(p.get("field_provenance")))
                 has_gov_data_change = (
-                    t == "entity.revised" and before is not None and not meta_only and not cand_only
+                    t == "entity.revised" and before is not None and not cand_only
                     and ((isinstance(p.get("data"), dict) and bool(_changed_data_keys(before, p.get("data")))) or has_fp_change or has_meta_field_change)
                 )
 
@@ -635,7 +609,7 @@ def check_cr_governance_events(base_st, events, log_bypasses=False):
                                        f"[FR-25.hold_blocks_write] open {hd.get('hold_kind', 'HOLD')} '{hid}' (owner={hd.get('owner')}) blocks governed data write to '{sid}' (use candidate-posture write or close hold first)", ev)
 
                 # FR-22: Human principal required for entering Verified/approved OR mutating/demoting an already-Verified protected target
-                if kind != "hold_item" and not meta_only and not cand_only:
+                if kind != "hold_item" and not cand_only:
                     entering_approved = new_status in _CLOSED_OR_APPROVED_STATUSES and new_status != old_status
                     mutating_approved = old_status in _CLOSED_OR_APPROVED_STATUSES and (has_gov_data_change or new_status != old_status)
                     if entering_approved or mutating_approved:
@@ -645,12 +619,7 @@ def check_cr_governance_events(base_st, events, log_bypasses=False):
                             for rule, msg in check_human_principal(ev, sid, action, trigger=trig):
                                 record_err(rule, msg, ev)
 
-                from .gov_conflicts import check_conflict_flattening_revision, check_verified_interface_signoffs_for_entity, is_disallowed_governed_edit
-                if t == "entity.revised" and before is not None:
-                    for _cerr in check_conflict_flattening_revision(st, before, p, ev, sid): record_err("FR-12.conflict_flattening_blocked", _cerr, ev)
-                if kind == "interface_boundary" and new_status in _CLOSED_OR_APPROVED_STATUSES:
-                    _ires = check_verified_interface_signoffs_for_entity(st, sid, after, interface_party_signoffs)
-                    if _ires is not None: record_err("FR-08.verified_interface_requires_signoffs", _ires[0], ev)
+                from .gov_conflicts import is_disallowed_governed_edit
                 # FR-08: Deny-by-default on interface_boundary self-edits (any field outside free allowlist needs dual-party + human)
                 cr_id = p.get("change_request") or p.get("change_request_ref") or ev.get("change_request")
                 if kind == "interface_boundary" and before is not None:

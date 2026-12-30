@@ -352,26 +352,14 @@ def commit_events_locked(event_list, *, expected_head=None, expected_subject_ver
 
 
 def validate_checkpoint_authority(cp_body, base_st, rotate=False):
-    """Validate principal identity and authority for checkpoint.sealed BEFORE touching archive or log."""
-    from .gov_conflicts import store_has_governance
-    from .preflight import can_control_holds
+    """Validate principal identity and authority for checkpoint.sealed via AUTHORITY_TABLE BEFORE touching archive or log."""
+    from .authority import evaluate_authority_table
 
     ev_to_seal, gov_ev = enforce_principal_identity(cp_body, base_st, is_import=False)
-    if store_has_governance(base_st):
-        assurance = gov_ev.get("actor_assurance")
-        role = gov_ev.get("role")
-        ptype = gov_ev.get("principal_type")
-        if assurance != "token_bound" or not can_control_holds(role):
-            _deny(
-                "FR-22.checkpoint_requires_token", gov_ev,
-                f"[FR-22.checkpoint_requires_token] checkpoint on governed store requires a token-bound reviewer/admin principal "
-                f"(got actor={gov_ev.get('actor')!r}, role={role!r}, assurance={assurance!r})",
-            )
-        if rotate and ptype != "human":
-            _deny(
-                "FR-22.human_principal_required", gov_ev,
-                f"[FR-22.human_principal_required] checkpoint --rotate on governed store requires principal_type='human', got {ptype!r}",
-            )
+    errs = evaluate_authority_table(base_st, gov_ev, rotate=rotate)
+    if errs:
+        code, msg = errs[0]
+        _deny(code, gov_ev, msg)
     return ev_to_seal, gov_ev
 
 

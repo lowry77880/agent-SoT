@@ -22,17 +22,18 @@ Status of the 9 items from `v2.0.0-beta.3` (all fixed on `main` for `v2.0.0-beta
 Found something not on this list? Open an issue.
 
 
-## Round 4 (bf6ea1f): open in v2.0.0-beta.4
+## Round 4 (`bf6ea1f` / tagged `v2.0.0-beta.4` at `85f331e`): resolved on `main` for beta.5
 
-All 18 earlier bypasses were confirmed closed. The tester found 8 new issues (3 high, 4 medium, 1 low), listed in full in `redteam-round4.md`. The most important finding: the authority table was mostly declarative. `evaluate_authority_table()` enforced only a few of its fields, and the rest relied on older imperative checks that disagreed with it. So the claim that "every rule lives in one table" was overstated in beta.4.
+All 18 earlier bypasses were confirmed closed. The tester found 8 new issues (3 high, 4 medium, 1 low) plus 3 near-misses, listed in full in `redteam-round4.md`. The key finding was that beta.4's authority table was mostly inert (`evaluate_authority_table()` executed only a few fields while imperative checks in `gov_rules.py`, `gov_conflicts.py`, and `policy.py` disagreed with it), making the beta.4 claim that "every rule lives in one table" overstated.
 
-1. HIGH: unauthenticated `checkpoint.sealed` via `append` (a table principal string that is never enforced).
-2. HIGH: whether a store counts as governed is inferred from its contents, so a policy-governed store can be read as legacy mode. Tag-based safety tiers can also be stripped.
-3. HIGH: `policy.updated` separation of duties accepts any approved CR, even one that doesn't target the policy.
-4. MEDIUM: `approval.recorded` on `rejected_alternative` is declared human-only but not enforced.
-5. MEDIUM: metadata-only revisions (`maturity_level`, `completed_gates`, `aliases`) bypass holds, dual approval, and human-only checks on governed entities.
-6. MEDIUM: `can_control_holds(role)` overrides the table's roles on policy approvals.
-7. MEDIUM: agents can create wildcard holds or interfaces with nonexistent parties, which locks the store.
-8. LOW: top-level `tags` can be edited on open holds.
-
-Plan for beta.5: make the table the only enforcer, with every field executed and the imperative checks either removed or required to agree in a differential test. Make governed mode an explicit, hash-chained store property that can never be downgraded.
+Status of the 8 Round 4 items (all fixed on `main` for `v2.0.0-beta.5`):
+1. **FIXED (HIGH):** `checkpoint.sealed` via `sot.py append` (and `sot.py checkpoint`) now executes `human_if_rotate_else_token_bound` directly through `AUTHORITY_TABLE`.
+2. **FIXED (HIGH):** Governed mode is now an explicit, irreversible, hash-chained store property (`store.governance_enabled`, genesis flag, or latched on token-bound `policy.updated`/`principal.revoked`), never inferred from caller flags or entity contents; `tier_protection` covers both `TIER_DATA_KEYS` and tag-based safety tiers.
+3. **FIXED (HIGH):** `policy.updated` `change_request_ref` SoD now verifies that the CR targets `policy.authority` and has an authentic distinct token-bound human policy-admin `approval.recorded` event.
+4. **FIXED (MEDIUM):** `approval.recorded` on `rejected_alternative` and creating `Verified` `rejected_alternative` entities on governed stores now enforce `token_bound_human` through `AUTHORITY_TABLE`.
+5. **FIXED (MEDIUM):** Removed the `_METADATA_ONLY_DATA_KEYS` exemption from holds, dual-party approvals, and human-only checks on governed/protected entities.
+6. **FIXED (MEDIUM):** Removed the `can_control_holds(role)` override from `evaluate_authority_table()` so table `roles` are enforced strictly.
+7. **FIXED (MEDIUM):** `creation_rule="human_governed_object"` requires token-bound human reviewer/admin to create holds/interfaces on governed stores or with wildcards, and validates `interface_boundary` parties against loaded principals (`FR-08.unknown_interface_party`).
+8. **FIXED (LOW):** `is_disallowed_governed_edit()` now protects top-level `tags` on open holds, CRs, and `rejected_alternative` entities.
+- **Near-misses fixed:** `dual_party_on_controlled` enforced on `Verified` `entity.created` matching wildcard interfaces; `TIER_DATA_KEYS` unified between `gov_principals.py` and `authority.py`; candidate `author` overwritten instead of `setdefault`.
+- **Verification:** `_validate_authority_table()` fails closed at import on any unknown field/condition value, and `test_differential_table_vs_commit_gate_matrix` verifies 100% agreement across a 78-case generated matrix (324/324 tests passing).
