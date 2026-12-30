@@ -1,0 +1,69 @@
+{
+  "id": "if.tp13_opp_ts",
+  "kind": "interface_boundary",
+  "history": [
+    "evt-0016"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "interface_point": "TP-13 (Drax AGI)",
+        "parties": [
+          "CPL_OPP",
+          "NGC_TS"
+        ],
+        "controlled_targets": [
+          "spec.tp13_co2_export"
+        ],
+        "protective_devices": [
+          "SIL-rated upstream GPU protection (OPP)",
+          "Downstream electro-hydraulic isolation valve (Drax AGI)"
+        ]
+      },
+      "title": "TP-13 Custody Transfer Boundary: CPL OPP vs NGC T&S (K02 §2.3)",
+      "refs": [
+        "spec.tp13_co2_export"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "feed.lead",
+        "timestamp": "2026-12-30T11:19:07-06:00",
+        "rationale": "Define interface boundary if.tp13_opp_ts",
+        "evidence": []
+      },
+      "event_id": "evt-0016"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "interface_point": "TP-13 (Drax AGI)",
+    "parties": [
+      "CPL_OPP",
+      "NGC_TS"
+    ],
+    "controlled_targets": [
+      "spec.tp13_co2_export"
+    ],
+    "protective_devices": [
+      "SIL-rated upstream GPU protection (OPP)",
+      "Downstream electro-hydraulic isolation valve (Drax AGI)"
+    ]
+  },
+  "title": "TP-13 Custody Transfer Boundary: CPL OPP vs NGC T&S (K02 §2.3)",
+  "refs": [
+    "spec.tp13_co2_export"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "feed.lead",
+    "timestamp": "2026-12-30T11:19:07-06:00",
+    "rationale": "Define interface boundary if.tp13_opp_ts",
+    "evidence": []
+  },
+  "materialized": true
+}

@@ -1,0 +1,67 @@
+{
+  "id": "system.offshore_wells",
+  "kind": "system",
+  "history": [
+    "evt-0004"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "well_count": 3,
+        "tubing_od_in": 5.5,
+        "injection_range_mtpa": "0.58-2.68",
+        "availability_pct": 99.2,
+        "maturity_level": "feed_complete_hazop",
+        "completed_gates": [
+          "HAZID",
+          "HAZOP",
+          "Wells_RAM_study"
+        ]
+      },
+      "title": "Offshore CO2 Injection Wells (Endurance)",
+      "refs": [],
+      "tags": [
+        "offshore",
+        "wells"
+      ],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "feed.lead",
+        "timestamp": "2026-12-30T11:19:06-06:00",
+        "rationale": "Seed offshore injection wells subsystem (K05 §3.23, K39 §4)",
+        "evidence": []
+      },
+      "event_id": "evt-0004"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "well_count": 3,
+    "tubing_od_in": 5.5,
+    "injection_range_mtpa": "0.58-2.68",
+    "availability_pct": 99.2,
+    "maturity_level": "feed_complete_hazop",
+    "completed_gates": [
+      "HAZID",
+      "HAZOP",
+      "Wells_RAM_study"
+    ]
+  },
+  "title": "Offshore CO2 Injection Wells (Endurance)",
+  "refs": [],
+  "tags": [
+    "offshore",
+    "wells"
+  ],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "feed.lead",
+    "timestamp": "2026-12-30T11:19:06-06:00",
+    "rationale": "Seed offshore injection wells subsystem (K05 §3.23, K39 §4)",
+    "evidence": []
+  },
+  "materialized": true
+}

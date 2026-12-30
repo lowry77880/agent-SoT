@@ -1,0 +1,49 @@
+{
+  "id": "decision.landfall_method",
+  "kind": "decision",
+  "history": [
+    "evt-0009"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "selected": "HDD or microtunnel to beach cofferdam / pre-dredged offshore trench",
+        "source": "K33.pdf §6.2.4.2 (p.62)"
+      },
+      "title": "Evaluate HDD and microtunnel for 600mm ND landfall crossing",
+      "refs": [
+        "system.onshore_offshore_pipeline"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "feed.lead",
+        "timestamp": "2026-12-30T11:19:07-06:00",
+        "rationale": "Record FEED landfall trenchless method screening (K33 §6.2.4.2 p.62)",
+        "evidence": []
+      },
+      "event_id": "evt-0009"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "selected": "HDD or microtunnel to beach cofferdam / pre-dredged offshore trench",
+    "source": "K33.pdf §6.2.4.2 (p.62)"
+  },
+  "title": "Evaluate HDD and microtunnel for 600mm ND landfall crossing",
+  "refs": [
+    "system.onshore_offshore_pipeline"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "feed.lead",
+    "timestamp": "2026-12-30T11:19:07-06:00",
+    "rationale": "Record FEED landfall trenchless method screening (K33 §6.2.4.2 p.62)",
+    "evidence": []
+  },
+  "materialized": true
+}

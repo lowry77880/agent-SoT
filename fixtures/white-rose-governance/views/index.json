@@ -1,0 +1,52 @@
+{
+  "generated_from": "events/events.jsonl",
+  "log_head": "7b8dd04d7f922fbc870de9838203470c598202c4cab3d28eb1d3129a0462e279",
+  "head_event": "evt-0017",
+  "default_input_set": "baseline-v1",
+  "counts": {
+    "events": 17,
+    "entities": 15,
+    "input_sets": 1,
+    "input_sets_active": 1,
+    "bindings": 0,
+    "bindings_retired": 0,
+    "views": 1,
+    "issues": 0,
+    "issues_open": 0,
+    "issues_resolved": 0
+  },
+  "status_counts": {
+    "Preliminary": 5,
+    "Calculated": 0,
+    "Verified": 12
+  },
+  "entities": [
+    "decision.landfall_method (decision v1, Verified)",
+    "decision.pipeline_pressure_uprating (decision v1, Verified)",
+    "decision.storage_monitoring (decision v1, Verified)",
+    "decision.well_sizing (decision v1, Verified)",
+    "hold.tp13_thermal_relief (hold_item v1, Preliminary)",
+    "if.tp13_opp_ts (interface_boundary v1, Verified)",
+    "project.white_rose_governance (project v1, Preliminary)",
+    "ra.direct_pipe_landfall (rejected_alternative v1, Verified)",
+    "ra.downhole_choking (rejected_alternative v1, Verified)",
+    "ra.fibre_optic_dts_das (rejected_alternative v1, Verified)",
+    "ra.offshore_booster_pumps (rejected_alternative v1, Verified)",
+    "ra.tubing_4_5in (rejected_alternative v1, Verified)",
+    "spec.tp13_co2_export (system v1, Preliminary)",
+    "system.offshore_wells (system v1, Verified)",
+    "system.onshore_offshore_pipeline (system v1, Verified)"
+  ],
+  "input_sets": [
+    "baseline-v1 (baseline, Preliminary)"
+  ],
+  "historical_input_sets_count": 0,
+  "bindings": [],
+  "other_set_bindings_counts": {},
+  "retired_bindings_count": 0,
+  "views": [
+    "view.agent_brief renderer=agent_brief input_set=baseline-v1"
+  ],
+  "issues": [],
+  "resolved_issues_count": 0
+}

@@ -1,0 +1,51 @@
+{
+  "id": "decision.well_sizing",
+  "kind": "decision",
+  "history": [
+    "evt-0007"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "selected": "3 x 5-1/2 in OD tubing without downhole choking, accepting 2-phase behaviour",
+        "availability_pct": 99.2,
+        "source": "K05.pdf §3.23 (p.33)"
+      },
+      "title": "3 x 5-1/2 in OD injection wells without downhole choking",
+      "refs": [
+        "system.offshore_wells"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "feed.lead",
+        "timestamp": "2026-12-30T11:19:06-06:00",
+        "rationale": "Record FEED well sizing decision (K05 §3.23 p.33)",
+        "evidence": []
+      },
+      "event_id": "evt-0007"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "selected": "3 x 5-1/2 in OD tubing without downhole choking, accepting 2-phase behaviour",
+    "availability_pct": 99.2,
+    "source": "K05.pdf §3.23 (p.33)"
+  },
+  "title": "3 x 5-1/2 in OD injection wells without downhole choking",
+  "refs": [
+    "system.offshore_wells"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "feed.lead",
+    "timestamp": "2026-12-30T11:19:06-06:00",
+    "rationale": "Record FEED well sizing decision (K05 §3.23 p.33)",
+    "evidence": []
+  },
+  "materialized": true
+}
