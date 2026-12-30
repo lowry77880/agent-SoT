@@ -648,7 +648,7 @@ def _collect_field_assumptions_and_conflicts(snap):
                     "rationale": entry.get("rationale") or "",
                     "role": (e.get("provenance") or {}).get("role"),
                 })
-            elif kind == "conflicted":
+            elif kind == "conflicted" or (entry.get("competing") and entry.get("basis") != "decided" and not entry.get("decision_ref")):
                 conflicted.append({
                     "entity": eid, "field": fk, "value": edata.get(fk),
                     "competing": entry.get("competing") or [],

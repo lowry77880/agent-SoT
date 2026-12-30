@@ -1,0 +1,110 @@
+{
+  "id": "doc.k12",
+  "kind": "document",
+  "history": [
+    "evt-0022",
+    "evt-0023"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "document_code": "K12.pdf",
+        "section_refs": [
+          "HAZOP Action 10 p.53"
+        ]
+      },
+      "title": "White Rose K12 — Pipeline & AGI HAZOP Report",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "feed.lead",
+        "timestamp": "2026-12-30T12:15:44-06:00",
+        "rationale": "Register K12 source document for HAZOP Action 10 thermal relief hold",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K12.pdf"
+          }
+        ]
+      },
+      "event_id": "evt-0022"
+    },
+    "2": {
+      "version": 2,
+      "status": "Verified",
+      "data": {
+        "document_code": "K12.pdf",
+        "section_refs": [
+          "HAZOP Action 10 p.53"
+        ],
+        "page_coverage": [
+          {
+            "page": 53,
+            "state": "text_parsed",
+            "confidence": 0.95,
+            "linked_entities": [
+              "hold.tp13_thermal_relief",
+              "spec.tp13_co2_export"
+            ],
+            "notes": "K12 p.53 HAZOP Action 10 thermal relief valve hold"
+          }
+        ]
+      },
+      "title": "White Rose K12 — Pipeline & AGI HAZOP Report",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "feed.lead",
+        "timestamp": "2026-12-30T12:15:44-06:00",
+        "rationale": "Record artifact page coverage on doc.k12",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K12.pdf"
+          }
+        ]
+      },
+      "event_id": "evt-0023"
+    }
+  },
+  "version": 2,
+  "status": "Verified",
+  "data": {
+    "document_code": "K12.pdf",
+    "section_refs": [
+      "HAZOP Action 10 p.53"
+    ],
+    "page_coverage": [
+      {
+        "page": 53,
+        "state": "text_parsed",
+        "confidence": 0.95,
+        "linked_entities": [
+          "hold.tp13_thermal_relief",
+          "spec.tp13_co2_export"
+        ],
+        "notes": "K12 p.53 HAZOP Action 10 thermal relief valve hold"
+      }
+    ]
+  },
+  "title": "White Rose K12 — Pipeline & AGI HAZOP Report",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "feed.lead",
+    "timestamp": "2026-12-30T12:15:44-06:00",
+    "rationale": "Record artifact page coverage on doc.k12",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "K12.pdf"
+      }
+    ]
+  },
+  "materialized": true
+}

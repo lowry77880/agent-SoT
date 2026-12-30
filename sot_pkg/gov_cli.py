@@ -15,10 +15,28 @@ from .gov_principals import (
 from .gov_rules import (
     HOLD_KINDS,
     blocking_hold_items,
+    interface_party_signoffs,
     is_hold_item_open,
     matching_interface_boundaries,
     query_rejected_alternatives,
 )
+
+
+def _parse_evidence_args(raw_list):
+    out = []
+    for item in (raw_list or []):
+        s = str(item or "").strip()
+        if not s:
+            continue
+        if ":" in s and s.split(":", 1)[0] in (
+            "document", "drawing", "code_citation", "standard", "calculation",
+            "statement", "assumption", "event", "entity", "decision", "note", "approval", "web_source",
+        ):
+            k, ref = s.split(":", 1)
+            out.append({"kind": k, "ref": ref})
+        else:
+            out.append({"kind": "document", "ref": s})
+    return out
 from .handover import build_handover_brief, render_handover_markdown
 
 
@@ -158,7 +176,7 @@ def cmd_hold(a):
             "role": a.role,
             "timestamp": now_iso(),
             "rationale": a.rationale or f"Register {a.hold_kind} blocking {', '.join(data['blocks'])}",
-            "evidence": [],
+            "evidence": _parse_evidence_args(getattr(a, "evidence", None)),
             "parents": [],
             "input_set": None,
             "status": "Preliminary",
@@ -178,7 +196,7 @@ def cmd_hold(a):
             "role": a.role,
             "timestamp": now_iso(),
             "rationale": a.rationale or f"Close hold_item {a.id}",
-            "evidence": [],
+            "evidence": _parse_evidence_args(getattr(a, "evidence", None)),
             "parents": [ent["history"][-1]] if ent.get("history") else [],
             "input_set": None,
             "status": ent.get("status", "Preliminary"),
@@ -204,6 +222,7 @@ def cmd_interface(a):
                 "interface_point": d.get("interface_point"), "parties": d.get("parties") or [],
                 "controlled_targets": d.get("controlled_targets") or [],
                 "protective_devices": d.get("protective_devices") or [],
+                "party_signoffs": interface_party_signoffs(st, sid, ent),
             })
         print(json.dumps({"count": len(items), "interface_boundaries": items}, indent=2, ensure_ascii=False))
         return 0
@@ -230,7 +249,7 @@ def cmd_interface(a):
             "role": a.role,
             "timestamp": now_iso(),
             "rationale": a.rationale or f"Define interface boundary {sid}",
-            "evidence": [],
+            "evidence": _parse_evidence_args(getattr(a, "evidence", None)),
             "parents": [],
             "input_set": None,
             "status": "Verified",
@@ -279,7 +298,7 @@ def cmd_maturity(a):
             "role": a.role,
             "timestamp": now_iso(),
             "rationale": a.rationale or f"Update maturity for {a.subject}",
-            "evidence": [],
+            "evidence": _parse_evidence_args(getattr(a, "evidence", None)),
             "parents": [ent["history"][-1]] if ent.get("history") else [],
             "input_set": None,
             "status": ent.get("status", "Preliminary"),
@@ -319,9 +338,12 @@ def register_gov_cli(sp, parent_parser=None):
         parent_parser.add_argument("--principals-file", default=None, help="Server-side principals JSON file for token binding")
     if hasattr(sp, "choices") and "approve" in sp.choices:
         sp.choices["approve"].add_argument("--party", default=None, help="Organization/party identifier for dual-party interface approvals (FR-08)")
+        sp.choices["approve"].add_argument("--change-request", dest="change_request", default=None, help="Bind this approval to a specific change_request ID (FR-08)")
+        sp.choices["approve"].add_argument("--payload-hash", dest="payload_hash", default=None, help="Bind this approval to a canonical SHA-256 change payload hash (FR-08)")
 
     # rejected-alt
     p_ra = sp.add_parser("rejected-alt", help="Record or query first-class rejected alternatives (FR-16)")
+    p_ra.add_argument("--json", action="store_true")
     p_ra.set_defaults(fn=cmd_rejected_alt)
     ra_sp = p_ra.add_subparsers(dest="ra_cmd")
     ra_add = ra_sp.add_parser("add", help="Record a rejected alternative")
@@ -349,9 +371,11 @@ def register_gov_cli(sp, parent_parser=None):
         ra_q.add_argument("--topic", default=None)
         ra_q.add_argument("--phase", default=None)
         ra_q.add_argument("--query", default=None)
+        ra_q.add_argument("--json", action="store_true")
 
     # hold
     p_h = sp.add_parser("hold", help="Manage first-class hold_item entities with blocks[] (FR-25)")
+    p_h.add_argument("--json", action="store_true")
     p_h.set_defaults(fn=cmd_hold)
     h_sp = p_h.add_subparsers(dest="hold_cmd")
     h_add = h_sp.add_parser("add", help="Create a hold_item")
@@ -365,18 +389,22 @@ def register_gov_cli(sp, parent_parser=None):
     h_add.add_argument("--role", default="reviewer")
     h_add.add_argument("--actor", default=None)
     h_add.add_argument("--rationale", default="")
+    h_add.add_argument("--evidence", action="append", default=[])
     h_add.add_argument("--dry-run", action="store_true")
     h_ls = h_sp.add_parser("list", help="List hold_item entities")
     h_ls.add_argument("--open-only", action="store_true")
+    h_ls.add_argument("--json", action="store_true")
     h_cl = h_sp.add_parser("close", help="Close/release a hold_item")
     h_cl.add_argument("id")
     h_cl.add_argument("--role", default="reviewer")
     h_cl.add_argument("--actor", default=None)
     h_cl.add_argument("--rationale", default="")
+    h_cl.add_argument("--evidence", action="append", default=[])
     h_cl.add_argument("--dry-run", action="store_true")
 
     # interface
     p_if = sp.add_parser("interface", help="Manage multi-org interface_boundary entities (FR-08)")
+    p_if.add_argument("--json", action="store_true")
     p_if.set_defaults(fn=cmd_interface)
     if_sp = p_if.add_subparsers(dest="if_cmd")
     if_add = if_sp.add_parser("add", help="Create an interface_boundary")
@@ -389,18 +417,24 @@ def register_gov_cli(sp, parent_parser=None):
     if_add.add_argument("--role", default="contributor")
     if_add.add_argument("--actor", default=None)
     if_add.add_argument("--rationale", default="")
+    if_add.add_argument("--evidence", action="append", default=[])
     if_add.add_argument("--dry-run", action="store_true")
-    if_sp.add_parser("list", help="List interface_boundary entities")
+    if_ls = if_sp.add_parser("list", help="List interface_boundary entities")
+    if_ls.add_argument("--json", action="store_true")
     if_ck = if_sp.add_parser("check", help="Check boundaries controlling a target")
     if_ck.add_argument("target")
+    if_ck.add_argument("--json", action="store_true")
 
     # maturity
     p_m = sp.add_parser("maturity", help="Track per-subsystem maturity_level and completed gates (FR-26)")
+    p_m.add_argument("--json", action="store_true")
     p_m.set_defaults(fn=cmd_maturity)
     m_sp = p_m.add_subparsers(dest="mat_cmd")
-    m_sp.add_parser("list", help="List subsystem maturity levels")
+    m_ls = m_sp.add_parser("list", help="List subsystem maturity levels")
+    m_ls.add_argument("--json", action="store_true")
     m_get = m_sp.add_parser("get", help="Get maturity for one subject")
     m_get.add_argument("subject")
+    m_get.add_argument("--json", action="store_true")
     m_set = m_sp.add_parser("set", help="Set maturity_level and/or record completed gates")
     m_set.add_argument("subject")
     m_set.add_argument("--level", choices=MATURITY_LEVELS, default=None)
@@ -408,6 +442,7 @@ def register_gov_cli(sp, parent_parser=None):
     m_set.add_argument("--role", default="reviewer")
     m_set.add_argument("--actor", default=None)
     m_set.add_argument("--rationale", default="")
+    m_set.add_argument("--evidence", action="append", default=[])
     m_set.add_argument("--dry-run", action="store_true")
 
     # handover

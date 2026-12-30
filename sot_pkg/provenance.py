@@ -215,6 +215,7 @@ def _normalize_competing_item(field, idx, item):
     return item, [f"field_provenance.{field}.competing[{idx}]: must be {{value, source}} object"], []
 
 
+def is_provenance_conflicted(entry): return isinstance(entry, dict) and (entry.get("kind") == "conflicted" or (bool(entry.get("competing")) and entry.get("basis") != "decided" and not entry.get("decision_ref")))
 def normalize_field_provenance(fp):
     """Normalize a field_provenance dict into canonical form. Returns (normalized_fp, errors, warnings)."""
     if not isinstance(fp, dict):
@@ -237,7 +238,7 @@ def normalize_field_provenance(fp):
             else:
                 entry["basis"] = b_norm
                 if "kind" not in entry or entry["kind"] is None:
-                    entry["kind"] = basis_to_legacy_kind(b_norm)
+                    entry["kind"] = "conflicted" if (entry.get("competing") and b_norm != "decided" and not entry.get("decision_ref")) else basis_to_legacy_kind(b_norm)
         kind = entry.get("kind")
         if kind not in FIELD_PROVENANCE_KINDS:
             hint = ' (hint: use kind="derived", origin="calculated")' if kind == "calculated" else (f' (hint: {kind!r} belongs in origin, not kind; use kind="sourced" or "derived" with origin={kind!r})' if kind in VALUE_ORIGINS else "")

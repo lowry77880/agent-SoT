@@ -1,0 +1,164 @@
+{
+  "id": "doc.k05",
+  "kind": "document",
+  "history": [
+    "evt-0020",
+    "evt-0021"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "document_code": "K05.pdf",
+        "section_refs": [
+          "§3.19",
+          "§3.20",
+          "§3.23"
+        ]
+      },
+      "title": "White Rose K05 — Transport & Storage FEED Summary",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "feed.lead",
+        "timestamp": "2026-12-30T12:15:44-06:00",
+        "rationale": "Register K05 source document for pipeline uprating, monitoring, and well sizing decisions",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K05.pdf"
+          }
+        ]
+      },
+      "event_id": "evt-0020"
+    },
+    "2": {
+      "version": 2,
+      "status": "Verified",
+      "data": {
+        "document_code": "K05.pdf",
+        "section_refs": [
+          "§3.19",
+          "§3.20",
+          "§3.23"
+        ],
+        "page_coverage": [
+          {
+            "page": 30,
+            "state": "text_parsed",
+            "confidence": 0.95,
+            "linked_entities": [
+              "decision.pipeline_pressure_uprating",
+              "ra.offshore_booster_pumps",
+              "decision.storage_monitoring",
+              "ra.fibre_optic_dts_das"
+            ],
+            "notes": "K05 §3.19-3.20 pipeline uprating and storage monitoring"
+          },
+          {
+            "page": 31,
+            "state": "text_parsed",
+            "confidence": 0.95,
+            "linked_entities": [
+              "decision.storage_monitoring",
+              "ra.fibre_optic_dts_das"
+            ],
+            "notes": "K05 §3.20 DTS/DAS rejection rationale"
+          },
+          {
+            "page": 33,
+            "state": "text_parsed",
+            "confidence": 0.95,
+            "linked_entities": [
+              "decision.well_sizing",
+              "ra.tubing_4_5in",
+              "ra.downhole_choking",
+              "system.offshore_wells"
+            ],
+            "notes": "K05 §3.23 5-1/2 in tubing and downhole choking rejection"
+          }
+        ]
+      },
+      "title": "White Rose K05 — Transport & Storage FEED Summary",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "feed.lead",
+        "timestamp": "2026-12-30T12:15:44-06:00",
+        "rationale": "Record artifact page coverage on doc.k05",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K05.pdf"
+          }
+        ]
+      },
+      "event_id": "evt-0021"
+    }
+  },
+  "version": 2,
+  "status": "Verified",
+  "data": {
+    "document_code": "K05.pdf",
+    "section_refs": [
+      "§3.19",
+      "§3.20",
+      "§3.23"
+    ],
+    "page_coverage": [
+      {
+        "page": 30,
+        "state": "text_parsed",
+        "confidence": 0.95,
+        "linked_entities": [
+          "decision.pipeline_pressure_uprating",
+          "ra.offshore_booster_pumps",
+          "decision.storage_monitoring",
+          "ra.fibre_optic_dts_das"
+        ],
+        "notes": "K05 §3.19-3.20 pipeline uprating and storage monitoring"
+      },
+      {
+        "page": 31,
+        "state": "text_parsed",
+        "confidence": 0.95,
+        "linked_entities": [
+          "decision.storage_monitoring",
+          "ra.fibre_optic_dts_das"
+        ],
+        "notes": "K05 §3.20 DTS/DAS rejection rationale"
+      },
+      {
+        "page": 33,
+        "state": "text_parsed",
+        "confidence": 0.95,
+        "linked_entities": [
+          "decision.well_sizing",
+          "ra.tubing_4_5in",
+          "ra.downhole_choking",
+          "system.offshore_wells"
+        ],
+        "notes": "K05 §3.23 5-1/2 in tubing and downhole choking rejection"
+      }
+    ]
+  },
+  "title": "White Rose K05 — Transport & Storage FEED Summary",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "feed.lead",
+    "timestamp": "2026-12-30T12:15:44-06:00",
+    "rationale": "Record artifact page coverage on doc.k05",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "K05.pdf"
+      }
+    ]
+  },
+  "materialized": true
+}

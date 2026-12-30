@@ -324,6 +324,8 @@ def _resolve_single_read(a, st, snap, set_id, target, suspect_items=None):
     from .aliases import resolve_entity_alias
     from .read_status import enrich_entity_read
     canon_target, alias_meta = resolve_entity_alias(st, target, snap_entities=snap["entities"])
+    if isinstance(alias_meta, dict) and alias_meta.get("ambiguous"):
+        raise SotError(f"ambiguous target '{target}': matches {', '.join(alias_meta.get('candidates') or [])}")
     target = canon_target
     issue_matches = [i for i in st["issues"] if i["id"] == target] if target else []
     if target is None or target == "state":

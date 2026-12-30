@@ -600,7 +600,7 @@ def apply_event(st, ev):
             "decision": p.get("decision", "approved"),
             "scope": p.get("scope"),
             "conditions": p.get("conditions"),
-            "target_version": p.get("target_version"),
+            "target_version": p.get("target_version"), "change_request": p.get("change_request") or ev.get("change_request"), "payload_hash": p.get("payload_hash"), "seq": ev.get("seq"),
             "actor": ev.get("actor"), "party": p.get("party") or ev.get("party"), "principal_type": ev.get("principal_type"),
             "role": ev.get("role"),
             "timestamp": ev.get("timestamp"),

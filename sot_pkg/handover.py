@@ -1,6 +1,7 @@
 """Phase handover briefing and cold-start orientation summaries for FR-16/FR-25/FR-08/FR-26."""
 from .gov_principals import list_subsystem_maturity
 from .gov_rules import is_hold_item_open, query_rejected_alternatives
+from .provenance import is_provenance_conflicted
 
 
 def governance_v2_orientation_summary(st):
@@ -122,9 +123,33 @@ def build_handover_brief(st, scope=None, phase=None):
     interfaces = []
     maturity = []
 
+    def _entity_citations(ent):
+        cites, seen = [], set()
+        for fk, fmeta in sorted((ent.get("field_provenance") or {}).items()):
+            if not isinstance(fmeta, dict):
+                continue
+            for src in (fmeta.get("sources") or []):
+                if isinstance(src, dict):
+                    doc = str(src.get("document") or "").strip()
+                    pg = src.get("page")
+                    ref = f"{doc} p.{pg}" if doc and pg is not None else (doc or str(src.get("ref") or ""))
+                else:
+                    ref = str(src).strip()
+                if ref and ref not in seen:
+                    seen.add(ref)
+                    cites.append(ref)
+        for ev_item in ((ent.get("provenance") or {}).get("evidence") or []):
+            ref = str(ev_item.get("ref") or "").strip() if isinstance(ev_item, dict) else str(ev_item).strip()
+            if ref and ref not in seen:
+                seen.add(ref)
+                cites.append(ref)
+        return cites
+
+    in_scope_ids = set()
     for sid, ent in sorted(ents.items()):
         if not isinstance(ent, dict) or not _in_scope(sid, ent, scope):
             continue
+        in_scope_ids.add(sid)
         k = ent.get("kind")
         d = ent.get("data") or {}
         if k == "hold_item" and is_hold_item_open(ent):
@@ -149,6 +174,7 @@ def build_handover_brief(st, scope=None, phase=None):
                 "subject": sid, "kind": k, "title": ent.get("title"),
                 "version": ent.get("version"), "status": ent.get("status"),
                 "maturity_level": d.get("maturity_level"),
+                "citations": _entity_citations(ent),
             })
         if "maturity_level" in d or "completed_gates" in d:
             maturity.append({
@@ -165,22 +191,45 @@ def build_handover_brief(st, scope=None, phase=None):
                     "subject": sid, "field": fk, "value": d.get(fk),
                     "rationale": fmeta.get("rationale"), "sources": fmeta.get("sources") or [],
                 })
-            elif fkind == "conflicted":
+            elif is_provenance_conflicted(fmeta):
                 open_conflicts.append({
                     "subject": sid, "field": fk, "value": d.get(fk),
                     "competing": fmeta.get("competing") or [],
                 })
 
-    for iss in (st.get("issues") or {}).values():
-        if iss.get("status") != "Resolved":
-            if not scope or scope.lower() in (str(iss.get("id", "")) + " " + str(iss.get("summary", ""))).lower():
-                open_conflicts.append({"issue_id": iss.get("id"), "summary": iss.get("summary"), "status": iss.get("status")})
+    raw_issues = st.get("issues") or []
+    issues_iter = raw_issues.values() if isinstance(raw_issues, dict) else raw_issues
+    for iss in issues_iter:
+        if not isinstance(iss, dict):
+            continue
+        ist = str(iss.get("state") or iss.get("status") or "open").strip().lower()
+        if ist not in ("resolved", "closed"):
+            affects = iss.get("affects") or []
+            if not scope or any(a in in_scope_ids for a in affects) or scope.lower() in (
+                str(iss.get("id", "")) + " " + str(iss.get("summary", "")) + " " + " ".join(str(a) for a in affects)
+            ).lower():
+                open_conflicts.append({
+                    "issue_id": iss.get("id"), "summary": iss.get("summary"),
+                    "status": iss.get("state") or iss.get("status") or "open",
+                    "severity": iss.get("severity"), "affects": affects,
+                })
 
     unpropagated = []
     for bid, b in sorted((st.get("bindings") or {}).items()):
         if b.get("retired"):
             continue
         if b.get("run_state") != "up_to_date":
+            if scope:
+                s_low = scope.lower()
+                b_subj = str(b.get("subject") or "")
+                b_inps = b.get("inputs") or {}
+                inp_vals = list(b_inps.values()) if isinstance(b_inps, dict) else list(b_inps)
+                refs_in_scope = (
+                    s_low in bid.lower() or s_low in b_subj.lower() or b_subj in in_scope_ids
+                    or any(isinstance(v, str) and (v in in_scope_ids or v.split(".", 1)[0] in in_scope_ids or any(v == sid or v.startswith(sid + ".") for sid in in_scope_ids) or s_low in v.lower()) for v in inp_vals)
+                )
+                if not refs_in_scope:
+                    continue
             unpropagated.append({"binding": bid, "run_state": b.get("run_state"), "status": b.get("status")})
 
     rejected = query_rejected_alternatives(st, subsystem=scope, phase=phase) if scope else query_rejected_alternatives(st, phase=phase)

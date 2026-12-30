@@ -164,7 +164,7 @@ def main(argv=None):
     p.add_argument("--data", dest="data", help="entity/event data JSON string or @file (wrapped into payload.data for entity creation/revision)")
     p.add_argument("--payload", dest="payload", help="full raw event payload JSON string or @file (alternative to --data)")
     p.add_argument("--change-request", "--cr", dest="change_request", help="approved change_request ID (required under post-baseline change control)")
-    p.add_argument("--field-provenance", dest="field_provenance", help="per-field provenance JSON object or @file ({field: {kind, sources:[{document,page?,table?,ref?}], competing:[{value,source}], rationale?, decision_ref?}})")
+    p.add_argument("--field-provenance", dest="field_provenance", help="per-field provenance JSON object or @file ({field: {basis: cited|derived|measured|decided|assumed|inherited|projected, sources:[{document,page?,table?,ref?}], competing:[{value,source}], rationale?, decision_ref?}})")
     p.add_argument("--supersedes-calc", dest="supersedes_calc", action="append", default=None, help="record calc basis on a specified field: '<binding>:<output>' or '<field>=<binding>:<output>'")
     p.add_argument("--posture", choices=["governing", "candidate"], default="governing", help="claim posture (candidate never overwrites governing values)")
     p.add_argument("--unset", help="comma-separated data keys to delete on entity.revised (null-tombstone; also removes orphaned field_provenance)")

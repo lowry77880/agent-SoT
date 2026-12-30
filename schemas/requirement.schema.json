@@ -28,10 +28,10 @@
       "description": "Lowest to highest precedence.",
       "items": {
         "enum": [
-          "national_code",
-          "state_local",
+          "regulatory",
+          "policy",
           "owner",
-          "builder"
+          "delivery"
         ]
       }
     },
@@ -74,11 +74,12 @@
         "properties": {
           "layer": {
             "enum": [
-              "national_code",
-              "state_local",
+              "regulatory",
+              "policy",
               "owner",
-              "builder"
-            ]
+              "delivery"
+            ],
+            "description": "Default domain-neutral requirement layers; runtime validation binds this enum to manifest.json requirement_layers."
           },
           "source": {
             "type": "string"
@@ -153,15 +154,13 @@
             "properties": {
               "role": {
                 "enum": [
-                  "architect",
-                  "structural_engineer",
-                  "energy_modeler",
-                  "homeowner",
-                  "general_contractor",
-                  "inspector",
-                  "code_official",
+                  "admin",
+                  "contributor",
+                  "reviewer",
+                  "observer",
                   "system"
-                ]
+                ],
+                "description": "Default domain-neutral roles; runtime validation binds this enum to manifest.json roles."
               },
               "actor": {
                 "type": "string",

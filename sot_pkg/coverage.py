@@ -120,7 +120,7 @@ def summarize_page_coverage(records):
         "parsed_pages": parsed_count,
         "unparsed_pages": sorted(p for p in unparsed_pages if isinstance(p, int)),
         "counts_by_state": counts,
-        "coverage_ratio": round(parsed_count / total, 4) if total else 1.0,
+        "coverage_ratio": round(parsed_count / total, 4) if total else None,
         "has_unparsed": bool(unparsed_pages),
     }
 

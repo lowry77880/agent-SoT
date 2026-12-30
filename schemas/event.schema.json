@@ -67,15 +67,13 @@
     },
     "role": {
       "enum": [
-        "architect",
-        "structural_engineer",
-        "energy_modeler",
-        "homeowner",
-        "general_contractor",
-        "inspector",
-        "code_official",
+        "admin",
+        "contributor",
+        "reviewer",
+        "observer",
         "system"
-      ]
+      ],
+      "description": "Default domain-neutral roles; runtime validation binds this enum to manifest.json roles."
     },
     "timestamp": {
       "type": "string",

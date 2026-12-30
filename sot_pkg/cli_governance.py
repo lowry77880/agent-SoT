@@ -257,6 +257,10 @@ def cmd_approve(a):
         payload["target_version"] = target_version
     if getattr(a, "party", None):
         payload["party"] = a.party
+    if getattr(a, "change_request", None):
+        payload["change_request"] = a.change_request
+    if getattr(a, "payload_hash", None):
+        payload["payload_hash"] = a.payload_hash
     ev = {
         "type": "approval.recorded",
         "subject": sid,

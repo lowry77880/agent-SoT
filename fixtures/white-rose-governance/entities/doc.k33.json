@@ -1,0 +1,110 @@
+{
+  "id": "doc.k33",
+  "kind": "document",
+  "history": [
+    "evt-0024",
+    "evt-0025"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "document_code": "K33.pdf",
+        "section_refs": [
+          "§6.2.4.2 p.62"
+        ]
+      },
+      "title": "White Rose K33 — Barmston Landfall FEED Report",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "feed.lead",
+        "timestamp": "2026-12-30T12:15:45-06:00",
+        "rationale": "Register K33 source document for Barmston landfall method decision",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K33.pdf"
+          }
+        ]
+      },
+      "event_id": "evt-0024"
+    },
+    "2": {
+      "version": 2,
+      "status": "Verified",
+      "data": {
+        "document_code": "K33.pdf",
+        "section_refs": [
+          "§6.2.4.2 p.62"
+        ],
+        "page_coverage": [
+          {
+            "page": 62,
+            "state": "text_parsed",
+            "confidence": 0.95,
+            "linked_entities": [
+              "decision.landfall_method",
+              "ra.direct_pipe_landfall"
+            ],
+            "notes": "K33 §6.2.4.2 direct-pipe diameter limit 800-1500 mm"
+          }
+        ]
+      },
+      "title": "White Rose K33 — Barmston Landfall FEED Report",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "feed.lead",
+        "timestamp": "2026-12-30T12:15:45-06:00",
+        "rationale": "Record artifact page coverage on doc.k33",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K33.pdf"
+          }
+        ]
+      },
+      "event_id": "evt-0025"
+    }
+  },
+  "version": 2,
+  "status": "Verified",
+  "data": {
+    "document_code": "K33.pdf",
+    "section_refs": [
+      "§6.2.4.2 p.62"
+    ],
+    "page_coverage": [
+      {
+        "page": 62,
+        "state": "text_parsed",
+        "confidence": 0.95,
+        "linked_entities": [
+          "decision.landfall_method",
+          "ra.direct_pipe_landfall"
+        ],
+        "notes": "K33 §6.2.4.2 direct-pipe diameter limit 800-1500 mm"
+      }
+    ]
+  },
+  "title": "White Rose K33 — Barmston Landfall FEED Report",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "feed.lead",
+    "timestamp": "2026-12-30T12:15:45-06:00",
+    "rationale": "Record artifact page coverage on doc.k33",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "K33.pdf"
+      }
+    ]
+  },
+  "materialized": true
+}

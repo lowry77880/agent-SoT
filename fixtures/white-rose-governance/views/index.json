@@ -1,11 +1,11 @@
 {
   "generated_from": "events/events.jsonl",
-  "log_head": "7b8dd04d7f922fbc870de9838203470c598202c4cab3d28eb1d3129a0462e279",
-  "head_event": "evt-0017",
+  "log_head": "e9c8e188ef7332d6d9edd7c15e162004f720e8477d3df55e282f03e5e7701fc8",
+  "head_event": "evt-0025",
   "default_input_set": "baseline-v1",
   "counts": {
-    "events": 17,
-    "entities": 15,
+    "events": 25,
+    "entities": 19,
     "input_sets": 1,
     "input_sets_active": 1,
     "bindings": 0,
@@ -18,13 +18,17 @@
   "status_counts": {
     "Preliminary": 5,
     "Calculated": 0,
-    "Verified": 12
+    "Verified": 16
   },
   "entities": [
     "decision.landfall_method (decision v1, Verified)",
     "decision.pipeline_pressure_uprating (decision v1, Verified)",
     "decision.storage_monitoring (decision v1, Verified)",
     "decision.well_sizing (decision v1, Verified)",
+    "doc.k02 (document v2, Verified)",
+    "doc.k05 (document v2, Verified)",
+    "doc.k12 (document v2, Verified)",
+    "doc.k33 (document v2, Verified)",
     "hold.tp13_thermal_relief (hold_item v1, Preliminary)",
     "if.tp13_opp_ts (interface_boundary v1, Verified)",
     "project.white_rose_governance (project v1, Preliminary)",

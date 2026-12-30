@@ -1,0 +1,130 @@
+{
+  "id": "doc.k02",
+  "kind": "document",
+  "history": [
+    "evt-0018",
+    "evt-0019"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "document_code": "K02.pdf",
+        "section_refs": [
+          "§2.3 Tables 2.5-2.6"
+        ]
+      },
+      "title": "White Rose K02 — Overall Process Basis of Design",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "feed.lead",
+        "timestamp": "2026-12-30T12:15:38-06:00",
+        "rationale": "Register K02 source document for TP-13 battery limit parameters",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K02.pdf"
+          }
+        ]
+      },
+      "event_id": "evt-0018"
+    },
+    "2": {
+      "version": 2,
+      "status": "Verified",
+      "data": {
+        "document_code": "K02.pdf",
+        "section_refs": [
+          "§2.3 Tables 2.5-2.6"
+        ],
+        "page_coverage": [
+          {
+            "page": 18,
+            "state": "table_parsed",
+            "confidence": 0.95,
+            "linked_entities": [
+              "spec.tp13_co2_export",
+              "if.tp13_opp_ts"
+            ],
+            "notes": "K02 §2.3 Table 2.5 TP-13 battery limit pressure/temp"
+          },
+          {
+            "page": 19,
+            "state": "table_parsed",
+            "confidence": 0.95,
+            "linked_entities": [
+              "spec.tp13_co2_export",
+              "if.tp13_opp_ts"
+            ],
+            "notes": "K02 §2.3 Table 2.6 TP-13 CO2 flow envelope"
+          }
+        ]
+      },
+      "title": "White Rose K02 — Overall Process Basis of Design",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "feed.lead",
+        "timestamp": "2026-12-30T12:15:44-06:00",
+        "rationale": "Record artifact page coverage on doc.k02",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K02.pdf"
+          }
+        ]
+      },
+      "event_id": "evt-0019"
+    }
+  },
+  "version": 2,
+  "status": "Verified",
+  "data": {
+    "document_code": "K02.pdf",
+    "section_refs": [
+      "§2.3 Tables 2.5-2.6"
+    ],
+    "page_coverage": [
+      {
+        "page": 18,
+        "state": "table_parsed",
+        "confidence": 0.95,
+        "linked_entities": [
+          "spec.tp13_co2_export",
+          "if.tp13_opp_ts"
+        ],
+        "notes": "K02 §2.3 Table 2.5 TP-13 battery limit pressure/temp"
+      },
+      {
+        "page": 19,
+        "state": "table_parsed",
+        "confidence": 0.95,
+        "linked_entities": [
+          "spec.tp13_co2_export",
+          "if.tp13_opp_ts"
+        ],
+        "notes": "K02 §2.3 Table 2.6 TP-13 CO2 flow envelope"
+      }
+    ]
+  },
+  "title": "White Rose K02 — Overall Process Basis of Design",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "feed.lead",
+    "timestamp": "2026-12-30T12:15:44-06:00",
+    "rationale": "Record artifact page coverage on doc.k02",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "K02.pdf"
+      }
+    ]
+  },
+  "materialized": true
+}

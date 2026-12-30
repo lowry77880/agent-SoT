@@ -51,6 +51,7 @@ _BUILTIN_LIST = [
     # Length (SI: m)
     _u("m", "length", "m", 1.0),
     _u("mm", "length", "m", 1e-3),
+    _u("um", "length", "m", 1e-6, aliases=("µm", "micron", "microns", "micrometer", "micrometers", "micrometre", "micrometres")),
     _u("cm", "length", "m", 1e-2),
     _u("km", "length", "m", 1e3),
     _u("in", "length", "m", 0.0254),
@@ -84,7 +85,8 @@ _BUILTIN_LIST = [
     _u("kg", "mass", "kg", 1.0),
     _u("g", "mass", "kg", 1e-3),
     _u("mg", "mass", "kg", 1e-6),
-    _u("t", "mass", "kg", 1e3, aliases=("tonne",)),
+    _u("t", "mass", "kg", 1e3, aliases=("tonne", "tonnes")),
+    _u("Mt", "mass", "kg", 1e9, aliases=("megatonne", "megatonnes", "Mt_CO2")),
     _u("lb", "mass", "kg", 0.45359237, aliases=("lbm",)),
     # Mass flow (SI: kg/s)
     _u("kg/s", "mass_flow", "kg/s", 1.0),
@@ -184,6 +186,10 @@ _BUILTIN_LIST = [
     _u("Hz", "frequency", "Hz", 1.0),
     _u("kHz", "frequency", "Hz", 1e3),
     _u("MHz", "frequency", "Hz", 1e6),
+    # Currency (GBP)
+    _u("GBP", "currency", "GBP", 1.0, aliases=("£", "gbp")),
+    _u("kGBP", "currency", "GBP", 1e3, aliases=("£k", "GBP_k")),
+    _u("MGBP", "currency", "GBP", 1e6, aliases=("£M", "GBP_M")),
     # Dimensionless
     _u("1", "dimensionless", "1", 1.0, aliases=("ratio",)),
 ]

@@ -1,14 +1,18 @@
 # Agent index (materialized from events/events.jsonl; do not edit)
 
-- events: 17 (head 7b8dd04d7f92)
+- events: 25 (head e9c8e188ef73)
 - default_input_set: baseline-v1
-- active: 15 entities, 1 input_sets (0 historical), 0 bindings (0 retired), 0 open issues (0 resolved)
+- active: 19 entities, 1 input_sets (0 historical), 0 bindings (0 retired), 0 open issues (0 resolved)
 
 ## entities
 - decision.landfall_method (decision v1, Verified)
 - decision.pipeline_pressure_uprating (decision v1, Verified)
 - decision.storage_monitoring (decision v1, Verified)
 - decision.well_sizing (decision v1, Verified)
+- doc.k02 (document v2, Verified)
+- doc.k05 (document v2, Verified)
+- doc.k12 (document v2, Verified)
+- doc.k33 (document v2, Verified)
 - hold.tp13_thermal_relief (hold_item v1, Preliminary)
 - if.tp13_opp_ts (interface_boundary v1, Verified)
 - project.white_rose_governance (project v1, Preliminary)

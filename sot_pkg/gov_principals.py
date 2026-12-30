@@ -140,38 +140,51 @@ def read_bypass_audit(root=None):
     return out
 
 
-def ent_requires_human(ent):
+def ent_human_trigger(ent, authority_policy_mode="off"):
+    """Return human-readable reason why ent requires a human principal, or None."""
     if not isinstance(ent, dict):
-        return False
+        return None
     d = ent.get("data") or {}
     for k in ("approval_tier", "governance_tier", "criticality"):
-        if str(d.get(k, "")).strip().lower() in HUMAN_REQUIRED_TIERS:
-            return True
-    if d.get("safety_critical") is True or d.get("commercial_commitment") is True:
-        return True
-    tags = {str(t).strip().lower() for t in (ent.get("tags") or [])}
-    return bool(tags & HUMAN_REQUIRED_TIERS)
+        val = str(d.get(k, "")).strip().lower()
+        if val in HUMAN_REQUIRED_TIERS:
+            return f"data.{k}='{val}'"
+    if d.get("safety_critical") is True:
+        return "data.safety_critical=true"
+    if d.get("commercial_commitment") is True:
+        return "data.commercial_commitment=true"
+    mode = str(authority_policy_mode or "off").strip().lower()
+    if mode != "off":
+        tags = sorted({str(t).strip().lower() for t in (ent.get("tags") or [])} & HUMAN_REQUIRED_TIERS)
+        if tags:
+            return f"tag '{tags[0]}' (authority_policy={mode})"
+    return None
 
 
-def check_human_principal(ev, subject, action_desc):
+def ent_requires_human(ent, authority_policy_mode="off"):
+    return ent_human_trigger(ent, authority_policy_mode=authority_policy_mode) is not None
+
+
+def check_human_principal(ev, subject, action_desc, trigger=None):
     errs = []
     ptype = ev.get("principal_type") or get_principal_context().get("principal_type", "agent")
     assurance = ev.get("actor_assurance") or core.get_actor_assurance()
     rationale = (ev.get("rationale") or (ev.get("payload") or {}).get("rationale") or "").strip()
+    trig_s = f" (triggered by {trigger})" if trigger else ""
     if ptype != "human":
         errs.append((
             "FR-22.human_principal_required",
-            f"[FR-22.human_principal_required] {action_desc} for '{subject}' requires principal_type='human', got {ptype!r}",
+            f"[FR-22.human_principal_required] {action_desc} for '{subject}'{trig_s} requires principal_type='human', got {ptype!r}",
         ))
     if assurance != "token_bound":
         errs.append((
             "FR-22.token_bound_assurance_required",
-            f"[FR-22.token_bound_assurance_required] {action_desc} for '{subject}' requires token_bound assurance, got {assurance!r}",
+            f"[FR-22.token_bound_assurance_required] {action_desc} for '{subject}'{trig_s} requires token_bound assurance, got {assurance!r}",
         ))
     if not rationale:
         errs.append((
             "FR-22.rationale_required",
-            f"[FR-22.rationale_required] {action_desc} for '{subject}' requires a non-empty approval rationale",
+            f"[FR-22.rationale_required] {action_desc} for '{subject}'{trig_s} requires a non-empty approval rationale",
         ))
     return errs
 

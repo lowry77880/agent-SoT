@@ -148,8 +148,13 @@ def resolve_entity_alias(st, target, snap_entities=None):
                 "matched_alias": orig,
                 "match_type": "exact_alias",
             }
-        # Multiple entities share exact alias: return ambiguous info without silently guessing
-        return target, None
+        # Multiple entities share exact alias: return explicit ambiguous metadata without silently guessing
+        return target, {
+            "input": target,
+            "ambiguous": True,
+            "candidates": sorted({m[0] for m in matches}),
+            "match_type": "ambiguous_alias",
+        }
 
     # 2. Case-insensitive exact entity ID or title match
     ci_matches = []
@@ -165,6 +170,13 @@ def resolve_entity_alias(st, target, snap_entities=None):
             "canonical_id": eid,
             "matched_alias": orig,
             "match_type": mtype,
+        }
+    if len(ci_matches) > 1:
+        return target, {
+            "input": target,
+            "ambiguous": True,
+            "candidates": sorted({m[0] for m in ci_matches}),
+            "match_type": "ambiguous_title_or_id",
         }
 
     # Never fuzzy-match canonical kind.slug IDs onto a different entity (e.g. t212_23b vs t212_23a)
@@ -202,7 +214,12 @@ def resolve_entity_alias(st, target, snap_entities=None):
     top = ranked[0]
     # Only resolve if top entity is strictly closer than runner-up (unambiguous)
     if len(ranked) > 1 and ranked[1][0] == top[0] and ranked[1][1] == top[1]:
-        return target, None
+        return target, {
+            "input": target,
+            "ambiguous": True,
+            "candidates": sorted({r[2] for r in ranked if r[0] == top[0] and r[1] == top[1]}),
+            "match_type": "ambiguous_fuzzy",
+        }
     dist, _, eid, matched_term, src_kind = top
     return eid, {
         "input": target,

@@ -1,7 +1,8 @@
 """Clean-room governance rules: FR-16, FR-25, FR-08 and unified commit-time gate (stdlib only)."""
 from fnmatch import fnmatchcase
+import hashlib
 
-from .core import SotError
+from .core import SotError, canonical
 from .gov_principals import (
     HUMAN_REQUIRED_TIERS,
     MATURITY_LEVELS,
@@ -10,6 +11,7 @@ from .gov_principals import (
     audit_log_path,
     check_human_principal,
     clear_principal_context,
+    ent_human_trigger,
     ent_requires_human,
     get_principal_context,
     list_subsystem_maturity,
@@ -19,6 +21,9 @@ from .gov_principals import (
     set_principal_context,
     validate_maturity_fields,
 )
+
+_METADATA_ONLY_DATA_KEYS = frozenset({"maturity_level", "completed_gates", "aliases", "page_coverage"})
+_BOUNDARY_PROTECTED_KEYS = frozenset({"parties", "controlled_targets", "parameters", "scope_targets"})
 
 HOLD_KINDS = ("HOLD", "TBC", "TBD", "deferred_next_phase")
 HOLD_CLOSED_STATUSES = frozenset({"closed", "resolved", "cleared", "superseded", "withdrawn"})
@@ -241,17 +246,118 @@ def matching_interface_boundaries(st, subject, field=None):
     return found
 
 
-def requires_human_approval(st, subject, ent=None):
-    """True when approving/finalizing subject requires a token-bound human principal."""
+def _authority_policy_mode(st):
+    """Return active authority_policy mode ('off'|'warn'|'enforce') without failing on minimal stores."""
+    try:
+        from .governance import load_authority_policy
+        pol = load_authority_policy(st=st)
+        if isinstance(pol, dict):
+            return str(pol.get("mode") or "off").strip().lower()
+    except Exception:
+        pass
+    return "off"
+
+
+def human_approval_trigger(st, subject, ent=None):
+    """Return human-readable reason why subject requires a token-bound human principal, or None."""
     ents = st.get("entities") or {}
     cur = ent if ent is not None else ents.get(subject)
-    if ent_requires_human(cur):
-        return True
+    mode = _authority_policy_mode(st)
+    trig = ent_human_trigger(cur, authority_policy_mode=mode)
+    if trig:
+        return trig
     if isinstance(cur, dict) and cur.get("kind") == "change_request":
         for tid in _cr_targets(st, cur):
-            if ent_requires_human(ents.get(tid)) or matching_interface_boundaries(st, tid):
-                return True
-    return bool(matching_interface_boundaries(st, subject))
+            t_trig = ent_human_trigger(ents.get(tid), authority_policy_mode=mode)
+            if t_trig:
+                return f"CR target '{tid}' ({t_trig})"
+            bnds = matching_interface_boundaries(st, tid)
+            if bnds:
+                return f"CR target '{tid}' controlled by interface_boundary '{bnds[0][0]}'"
+    bnds = matching_interface_boundaries(st, subject)
+    if bnds:
+        return f"interface_boundary '{bnds[0][0]}'"
+    return None
+
+
+def requires_human_approval(st, subject, ent=None):
+    """True when approving/finalizing subject requires a token-bound human principal."""
+    return human_approval_trigger(st, subject, ent=ent) is not None
+
+
+def _changed_data_keys(before, p_data):
+    if not isinstance(p_data, dict):
+        return set()
+    b_data = (before.get("data") or {}) if isinstance(before, dict) else {}
+    return {k for k, v in p_data.items() if b_data.get(k) != v}
+
+
+def _is_metadata_only_revision(before, p, new_status, old_status):
+    if before is None or new_status != old_status:
+        return False
+    p_data = p.get("data")
+    if not isinstance(p_data, dict):
+        return False
+    changed = _changed_data_keys(before, p_data)
+    if not changed or not (changed <= _METADATA_ONLY_DATA_KEYS):
+        return False
+    if p.get("field_provenance"):
+        return False
+    if "title" in p and p.get("title") != before.get("title"):
+        return False
+    if "kind" in p and p.get("kind") != before.get("kind"):
+        return False
+    return True
+
+
+def _is_candidate_only_revision(before, p, new_status, old_status):
+    if before is None or new_status != old_status:
+        return False
+    p_data = p.get("data")
+    if not isinstance(p_data, dict):
+        return False
+    changed = _changed_data_keys(before, p_data)
+    if not changed:
+        return False
+    from .candidate_ops import is_candidate_only_field_update
+    b_data = before.get("data") or {}
+    for k in changed:
+        nv, ov = p_data.get(k), b_data.get(k)
+        if is_candidate_only_field_update(ov, nv):
+            continue
+        if isinstance(nv, dict) and "$candidates" in nv:
+            if isinstance(ov, dict) and "$candidates" in ov:
+                if nv.get("value") == ov.get("value") and nv.get("governing") == ov.get("governing"):
+                    continue
+            elif ov is None and "value" not in nv and "governing" not in nv:
+                continue
+        return False
+    return True
+
+
+def compute_change_payload_hash(ev_or_data):
+    """Return canonical SHA-256 hex digest for binding an approval to a specific change payload."""
+    if isinstance(ev_or_data, dict) and "type" in ev_or_data and "payload" in ev_or_data:
+        p = ev_or_data.get("payload") if isinstance(ev_or_data.get("payload"), dict) else {}
+        body = p.get("data") if ev_or_data.get("type") == "entity.revised" and isinstance(p.get("data"), dict) else p
+    else:
+        body = ev_or_data
+    return hashlib.sha256(canonical(body).encode("utf-8")).hexdigest()
+
+
+def _event_seq(rec_or_ev):
+    if not isinstance(rec_or_ev, dict):
+        return None
+    s = rec_or_ev.get("seq")
+    if isinstance(s, int):
+        return s
+    eid = rec_or_ev.get("event_id")
+    if isinstance(eid, str) and eid.startswith("evt-"):
+        try:
+            return int(eid.split("-", 1)[1])
+        except ValueError:
+            return None
+    return None
 
 
 def _resolve_approval_party(rec_or_ev, boundary_data):
@@ -269,30 +375,86 @@ def _resolve_approval_party(rec_or_ev, boundary_data):
     return None
 
 
-def _check_dual_party(st, target_sid, cr_id=None, field=None):
+def _approval_eligibility(st, rec, target_sid, cr_id, ev, before, consumed_ids):
+    """Return 'ok', 'payload_mismatch', or 'ineligible' for one approval record."""
+    if rec.get("decision", "approved") != "approved":
+        return "ineligible"
+    eid = rec.get("event_id")
+    if eid and consumed_ids and eid in consumed_ids:
+        return "ineligible"
+    subj = rec.get("subject")
+    rec_cr = rec.get("change_request")
+    is_cr_approval = bool(cr_id and (subj == cr_id or (subj == target_sid and rec_cr == cr_id)))
+    is_direct = (subj == target_sid and (not rec_cr or rec_cr == cr_id))
+    if not (is_cr_approval or is_direct):
+        return "ineligible"
+
+    # Reject reuse of approvals from an already implemented/closed CR (except when advancing the CR itself)
+    if is_cr_approval and ev is not None and ev.get("subject") != cr_id:
+        cr_ent = (st.get("entities") or {}).get(cr_id)
+        if isinstance(cr_ent, dict):
+            cr_st = str((cr_ent.get("data") or {}).get("cr_status", "")).strip().lower()
+            if cr_st in ("implemented", "closed"):
+                return "ineligible"
+
+    # Bind direct entity approvals to the target's current version and post-last-write sequence (FR-08 3f)
+    if before is not None and (ev is None or ev.get("subject") == target_sid):
+        tv = rec.get("target_version")
+        if is_direct and tv is not None and tv != before.get("version"):
+            return "ineligible"
+        rec_seq = _event_seq(rec)
+        hist = before.get("history") or []
+        if rec_seq is not None and hist:
+            last_seq = _event_seq({"event_id": hist[-1]})
+            if last_seq is not None and rec_seq <= last_seq:
+                return "ineligible"
+
+    # Bind to payload_hash when recorded on the approval
+    req_hash = rec.get("payload_hash")
+    if req_hash and ev is not None and ev.get("type") in ("entity.revised", "stage.written", "governing.set"):
+        if compute_change_payload_hash(ev) != req_hash:
+            return "payload_mismatch"
+    return "ok"
+
+
+def _check_dual_party(st, target_sid, cr_id=None, field=None, ev=None, before=None, bounds_override=None, consumed_ids=None):
     errs = []
-    bounds = matching_interface_boundaries(st, target_sid, field=field)
+    bounds = bounds_override if bounds_override is not None else matching_interface_boundaries(st, target_sid, field=field)
     if not bounds:
         return errs
-    subj_set = {s for s in (cr_id, target_sid) if s}
+    cur_before = before if before is not None else (st.get("entities") or {}).get(target_sid)
+    used_ids = set()
     for bid, bent in bounds:
         bd = bent.get("data") or {}
         req_parties = {str(p).strip() for p in (bd.get("parties") or []) if isinstance(p, str) and p.strip()}
-        by_party, by_actor = {}, {}
+        by_party, by_actor, mismatched_parties = {}, {}, set()
         for rec in (st.get("approvals") or []):
-            if rec.get("subject") not in subj_set or rec.get("decision", "approved") != "approved":
+            elig = _approval_eligibility(st, rec, target_sid, cr_id, ev, cur_before, consumed_ids)
+            if elig == "ineligible":
                 continue
             party = _resolve_approval_party(rec, bd)
-            if party and party in req_parties:
-                actor = rec.get("actor") or rec.get("role") or "unknown"
-                by_party[party] = actor
-                by_actor.setdefault(actor, set()).add(party)
+            if not (party and party in req_parties):
+                continue
+            if elig == "payload_mismatch":
+                mismatched_parties.add(party)
+                continue
+            actor = rec.get("actor") or rec.get("role") or "unknown"
+            by_party[party] = actor
+            by_actor.setdefault(actor, set()).add(party)
+            if rec.get("event_id"):
+                used_ids.add(rec["event_id"])
+        for mp in sorted(mismatched_parties - set(by_party.keys())):
+            errs.append((
+                "FR-08.approval_payload_mismatch",
+                f"[FR-08.approval_payload_mismatch] party '{mp}' approval on '{target_sid}' (interface_boundary '{bid}') "
+                f"is bound to a different payload_hash and cannot authorize this change",
+            ))
         missing = sorted(req_parties - set(by_party.keys()))
         if missing:
             errs.append((
                 "FR-08.dual_party_approval_required",
                 f"[FR-08.dual_party_approval_required] interface_boundary '{bid}' controls '{target_sid}'; "
-                f"approved parties={sorted(by_party.keys())}, missing required approvals from {missing}",
+                f"active approved parties for this change={sorted(by_party.keys())}, missing required approvals from {missing}",
             ))
         for actor, pset in by_actor.items():
             if len(pset) > 1:
@@ -301,7 +463,56 @@ def _check_dual_party(st, target_sid, cr_id=None, field=None):
                     f"[FR-08.distinct_party_approvers_required] actor '{actor}' cannot approve for multiple parties "
                     f"{sorted(pset)} on interface_boundary '{bid}'",
                 ))
+    if not errs and consumed_ids is not None:
+        consumed_ids.update(used_ids)
     return errs
+
+
+def interface_party_signoffs(st, bid, bent):
+    """Return per-party sign-off summary (actor, timestamp, subject, target_version, active) for an interface_boundary."""
+    bd = (bent.get("data") or {}) if isinstance(bent, dict) else {}
+    parties = [str(p).strip() for p in (bd.get("parties") or []) if isinstance(p, str) and p.strip()]
+    targets = list(bd.get("controlled_targets") or bd.get("parameters") or bd.get("scope_targets") or [])
+    ents = st.get("entities") or {}
+    out = {p: None for p in parties}
+    for rec in (st.get("approvals") or []):
+        if rec.get("decision", "approved") != "approved":
+            continue
+        subj = rec.get("subject")
+        matched = (subj == bid) or any(_matches_target(pat, subj) for pat in targets)
+        if not matched and isinstance(ents.get(subj), dict) and ents[subj].get("kind") == "change_request":
+            matched = any(any(_matches_target(pat, tid) for pat in targets) for tid in _cr_targets(st, ents[subj]))
+        if not matched:
+            continue
+        party = _resolve_approval_party(rec, bd)
+        if party not in out:
+            continue
+        cur_ent = ents.get(subj)
+        active = True
+        if isinstance(cur_ent, dict):
+            tv = rec.get("target_version")
+            if tv is not None and tv != cur_ent.get("version"):
+                active = False
+            rec_seq = _event_seq(rec)
+            hist = cur_ent.get("history") or []
+            if rec_seq is not None and hist:
+                last_seq = _event_seq({"event_id": hist[-1]})
+                if last_seq is not None and rec_seq <= last_seq:
+                    active = False
+        out[party] = {
+            "party": party,
+            "actor": rec.get("actor"),
+            "role": rec.get("role"),
+            "principal_type": rec.get("principal_type"),
+            "timestamp": rec.get("timestamp"),
+            "subject": subj,
+            "event_id": rec.get("event_id"),
+            "target_version": rec.get("target_version"),
+            "change_request": rec.get("change_request"),
+            "payload_hash": rec.get("payload_hash"),
+            "active_for_current_version": active,
+        }
+    return out
 
 
 # ---------------- Unified Write-Time Enforcement ----------------
@@ -312,6 +523,7 @@ def check_cr_governance_events(base_st, events, log_bypasses=False):
     from .snapshots import clone_state_shallow, cow_apply
 
     errors, st, copied, cloned = [], base_st, set(), False
+    consumed_approvals = set()
 
     def record_err(rule, msg, ev):
         if msg not in errors:
@@ -341,8 +553,9 @@ def check_cr_governance_events(base_st, events, log_bypasses=False):
                         hd = hent.get("data") or {}
                         record_err("FR-25.hold_blocks_approval",
                                    f"[FR-25.hold_blocks_approval] open {hd.get('hold_kind', 'HOLD')} '{hid}' (owner={hd.get('owner')}) blocks approval of CR '{sid}' targeting '{tid}'", ev)
-            if requires_human_approval(st, sid, before):
-                for rule, msg in check_human_principal(ev, sid, "approval"):
+            trig = human_approval_trigger(st, sid, before) or ("kind='interface_boundary'" if isinstance(before, dict) and before.get("kind") == "interface_boundary" else None)
+            if trig:
+                for rule, msg in check_human_principal(ev, sid, "approval", trigger=trig):
                     record_err(rule, msg, ev)
             party = p.get("party") or ev.get("party")
             if party and ev.get("actor"):
@@ -364,9 +577,19 @@ def check_cr_governance_events(base_st, events, log_bypasses=False):
                 record_err("FR-25.hold_blocks_verification", msg, ev)
 
         elif t in ("stage.written", "governing.set") and (t == "governing.set" or p.get("set_governing")):
+            fld = p.get("field")
+            for hid, hent in blocking_hold_items(st, sid, field=fld):
+                hd = hent.get("data") or {}
+                record_err("FR-25.hold_blocks_write",
+                           f"[FR-25.hold_blocks_write] open {hd.get('hold_kind', 'HOLD')} '{hid}' (owner={hd.get('owner')}) blocks governing write to '{sid}'", ev)
             cr_id = p.get("change_request") or ev.get("change_request")
-            for rule, msg in _check_dual_party(st, sid, cr_id=cr_id, field=p.get("field")):
+            for rule, msg in _check_dual_party(st, sid, cr_id=cr_id, field=fld, ev=ev, before=before, consumed_ids=consumed_approvals):
                 record_err(rule, msg, ev)
+            if isinstance(before, dict) and str(before.get("status", "")).strip().lower() in _CLOSED_OR_APPROVED_STATUSES:
+                trig = human_approval_trigger(st, sid, before)
+                if trig:
+                    for rule, msg in check_human_principal(ev, sid, f"governing write to verified '{sid}'", trigger=trig):
+                        record_err(rule, msg, ev)
 
         if t in _MUTATE_TYPES:
             cow_apply(st, ev, copied)
@@ -393,18 +616,50 @@ def check_cr_governance_events(base_st, events, log_bypasses=False):
 
                 new_status = str(after.get("status", "")).strip().lower()
                 old_status = str(before.get("status", "")).strip().lower() if before else ""
-                if new_status in _CLOSED_OR_APPROVED_STATUSES and new_status != old_status and kind != "hold_item":
-                    for hid, hent in blocking_hold_items(st, sid):
-                        hd = hent.get("data") or {}
-                        record_err("FR-25.hold_blocks_closure",
-                                   f"[FR-25.hold_blocks_closure] open {hd.get('hold_kind', 'HOLD')} '{hid}' (owner={hd.get('owner')}) blocks transitioning '{sid}' to status '{after.get('status')}'", ev)
-                    if requires_human_approval(st, sid, after):
-                        for rule, msg in check_human_principal(ev, sid, f"status transition to '{after.get('status')}'"):
-                            record_err(rule, msg, ev)
+                meta_only = (t == "entity.revised") and _is_metadata_only_revision(before, p, new_status, old_status)
+                cand_only = (t == "entity.revised") and _is_candidate_only_revision(before, p, new_status, old_status)
+                has_gov_data_change = (
+                    t == "entity.revised" and before is not None and isinstance(p.get("data"), dict)
+                    and bool(_changed_data_keys(before, p.get("data"))) and not meta_only and not cand_only
+                )
 
-                if t == "entity.revised" and before is not None and isinstance(p.get("data"), dict) and p.get("data") and kind != "interface_boundary":
-                    cr_id = p.get("change_request") or ev.get("change_request")
-                    for rule, msg in _check_dual_party(st, sid, cr_id=cr_id):
+                # FR-25: Holds block closure/verification transitions AND governed data writes (candidate-posture & metadata-only exempt)
+                if kind != "hold_item":
+                    if new_status in _CLOSED_OR_APPROVED_STATUSES and new_status != old_status:
+                        for hid, hent in blocking_hold_items(st, sid):
+                            hd = hent.get("data") or {}
+                            record_err("FR-25.hold_blocks_closure",
+                                       f"[FR-25.hold_blocks_closure] open {hd.get('hold_kind', 'HOLD')} '{hid}' (owner={hd.get('owner')}) blocks transitioning '{sid}' to status '{after.get('status')}'", ev)
+                    elif has_gov_data_change:
+                        for hid, hent in blocking_hold_items(st, sid):
+                            hd = hent.get("data") or {}
+                            record_err("FR-25.hold_blocks_write",
+                                       f"[FR-25.hold_blocks_write] open {hd.get('hold_kind', 'HOLD')} '{hid}' (owner={hd.get('owner')}) blocks governed data write to '{sid}' (use candidate-posture write or close hold first)", ev)
+
+                # FR-22: Human principal required for entering Verified/approved OR mutating/demoting an already-Verified protected target
+                if kind != "hold_item" and not meta_only and not cand_only:
+                    entering_approved = new_status in _CLOSED_OR_APPROVED_STATUSES and new_status != old_status
+                    mutating_approved = old_status in _CLOSED_OR_APPROVED_STATUSES and (has_gov_data_change or new_status != old_status)
+                    if entering_approved or mutating_approved:
+                        trig = human_approval_trigger(st, sid, after) or human_approval_trigger(st, sid, before)
+                        if trig:
+                            action = f"status transition to '{after.get('status')}'" if entering_approved else f"governed revision of '{before.get('status')}' entity"
+                            for rule, msg in check_human_principal(ev, sid, action, trigger=trig):
+                                record_err(rule, msg, ev)
+
+                # FR-08: Dual-party approval on controlled targets AND on interface_boundary self-edits (3d, 3f)
+                cr_id = p.get("change_request") or ev.get("change_request")
+                if kind == "interface_boundary" and before is not None:
+                    bd_changed = _changed_data_keys(before, p.get("data") if isinstance(p.get("data"), dict) else {})
+                    retiring = new_status in ("superseded", "retired") and new_status != old_status
+                    if (bd_changed & _BOUNDARY_PROTECTED_KEYS) or retiring:
+                        for rule, msg in _check_dual_party(
+                            st, sid, cr_id=cr_id, ev=ev, before=before,
+                            bounds_override=[(sid, before)], consumed_ids=consumed_approvals,
+                        ):
+                            record_err(rule, msg, ev)
+                elif has_gov_data_change:
+                    for rule, msg in _check_dual_party(st, sid, cr_id=cr_id, ev=ev, before=before, consumed_ids=consumed_approvals):
                         record_err(rule, msg, ev)
 
                 if kind == "change_request" and isinstance(ad, dict):
@@ -417,10 +672,11 @@ def check_cr_governance_events(base_st, events, log_bypasses=False):
                                 hd = hent.get("data") or {}
                                 record_err("FR-25.hold_blocks_closure",
                                            f"[FR-25.hold_blocks_closure] open {hd.get('hold_kind', 'HOLD')} '{hid}' (owner={hd.get('owner')}) blocks CR '{sid}' advancing to '{cr_st}' on target '{tid}'", ev)
-                            for rule, msg in _check_dual_party(st, tid, cr_id=sid):
+                            for rule, msg in _check_dual_party(st, tid, cr_id=sid, ev=ev, consumed_ids=consumed_approvals):
                                 record_err(rule, msg, ev)
-                        if requires_human_approval(st, sid, after):
-                            for rule, msg in check_human_principal(ev, sid, f"change_request transition to '{cr_st}'"):
+                        trig = human_approval_trigger(st, sid, after)
+                        if trig:
+                            for rule, msg in check_human_principal(ev, sid, f"change_request transition to '{cr_st}'", trigger=trig):
                                 record_err(rule, msg, ev)
         elif cloned and i < len(events) - 1:
             cow_apply(st, ev, copied)

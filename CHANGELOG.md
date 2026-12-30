@@ -13,6 +13,28 @@ All notable changes to `agent-SoT` are documented in this file.
 ### Changed
 - **Repository invariants enforced by tests:** added checks for stdlib-only core imports, SHA-256/byte-length goldens for v1 `discover` and `context-pack` output, and integrity of every fixture store. Extended the module-size check to all core modules (legacy oversized modules may not grow) and shortened `AGENTS.md` to point to the enforcing tests.
 
+## [2.0.0-beta.2] - 2026-12-30
+
+Hardening release closing the four P0 write-path governance bypasses uncovered by the independent `v2.0.0-beta.1` regrade, fixing cold-start ingestion friction from the Peterhead CCS testbed (F-01–F-09), and aligning viewer CLI contracts (282 tests passing).
+
+### Security & Governance (Unified Protected-Target Write Enforcement)
+- **FR-22 (Bypass 1f):** governed data revisions and status demotions on already-`Verified`/approved safety-critical, commercial, or interface-protected entities now require a token-bound human principal (fail-closed rather than silent status demotion, preserving ledger fidelity and preventing unauthorized agents from invalidating human-verified baselines) and log to `events/security_audit.jsonl`. Error messages report the exact trigger (`triggered by ...`), and tag-only FR-22 triggers apply only when `authority_policy` is active (F-05).
+- **FR-25 (Bypass 2e):** open `hold_item` `blocks[]` now block all governed data writes (`entity.revised`, `stage.written --set-governing`, `governing.set`) with `FR-25.hold_blocks_write` and audit logging, while explicitly permitting candidate-posture writes (`--posture candidate`) and metadata-only writes (`maturity set`, `alias add`, `artifact-coverage record`; F-04).
+- **FR-08 (Bypass 3d & 3f):** editing an `interface_boundary`'s `parties` or `controlled_targets` (or retiring it) now requires dual-party human approval from the existing parties. Dual-party approvals are bound to `target_version`, post-last-write sequence, optional `--change-request`, and optional `--payload-hash` (`FR-08.approval_payload_mismatch`), preventing historical approval reuse.
+
+### Fixed
+- **P0 silent conflict drop (F-02):** canonical `field_provenance` with `basis: "cited"` + `competing: [...]` now preserves `kind: "conflicted"`, inline `status_flags: ["conflicted"]`, and `coverage_warnings: [active_conflict]` with zero legacy-provenance warnings; `propose --help` and `schemas/entity.schema.json` updated to document canonical `basis`.
+- **`sot.py handover` (F-01):** fixed `AttributeError` when `st["issues"]` is non-empty, scoped `unpropagated_changes` to `--scope`, and attached `citations[]` to `authoritative_baseline_parameters`.
+- **`--tx-id` coverage:** added `policy` and `migrate-policy` and corrected `"attach-artifact"` → `"artifact"` in `sot_pkg/cli_cr_reads.py` `_MUTATING_CMDS`.
+- **Alias collision:** `alias resolve` now returns explicit `ambiguous: true` with `candidates[]`, and `read` raises an explicit ambiguous-target error.
+- **`issue.raised` CLI symmetry (F-08):** `--data` now maps `affected_entities` → `affects` cleanly.
+- **Bundled schemas (F-09):** replaced stale house-domain role/layer enums in `schemas/{entity,event,requirement}.schema.json` with domain-neutral defaults matching `sot.py init`.
+- **Built-in units (F-06):** added `Mt` (`mass`), `um`/`micron` (`length`), and `currency` (`GBP`, `kGBP`, `MGBP`) to `sot_pkg/units_builtin.py`.
+
+### Added
+- **Consistent `--json` & viewer contracts:** `rejected-alt`, `hold`, `interface`, `maturity`, `artifact-coverage`, and `alias` list/read subcommands all accept `--json`; added store-wide `artifact-coverage list` with `coverage_ratio: null` when `total_pages == 0`; `interface list` includes per-party `party_signoffs` (actor, role, timestamp, subject, target_version, active status); `maturity set`, `interface add`, and `hold add/close` accept `--evidence` (F-03).
+- **Fixture coverage:** recorded per-page `artifact-coverage` for cited K02, K05, K12, and K33 pages in `fixtures/white-rose-governance/`.
+
 ## [2.0.0-beta.1] - 2026-12-30
 
 First **v2.0-beta** release, merging the clean-room governance (`feat/cr-governance`) and read-path/ingestion (`feat/cr-reads`) upgrades into `main` with full v1 golden and line-cap compatibility (275 tests passing).
@@ -27,7 +49,7 @@ First **v2.0-beta** release, merging the clean-room governance (`feat/cr-governa
 - **Clean-room read-path & ingestion upgrades (`sot_pkg/read_status.py`, `sot_pkg/coverage.py`, `sot_pkg/aliases.py`, `sot_pkg/caveats.py`, `sot_pkg/context_values.py`, `sot_pkg/checkpoints.py`, `sot_pkg/idempotency.py`, `sot_pkg/units_builtin.py`, `sot_pkg/cli_cr_reads.py`):**
   - Inline `status_flags` (`stale`, `conflicted`, `held`, `candidate-only`, `superseded`) and `coverage_warnings[]` on point reads and enriched `query --full` / `batch-get`.
   - Per-page `artifact-coverage record/show` tracking (`text_parsed`, `table_parsed`, `visual_parsed`, `unparsed_image_only`).
-  - Entity `aliases[]` with typo resolution, split concentration (`mol_frac`/`mass_frac`/`vol_frac`) and power (`MWe`/`MWth`) dimensions, inline `caveats[]`, `$context_values`, durable `workspace` save/resume checkpoints, and canonical payload-hash `tx_id` idempotency across mutating commands.
+  - Entity `aliases[]` with typo resolution, split concentration (`mole_fraction`/`mass_fraction`/`volume_fraction`, SI `mol_fraction`/`mass_fraction`/`vol_fraction`) and power (`MWe`/`MWth`) dimensions, inline `caveats[]`, `$context_values`, durable `workspace` save/resume checkpoints, and canonical payload-hash `tx_id` idempotency across mutating commands.
 - **Cross-branch integration (`tests/test_cr_integration.py`):**
   - Point-read `status_flags` now derive `held` (and `hold_ids` in `coverage_warnings`) directly from open `hold_item` `blocks[]`.
   - `discover` (`--json` and text) surfaces `rejected_alternatives` and store-wide `coverage_warnings` together while preserving 0-byte v1 goldens on legacy stores.

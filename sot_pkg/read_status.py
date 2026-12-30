@@ -17,6 +17,7 @@ from .context_values import (
     parse_context_filter,
 )
 from .coverage import find_related_coverage_warnings, summarize_page_coverage
+from .provenance import is_provenance_conflicted
 
 __all__ = [
     "CANONICAL_STATUS_FLAGS",
@@ -149,7 +150,7 @@ def compute_entity_status_flags(st, entity_id, entity_body, suspect_items=None):
     fp = entity_body.get("field_provenance") if isinstance(entity_body, dict) else {}
     if isinstance(fp, dict):
         for fk, fv in fp.items():
-            if isinstance(fv, dict) and fv.get("kind") == "conflicted":
+            if is_provenance_conflicted(fv):
                 flags.add("conflicted")
                 _add_ff(fk, "conflicted")
     for iss in (st.get("issues") or []):

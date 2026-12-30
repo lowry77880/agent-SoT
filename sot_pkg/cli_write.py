@@ -186,14 +186,14 @@ def cmd_propose(a):
         payload.setdefault("data", {})
     elif a.type == "issue.raised":
         pdata = payload.get("data") if isinstance(payload.get("data"), dict) else {}
-        for sk, dk in (("summary", "summary"), ("title", "summary"), ("affects", "affects"), ("refs", "affects"), ("severity", "severity")):
+        for sk, dk in (("summary", "summary"), ("title", "summary"), ("affects", "affects"), ("affected_entities", "affects"), ("refs", "affects"), ("severity", "severity")):
             if sk in pdata and dk not in payload:
                 payload[dk] = pdata[sk]
         if "title" in payload and "summary" not in payload: payload["summary"] = payload.pop("title")
         if a.title and "summary" not in payload: payload["summary"] = a.title
-        if "refs" in payload and "affects" not in payload: payload["affects"] = payload.pop("refs")
-        payload.setdefault("summary", a.rationale)
-        payload.setdefault("severity", "warning")
+        for ak in ("affected_entities", "refs"):
+            if ak in payload and "affects" not in payload: payload["affects"] = payload.pop(ak)
+        payload.setdefault("summary", a.rationale); payload.setdefault("severity", "warning")
     if getattr(a, "unset", None) and a.type == "entity.revised":
         payload.setdefault("data", {}).update({k.strip(): None for k in a.unset.split(",") if k.strip()})
     if getattr(a, "field_provenance", None):

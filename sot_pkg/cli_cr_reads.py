@@ -37,9 +37,10 @@ __all__ = [
 
 _MUTATING_CMDS = frozenset({
     "propose", "bind-calc", "resolve", "recompute", "materialize", "append",
-    "stage-write", "set-governing", "record-drift", "attach-artifact",
+    "stage-write", "set-governing", "record-drift", "artifact",
     "confirm-candidate", "reject-candidate", "define-unit", "migrate-units",
     "cr", "approve", "baseline", "confirm-suspect", "waiver",
+    "policy", "migrate-policy",
     "artifact-coverage", "alias", "context-write",
     "rejected-alt", "hold", "interface", "maturity",
 })
@@ -62,6 +63,41 @@ def _attach_tx_id_recursive(parser):
 def cmd_artifact_coverage(a):
     sub = a.cov_cmd
     st = cached_state()
+    if sub == "list":
+        if getattr(a, "role", None):
+            check_role(a.role, "read")
+        items = []
+        total_pages, parsed_pages, unparsed_total = 0, 0, 0
+        for sid, ent in sorted((st.get("entities") or {}).items()):
+            if not isinstance(ent, dict):
+                continue
+            cov_list = list((ent.get("data") or {}).get("page_coverage") or [])
+            if not cov_list and ent.get("kind") not in ("document", "artifact"):
+                continue
+            summ = summarize_page_coverage(cov_list)
+            total_pages += summ["total_pages"]
+            parsed_pages += summ["parsed_pages"]
+            unparsed_total += len(summ["unparsed_pages"])
+            items.append({
+                "entity_id": sid,
+                "kind": ent.get("kind"),
+                "title": ent.get("title"),
+                "summary": summ,
+                "page_coverage": cov_list,
+            })
+        print(json.dumps({
+            "op": "artifact_coverage_list",
+            "count": len(items),
+            "store_summary": {
+                "tracked_entities": len(items),
+                "total_pages": total_pages,
+                "parsed_pages": parsed_pages,
+                "unparsed_pages_count": unparsed_total,
+                "coverage_ratio": round(parsed_pages / total_pages, 4) if total_pages else None,
+            },
+            "entities": items,
+        }, indent=2, ensure_ascii=False))
+        return 0
     eid = a.entity_id
     if eid not in st["entities"]:
         canon, _ = resolve_entity_alias(st, eid)
@@ -139,14 +175,19 @@ def cmd_alias(a):
     st = cached_state()
     if sub == "resolve":
         canon, meta = resolve_entity_alias(st, a.term)
-        found = canon in st["entities"]
-        print(json.dumps({
+        is_ambig = bool(isinstance(meta, dict) and meta.get("ambiguous"))
+        found = (not is_ambig) and (canon in st["entities"])
+        out_obj = {
             "op": "alias_resolve",
             "input": a.term,
             "found": found,
+            "ambiguous": is_ambig,
             "canonical_id": canon if found else None,
-            "resolved_from_alias": meta,
-        }, indent=2, ensure_ascii=False))
+            "resolved_from_alias": None if is_ambig else meta,
+        }
+        if is_ambig:
+            out_obj["candidates"] = meta.get("candidates") or []
+        print(json.dumps(out_obj, indent=2, ensure_ascii=False))
         return 0
 
     if sub == "list":
@@ -391,7 +432,12 @@ def register_cr_read_subcommands(sp):
     acs = ac_sp.add_parser("show", help="show per-page coverage summary for an entity")
     acs.add_argument("entity_id")
     acs.add_argument("--role")
+    acs.add_argument("--json", action="store_true")
     acs.set_defaults(fn=cmd_artifact_coverage)
+    acl = ac_sp.add_parser("list", help="list per-page coverage across all tracked documents/artifacts in the store")
+    acl.add_argument("--role")
+    acl.add_argument("--json", action="store_true")
+    acl.set_defaults(fn=cmd_artifact_coverage)
 
     # alias
     al = sp.add_parser("alias", help="manage and resolve entity aliases and typos (FR-05)")
@@ -408,9 +454,11 @@ def register_cr_read_subcommands(sp):
     ala.set_defaults(fn=cmd_alias)
     all_p = al_sp.add_parser("list", help="list registered aliases")
     all_p.add_argument("entity_id", nargs="?")
+    all_p.add_argument("--json", action="store_true")
     all_p.set_defaults(fn=cmd_alias)
     alr = al_sp.add_parser("resolve", help="resolve an alias or typo to its canonical entity ID")
     alr.add_argument("term")
+    alr.add_argument("--json", action="store_true")
     alr.set_defaults(fn=cmd_alias)
 
     # context-write
