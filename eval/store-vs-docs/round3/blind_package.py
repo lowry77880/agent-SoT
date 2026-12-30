@@ -5,7 +5,12 @@ import json
 import os
 import random
 import re
+import sys
 from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import access_audit
 
 ENTITY_ID_RE = re.compile(
     r"\b(?:doc|spec|system|req|decision|ra|hold|if|issue|project|cr|pipe|equip|well|baseline|waiver)\.[a-z0-9_]+\b"
@@ -74,8 +79,9 @@ def main() -> int:
     for r in args.runs:
         rdir = Path(r)
         meta = json.loads((rdir / "meta.json").read_text(encoding="utf-8"))
-        s1 = load_session_answers(rdir / "answers_s1.json")
-        s2 = load_session_answers(rdir / "answers_s2.json")
+        with access_audit.preserve_access_times(rdir):
+            s1 = load_session_answers(rdir / "answers_s1.json")
+            s2 = load_session_answers(rdir / "answers_s2.json")
         items.append((rdir, meta, s1 + s2))
 
     rng.shuffle(items)

@@ -275,81 +275,83 @@ def main() -> int:
 
     for label, info in sorted(blind_map.items()):
         sandbox = Path(info["sandbox"])
-        arm = info["arm"]
-        audit = load_audit(sandbox)
-        s1_ans, s2_ans = load_answers(sandbox)
-        all_ans = s1_ans + s2_ans
+        with access_audit.preserve_access_times(sandbox):
+            arm = info["arm"]
+            # Capture access evidence before the coordinator reads any answers.
+            access_violations = access_audit.all_violations(sandbox)
+            audit = load_audit(sandbox)
+            s1_ans, s2_ans = load_answers(sandbox)
+            all_ans = s1_ans + s2_ans
 
-        # Protocol violation & post-hoc read accounting
-        access_violations = access_audit.all_violations(sandbox)
-        escape_flags = [f for r in audit for f in (r.get("out_of_sandbox_flags") or [])]
-        cite_audit = check_citation_vs_audit(arm, all_ans, audit)
-        protocol_violation = bool(access_violations or escape_flags or cite_audit["unlogged_cited_docs"])
+            # Protocol violation & post-hoc read accounting
+            escape_flags = [f for r in audit for f in (r.get("out_of_sandbox_flags") or [])]
+            cite_audit = check_citation_vs_audit(arm, all_ans, audit)
+            protocol_violation = bool(access_violations or escape_flags or cite_audit["unlogged_cited_docs"])
 
-        # Persisted state integrity
-        persisted = check_persisted_state_store(sandbox) if arm == "store" else check_persisted_state_docs(sandbox)
+            # Persisted state integrity
+            persisted = check_persisted_state_store(sandbox) if arm == "store" else check_persisted_state_docs(sandbox)
 
-        # Accuracy scoring
-        gmap = sub_grades.get(label, {})
-        total_pts = 0.0
-        max_pts = 0.0
-        crit_errs = 0
-        by_cat = {}
-        by_session = {"session1": {"pts": 0.0, "max": 0.0}, "session2": {"pts": 0.0, "max": 0.0}}
+            # Accuracy scoring
+            gmap = sub_grades.get(label, {})
+            total_pts = 0.0
+            max_pts = 0.0
+            crit_errs = 0
+            by_cat = {}
+            by_session = {"session1": {"pts": 0.0, "max": 0.0}, "session2": {"pts": 0.0, "max": 0.0}}
 
-        for qid, cat in q_cats.items():
-            g = gmap.get(qid, {})
-            score = float(g.get("score", 0.0))
-            total_pts += score
-            max_pts += 1.0
-            if g.get("critical_error"):
-                crit_errs += 1
-            by_cat.setdefault(cat, {"pts": 0.0, "max": 0.0})
-            by_cat[cat]["pts"] += score
-            by_cat[cat]["max"] += 1.0
-            skey = "session1" if qid in q_s1 else "session2"
-            by_session[skey]["pts"] += score
-            by_session[skey]["max"] += 1.0
+            for qid, cat in q_cats.items():
+                g = gmap.get(qid, {})
+                score = float(g.get("score", 0.0))
+                total_pts += score
+                max_pts += 1.0
+                if g.get("critical_error"):
+                    crit_errs += 1
+                by_cat.setdefault(cat, {"pts": 0.0, "max": 0.0})
+                by_cat[cat]["pts"] += score
+                by_cat[cat]["max"] += 1.0
+                skey = "session1" if qid in q_s1 else "session2"
+                by_session[skey]["pts"] += score
+                by_session[skey]["max"] += 1.0
 
-        guess = blinding_guesses.get(label)
-        if guess:
-            blinding_total += 1
-            if str(guess.get("guessed_arm", "")).lower() == arm.lower():
-                blinding_correct += 1
+            guess = blinding_guesses.get(label)
+            if guess:
+                blinding_total += 1
+                if str(guess.get("guessed_arm", "")).lower() == arm.lower():
+                    blinding_correct += 1
 
-        stdout_bytes = sum(int(r.get("stdout_bytes", 0)) for r in audit)
-        stderr_bytes = sum(int(r.get("stderr_bytes", 0)) for r in audit)
-        pdf_reads = sum(1 for r in audit if r.get("mode") == "pdftotext")
-        pdf_image_reads = sum(1 for r in audit if r.get("mode") == "pdfpage")
+            stdout_bytes = sum(int(r.get("stdout_bytes", 0)) for r in audit)
+            stderr_bytes = sum(int(r.get("stderr_bytes", 0)) for r in audit)
+            pdf_reads = sum(1 for r in audit if r.get("mode") == "pdftotext")
+            pdf_image_reads = sum(1 for r in audit if r.get("mode") == "pdfpage")
 
-        runs_out.append({
-            "label": label,
-            "run_id": info["run_id"],
-            "arm": arm,
-            "sandbox": str(sandbox),
-            "accuracy": round(total_pts / max(1.0, max_pts), 4),
-            "points": total_pts,
-            "max_points": max_pts,
-            "critical_errors": crit_errs,
-            "by_category": {k: round(v["pts"] / max(1.0, v["max"]), 4) for k, v in by_cat.items()},
-            "by_session": {k: round(v["pts"] / max(1.0, v["max"]), 4) for k, v in by_session.items()},
-            "audit_summary": {
-                "commands": len(audit),
-                "stdout_bytes": stdout_bytes,
-                "stderr_bytes": stderr_bytes,
-                "pdf_text_reads": pdf_reads,
-                "pdf_image_reads": pdf_image_reads,
-                "bytes_per_correct": round(stdout_bytes / total_pts, 1) if total_pts > 0 else None,
-            },
-            "protocol_violation": protocol_violation,
-            "protocol_details": {
-                "unlogged_file_violations": access_violations,
-                "out_of_sandbox_flags": escape_flags,
-                "citation_vs_audit": cite_audit,
-            },
-            "persisted_state_integrity": persisted,
-            "blinding_guess": guess,
-        })
+            runs_out.append({
+                "label": label,
+                "run_id": info["run_id"],
+                "arm": arm,
+                "sandbox": str(sandbox),
+                "accuracy": round(total_pts / max(1.0, max_pts), 4),
+                "points": total_pts,
+                "max_points": max_pts,
+                "critical_errors": crit_errs,
+                "by_category": {k: round(v["pts"] / max(1.0, v["max"]), 4) for k, v in by_cat.items()},
+                "by_session": {k: round(v["pts"] / max(1.0, v["max"]), 4) for k, v in by_session.items()},
+                "audit_summary": {
+                    "commands": len(audit),
+                    "stdout_bytes": stdout_bytes,
+                    "stderr_bytes": stderr_bytes,
+                    "pdf_text_reads": pdf_reads,
+                    "pdf_image_reads": pdf_image_reads,
+                    "bytes_per_correct": round(stdout_bytes / total_pts, 1) if total_pts > 0 else None,
+                },
+                "protocol_violation": protocol_violation,
+                "protocol_details": {
+                    "unlogged_file_violations": access_violations,
+                    "out_of_sandbox_flags": escape_flags,
+                    "citation_vs_audit": cite_audit,
+                },
+                "persisted_state_integrity": persisted,
+                "blinding_guess": guess,
+            })
 
     ingest_recall = score_ingest_recall(args.baseline_store, args.key)
 

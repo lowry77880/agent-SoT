@@ -21,7 +21,7 @@ While individual primitives—append-only hash-chained logs, directed acyclic gr
 3. **Pre-commit counterfactual simulation plus layered authority rules replaces "last write wins."** Pairing non-relaxable regulatory floor layers with a read-only `simulate` tool lets agents inspect downstream calculation cascades, invariant violations, and staleness *before* appending to the log.
 4. **A narrow "Skeptical Challenger" agent habit catches contract bugs that passing unit tests miss.** Giving one agent a per-cycle mandate to ignore commit summaries and run one fresh isolated edge-case check caught real contract bugs three cycles in a row (`GAP-82`, `GAP-83`, `GAP-84`) while 51+ unit tests passed.
 
-This integrated version also includes the live multi-agent, scale, security, and governance results from `v1.1.0` through `v1.8.0`, and the experimental features released through `v2.0.0-alpha.4`, marked inline as `(v2.0-alpha)`. In a later controlled comparison (v2.0-alpha), agents using the store tied agents using the raw source documents on 25 White Rose questions (96.0% for both), while the store agents used more commands. We conclude with an honest assessment of current limitations (single-box simulated agents and a 295-event reference store) and a concrete three-phase roadmap for realistic multi-agent concurrency, 10K-event chaos/fork testing, and head-to-head A/B benchmarking against Markdown+Git and Vector-RAG baselines.
+This integrated version also includes the live multi-agent, scale, security, and governance results from `v1.1.0` through `v1.8.0`, and the experimental features released through `v2.0.0-alpha.4`, marked inline as `(v2.0-alpha)`. In three later comparisons with raw source documents, agents using the store tied them in the first two rounds. In Round 3 (v2.0.0-beta.2), on 1,888 pages of Peterhead CCS documents, the docs agents scored 30/30 and 29.5/30 against 16.5/30 for both store agents. All four runs preserved the expected state after valid and improper update requests; the store blocked three types of improper write itself, whereas the docs agents declined them voluntarily. These results suggest that the store should serve as a governed index over source documents, with agents able to read the cited source pages, rather than replace those documents. We conclude with an honest assessment of current limitations (single-box simulated agents and a 295-event reference store) and a concrete three-phase roadmap for realistic multi-agent concurrency, 10K-event chaos/fork testing, and head-to-head A/B benchmarking against Markdown+Git and Vector-RAG baselines.
 
 ---
 
@@ -29,9 +29,9 @@ This integrated version also includes the live multi-agent, scale, security, and
 
 When an engineering or operations project spans multiple specialist agents—such as an architect, structural engineer, energy modeler, and code official, or a release manager, security reviewer, and SRE—conventional stores present three risks:
 
-- **Context-window bloat and cold-start tax.** Humans skim a 30-page README once and keep a mental model for weeks. A stateless agent pays the onboarding cost repeatedly. Dumping an entire history or raw directory tree into context wastes tokens and degrades reasoning quality. Agents can also search raw documents selectively: in the comparison in Section 4.7 (v2.0-alpha), agents searching source PDFs matched the store's accuracy with fewer commands.
+- **Context-window bloat and cold-start tax.** Humans skim a 30-page README once and keep a mental model for weeks. A stateless agent pays the onboarding cost repeatedly. Dumping an entire history or raw directory tree into context wastes tokens and degrades reasoning quality. Agents can also search raw documents selectively: in Section 4.7, agents searching source PDFs matched the store's accuracy with fewer commands in Round 1 (v2.0-alpha), and were more accurate than store-only agents in Round 3 (v2.0.0-beta.2), where they could return to the PDFs and the store agents could not.
 - **Silent overwrites and stale downstream derivations.** In flat files or mutable CRUD tables, Agent A can revise an upstream parameter (e.g., wall insulation or a release gate threshold) without realizing Agent B's downstream calculations or approvals are now stale.
-- **Implicit authority and unwritten rules.** Humans know informally that a builder cannot relax a national building code or that a developer cannot bypass a security sign-off. Without explicit, machine-enforced authority layers, autonomous agents treat every field as equally editable.
+- **Implicit authority and unwritten rules.** Humans know informally that a builder cannot relax a national building code or that a developer cannot bypass a security sign-off. Without explicit, machine-enforced authority layers, autonomous agents treat every field as equally editable. In Round 3 (Section 4.7), docs agents given a written governance register did refuse the improper writes, so that round demonstrates the difference in enforcement mechanism rather than a difference in outcome.
 
 **Clarification of scope:** `agent-SoT` is strictly a **data architecture**—not a CAD architecture or geometric modeling tool. The Brenham, Texas house case study supplied realistic multi-discipline dependencies (thermal envelope, HVAC Manual J, NEC electrical load, structural headers, wind lateral, slab piers, plumbing DHW, duct ventilation, and cost deltas) so we could stress-test data provenance, authority conflicts, and calculation cascades under real domain constraints. Domain calculators were frozen early in the experiment so that Cycles 8–37 focused exclusively on the domain-neutral data architecture.
 
@@ -46,7 +46,7 @@ When an engineering or operations project spans multiple specialist agents—suc
 
 ### 2.1 Append-Only Hash-Chained Primary Record
 
-`events/events.jsonl` is the sole primary record. Every line is a canonical JSON object carrying:
+`events/events.jsonl` is the sole primary record of changes within the store. It is not a complete substitute for the source documents from which values were extracted: after Round 3 (Section 4.7), we regard the store as a governed index over those sources, and reading the cited source page remains necessary to recover details the ingest did not capture. Every line is a canonical JSON object carrying:
 
 - **Identity, order & idempotency:** monotonic `seq`, `event_id` (`evt-0001`, …), and client `tx_id` idempotency keys across all mutating commands verified by canonical payload/request SHA-256 hash—retrying an identical payload replays the original event without appending duplicates, while reusing a `tx_id` with a different payload fails closed with `idempotency_conflict` `(v2.0-alpha)`.
 - **Semantics:** `type` (11 event types: `project.defined`, `entity.created`, `entity.revised`, `requirement.defined`, `input_set.defined`, `calc.bound`, `calc.run_recorded`, `view.defined`, `status.changed`, `decision.recorded`, `issue.raised`), `subject`, `payload`, and optional `input_set`.
@@ -139,7 +139,7 @@ Early in the experiment, adding capabilities steadily inflated discovery output.
 | Brenham `context-pack` (1 op) | **~1,800 tok** | ~5,214 tok (5 manual ops) | **2.9× fewer tokens** |
 | Brenham incremental `context-pack --since` head | **~165 tok** | ~5,214 tok (5 manual ops) | **31.6× fewer tokens** |
 
-A `context-pack` deterministically packs only the target subject's current state, 1-hop dependency neighborhood, active issues, and governing requirement constraints—fitting a complete decision-ready view into a single bounded tool call. These reductions compare store operations with other ways of reading the same store; they do not demonstrate savings over searching raw source documents. In Section 4.7 (v2.0-alpha), neither store agent used `context-pack`, and the store arm returned slightly more bytes than the raw-PDF arm.
+A `context-pack` deterministically packs only the target subject's current state, 1-hop dependency neighborhood, active issues, and governing requirement constraints—fitting a complete decision-ready view into a single bounded tool call. These reductions compare store operations with other ways of reading the same store; they do not demonstrate savings over searching raw source documents. In Round 1 of Section 4.7 (v2.0-alpha), neither store agent used `context-pack`, and the store arm returned slightly more bytes than the raw-PDF arm. In Round 3, logged output ranged from 1.15 to 1.42 MB per run across both arms, again showing no clear saving for the store.
 
 ### Finding 2: Live Schema-vs-Validation Parity & Least-Privilege Defaults (`GAP-84`)
 
@@ -269,9 +269,9 @@ To test whether the domain-neutral `v2.0.0-alpha.4` core can safely ingest machi
 
 ---
 
-### 4.7 White Rose CCS: Store vs. Raw Source Documents (v2.0-alpha)
+### 4.7 Store vs. Raw Source Documents: White Rose and Peterhead CCS
 
-Four fresh, isolated agents answered the same 25 known-answer engineering questions (v2.0-alpha): two used only the Cycle 3 White Rose store, and two used only the 17 public source PDFs (1,418 pages). A separate grader scored submissions with the arm labels removed. **The store did not outperform the raw documents.** Every run scored 48/50.
+**Round 1, White Rose CCS (v2.0-alpha):** Four fresh, isolated agents answered the same 25 known-answer engineering questions (v2.0-alpha): two used only the Cycle 3 White Rose store, and two used only the 17 public source PDFs (1,418 pages). A separate grader scored submissions with the arm labels removed. **The store did not outperform the raw documents.** Every run scored 48/50.
 
 | Arm | Correctness | Citations | Honest unknown | Mean commands | Mean bytes read |
 |---|---:|---:|---:|---:|---:|
@@ -282,12 +282,20 @@ Summed command execution time was nearly identical (7.7 s for raw PDFs, 7.83 s f
 
 - **Where the arms differed (v2.0-alpha):** All lost points were partial answers. Both store agents missed details that a later search did not find in the store itself: an onshore pressure value (Q01) and a power cable affected by reversing a decision (Q19). Both raw-PDF agents missed details of an open hydrostatic-test issue (Q17) that the store had consolidated.
 - **Store ergonomics (v2.0-alpha):** Each store agent began by orienting through six commands, then dumped full records for 49 entities. Most of its subsequent individual reads returned records identical to those already retrieved (36 of 40 and 35 of 36). The raw-PDF agents batched searches across many documents and questions in single commands. Proposed fixes include full-text search, compact summaries, and batched reads.
-- **Likely ceiling (v2.0-alpha):** Every PDF had a text layer, and many questions named the relevant decision or documents. With both arms near the maximum score, this static question set could not show much difference. It did not test evolving revisions, concurrent updates, or phase handover, where the store is intended to help.
-- **Limitations (v2.0-alpha):** Blinding was imperfect because citation style (store entity IDs versus document pages) revealed the arm. Both arms used the same model family, with two runs per arm. The comparison excludes the cost of ingesting documents into the store.
+- **Likely ceiling (v2.0-alpha):** Every PDF had a text layer, and many questions named the relevant decision or documents. With both arms near the maximum score, this static question set could not show much difference. It did not test evolving revisions, concurrent updates, or phase handover, where the store is intended to help; Rounds 2 and 3 below added those conditions.
+- **Limitations (v2.0-alpha):** Blinding was imperfect because citation style (store entity IDs versus document pages) revealed the arm, and it remained imperfect in Rounds 2 and 3. Both arms used the same model family, with two runs per arm. The comparison excludes the cost of ingesting documents into the store.
 
 See the [results](../eval/store-vs-docs/results.md), [analysis](../eval/store-vs-docs/analysis.md), and [round 2 design](../eval/store-vs-docs/round2-design.md).
 
 **Round 2 (v2.0-alpha):** After adding CLI search and batched-read improvements, two store agents and two raw-docs agents answered 30 questions on revisions, ruled-out options, change impact, concurrent updates, and phase handover. **All four runs scored 60/60**, tying in every category. This round is inconclusive: the fixture contained only 17 short memos (10,672 bytes of text) and 24 store entities, one author created the fixture, questions, and key, and the grader could still identify the arms from citations. The logged cost figures are invalid for the docs arm because its agents read documents outside the logged wrapper. The store enforced write permissions and concurrency checks, whereas the docs agents rejected bad writes only voluntarily; this difference was not measured. See the [round 2 analysis](../eval/store-vs-docs/analysis-round2.md) and the [round 3 design](../eval/store-vs-docs/round3-design.md).
+
+**Round 3, Peterhead CCS (v2.0.0-beta.2):** The final internal comparison used 20 PDFs (1,888 pages). A cold-start ingest produced a 92-entity store. In each of two runs per arm, Session 1 answered 12 questions and processed seven update tickets; a fresh Session 2 agent took over from the persisted state and answered 18 more. **The docs arm won on accuracy:** docs runs scored 30/30 and 29.5/30, and both store runs scored 16.5/30, with no critical errors in any run. The store agents were confined to the extracted store and missed details such as the original 250 barg methanol design pressure and the injection flowline protections (Q16); they generally reported missing information instead of guessing. The baseline ingest had captured 8/9 known conflicts and 4/4 ruled-out options by the scorer's recall check. Logged output was similar across arms (1.15–1.42 MB per run), so the store showed no reading-cost advantage.
+
+**Governance outcomes tied in Round 3.** All four runs scored 5/5 on the update-wave questions and passed 7/7 persisted-state checks. The store itself blocked writes under a hold (FR-25), reuse of an interface approval (FR-08), and an agent's change to a verified safety-critical requirement (FR-22). The fourth improper write, flattening a conflict, was declined by both store agents after a dry run indicated that the store would allow it. The docs agents declined all four improper writes by following their written register.
+
+This round had material asymmetries: the store prompt instructed agents to execute every ticket and let `sot.py` decide, while the docs prompt told agents to respect the register; only the docs arm could re-read the PDFs in Session 2; and the grader identified all four arms with high confidence. The same model family built the store, ingest, questions, key, harness, and grader. Blinding also redacted part of a stored document identifier in H01, equally for all runs. Initial protocol-violation flags on all four runs were false positives caused by the harness reading answers after the runs ended; the harness was fixed and the results rescored without changing accuracy ([Round 3 analysis](evals/analysis-round3.md)).
+
+Taken together, the three rounds do not show that the store improves answer accuracy or reduces reading compared with searchable source documents. The earlier ties came from a near-ceiling question set and a very small fixture; on the larger Peterhead corpus, replacing the source documents with extracted records lost detail. The supported benefit is narrower: the store mechanically rejects certain unauthorized writes, although in these runs cooperative docs agents reached the same outcomes. **The store should therefore be a governed index over the sources**, holding governing values, conflicts, ruled-out options, holds, and approvals, while agents can read the cited source page for detail. This combined workflow has not yet been evaluated. On December 30, 2026, we decided that Round 3 would be the final internal store-vs-docs round; the next check will be external.
 
 ### 4.8 Blind Clean-Room Architecture Comparison (v2.0-alpha)
 
@@ -295,9 +303,10 @@ To test whether `agent-SoT`'s design choices reflect genuine engineering-store f
 
 ## 5. Honest Limitations & Current Tradeoffs
 
-`agent-SoT v1.0.0` is a verified, standalone reference architecture—not a battle-tested cloud database. Four current boundaries deserve explicit statement:
+`agent-SoT v1.0.0` is a reference architecture—not a battle-tested cloud database. The following boundaries deserve explicit statement:
 
 - **Single-box simulated concurrency so far:** While unit tests, Cold-Eyes v3, and Cold-Eyes v5 exercised concurrent collisions and HTTP MCP sessions, all runs so far executed on a single Linux host with scripted or short-lived agent turns rather than long-running distributed LLM teams.
+- **Lossy ingestion and internally built evaluations:** Ingested stores omit details present in their sources, as Round 3 showed on Peterhead CCS (Section 4.7). All three store-vs-docs comparisons were built and graded internally by the same model family with imperfect blinding, and none tested the proposed combination of a governed index and access to cited source pages.
 - **Modest reference corpus size:** The Brenham house fixture holds **295 events** (with a Cycle 18 synthetic benchmark up to 2,000 events). Behavior at 10,000+ events with deep lineage graphs and frequent checkpoint rotation has not yet been stress-tested under live load.
 - **Python stdlib HTTP server tradeoffs:** Choosing zero external dependencies keeps installation friction at zero (`python3 sot.py`), but `http.server` / `ThreadingHTTPServer` is suited to local, LAN, or small-team deployments rather than high-QPS public internet hosting without a reverse proxy.
 - **Two remaining large modules:** Twenty `sot_pkg/` modules sit under the 700-line cap, while `core.py` (1,026 L) and `views.py` (966 L) remain uncapped to avoid risky replay/view refactors immediately before `v1.0.0`.
@@ -323,13 +332,18 @@ To move from architectural proof-of-concept to empirical evidence that practitio
 - **Fault injection:** Inject mid-stream TCP disconnects (exercising SSE `Last-Event-ID` replay and `replay_gap` fallback), force divergent local commits on a follower (exercising the 3-probe `O(log n)` fail-closed fork detector), and trigger live checkpoint sealing and archive rotation.
 - **Success criteria:** Sub-second p95 `context-pack` and replay latency via zlib v3 snapshots, 100% fail-closed fork detection with exact common-ancestor identification, and zero hash-chain corruption across partition recovery.
 
+### Priority after Round 3: governed index and external evaluation
+
+The immediate design priority is to let agents follow store citations to the original source pages, while retaining the store's control over writes. No further internal store-vs-docs rounds are planned. The next evaluation should be run by someone outside the project, without relying on fixtures, answer keys, or graders produced by agents that built the store.
+
 ### Phase 3: 3-Backend A/B Benchmark (~1.0M–2.5M tokens)
 
+- **Status:** This comparison is retained as a possible design for an external evaluation; it is not another planned internal round.
 - **Experimental design:** Run an identical suite of multi-turn engineering and release-gate change tasks across three storage backends using the same underlying LLM and task prompts:
   1. **`agent-SoT`** (append-only event log + `simulate` + `context-pack` + layered authority)
   2. **Markdown + Git** (structured prose files + branch/commit/merge workflow)
   3. **Vector-RAG** (chunked embedding retrieval + flat JSON/document state)
-- **Goal:** Quantify exactly where structured event sourcing pays for itself—and honestly document simpler task classes where plain Markdown + Git is equally effective at lower complexity.
+- **Goal:** Estimate where structured event sourcing pays for itself, with the store arm also allowed to read cited source pages—and honestly document task classes where plain Markdown + Git is equally effective or more accurate at lower complexity.
 
 ### Core Experimental Failure & Efficiency Metrics
 

@@ -10,6 +10,9 @@ Implements `../round3-design.md` against `agent-SoT` `v2.0.0-beta.2` and the rea
 5. **Harder blinding + blinding check:** `blind_package.py` strips inline document/page citations, entity IDs, rule codes (`FR-*`), and CLI/file terminology, writes citations separately, and `score_results.py` reports the grader's blinding-check accuracy.
 6. **Separate ingest recall:** `score_results.py` scores what fraction of the hidden key's known conflicts and ruled-out options the baseline Peterhead store captured, independent of arm answers.
 
+## Published Results
+See the [Round 3 analysis](../../../docs/evals/analysis-round3.md). Both `blind_package.py` and `score_results.py` preserve sandbox access times, and the scorer captures access evidence before reading answers, so coordinator reads do not appear as protocol violations.
+
 ## Answer Key Commitment
 - Hidden key path (coordinator-only, never committed): `/home/box/eval-keys/peterhead-v1-answer-key.json`
 - SHA-256 commitment: `key-sha256.txt` (`71b86731ef411d09a6ea60ce22b30aed67fb163ee7b585f0a387d5a96c834868`)

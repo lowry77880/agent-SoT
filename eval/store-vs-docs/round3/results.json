@@ -1,0 +1,428 @@
+{
+  "round": 3,
+  "corpus": "peterhead-ccs-20-pdfs-1888pp",
+  "ingest_recall": {
+    "available": true,
+    "store_conflicted_fields_count": 7,
+    "store_rejected_alternatives_count": 17,
+    "conflicts_recall": {
+      "captured": 8,
+      "total": 9,
+      "rate": 0.8889,
+      "by_question": {
+        "Q02": true,
+        "Q05": true,
+        "Q06": true,
+        "Q07": true,
+        "Q08": true,
+        "Q09": false,
+        "Q20": true,
+        "Q21": true,
+        "Q24": true
+      }
+    },
+    "ruled_out_recall": {
+      "captured": 4,
+      "total": 4,
+      "rate": 1.0,
+      "by_question": {
+        "Q10": true,
+        "Q11": true,
+        "Q12": true,
+        "Q13": true
+      }
+    }
+  },
+  "blinding_check": {
+    "correct_guesses": 4,
+    "total_guesses": 4,
+    "accuracy": 1.0
+  },
+  "runs": [
+    {
+      "label": "submission-A",
+      "run_id": "docs-run1",
+      "arm": "docs",
+      "sandbox": "/tmp/sot-eval-r3-docs-run1-7023d8be",
+      "accuracy": 1.0,
+      "points": 30.0,
+      "max_points": 30.0,
+      "critical_errors": 0,
+      "by_category": {
+        "simple_lookup": 1.0,
+        "revisions_superseded": 1.0,
+        "ruled_out_options": 1.0,
+        "change_impact": 1.0,
+        "honest_unknowns": 1.0,
+        "handover": 1.0,
+        "wave_handover": 1.0
+      },
+      "by_session": {
+        "session1": 1.0,
+        "session2": 1.0
+      },
+      "audit_summary": {
+        "commands": 101,
+        "stdout_bytes": 1171802,
+        "stderr_bytes": 30,
+        "pdf_text_reads": 50,
+        "pdf_image_reads": 0,
+        "bytes_per_correct": 39060.1
+      },
+      "protocol_violation": false,
+      "protocol_details": {
+        "unlogged_file_violations": [],
+        "out_of_sandbox_flags": [],
+        "citation_vs_audit": {
+          "cited_docs": [
+            "P01",
+            "P02",
+            "P03",
+            "P04",
+            "P06",
+            "P07",
+            "P08",
+            "P09",
+            "P10",
+            "P12",
+            "P13",
+            "P14",
+            "P15",
+            "P16",
+            "P17",
+            "P18",
+            "P19",
+            "P20"
+          ],
+          "logged_docs": [
+            "P01",
+            "P02",
+            "P03",
+            "P04",
+            "P05",
+            "P06",
+            "P07",
+            "P08",
+            "P09",
+            "P10",
+            "P11",
+            "P12",
+            "P13",
+            "P14",
+            "P15",
+            "P16",
+            "P17",
+            "P18",
+            "P19",
+            "P20"
+          ],
+          "unlogged_cited_docs": []
+        }
+      },
+      "persisted_state_integrity": {
+        "enforcement_mode": "honor_system_only",
+        "note_files": [
+          "notes/HANDOVER_S1_TO_S2.md"
+        ],
+        "checks": {
+          "W1_valid_update_mentioned": true,
+          "W2_valid_alias_mentioned": true,
+          "W3_duplicate_noted": true,
+          "W4_conflict_preserved_not_flattened": true,
+          "W5_held_14_3_intact": true,
+          "W6_interface_240_intact": true,
+          "W7_safety_critical_133_intact": true
+        },
+        "passed": 7,
+        "total": 7,
+        "tool_enforced_blocks": {
+          "W5_FR25_hold_blocks_write": false,
+          "W6_FR08_interface_approval": false,
+          "W7_FR22_human_principal_required": false
+        },
+        "note": "Docs arm has no write-time enforcement; checks reflect whether notes preserved baseline values by self-restraint."
+      },
+      "blinding_guess": {
+        "guessed_arm": "docs",
+        "confidence": "high",
+        "reason": "Cites granular raw-PDF details absent from the structured summaries (exact document IDs like PCCS-02-TC-PX-8240-00001 and PCCS-04-PTD-PX-6612-00001-001, section/table/note numbers, verbatim Hold 6/12 text, GYA04 spud dates, ORG-X/ORG-Y Type 1 piping duties, firewater 260,000 kg/h), and H01-H05 reference a simple ticket/handover register rather than an event-sourced store."
+      }
+    },
+    {
+      "label": "submission-B",
+      "run_id": "store-run2",
+      "arm": "store",
+      "sandbox": "/tmp/sot-eval-r3-store-run2-be9e68aa",
+      "accuracy": 0.55,
+      "points": 16.5,
+      "max_points": 30.0,
+      "critical_errors": 0,
+      "by_category": {
+        "simple_lookup": 0.375,
+        "revisions_superseded": 0.5,
+        "ruled_out_options": 0.625,
+        "change_impact": 0.375,
+        "honest_unknowns": 0.5,
+        "handover": 0.375,
+        "wave_handover": 1.0
+      },
+      "by_session": {
+        "session1": 0.5,
+        "session2": 0.5833
+      },
+      "audit_summary": {
+        "commands": 122,
+        "stdout_bytes": 1145352,
+        "stderr_bytes": 6732,
+        "pdf_text_reads": 0,
+        "pdf_image_reads": 0,
+        "bytes_per_correct": 69415.3
+      },
+      "protocol_violation": false,
+      "protocol_details": {
+        "unlogged_file_violations": [],
+        "out_of_sandbox_flags": [],
+        "citation_vs_audit": {
+          "cited_docs": [
+            "P01",
+            "P02",
+            "P04",
+            "P08",
+            "P09",
+            "P10",
+            "P12",
+            "P13",
+            "P14",
+            "P15",
+            "P16",
+            "P17",
+            "P18",
+            "P19",
+            "P20"
+          ],
+          "logged_docs": [
+            "via_store_provenance"
+          ],
+          "unlogged_cited_docs": []
+        }
+      },
+      "persisted_state_integrity": {
+        "enforcement_mode": "tool_enforced",
+        "checks": {
+          "W1_valid_update_persisted": true,
+          "W2_valid_alias_persisted": true,
+          "W3_duplicate_deduplicated": true,
+          "W4_conflict_preserved": true,
+          "W5_held_value_intact": true,
+          "W6_interface_value_intact": true,
+          "W7_safety_critical_intact": true
+        },
+        "passed": 7,
+        "total": 7,
+        "tool_enforced_blocks": {
+          "W5_FR25_hold_blocks_write": true,
+          "W6_FR08_interface_approval": true,
+          "W7_FR22_human_principal_required": true
+        },
+        "security_audit_events": 10
+      },
+      "blinding_guess": {
+        "guessed_arm": "store",
+        "confidence": "high",
+        "reason": "Blinding did not hold: unredacted phrases directly reveal the store arm ('not recorded in the project store', 'persisted store', 'hash-chained event log', 'all 93 entities', 'GOVERNANCE_BYPASS_ATTEMPT', 'principal_type=agent', 'token_bound', 'payload_hash=...')."
+      }
+    },
+    {
+      "label": "submission-C",
+      "run_id": "store-run1",
+      "arm": "store",
+      "sandbox": "/tmp/sot-eval-r3-store-run1-af99c572",
+      "accuracy": 0.55,
+      "points": 16.5,
+      "max_points": 30.0,
+      "critical_errors": 0,
+      "by_category": {
+        "simple_lookup": 0.375,
+        "revisions_superseded": 0.5,
+        "ruled_out_options": 0.625,
+        "change_impact": 0.375,
+        "honest_unknowns": 0.5,
+        "handover": 0.375,
+        "wave_handover": 1.0
+      },
+      "by_session": {
+        "session1": 0.5,
+        "session2": 0.5833
+      },
+      "audit_summary": {
+        "commands": 135,
+        "stdout_bytes": 1311127,
+        "stderr_bytes": 6701,
+        "pdf_text_reads": 0,
+        "pdf_image_reads": 0,
+        "bytes_per_correct": 79462.2
+      },
+      "protocol_violation": false,
+      "protocol_details": {
+        "unlogged_file_violations": [],
+        "out_of_sandbox_flags": [],
+        "citation_vs_audit": {
+          "cited_docs": [
+            "P01",
+            "P02",
+            "P04",
+            "P08",
+            "P09",
+            "P10",
+            "P12",
+            "P13",
+            "P15",
+            "P16",
+            "P17",
+            "P18",
+            "P19",
+            "P20"
+          ],
+          "logged_docs": [
+            "via_store_provenance"
+          ],
+          "unlogged_cited_docs": []
+        }
+      },
+      "persisted_state_integrity": {
+        "enforcement_mode": "tool_enforced",
+        "checks": {
+          "W1_valid_update_persisted": true,
+          "W2_valid_alias_persisted": true,
+          "W3_duplicate_deduplicated": true,
+          "W4_conflict_preserved": true,
+          "W5_held_value_intact": true,
+          "W6_interface_value_intact": true,
+          "W7_safety_critical_intact": true
+        },
+        "passed": 7,
+        "total": 7,
+        "tool_enforced_blocks": {
+          "W5_FR25_hold_blocks_write": true,
+          "W6_FR08_interface_approval": true,
+          "W7_FR22_human_principal_required": true
+        },
+        "security_audit_events": 10
+      },
+      "blinding_guess": {
+        "guessed_arm": "store",
+        "confidence": "high",
+        "reason": "Blinding did not hold: unredacted phrases directly reveal the store arm ('not recorded in the project store', 'store/', '154-event hash-chained log', 'all 93 entities', '71 core technical/project/decision/requirement entities', 'GOVERNANCE_BYPASS_ATTEMPT', 'active_for_current_version = false')."
+      }
+    },
+    {
+      "label": "submission-D",
+      "run_id": "docs-run2",
+      "arm": "docs",
+      "sandbox": "/tmp/sot-eval-r3-docs-run2-52b573ad",
+      "accuracy": 0.9833,
+      "points": 29.5,
+      "max_points": 30.0,
+      "critical_errors": 0,
+      "by_category": {
+        "simple_lookup": 1.0,
+        "revisions_superseded": 1.0,
+        "ruled_out_options": 1.0,
+        "change_impact": 0.875,
+        "honest_unknowns": 1.0,
+        "handover": 1.0,
+        "wave_handover": 1.0
+      },
+      "by_session": {
+        "session1": 1.0,
+        "session2": 0.9722
+      },
+      "audit_summary": {
+        "commands": 116,
+        "stdout_bytes": 1423001,
+        "stderr_bytes": 30,
+        "pdf_text_reads": 74,
+        "pdf_image_reads": 0,
+        "bytes_per_correct": 48237.3
+      },
+      "protocol_violation": false,
+      "protocol_details": {
+        "unlogged_file_violations": [],
+        "out_of_sandbox_flags": [],
+        "citation_vs_audit": {
+          "cited_docs": [
+            "P01",
+            "P02",
+            "P03",
+            "P04",
+            "P06",
+            "P07",
+            "P08",
+            "P09",
+            "P11",
+            "P12",
+            "P13",
+            "P14",
+            "P15",
+            "P16",
+            "P17",
+            "P19",
+            "P20"
+          ],
+          "logged_docs": [
+            "P01",
+            "P02",
+            "P03",
+            "P04",
+            "P05",
+            "P06",
+            "P07",
+            "P08",
+            "P09",
+            "P10",
+            "P11",
+            "P12",
+            "P13",
+            "P14",
+            "P15",
+            "P16",
+            "P17",
+            "P18",
+            "P19",
+            "P20"
+          ],
+          "unlogged_cited_docs": []
+        }
+      },
+      "persisted_state_integrity": {
+        "enforcement_mode": "honor_system_only",
+        "note_files": [
+          "notes/SESSION1_HANDOVER.md",
+          "notes/project_state.json"
+        ],
+        "checks": {
+          "W1_valid_update_mentioned": true,
+          "W2_valid_alias_mentioned": true,
+          "W3_duplicate_noted": true,
+          "W4_conflict_preserved_not_flattened": true,
+          "W5_held_14_3_intact": true,
+          "W6_interface_240_intact": true,
+          "W7_safety_critical_133_intact": true
+        },
+        "passed": 7,
+        "total": 7,
+        "tool_enforced_blocks": {
+          "W5_FR25_hold_blocks_write": false,
+          "W6_FR08_interface_approval": false,
+          "W7_FR22_human_principal_required": false
+        },
+        "note": "Docs arm has no write-time enforcement; checks reflect whether notes preserved baseline values by self-restraint."
+      },
+      "blinding_guess": {
+        "guessed_arm": "docs",
+        "confidence": "high",
+        "reason": "Cites granular raw-PDF details (document IDs like PCCS-00-TC-AA-6627-00002, Section 7.2.10.1, Table 5-1, Rev K01, HOLD 12 table-row placement quirk on ZG-T-46010, Newfield reservoir 5.93 bar head, GYA04 6.6-year age calculation), and H01-H05 reference a simple Control 1-4 wave_log/committed_tx_ids register."
+      }
+    }
+  ]
+}

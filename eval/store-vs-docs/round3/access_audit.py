@@ -6,6 +6,7 @@ metadata is inspected by this module.
 """
 import json
 import os
+from contextlib import contextmanager
 import time
 from pathlib import Path
 
@@ -93,6 +94,30 @@ def record_pending(root: Path, boundary: str, session: int | None = None) -> lis
         with (root / VIOLATIONS).open("a", encoding="utf-8") as f:
             f.write(json.dumps(rec) + "\n")
     return found
+
+
+@contextmanager
+def preserve_access_times(root: Path):
+    """Preserve participant access evidence while coordinator tools read a sandbox."""
+    before = {}
+    if (root / STATE).exists():
+        for path in monitored(root).values():
+            try:
+                before[path] = path.stat()
+            except FileNotFoundError:
+                pass
+    try:
+        yield
+    finally:
+        for path, old in before.items():
+            try:
+                cur = path.stat()
+                same = (cur.st_ino, cur.st_size, cur.st_mtime_ns) == (old.st_ino, old.st_size, old.st_mtime_ns)
+                if same and cur.st_atime_ns != old.st_atime_ns:
+                    # Keep any access that was already pending before the coordinator read.
+                    os.utime(path, ns=(old.st_atime_ns, cur.st_mtime_ns))
+            except FileNotFoundError:
+                pass
 
 
 def initialize(root: Path) -> bool:
