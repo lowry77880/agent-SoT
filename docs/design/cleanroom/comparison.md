@@ -8,9 +8,9 @@
 
 **Targeted adoptions — NOT a structural rewrite.**
 
-Starting from a blank page with only the problem statements, the clean-room design independently converged on **8 of v2's 9 proposed pivots**: append-only hash-chained JSONL as the canonical log, zero-dependency Python stdlib + disposable SQLite read index, dimensional quantities with affine/delta temperature and gauge/absolute pressure frames, ISO 14253-1 uncertainty guard bands, coexisting lifecycle stages, bitemporal valid-vs-recorded time with retroactive calibration drift invalidation, opaque permanent identity across split/merge/rename/retire, and federated Books split by ownership/phase rather than discipline.
+Working only from [`requirements.md`](requirements.md), which retained implementation details from the existing design (see [Limitations](#limitations)), the clean-room design matched **8 of v2's 9 proposed pivots**: append-only hash-chained JSONL as the canonical log, zero-dependency Python stdlib + disposable SQLite read index, dimensional quantities with affine/delta temperature and gauge/absolute pressure frames, ISO 14253-1 uncertainty guard bands, coexisting lifecycle stages, bitemporal valid-vs-recorded time with retroactive calibration drift invalidation, opaque permanent identity across split/merge/rename/retire, and federated Books split by ownership/phase rather than discipline.
 
-That level of independent convergence is strong evidence that `agent-SoT v2` is fundamentally on the right architectural track.
+The exercise was a **useful clutter check, not independent confirmation**.
 
 At the same time, the clean-room exercise exposes **two creeping complexity traps** in v2 that are cheap to fix *now* (during `v2.0-alpha`) and expensive to fix after `v2.0` ships:
 1. **Data-model layering creep:** Evolving from mutable entity dicts has stacked bare values, quantity dicts, stage envelopes, entity-level `field_provenance`, and stage-level `provenance` (with overlapping `kind` vs `origin` enums) on top of one another.
@@ -20,18 +20,34 @@ Adopting the top 5 recommendations below captures ~90% of the clean-room design'
 
 ---
 
-## 1. Where the Two Designs Converge (Independent Confirmation)
+## Limitations
+
+This comparison was corrected on December 30, 2026 after an independent review. The redesign was not a true clean room:
+
+- **The input brief leaked details of the existing design.** Although [`requirements.md`](requirements.md) was described as containing only problem statements, it retained at least these details, which are preserved there as the original record:
+  1. **Stack:** "Zero dependencies preferred (Python stdlib), local-first, MCP-accessible." — the exact stack this comparison originally presented as independent convergence.
+  2. **V3:** The shipped demo's change of design pressure from 16 to 18 bar while still citing "BOD RevA clause 3.1".
+  3. **D7:** "uses `BOD-100` instead of `doc.client_bod`" — the existing entity ID convention.
+  4. **D8:** `vendor_isolation_brochure` "is ranked as a standard" — an existing fixture entity name.
+  5. **M2:** "A design agent supplies `--role safety_reviewer`." and "`self_asserted` on events." — an existing CLI flag and event field, in a broken Markdown table row.
+  6. **WF-01 step 6:** "unrevisioned citations missed in v1" — a reference to the existing system's previous version.
+  7. **WF-02 step 5:** "Large geotagged photo cannot be stored cleanly in `events.jsonl`" — the existing event-log filename.
+- **Same model family:** The redesign and the existing design were produced by agents from the same model family, which may share design preferences.
+
+The exercise remains a **useful clutter check, not independent confirmation**: its suggestions helped identify layered data representations and MCP tool sprawl, but agreement between the two designs does not independently validate the architecture.
+
+## 1. Where the Two Designs Overlap
 
 | Architectural Pillar | Clean-Room Design | Existing `agent-SoT` v2 | Significance |
 |---|---|---|---|
-| **Primary storage** | Segmented, append-only, hash-chained JSONL commit log + signed checkpoints | Append-only, hash-chained `events.jsonl` + archive rotation + signed checkpoints | Confirms log-first event sourcing is the natural fit for local-first auditability. |
-| **Scale index** | Disposable Python stdlib `sqlite3` index verified against `head_hash` | Pivot 9: Optional disposable `sqlite3` index keyed by `head_hash` | Confirms stdlib `sqlite3` is the right zero-dependency scale path. |
-| **Physical quantities** | Dimensional validation, affine vs delta temp, mandatory gauge/abs pressure + `atm_ref`, per-document number locale, ISO 14253-1 `INDETERMINATE` | Pivot 1 (`quantities.py`): Identical dimensional, affine/delta, `atm_ref`, locale, and guard-band `indeterminate` rules | Strong confirmation that metrology cannot be left to bare floats or conventions. |
-| **Lifecycle & Time** | Coexisting `coord.stage` slots + bitemporal `(valid_from/to, recorded_at)` + retroactive calibration drift (S2) | Pivot 2 (`stages.py`) + Pivot 3 (`temporal.py`): Staged envelopes + `(effective_at, timestamp)` + `calibration.drift_discovered` | Confirms stages and bitemporal time must be core primitives, not ad-hoc fields. |
-| **Identity** | Opaque permanent `sub_...` IDs; tags as Claims; `split`, `merge`, `cancel` events | Pivot 4: Immutable `uid` + `entity.split`, `entity.merged`, `entity.renamed` (aliases), `entity.retired` | Confirms human tags must never be the sole primary key. |
-| **Federation & Phases** | Self-contained Books split by org/phase (not discipline), bilateral ICD Projections, sealed-book `Challenge` links | Pivots 5 & 6: Library of Books (disciplines stay together), `ledger.jsonl`, sealed phase-gate handovers + disposition register, bilateral ICDs, `feedback.challenge` | Striking convergence on *how* to split multi-company / multi-phase projects without losing cross-discipline catches. |
-| **Agent ergonomics** | Cold-start `brief(role)` surfacing governance boundaries + read-only `preflight` + actionable errors | `discover` governance summary + `may-write` (`preflight.py`) + structured error hints | Confirms "what I may touch vs. what is locked" is the #1 cold-start agent need. |
-| **Domain-neutral core** | Core has 7 primitives; P&ID / DEXPI / HMB are external plugins emitting `candidate` Claims | Domain-neutral core; P&ID, DEXPI, and K23 HMB are post-core plugins emitting unconfirmed readings | Confirms keeping process-plant semantics out of the core engine. |
+| **Primary storage** | Segmented, append-only, hash-chained JSONL commit log + signed checkpoints | Append-only, hash-chained `events.jsonl` + archive rotation + signed checkpoints | Consistent with the view that log-first event sourcing is the natural fit for local-first auditability. |
+| **Scale index** | Disposable Python stdlib `sqlite3` index verified against `head_hash` | Pivot 9: Optional disposable `sqlite3` index keyed by `head_hash` | Consistent with the view that stdlib `sqlite3` is the right zero-dependency scale path. |
+| **Physical quantities** | Dimensional validation, affine vs delta temp, mandatory gauge/abs pressure + `atm_ref`, per-document number locale, ISO 14253-1 `INDETERMINATE` | Pivot 1 (`quantities.py`): Identical dimensional, affine/delta, `atm_ref`, locale, and guard-band `indeterminate` rules | Consistent with the view that metrology cannot be left to bare floats or conventions. |
+| **Lifecycle & Time** | Coexisting `coord.stage` slots + bitemporal `(valid_from/to, recorded_at)` + retroactive calibration drift (S2) | Pivot 2 (`stages.py`) + Pivot 3 (`temporal.py`): Staged envelopes + `(effective_at, timestamp)` + `calibration.drift_discovered` | Consistent with the view that stages and bitemporal time must be core primitives, not ad-hoc fields. |
+| **Identity** | Opaque permanent `sub_...` IDs; tags as Claims; `split`, `merge`, `cancel` events | Pivot 4: Immutable `uid` + `entity.split`, `entity.merged`, `entity.renamed` (aliases), `entity.retired` | Consistent with not using human tags as the sole primary key. |
+| **Federation & Phases** | Self-contained Books split by org/phase (not discipline), bilateral ICD Projections, sealed-book `Challenge` links | Pivots 5 & 6: Library of Books (disciplines stay together), `ledger.jsonl`, sealed phase-gate handovers + disposition register, bilateral ICDs, `feedback.challenge` | Overlap on *how* to split multi-company / multi-phase projects without losing cross-discipline catches. |
+| **Agent ergonomics** | Cold-start `brief(role)` surfacing governance boundaries + read-only `preflight` + actionable errors | `discover` governance summary + `may-write` (`preflight.py`) + structured error hints | Consistent with "what I may touch vs. what is locked" being the #1 cold-start agent need. |
+| **Domain-neutral core** | Core has 7 primitives; P&ID / DEXPI / HMB are external plugins emitting `candidate` Claims | Domain-neutral core; P&ID, DEXPI, and K23 HMB are post-core plugins emitting unconfirmed readings | Consistent with keeping process-plant semantics out of the core engine. |
 
 ---
 

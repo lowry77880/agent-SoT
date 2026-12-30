@@ -1,5 +1,7 @@
 # Clean-Room Requirements Pack — Multi-Agent Engineering Source of Truth
 
+> **Correction (December 30, 2026):** This brief did leak implementation details from the existing design, contrary to the original statement below. It is preserved unchanged as the record of what the redesign agent received. See the [limitations in the comparison](comparison.md#limitations) for the list.
+
 *Extracted strictly as problem statements (no solution text, no existing implementation details).*
 
 ## 1. Owner-Level Goals (Verbatim)
