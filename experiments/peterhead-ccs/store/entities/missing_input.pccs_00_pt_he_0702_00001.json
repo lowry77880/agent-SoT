@@ -1,0 +1,85 @@
+{
+  "id": "missing_input.pccs_00_pt_he_0702_00001",
+  "kind": "missing_input",
+  "history": [
+    "evt-0189"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target_id": "PCCS-00-PT-HE-0702-00001",
+        "citing_doc": "P15.pdf",
+        "citing_page": 137,
+        "context": "es - Bibliography PCCS-00-PT-AA-5880-00001, Technology Maturation Plan, 2015, KKD 11.064. PCCS-00-PT-HE-0702-00001, Onshore Environmental Impact Assessment, http://www.shell.co.uk/energy-and-innovation/th",
+        "citations": [
+          {
+            "doc": "P15.pdf",
+            "page": 137,
+            "context": "es - Bibliography PCCS-00-PT-AA-5880-00001, Technology Maturation Plan, 2015, KKD 11.064. PCCS-00-PT-HE-0702-00001, Onshore Environmental Impact Assessment, http://www.shell.co.uk/energy-and-innovation/th"
+          }
+        ],
+        "affected_scope": [
+          "project.peterhead_ccs"
+        ],
+        "missing_status": "open"
+      },
+      "title": "Missing input: PCCS-00-PT-HE-0702-00001",
+      "refs": [],
+      "tags": [
+        "missing_input"
+      ],
+      "provenance": {
+        "role": "contributor",
+        "actor": "scanner.peterhead",
+        "timestamp": "2026-12-30T16:13:23-06:00",
+        "rationale": "Referenced document 'PCCS-00-PT-HE-0702-00001' not in register (cited by P15.pdf p.137)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P15.pdf p.137"
+          }
+        ]
+      },
+      "event_id": "evt-0189"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target_id": "PCCS-00-PT-HE-0702-00001",
+    "citing_doc": "P15.pdf",
+    "citing_page": 137,
+    "context": "es - Bibliography PCCS-00-PT-AA-5880-00001, Technology Maturation Plan, 2015, KKD 11.064. PCCS-00-PT-HE-0702-00001, Onshore Environmental Impact Assessment, http://www.shell.co.uk/energy-and-innovation/th",
+    "citations": [
+      {
+        "doc": "P15.pdf",
+        "page": 137,
+        "context": "es - Bibliography PCCS-00-PT-AA-5880-00001, Technology Maturation Plan, 2015, KKD 11.064. PCCS-00-PT-HE-0702-00001, Onshore Environmental Impact Assessment, http://www.shell.co.uk/energy-and-innovation/th"
+      }
+    ],
+    "affected_scope": [
+      "project.peterhead_ccs"
+    ],
+    "missing_status": "open"
+  },
+  "title": "Missing input: PCCS-00-PT-HE-0702-00001",
+  "refs": [],
+  "tags": [
+    "missing_input"
+  ],
+  "provenance": {
+    "role": "contributor",
+    "actor": "scanner.peterhead",
+    "timestamp": "2026-12-30T16:13:23-06:00",
+    "rationale": "Referenced document 'PCCS-00-PT-HE-0702-00001' not in register (cited by P15.pdf p.137)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P15.pdf p.137"
+      }
+    ]
+  },
+  "materialized": true
+}

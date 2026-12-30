@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "peterhead-ccs/schemas/event.schema.json",
+  "$id": "house-sot/schemas/event.schema.json",
   "title": "Event (the only primary record)",
   "type": "object",
   "required": [
@@ -54,7 +54,11 @@
         "unit.defined",
         "calibration.drift_discovered",
         "policy.updated",
-        "vv.recorded"
+        "vv.recorded",
+        "principal.revoked",
+        "conflict.resolved",
+        "store.governance_enabled",
+        "reference.recorded"
       ]
     },
     "subject": {

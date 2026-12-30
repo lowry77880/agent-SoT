@@ -1,0 +1,85 @@
+{
+  "id": "missing_input.kkd_11_120",
+  "kind": "missing_input",
+  "history": [
+    "evt-0171"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target_id": "KKD 11.120",
+        "citing_doc": "P08.pdf",
+        "citing_page": 122,
+        "context": "Available: https://www.bgs.ac.uk/news/docs/Goldeneye_CO2_storage_Press_Release.pdf. [19] KKD 11.120 - Health, Safety and Environmental Report. [20] Health and Safety Executive, Assessment o",
+        "citations": [
+          {
+            "doc": "P08.pdf",
+            "page": 122,
+            "context": "Available: https://www.bgs.ac.uk/news/docs/Goldeneye_CO2_storage_Press_Release.pdf. [19] KKD 11.120 - Health, Safety and Environmental Report. [20] Health and Safety Executive, Assessment o"
+          }
+        ],
+        "affected_scope": [
+          "project.peterhead_ccs"
+        ],
+        "missing_status": "open"
+      },
+      "title": "Missing input: KKD 11.120",
+      "refs": [],
+      "tags": [
+        "missing_input"
+      ],
+      "provenance": {
+        "role": "contributor",
+        "actor": "scanner.peterhead",
+        "timestamp": "2026-12-30T16:13:21-06:00",
+        "rationale": "Referenced document 'KKD 11.120' not in register (cited by P08.pdf p.122)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf p.122"
+          }
+        ]
+      },
+      "event_id": "evt-0171"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target_id": "KKD 11.120",
+    "citing_doc": "P08.pdf",
+    "citing_page": 122,
+    "context": "Available: https://www.bgs.ac.uk/news/docs/Goldeneye_CO2_storage_Press_Release.pdf. [19] KKD 11.120 - Health, Safety and Environmental Report. [20] Health and Safety Executive, Assessment o",
+    "citations": [
+      {
+        "doc": "P08.pdf",
+        "page": 122,
+        "context": "Available: https://www.bgs.ac.uk/news/docs/Goldeneye_CO2_storage_Press_Release.pdf. [19] KKD 11.120 - Health, Safety and Environmental Report. [20] Health and Safety Executive, Assessment o"
+      }
+    ],
+    "affected_scope": [
+      "project.peterhead_ccs"
+    ],
+    "missing_status": "open"
+  },
+  "title": "Missing input: KKD 11.120",
+  "refs": [],
+  "tags": [
+    "missing_input"
+  ],
+  "provenance": {
+    "role": "contributor",
+    "actor": "scanner.peterhead",
+    "timestamp": "2026-12-30T16:13:21-06:00",
+    "rationale": "Referenced document 'KKD 11.120' not in register (cited by P08.pdf p.122)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P08.pdf p.122"
+      }
+    ]
+  },
+  "materialized": true
+}

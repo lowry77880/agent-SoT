@@ -1,0 +1,85 @@
+{
+  "id": "missing_input.pccs_05_pt_zw_7180_00001",
+  "kind": "missing_input",
+  "history": [
+    "evt-0183"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target_id": "PCCS-05-PT-ZW-7180-00001",
+        "citing_doc": "P12.pdf",
+        "citing_page": 41,
+        "context": "PETERHEAD CCS PROJECT 10.Bibliography 10. Bibliography PCCS-05-PT-ZW-7180-00001 Abandonment Concept for Injection Wells. 2014. Peterhead Goldeneye CCS. 2014. KKD no. 11.",
+        "citations": [
+          {
+            "doc": "P12.pdf",
+            "page": 41,
+            "context": "PETERHEAD CCS PROJECT 10.Bibliography 10. Bibliography PCCS-05-PT-ZW-7180-00001 Abandonment Concept for Injection Wells. 2014. Peterhead Goldeneye CCS. 2014. KKD no. 11."
+          }
+        ],
+        "affected_scope": [
+          "system.offshore_wells"
+        ],
+        "missing_status": "open"
+      },
+      "title": "Missing input: PCCS-05-PT-ZW-7180-00001",
+      "refs": [],
+      "tags": [
+        "missing_input"
+      ],
+      "provenance": {
+        "role": "contributor",
+        "actor": "scanner.peterhead",
+        "timestamp": "2026-12-30T16:13:23-06:00",
+        "rationale": "Referenced document 'PCCS-05-PT-ZW-7180-00001' not in register (cited by P12.pdf p.41)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P12.pdf p.41"
+          }
+        ]
+      },
+      "event_id": "evt-0183"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target_id": "PCCS-05-PT-ZW-7180-00001",
+    "citing_doc": "P12.pdf",
+    "citing_page": 41,
+    "context": "PETERHEAD CCS PROJECT 10.Bibliography 10. Bibliography PCCS-05-PT-ZW-7180-00001 Abandonment Concept for Injection Wells. 2014. Peterhead Goldeneye CCS. 2014. KKD no. 11.",
+    "citations": [
+      {
+        "doc": "P12.pdf",
+        "page": 41,
+        "context": "PETERHEAD CCS PROJECT 10.Bibliography 10. Bibliography PCCS-05-PT-ZW-7180-00001 Abandonment Concept for Injection Wells. 2014. Peterhead Goldeneye CCS. 2014. KKD no. 11."
+      }
+    ],
+    "affected_scope": [
+      "system.offshore_wells"
+    ],
+    "missing_status": "open"
+  },
+  "title": "Missing input: PCCS-05-PT-ZW-7180-00001",
+  "refs": [],
+  "tags": [
+    "missing_input"
+  ],
+  "provenance": {
+    "role": "contributor",
+    "actor": "scanner.peterhead",
+    "timestamp": "2026-12-30T16:13:23-06:00",
+    "rationale": "Referenced document 'PCCS-05-PT-ZW-7180-00001' not in register (cited by P12.pdf p.41)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P12.pdf p.41"
+      }
+    ]
+  },
+  "materialized": true
+}

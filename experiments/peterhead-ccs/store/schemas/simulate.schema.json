@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "peterhead-ccs/schemas/simulate.schema.json",
+  "$id": "house-sot/schemas/simulate.schema.json",
   "title": "Transactional simulate change-set",
   "description": "Structured JSON patch evaluated in memory by `sot.py simulate` (and atomically committed with `--commit` only if all schema, validation, requirement, and calculation checks pass).",
   "type": "object",

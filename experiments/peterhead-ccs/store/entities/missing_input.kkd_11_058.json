@@ -1,0 +1,85 @@
+{
+  "id": "missing_input.kkd_11_058",
+  "kind": "missing_input",
+  "history": [
+    "evt-0151"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target_id": "KKD 11.058",
+        "citing_doc": "P01.pdf",
+        "citing_page": 6,
+        "context": "ackage (BDEP) – KKD 11.003 [1]. As described in the Scope of Work for Execute Contracts – KKD 11.058 [2], after commencement of the Execute phase the intention was that the preferred EPC con",
+        "citations": [
+          {
+            "doc": "P01.pdf",
+            "page": 6,
+            "context": "ackage (BDEP) – KKD 11.003 [1]. As described in the Scope of Work for Execute Contracts – KKD 11.058 [2], after commencement of the Execute phase the intention was that the preferred EPC con"
+          }
+        ],
+        "affected_scope": [
+          "project.peterhead_ccs"
+        ],
+        "missing_status": "open"
+      },
+      "title": "Missing input: KKD 11.058",
+      "refs": [],
+      "tags": [
+        "missing_input"
+      ],
+      "provenance": {
+        "role": "contributor",
+        "actor": "scanner.peterhead",
+        "timestamp": "2026-12-30T16:13:19-06:00",
+        "rationale": "Referenced document 'KKD 11.058' not in register (cited by P01.pdf p.6)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P01.pdf p.6"
+          }
+        ]
+      },
+      "event_id": "evt-0151"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target_id": "KKD 11.058",
+    "citing_doc": "P01.pdf",
+    "citing_page": 6,
+    "context": "ackage (BDEP) – KKD 11.003 [1]. As described in the Scope of Work for Execute Contracts – KKD 11.058 [2], after commencement of the Execute phase the intention was that the preferred EPC con",
+    "citations": [
+      {
+        "doc": "P01.pdf",
+        "page": 6,
+        "context": "ackage (BDEP) – KKD 11.003 [1]. As described in the Scope of Work for Execute Contracts – KKD 11.058 [2], after commencement of the Execute phase the intention was that the preferred EPC con"
+      }
+    ],
+    "affected_scope": [
+      "project.peterhead_ccs"
+    ],
+    "missing_status": "open"
+  },
+  "title": "Missing input: KKD 11.058",
+  "refs": [],
+  "tags": [
+    "missing_input"
+  ],
+  "provenance": {
+    "role": "contributor",
+    "actor": "scanner.peterhead",
+    "timestamp": "2026-12-30T16:13:19-06:00",
+    "rationale": "Referenced document 'KKD 11.058' not in register (cited by P01.pdf p.6)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P01.pdf p.6"
+      }
+    ]
+  },
+  "materialized": true
+}

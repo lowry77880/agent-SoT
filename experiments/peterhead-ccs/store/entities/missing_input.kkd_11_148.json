@@ -1,0 +1,85 @@
+{
+  "id": "missing_input.kkd_11_148",
+  "kind": "missing_input",
+  "history": [
+    "evt-0177"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target_id": "KKD 11.148",
+        "citing_doc": "P08.pdf",
+        "citing_page": 123,
+        "context": "CCS PROJECT Bibliography [25] KKD 11.023 - Risk Management Plan and Risk Register. [26] KKD 11.148 – Insurance Plan. [27] KKD 11.030 - Permits and Consents Register. [28] KKD 11.019 - FEED",
+        "citations": [
+          {
+            "doc": "P08.pdf",
+            "page": 123,
+            "context": "CCS PROJECT Bibliography [25] KKD 11.023 - Risk Management Plan and Risk Register. [26] KKD 11.148 – Insurance Plan. [27] KKD 11.030 - Permits and Consents Register. [28] KKD 11.019 - FEED"
+          }
+        ],
+        "affected_scope": [
+          "project.peterhead_ccs"
+        ],
+        "missing_status": "open"
+      },
+      "title": "Missing input: KKD 11.148",
+      "refs": [],
+      "tags": [
+        "missing_input"
+      ],
+      "provenance": {
+        "role": "contributor",
+        "actor": "scanner.peterhead",
+        "timestamp": "2026-12-30T16:13:22-06:00",
+        "rationale": "Referenced document 'KKD 11.148' not in register (cited by P08.pdf p.123)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf p.123"
+          }
+        ]
+      },
+      "event_id": "evt-0177"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target_id": "KKD 11.148",
+    "citing_doc": "P08.pdf",
+    "citing_page": 123,
+    "context": "CCS PROJECT Bibliography [25] KKD 11.023 - Risk Management Plan and Risk Register. [26] KKD 11.148 – Insurance Plan. [27] KKD 11.030 - Permits and Consents Register. [28] KKD 11.019 - FEED",
+    "citations": [
+      {
+        "doc": "P08.pdf",
+        "page": 123,
+        "context": "CCS PROJECT Bibliography [25] KKD 11.023 - Risk Management Plan and Risk Register. [26] KKD 11.148 – Insurance Plan. [27] KKD 11.030 - Permits and Consents Register. [28] KKD 11.019 - FEED"
+      }
+    ],
+    "affected_scope": [
+      "project.peterhead_ccs"
+    ],
+    "missing_status": "open"
+  },
+  "title": "Missing input: KKD 11.148",
+  "refs": [],
+  "tags": [
+    "missing_input"
+  ],
+  "provenance": {
+    "role": "contributor",
+    "actor": "scanner.peterhead",
+    "timestamp": "2026-12-30T16:13:22-06:00",
+    "rationale": "Referenced document 'KKD 11.148' not in register (cited by P08.pdf p.123)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P08.pdf p.123"
+      }
+    ]
+  },
+  "materialized": true
+}

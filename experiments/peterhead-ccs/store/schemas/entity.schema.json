@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "peterhead-ccs/schemas/entity.schema.json",
+  "$id": "house-sot/schemas/entity.schema.json",
   "title": "Entity envelope (materialized from events; never edited directly)",
   "type": "object",
   "required": [
@@ -32,7 +32,8 @@
         "instrument",
         "rejected_alternative",
         "hold_item",
-        "interface_boundary"
+        "interface_boundary",
+        "missing_input"
       ]
     },
     "version": {

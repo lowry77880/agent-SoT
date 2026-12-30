@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "peterhead-ccs/schemas/input-set.schema.json",
+  "$id": "house-sot/schemas/input-set.schema.json",
   "title": "Named input set: immutable selection of entity versions + scenario overrides",
   "type": "object",
   "required": [

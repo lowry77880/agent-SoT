@@ -1,0 +1,85 @@
+{
+  "id": "missing_input.pccs_05_pt_zw_7180_00004",
+  "kind": "missing_input",
+  "history": [
+    "evt-0185"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target_id": "PCCS-05-PT-ZW-7180-00004",
+        "citing_doc": "P12.pdf",
+        "citing_page": 13,
+        "context": "5ft [2619.8m] 9017ft [2748.3m] None of the wells are subject to major integrity issues (PCCS-05-PT-ZW-7180-00004 Well Integrity Assessment Report, 2014). The Goldeneye wells were gravel packed for the h",
+        "citations": [
+          {
+            "doc": "P12.pdf",
+            "page": 13,
+            "context": "5ft [2619.8m] 9017ft [2748.3m] None of the wells are subject to major integrity issues (PCCS-05-PT-ZW-7180-00004 Well Integrity Assessment Report, 2014). The Goldeneye wells were gravel packed for the h"
+          }
+        ],
+        "affected_scope": [
+          "system.offshore_wells"
+        ],
+        "missing_status": "open"
+      },
+      "title": "Missing input: PCCS-05-PT-ZW-7180-00004",
+      "refs": [],
+      "tags": [
+        "missing_input"
+      ],
+      "provenance": {
+        "role": "contributor",
+        "actor": "scanner.peterhead",
+        "timestamp": "2026-12-30T16:13:23-06:00",
+        "rationale": "Referenced document 'PCCS-05-PT-ZW-7180-00004' not in register (cited by P12.pdf p.13)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P12.pdf p.13"
+          }
+        ]
+      },
+      "event_id": "evt-0185"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target_id": "PCCS-05-PT-ZW-7180-00004",
+    "citing_doc": "P12.pdf",
+    "citing_page": 13,
+    "context": "5ft [2619.8m] 9017ft [2748.3m] None of the wells are subject to major integrity issues (PCCS-05-PT-ZW-7180-00004 Well Integrity Assessment Report, 2014). The Goldeneye wells were gravel packed for the h",
+    "citations": [
+      {
+        "doc": "P12.pdf",
+        "page": 13,
+        "context": "5ft [2619.8m] 9017ft [2748.3m] None of the wells are subject to major integrity issues (PCCS-05-PT-ZW-7180-00004 Well Integrity Assessment Report, 2014). The Goldeneye wells were gravel packed for the h"
+      }
+    ],
+    "affected_scope": [
+      "system.offshore_wells"
+    ],
+    "missing_status": "open"
+  },
+  "title": "Missing input: PCCS-05-PT-ZW-7180-00004",
+  "refs": [],
+  "tags": [
+    "missing_input"
+  ],
+  "provenance": {
+    "role": "contributor",
+    "actor": "scanner.peterhead",
+    "timestamp": "2026-12-30T16:13:23-06:00",
+    "rationale": "Referenced document 'PCCS-05-PT-ZW-7180-00004' not in register (cited by P12.pdf p.13)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P12.pdf p.13"
+      }
+    ]
+  },
+  "materialized": true
+}

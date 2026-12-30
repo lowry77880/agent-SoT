@@ -1,0 +1,85 @@
+{
+  "id": "missing_input.kkd_11_100",
+  "kind": "missing_input",
+  "history": [
+    "evt-0179"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target_id": "KKD 11.100",
+        "citing_doc": "P15.pdf",
+        "citing_page": 137,
+        "context": "014, KKD 11.122. PCCS-05-PT-ZW-7180-00001, Abandonment Concept for injection wells, 2014, KKD 11.100. Peterhead Carbon Storage Permit Application Part I: Site Characterisation, https://www.g",
+        "citations": [
+          {
+            "doc": "P15.pdf",
+            "page": 137,
+            "context": "014, KKD 11.122. PCCS-05-PT-ZW-7180-00001, Abandonment Concept for injection wells, 2014, KKD 11.100. Peterhead Carbon Storage Permit Application Part I: Site Characterisation, https://www.g"
+          }
+        ],
+        "affected_scope": [
+          "system.offshore_wells"
+        ],
+        "missing_status": "open"
+      },
+      "title": "Missing input: KKD 11.100",
+      "refs": [],
+      "tags": [
+        "missing_input"
+      ],
+      "provenance": {
+        "role": "contributor",
+        "actor": "scanner.peterhead",
+        "timestamp": "2026-12-30T16:13:22-06:00",
+        "rationale": "Referenced document 'KKD 11.100' not in register (cited by P15.pdf p.137)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P15.pdf p.137"
+          }
+        ]
+      },
+      "event_id": "evt-0179"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target_id": "KKD 11.100",
+    "citing_doc": "P15.pdf",
+    "citing_page": 137,
+    "context": "014, KKD 11.122. PCCS-05-PT-ZW-7180-00001, Abandonment Concept for injection wells, 2014, KKD 11.100. Peterhead Carbon Storage Permit Application Part I: Site Characterisation, https://www.g",
+    "citations": [
+      {
+        "doc": "P15.pdf",
+        "page": 137,
+        "context": "014, KKD 11.122. PCCS-05-PT-ZW-7180-00001, Abandonment Concept for injection wells, 2014, KKD 11.100. Peterhead Carbon Storage Permit Application Part I: Site Characterisation, https://www.g"
+      }
+    ],
+    "affected_scope": [
+      "system.offshore_wells"
+    ],
+    "missing_status": "open"
+  },
+  "title": "Missing input: KKD 11.100",
+  "refs": [],
+  "tags": [
+    "missing_input"
+  ],
+  "provenance": {
+    "role": "contributor",
+    "actor": "scanner.peterhead",
+    "timestamp": "2026-12-30T16:13:22-06:00",
+    "rationale": "Referenced document 'KKD 11.100' not in register (cited by P15.pdf p.137)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P15.pdf p.137"
+      }
+    ]
+  },
+  "materialized": true
+}

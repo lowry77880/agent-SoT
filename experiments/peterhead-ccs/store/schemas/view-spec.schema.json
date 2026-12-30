@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "peterhead-ccs/schemas/view-spec.schema.json",
+  "$id": "house-sot/schemas/view-spec.schema.json",
   "title": "View spec: a live projection definition (rendered output is never primary)",
   "type": "object",
   "required": [

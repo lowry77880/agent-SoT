@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "peterhead-ccs/schemas/requirement.schema.json",
+  "$id": "house-sot/schemas/requirement.schema.json",
   "title": "Layered requirement with explicit override resolution",
   "type": "object",
   "required": [

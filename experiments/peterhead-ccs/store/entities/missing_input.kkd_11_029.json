@@ -1,0 +1,85 @@
+{
+  "id": "missing_input.kkd_11_029",
+  "kind": "missing_input",
+  "history": [
+    "evt-0155"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target_id": "KKD 11.029",
+        "citing_doc": "P08.pdf",
+        "citing_page": 123,
+        "context": "FEED Lessons Learned Report. [29] KKD 11.058 - Scope of Work for Execute Contracts. [30] KKD 11.029 - Project Schedule. [31] KKD 11.043 - Cost Estimate Report. [32] KKD 11.142 - Risk Alloca",
+        "citations": [
+          {
+            "doc": "P08.pdf",
+            "page": 123,
+            "context": "FEED Lessons Learned Report. [29] KKD 11.058 - Scope of Work for Execute Contracts. [30] KKD 11.029 - Project Schedule. [31] KKD 11.043 - Cost Estimate Report. [32] KKD 11.142 - Risk Alloca"
+          }
+        ],
+        "affected_scope": [
+          "project.peterhead_ccs"
+        ],
+        "missing_status": "open"
+      },
+      "title": "Missing input: KKD 11.029",
+      "refs": [],
+      "tags": [
+        "missing_input"
+      ],
+      "provenance": {
+        "role": "contributor",
+        "actor": "scanner.peterhead",
+        "timestamp": "2026-12-30T16:13:20-06:00",
+        "rationale": "Referenced document 'KKD 11.029' not in register (cited by P08.pdf p.123)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf p.123"
+          }
+        ]
+      },
+      "event_id": "evt-0155"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target_id": "KKD 11.029",
+    "citing_doc": "P08.pdf",
+    "citing_page": 123,
+    "context": "FEED Lessons Learned Report. [29] KKD 11.058 - Scope of Work for Execute Contracts. [30] KKD 11.029 - Project Schedule. [31] KKD 11.043 - Cost Estimate Report. [32] KKD 11.142 - Risk Alloca",
+    "citations": [
+      {
+        "doc": "P08.pdf",
+        "page": 123,
+        "context": "FEED Lessons Learned Report. [29] KKD 11.058 - Scope of Work for Execute Contracts. [30] KKD 11.029 - Project Schedule. [31] KKD 11.043 - Cost Estimate Report. [32] KKD 11.142 - Risk Alloca"
+      }
+    ],
+    "affected_scope": [
+      "project.peterhead_ccs"
+    ],
+    "missing_status": "open"
+  },
+  "title": "Missing input: KKD 11.029",
+  "refs": [],
+  "tags": [
+    "missing_input"
+  ],
+  "provenance": {
+    "role": "contributor",
+    "actor": "scanner.peterhead",
+    "timestamp": "2026-12-30T16:13:20-06:00",
+    "rationale": "Referenced document 'KKD 11.029' not in register (cited by P08.pdf p.123)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P08.pdf p.123"
+      }
+    ]
+  },
+  "materialized": true
+}

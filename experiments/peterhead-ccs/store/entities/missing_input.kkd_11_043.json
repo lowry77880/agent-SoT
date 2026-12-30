@@ -1,0 +1,85 @@
+{
+  "id": "missing_input.kkd_11_043",
+  "kind": "missing_input",
+  "history": [
+    "evt-0153"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target_id": "KKD 11.043",
+        "citing_doc": "P01.pdf",
+        "citing_page": 25,
+        "context": "X cost estimate for the Project’s Execute phase as detailed in the Cost Estimate Report – KKD 11.043 [9]. 2.5.6. Modification to the Goldeneye Module at St Fergus for PCCS Methanol injectio",
+        "citations": [
+          {
+            "doc": "P01.pdf",
+            "page": 25,
+            "context": "X cost estimate for the Project’s Execute phase as detailed in the Cost Estimate Report – KKD 11.043 [9]. 2.5.6. Modification to the Goldeneye Module at St Fergus for PCCS Methanol injectio"
+          }
+        ],
+        "affected_scope": [
+          "project.peterhead_ccs"
+        ],
+        "missing_status": "open"
+      },
+      "title": "Missing input: KKD 11.043",
+      "refs": [],
+      "tags": [
+        "missing_input"
+      ],
+      "provenance": {
+        "role": "contributor",
+        "actor": "scanner.peterhead",
+        "timestamp": "2026-12-30T16:13:19-06:00",
+        "rationale": "Referenced document 'KKD 11.043' not in register (cited by P01.pdf p.25)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P01.pdf p.25"
+          }
+        ]
+      },
+      "event_id": "evt-0153"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target_id": "KKD 11.043",
+    "citing_doc": "P01.pdf",
+    "citing_page": 25,
+    "context": "X cost estimate for the Project’s Execute phase as detailed in the Cost Estimate Report – KKD 11.043 [9]. 2.5.6. Modification to the Goldeneye Module at St Fergus for PCCS Methanol injectio",
+    "citations": [
+      {
+        "doc": "P01.pdf",
+        "page": 25,
+        "context": "X cost estimate for the Project’s Execute phase as detailed in the Cost Estimate Report – KKD 11.043 [9]. 2.5.6. Modification to the Goldeneye Module at St Fergus for PCCS Methanol injectio"
+      }
+    ],
+    "affected_scope": [
+      "project.peterhead_ccs"
+    ],
+    "missing_status": "open"
+  },
+  "title": "Missing input: KKD 11.043",
+  "refs": [],
+  "tags": [
+    "missing_input"
+  ],
+  "provenance": {
+    "role": "contributor",
+    "actor": "scanner.peterhead",
+    "timestamp": "2026-12-30T16:13:19-06:00",
+    "rationale": "Referenced document 'KKD 11.043' not in register (cited by P01.pdf p.25)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P01.pdf p.25"
+      }
+    ]
+  },
+  "materialized": true
+}

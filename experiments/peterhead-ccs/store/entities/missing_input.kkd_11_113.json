@@ -1,0 +1,85 @@
+{
+  "id": "missing_input.kkd_11_113",
+  "kind": "missing_input",
+  "history": [
+    "evt-0163"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target_id": "KKD 11.113",
+        "citing_doc": "P08.pdf",
+        "citing_page": 17,
+        "context": "existing wells in the geological structure is described in the Well Integrity Assessment (KKD 11.113) [5]. This information is combined with the results of the geological modelling and dynam",
+        "citations": [
+          {
+            "doc": "P08.pdf",
+            "page": 17,
+            "context": "existing wells in the geological structure is described in the Well Integrity Assessment (KKD 11.113) [5]. This information is combined with the results of the geological modelling and dynam"
+          }
+        ],
+        "affected_scope": [
+          "system.offshore_wells"
+        ],
+        "missing_status": "open"
+      },
+      "title": "Missing input: KKD 11.113",
+      "refs": [],
+      "tags": [
+        "missing_input"
+      ],
+      "provenance": {
+        "role": "contributor",
+        "actor": "scanner.peterhead",
+        "timestamp": "2026-12-30T16:13:20-06:00",
+        "rationale": "Referenced document 'KKD 11.113' not in register (cited by P08.pdf p.17)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf p.17"
+          }
+        ]
+      },
+      "event_id": "evt-0163"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target_id": "KKD 11.113",
+    "citing_doc": "P08.pdf",
+    "citing_page": 17,
+    "context": "existing wells in the geological structure is described in the Well Integrity Assessment (KKD 11.113) [5]. This information is combined with the results of the geological modelling and dynam",
+    "citations": [
+      {
+        "doc": "P08.pdf",
+        "page": 17,
+        "context": "existing wells in the geological structure is described in the Well Integrity Assessment (KKD 11.113) [5]. This information is combined with the results of the geological modelling and dynam"
+      }
+    ],
+    "affected_scope": [
+      "system.offshore_wells"
+    ],
+    "missing_status": "open"
+  },
+  "title": "Missing input: KKD 11.113",
+  "refs": [],
+  "tags": [
+    "missing_input"
+  ],
+  "provenance": {
+    "role": "contributor",
+    "actor": "scanner.peterhead",
+    "timestamp": "2026-12-30T16:13:20-06:00",
+    "rationale": "Referenced document 'KKD 11.113' not in register (cited by P08.pdf p.17)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P08.pdf p.17"
+      }
+    ]
+  },
+  "materialized": true
+}

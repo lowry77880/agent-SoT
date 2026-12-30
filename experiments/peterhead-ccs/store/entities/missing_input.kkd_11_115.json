@@ -1,0 +1,85 @@
+{
+  "id": "missing_input.kkd_11_115",
+  "kind": "missing_input",
+  "history": [
+    "evt-0165"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target_id": "KKD 11.115",
+        "citing_doc": "P08.pdf",
+        "citing_page": 17,
+        "context": "n the Static Models Report (KKD 11.108) [1]. The Dynamic (KKD 11.122) [2], Geomechanical (KKD 11.115) [3] and Geochemical Reactivity Models (KKD 11.116) [4] are then constructed using the ou",
+        "citations": [
+          {
+            "doc": "P08.pdf",
+            "page": 17,
+            "context": "n the Static Models Report (KKD 11.108) [1]. The Dynamic (KKD 11.122) [2], Geomechanical (KKD 11.115) [3] and Geochemical Reactivity Models (KKD 11.116) [4] are then constructed using the ou"
+          }
+        ],
+        "affected_scope": [
+          "system.goldeneye_storage"
+        ],
+        "missing_status": "open"
+      },
+      "title": "Missing input: KKD 11.115",
+      "refs": [],
+      "tags": [
+        "missing_input"
+      ],
+      "provenance": {
+        "role": "contributor",
+        "actor": "scanner.peterhead",
+        "timestamp": "2026-12-30T16:13:21-06:00",
+        "rationale": "Referenced document 'KKD 11.115' not in register (cited by P08.pdf p.17)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf p.17"
+          }
+        ]
+      },
+      "event_id": "evt-0165"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target_id": "KKD 11.115",
+    "citing_doc": "P08.pdf",
+    "citing_page": 17,
+    "context": "n the Static Models Report (KKD 11.108) [1]. The Dynamic (KKD 11.122) [2], Geomechanical (KKD 11.115) [3] and Geochemical Reactivity Models (KKD 11.116) [4] are then constructed using the ou",
+    "citations": [
+      {
+        "doc": "P08.pdf",
+        "page": 17,
+        "context": "n the Static Models Report (KKD 11.108) [1]. The Dynamic (KKD 11.122) [2], Geomechanical (KKD 11.115) [3] and Geochemical Reactivity Models (KKD 11.116) [4] are then constructed using the ou"
+      }
+    ],
+    "affected_scope": [
+      "system.goldeneye_storage"
+    ],
+    "missing_status": "open"
+  },
+  "title": "Missing input: KKD 11.115",
+  "refs": [],
+  "tags": [
+    "missing_input"
+  ],
+  "provenance": {
+    "role": "contributor",
+    "actor": "scanner.peterhead",
+    "timestamp": "2026-12-30T16:13:21-06:00",
+    "rationale": "Referenced document 'KKD 11.115' not in register (cited by P08.pdf p.17)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P08.pdf p.17"
+      }
+    ]
+  },
+  "materialized": true
+}

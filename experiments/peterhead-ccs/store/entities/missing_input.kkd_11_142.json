@@ -1,0 +1,85 @@
+{
+  "id": "missing_input.kkd_11_142",
+  "kind": "missing_input",
+  "history": [
+    "evt-0175"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target_id": "KKD 11.142",
+        "citing_doc": "P08.pdf",
+        "citing_page": 123,
+        "context": "ntracts. [30] KKD 11.029 - Project Schedule. [31] KKD 11.043 - Cost Estimate Report. [32] KKD 11.142 - Risk Allocation across Project Supply Chain. Doc. no.: PCCS-00-MM-AA-7180-00001, FEED",
+        "citations": [
+          {
+            "doc": "P08.pdf",
+            "page": 123,
+            "context": "ntracts. [30] KKD 11.029 - Project Schedule. [31] KKD 11.043 - Cost Estimate Report. [32] KKD 11.142 - Risk Allocation across Project Supply Chain. Doc. no.: PCCS-00-MM-AA-7180-00001, FEED"
+          }
+        ],
+        "affected_scope": [
+          "project.peterhead_ccs"
+        ],
+        "missing_status": "open"
+      },
+      "title": "Missing input: KKD 11.142",
+      "refs": [],
+      "tags": [
+        "missing_input"
+      ],
+      "provenance": {
+        "role": "contributor",
+        "actor": "scanner.peterhead",
+        "timestamp": "2026-12-30T16:13:22-06:00",
+        "rationale": "Referenced document 'KKD 11.142' not in register (cited by P08.pdf p.123)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf p.123"
+          }
+        ]
+      },
+      "event_id": "evt-0175"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target_id": "KKD 11.142",
+    "citing_doc": "P08.pdf",
+    "citing_page": 123,
+    "context": "ntracts. [30] KKD 11.029 - Project Schedule. [31] KKD 11.043 - Cost Estimate Report. [32] KKD 11.142 - Risk Allocation across Project Supply Chain. Doc. no.: PCCS-00-MM-AA-7180-00001, FEED",
+    "citations": [
+      {
+        "doc": "P08.pdf",
+        "page": 123,
+        "context": "ntracts. [30] KKD 11.029 - Project Schedule. [31] KKD 11.043 - Cost Estimate Report. [32] KKD 11.142 - Risk Allocation across Project Supply Chain. Doc. no.: PCCS-00-MM-AA-7180-00001, FEED"
+      }
+    ],
+    "affected_scope": [
+      "project.peterhead_ccs"
+    ],
+    "missing_status": "open"
+  },
+  "title": "Missing input: KKD 11.142",
+  "refs": [],
+  "tags": [
+    "missing_input"
+  ],
+  "provenance": {
+    "role": "contributor",
+    "actor": "scanner.peterhead",
+    "timestamp": "2026-12-30T16:13:22-06:00",
+    "rationale": "Referenced document 'KKD 11.142' not in register (cited by P08.pdf p.123)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P08.pdf p.123"
+      }
+    ]
+  },
+  "materialized": true
+}

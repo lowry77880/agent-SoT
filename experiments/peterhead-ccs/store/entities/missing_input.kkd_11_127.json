@@ -1,0 +1,85 @@
+{
+  "id": "missing_input.kkd_11_127",
+  "kind": "missing_input",
+  "history": [
+    "evt-0173"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target_id": "KKD 11.127",
+        "citing_doc": "P08.pdf",
+        "citing_page": 18,
+        "context": "(KKD 11.128) [6]. This plan is augmented annually by the Annual Storage Report and Plan (KKD 11.127) [7]. The Annual Storage Report and Plan summarises the monitoring, facilities and inject",
+        "citations": [
+          {
+            "doc": "P08.pdf",
+            "page": 18,
+            "context": "(KKD 11.128) [6]. This plan is augmented annually by the Annual Storage Report and Plan (KKD 11.127) [7]. The Annual Storage Report and Plan summarises the monitoring, facilities and inject"
+          }
+        ],
+        "affected_scope": [
+          "system.goldeneye_storage"
+        ],
+        "missing_status": "open"
+      },
+      "title": "Missing input: KKD 11.127",
+      "refs": [],
+      "tags": [
+        "missing_input"
+      ],
+      "provenance": {
+        "role": "contributor",
+        "actor": "scanner.peterhead",
+        "timestamp": "2026-12-30T16:13:22-06:00",
+        "rationale": "Referenced document 'KKD 11.127' not in register (cited by P08.pdf p.18)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf p.18"
+          }
+        ]
+      },
+      "event_id": "evt-0173"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target_id": "KKD 11.127",
+    "citing_doc": "P08.pdf",
+    "citing_page": 18,
+    "context": "(KKD 11.128) [6]. This plan is augmented annually by the Annual Storage Report and Plan (KKD 11.127) [7]. The Annual Storage Report and Plan summarises the monitoring, facilities and inject",
+    "citations": [
+      {
+        "doc": "P08.pdf",
+        "page": 18,
+        "context": "(KKD 11.128) [6]. This plan is augmented annually by the Annual Storage Report and Plan (KKD 11.127) [7]. The Annual Storage Report and Plan summarises the monitoring, facilities and inject"
+      }
+    ],
+    "affected_scope": [
+      "system.goldeneye_storage"
+    ],
+    "missing_status": "open"
+  },
+  "title": "Missing input: KKD 11.127",
+  "refs": [],
+  "tags": [
+    "missing_input"
+  ],
+  "provenance": {
+    "role": "contributor",
+    "actor": "scanner.peterhead",
+    "timestamp": "2026-12-30T16:13:22-06:00",
+    "rationale": "Referenced document 'KKD 11.127' not in register (cited by P08.pdf p.18)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P08.pdf p.18"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,85 @@
+{
+  "id": "missing_input.kkd_11_064",
+  "kind": "missing_input",
+  "history": [
+    "evt-0149"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target_id": "KKD 11.064",
+        "citing_doc": "P01.pdf",
+        "citing_page": 7,
+        "context": "PETERHEAD CCS PROJECT    Executive Summary The Technology Maturation Plan – KKD 11.064 [6], which describes the development of identified key technology aspects which were iden",
+        "citations": [
+          {
+            "doc": "P01.pdf",
+            "page": 7,
+            "context": "PETERHEAD CCS PROJECT    Executive Summary The Technology Maturation Plan – KKD 11.064 [6], which describes the development of identified key technology aspects which were iden"
+          }
+        ],
+        "affected_scope": [
+          "system.capture_plant"
+        ],
+        "missing_status": "open"
+      },
+      "title": "Missing input: KKD 11.064",
+      "refs": [],
+      "tags": [
+        "missing_input"
+      ],
+      "provenance": {
+        "role": "contributor",
+        "actor": "scanner.peterhead",
+        "timestamp": "2026-12-30T16:13:19-06:00",
+        "rationale": "Referenced document 'KKD 11.064' not in register (cited by P01.pdf p.7)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P01.pdf p.7"
+          }
+        ]
+      },
+      "event_id": "evt-0149"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target_id": "KKD 11.064",
+    "citing_doc": "P01.pdf",
+    "citing_page": 7,
+    "context": "PETERHEAD CCS PROJECT    Executive Summary The Technology Maturation Plan – KKD 11.064 [6], which describes the development of identified key technology aspects which were iden",
+    "citations": [
+      {
+        "doc": "P01.pdf",
+        "page": 7,
+        "context": "PETERHEAD CCS PROJECT    Executive Summary The Technology Maturation Plan – KKD 11.064 [6], which describes the development of identified key technology aspects which were iden"
+      }
+    ],
+    "affected_scope": [
+      "system.capture_plant"
+    ],
+    "missing_status": "open"
+  },
+  "title": "Missing input: KKD 11.064",
+  "refs": [],
+  "tags": [
+    "missing_input"
+  ],
+  "provenance": {
+    "role": "contributor",
+    "actor": "scanner.peterhead",
+    "timestamp": "2026-12-30T16:13:19-06:00",
+    "rationale": "Referenced document 'KKD 11.064' not in register (cited by P01.pdf p.7)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P01.pdf p.7"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,85 @@
+{
+  "id": "missing_input.pccs_05_pt_zp_9025_00004",
+  "kind": "missing_input",
+  "history": [
+    "evt-0187"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target_id": "PCCS-05-PT-ZP-9025-00004",
+        "citing_doc": "P20.pdf",
+        "citing_page": 53,
+        "context": ".4.3.1 Original Stress The values presented in this section have been documented in the (PCCS-05-PT-ZP-9025-00004 Geomechanics Report, 2014) An estimate of the vertical stress is calculated by integratin",
+        "citations": [
+          {
+            "doc": "P20.pdf",
+            "page": 53,
+            "context": ".4.3.1 Original Stress The values presented in this section have been documented in the (PCCS-05-PT-ZP-9025-00004 Geomechanics Report, 2014) An estimate of the vertical stress is calculated by integratin"
+          }
+        ],
+        "affected_scope": [
+          "system.goldeneye_storage"
+        ],
+        "missing_status": "open"
+      },
+      "title": "Missing input: PCCS-05-PT-ZP-9025-00004",
+      "refs": [],
+      "tags": [
+        "missing_input"
+      ],
+      "provenance": {
+        "role": "contributor",
+        "actor": "scanner.peterhead",
+        "timestamp": "2026-12-30T16:13:23-06:00",
+        "rationale": "Referenced document 'PCCS-05-PT-ZP-9025-00004' not in register (cited by P20.pdf p.53)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P20.pdf p.53"
+          }
+        ]
+      },
+      "event_id": "evt-0187"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target_id": "PCCS-05-PT-ZP-9025-00004",
+    "citing_doc": "P20.pdf",
+    "citing_page": 53,
+    "context": ".4.3.1 Original Stress The values presented in this section have been documented in the (PCCS-05-PT-ZP-9025-00004 Geomechanics Report, 2014) An estimate of the vertical stress is calculated by integratin",
+    "citations": [
+      {
+        "doc": "P20.pdf",
+        "page": 53,
+        "context": ".4.3.1 Original Stress The values presented in this section have been documented in the (PCCS-05-PT-ZP-9025-00004 Geomechanics Report, 2014) An estimate of the vertical stress is calculated by integratin"
+      }
+    ],
+    "affected_scope": [
+      "system.goldeneye_storage"
+    ],
+    "missing_status": "open"
+  },
+  "title": "Missing input: PCCS-05-PT-ZP-9025-00004",
+  "refs": [],
+  "tags": [
+    "missing_input"
+  ],
+  "provenance": {
+    "role": "contributor",
+    "actor": "scanner.peterhead",
+    "timestamp": "2026-12-30T16:13:23-06:00",
+    "rationale": "Referenced document 'PCCS-05-PT-ZP-9025-00004' not in register (cited by P20.pdf p.53)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P20.pdf p.53"
+      }
+    ]
+  },
+  "materialized": true
+}

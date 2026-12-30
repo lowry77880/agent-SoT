@@ -1,0 +1,85 @@
+{
+  "id": "missing_input.kkd_11_112",
+  "kind": "missing_input",
+  "history": [
+    "evt-0181"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target_id": "KKD 11.112",
+        "citing_doc": "P11.pdf",
+        "citing_page": 36,
+        "context": "is (SCAL) Report and Geomech / Reactive Transport Modelling (RTM) Core Analysis Reports – KKD 11.112 12. UK National Archives: http://webarchive.nationalarchives.gov.uk/20121217150422/http:/",
+        "citations": [
+          {
+            "doc": "P11.pdf",
+            "page": 36,
+            "context": "is (SCAL) Report and Geomech / Reactive Transport Modelling (RTM) Core Analysis Reports – KKD 11.112 12. UK National Archives: http://webarchive.nationalarchives.gov.uk/20121217150422/http:/"
+          }
+        ],
+        "affected_scope": [
+          "system.goldeneye_storage"
+        ],
+        "missing_status": "open"
+      },
+      "title": "Missing input: KKD 11.112",
+      "refs": [],
+      "tags": [
+        "missing_input"
+      ],
+      "provenance": {
+        "role": "contributor",
+        "actor": "scanner.peterhead",
+        "timestamp": "2026-12-30T16:13:22-06:00",
+        "rationale": "Referenced document 'KKD 11.112' not in register (cited by P11.pdf p.36)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P11.pdf p.36"
+          }
+        ]
+      },
+      "event_id": "evt-0181"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target_id": "KKD 11.112",
+    "citing_doc": "P11.pdf",
+    "citing_page": 36,
+    "context": "is (SCAL) Report and Geomech / Reactive Transport Modelling (RTM) Core Analysis Reports – KKD 11.112 12. UK National Archives: http://webarchive.nationalarchives.gov.uk/20121217150422/http:/",
+    "citations": [
+      {
+        "doc": "P11.pdf",
+        "page": 36,
+        "context": "is (SCAL) Report and Geomech / Reactive Transport Modelling (RTM) Core Analysis Reports – KKD 11.112 12. UK National Archives: http://webarchive.nationalarchives.gov.uk/20121217150422/http:/"
+      }
+    ],
+    "affected_scope": [
+      "system.goldeneye_storage"
+    ],
+    "missing_status": "open"
+  },
+  "title": "Missing input: KKD 11.112",
+  "refs": [],
+  "tags": [
+    "missing_input"
+  ],
+  "provenance": {
+    "role": "contributor",
+    "actor": "scanner.peterhead",
+    "timestamp": "2026-12-30T16:13:22-06:00",
+    "rationale": "Referenced document 'KKD 11.112' not in register (cited by P11.pdf p.36)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P11.pdf p.36"
+      }
+    ]
+  },
+  "materialized": true
+}

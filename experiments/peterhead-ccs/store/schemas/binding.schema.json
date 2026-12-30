@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "peterhead-ccs/schemas/binding.schema.json",
+  "$id": "house-sot/schemas/binding.schema.json",
   "title": "Calculation binding to an external deterministic engine",
   "type": "object",
   "required": [

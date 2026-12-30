@@ -1,0 +1,85 @@
+{
+  "id": "missing_input.kkd_11_030",
+  "kind": "missing_input",
+  "history": [
+    "evt-0157"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target_id": "KKD 11.030",
+        "citing_doc": "P08.pdf",
+        "citing_page": 123,
+        "context": "D 11.023 - Risk Management Plan and Risk Register. [26] KKD 11.148 – Insurance Plan. [27] KKD 11.030 - Permits and Consents Register. [28] KKD 11.019 - FEED Lessons Learned Report. [29] KKD",
+        "citations": [
+          {
+            "doc": "P08.pdf",
+            "page": 123,
+            "context": "D 11.023 - Risk Management Plan and Risk Register. [26] KKD 11.148 – Insurance Plan. [27] KKD 11.030 - Permits and Consents Register. [28] KKD 11.019 - FEED Lessons Learned Report. [29] KKD"
+          }
+        ],
+        "affected_scope": [
+          "project.peterhead_ccs"
+        ],
+        "missing_status": "open"
+      },
+      "title": "Missing input: KKD 11.030",
+      "refs": [],
+      "tags": [
+        "missing_input"
+      ],
+      "provenance": {
+        "role": "contributor",
+        "actor": "scanner.peterhead",
+        "timestamp": "2026-12-30T16:13:20-06:00",
+        "rationale": "Referenced document 'KKD 11.030' not in register (cited by P08.pdf p.123)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf p.123"
+          }
+        ]
+      },
+      "event_id": "evt-0157"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target_id": "KKD 11.030",
+    "citing_doc": "P08.pdf",
+    "citing_page": 123,
+    "context": "D 11.023 - Risk Management Plan and Risk Register. [26] KKD 11.148 – Insurance Plan. [27] KKD 11.030 - Permits and Consents Register. [28] KKD 11.019 - FEED Lessons Learned Report. [29] KKD",
+    "citations": [
+      {
+        "doc": "P08.pdf",
+        "page": 123,
+        "context": "D 11.023 - Risk Management Plan and Risk Register. [26] KKD 11.148 – Insurance Plan. [27] KKD 11.030 - Permits and Consents Register. [28] KKD 11.019 - FEED Lessons Learned Report. [29] KKD"
+      }
+    ],
+    "affected_scope": [
+      "project.peterhead_ccs"
+    ],
+    "missing_status": "open"
+  },
+  "title": "Missing input: KKD 11.030",
+  "refs": [],
+  "tags": [
+    "missing_input"
+  ],
+  "provenance": {
+    "role": "contributor",
+    "actor": "scanner.peterhead",
+    "timestamp": "2026-12-30T16:13:20-06:00",
+    "rationale": "Referenced document 'KKD 11.030' not in register (cited by P08.pdf p.123)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P08.pdf p.123"
+      }
+    ]
+  },
+  "materialized": true
+}

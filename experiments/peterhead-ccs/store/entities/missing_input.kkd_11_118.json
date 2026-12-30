@@ -1,0 +1,85 @@
+{
+  "id": "missing_input.kkd_11_118",
+  "kind": "missing_input",
+  "history": [
+    "evt-0169"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target_id": "KKD 11.118",
+        "citing_doc": "P08.pdf",
+        "citing_page": 122,
+        "context": "099 - Well Technical Specification. [16] KKD 11.098 - Well Functional Specification. [17] KKD 11.118 - Pressure, Volume and Temperature (PVT) Report. [18] Report, British Geological Society,",
+        "citations": [
+          {
+            "doc": "P08.pdf",
+            "page": 122,
+            "context": "099 - Well Technical Specification. [16] KKD 11.098 - Well Functional Specification. [17] KKD 11.118 - Pressure, Volume and Temperature (PVT) Report. [18] Report, British Geological Society,"
+          }
+        ],
+        "affected_scope": [
+          "system.goldeneye_storage"
+        ],
+        "missing_status": "open"
+      },
+      "title": "Missing input: KKD 11.118",
+      "refs": [],
+      "tags": [
+        "missing_input"
+      ],
+      "provenance": {
+        "role": "contributor",
+        "actor": "scanner.peterhead",
+        "timestamp": "2026-12-30T16:13:21-06:00",
+        "rationale": "Referenced document 'KKD 11.118' not in register (cited by P08.pdf p.122)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf p.122"
+          }
+        ]
+      },
+      "event_id": "evt-0169"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target_id": "KKD 11.118",
+    "citing_doc": "P08.pdf",
+    "citing_page": 122,
+    "context": "099 - Well Technical Specification. [16] KKD 11.098 - Well Functional Specification. [17] KKD 11.118 - Pressure, Volume and Temperature (PVT) Report. [18] Report, British Geological Society,",
+    "citations": [
+      {
+        "doc": "P08.pdf",
+        "page": 122,
+        "context": "099 - Well Technical Specification. [16] KKD 11.098 - Well Functional Specification. [17] KKD 11.118 - Pressure, Volume and Temperature (PVT) Report. [18] Report, British Geological Society,"
+      }
+    ],
+    "affected_scope": [
+      "system.goldeneye_storage"
+    ],
+    "missing_status": "open"
+  },
+  "title": "Missing input: KKD 11.118",
+  "refs": [],
+  "tags": [
+    "missing_input"
+  ],
+  "provenance": {
+    "role": "contributor",
+    "actor": "scanner.peterhead",
+    "timestamp": "2026-12-30T16:13:21-06:00",
+    "rationale": "Referenced document 'KKD 11.118' not in register (cited by P08.pdf p.122)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P08.pdf p.122"
+      }
+    ]
+  },
+  "materialized": true
+}
