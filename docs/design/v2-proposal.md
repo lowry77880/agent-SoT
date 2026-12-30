@@ -1,8 +1,8 @@
 # agent-SoT v2 Design Proposal (RFC)
 
-> **Status:** Active RFC — `v2.0-alpha` increment 1 (Typed Quantities) in implementation.
+> **Status:** Active RFC — `v2.0-alpha` (`alpha.1`–`alpha.4`) complete; `v2.0-beta` is next.
 > **Baseline:** `v1.8.1` (113 passing tests, Python 3.10–3.13 stdlib only, zero external dependencies).
-> **Driven by:** [`docs/known-gaps.md`](../known-gaps.md) (85 real-world edge cases including storyboard gaps `S1`–`S16` from [`docs/workflow-storyboards.md`](../workflow-storyboards.md)) and empirical findings from **White Rose CCS Cycle 3** (`F-20`–`F-29`).
+> **Driven by:** [`docs/known-gaps.md`](../known-gaps.md) (85 real-world edge cases including storyboard gaps `S1`–`S16` from [`docs/workflow-storyboards.md`](../workflow-storyboards.md)), empirical findings from **White Rose CCS Cycle 3** (`F-20`–`F-29`), and the [systems engineering gap review](se-gap-review.md) (`SE-1`–`SE-13`).
 
 ---
 
@@ -18,6 +18,8 @@ In plain English, `v2` makes six big upgrades (plus three targeted completions):
 4. **Things have real identity across splits, merges, renames, and cancellations.** Splitting one pipeline into subsea and riser sections, or retiring cancelled equipment, preserves full history and references.
 5. **A project becomes a library of "books"—including clean phase-gate handovers.** Instead of cramming every vendor, standard, and project phase into one endless file (or breaking traceability by starting over), a project splits into separate hash-chained books *where ownership, access, or phase changes*, linked by a thin project ledger and formal handover registers. Disciplines stay together inside each book so cross-discipline catches remain automatic.
 6. **Proactive structural findings without guesswork.** A read-only `view observations` pass deterministically finds root blockers ("confirm X and 14 items clear"), high-fan-out chokepoints, and co-stale clusters directly from typed links—no LLM required.
+
+In `v2.0-beta`, every system requirement will also trace to a stakeholder need or another stated justification, declare how it will be verified, and carry independent verification evidence before the phase gate at which that evidence is due. Validation separately checks the delivered system against stakeholder needs.
 
 **Compatibility:** Every v1 store will open directly as a single-book v2 library, and existing v1 CLI commands and MCP tools will keep working.
 
@@ -148,7 +150,7 @@ Every v2 change must preserve six non-negotiable invariants from v1:
      - `transferred` (assigned to a named owner/role in the new phase book),
      - `closed` (with closure rationale), or
      - `accepted_residual_risk` (signed off by an authorized approver).
-     Nothing crosses a phase gate silently.
+     Nothing crosses a phase gate silently. The gate also evaluates every in-scope requirement and need under [Pivot 10](#pivot-10-needs-independent-vv-and-bidirectional-traceability), computing the result from the store.
   4. **Cross-book traceability:** `lineage` and `read --trace` follow inherited provenance seamlessly across sealed phase books back to the original source document and decision.
 - **Migration from v1:** Existing v1 stores can seal a v1 baseline and open a v2 phase book referencing it without rewriting v1 history.
 - **Open Questions:** Should `handover.opened` copy all governing entity states into the new book (fast local reads, self-contained) or lazily reference unchanged entities from the sealed book?
@@ -194,6 +196,62 @@ Every v2 change must preserve six non-negotiable invariants from v1:
 
 ---
 
+### Pivot 10: Needs, Independent V&V, and Bidirectional Traceability
+
+- **Problem:** Requirement fields record an optional source, allocations and a verification object, but the traceability matrix trusts a stored `passed` status. The four verification methods are declared in `sot_pkg/governance.py:VERIFICATION_METHODS` without being enforced, the designer can verify their own work, and there is no record of stakeholder needs or of validation against them.
+- **Evidence:** [Systems engineering gap review](se-gap-review.md) **SE-1**–**SE-4**; related existing cases **R3**, **R4**, **R5**, **R6**, **K5**, **K6**, **S1**, **S7**, **W4**, **W6**.
+- **Phase:** `v2.0-beta`, implemented in a new module (for example `sot_pkg/vv.py`) and called from the common write gate, `may-write`, and `simulate`.
+- **Phases for a project:** `manifest.json` declares an ordered list such as `phases: ["concept", "feed", "detailed_design", "commissioning", "operations"]`. These names are examples; the core imposes no domain phases. Every requirement is in scope for its allocated elements unless it is superseded or retired; conditional applicability remains **R5**.
+
+**1. Needs and derivation (SE-2).**
+- Add entity kind `need`: `category` (`mission` | `stakeholder`), `statement`, `stakeholders[]`, optional `scenarios[]` (text or `artifact_ref`), `acceptance_criteria`, and `status` (`draft` | `accepted` | `rejected` | `withdrawn`). Rejecting or withdrawing a need requires a rationale.
+- Add `derives_from[]` to requirements for one or more needs or parent requirements; keep honoring existing `parent_id`, and reject cycles across both. A requirement without such a parent may instead carry `derived_basis: {type: "standard" | "decision" | "risk" | "analysis", ref, rationale}`. Changing a need flags dependent requirements and validations as suspect.
+
+**2. Verification plan (SE-1).**
+- Keep the planned check separate from its results. Add `data.verification_plan[]`, reusing the existing method vocabulary:
+  ```json
+  {"verification_plan": [
+    {"id": "vp1", "method": "analysis", "criteria": "all", "stage": "design", "level": "system", "due_phase": "feed"},
+    {"id": "vp2", "method": "test", "criteria": "all", "stage": "as_built", "level": "system", "due_phase": "commissioning",
+     "procedure": "doc.pressure_test_procedure"}
+  ]}
+  ```
+- `method` is one of `analysis`, `inspection`, `demonstration`, `test`. The beta default is `criteria: "all"`. A plan entry may instead list zero-based constraint indexes; because results pin the requirement version, these indexes remain unambiguous for that version. For non-numeric requirements, use `acceptance_criterion` text. Every constraint must be covered by at least one plan entry, or be fully covered by an active waiver at the gate.
+- The plan is required when a requirement becomes `approved`. Changing the statement, constraints, allocations or plan of an approved requirement is a governed change and makes affected results stale. A waiver is a disposition, not a fifth verification method.
+
+**3. Verification results (SE-1).**
+- Append a dedicated `vv.recorded` event instead of revising the requirement, so recording a result does not itself change the requirement version. Payload: `purpose` (`verification` | `validation`), `plan_id`, `method`, `result` (`pass` | `fail` | `indeterminate`), target elements and operating cases, and `evidence[]`. Each event names one requirement; an atomic batch can record results for several.
+- Server-side, stamp the verifier, `actor_assurance`, time, requirement version, and the versions or hashes of target values, calculations, source documents and evidence artifacts. Use these pins for staleness under R3/R4.
+- Evidence required for a pass:
+  - **Analysis:** a passing evaluation of the requirement's predicates, or a current `calc.run_recorded` result that satisfies the criterion.
+  - **Inspection:** an inspection record identifying the inspected item and revision, with findings or an `artifact_ref`.
+  - **Demonstration:** a record of the observed scenario and its outcome, with an event or `artifact_ref`.
+  - **Test:** a test record naming the procedure, conditions and results, with measurements or an `artifact_ref`; measurement evidence must meet S2 calibration rules.
+- Reject a pass if the method differs from the plan, evidence is missing, evidence is an unconfirmed candidate, or any current predicate for the covered targets and cases is failing or `indeterminate`. Missing targets (**R6**) cannot produce a pass.
+- **Independence:** Add authority action `verify_requirement` and separation-of-duties key `requirement_verification`, enabled by default for fresh enforced v2 stores. The verifier must differ from every actor who created or changed the verified design values since the previous gate (or since creation if there was none), and from the actor who authored the submitted evidence. For regulatory or policy floor requirements, the verifier must also differ from the author of the requirement, and the result must carry token-bound or human-attested identity; self-asserted CLI/stdio identities are recorded but cannot clear a floor requirement under enforcement. Different actor IDs are a minimum technical separation, not proof that two agents reasoned independently.
+- Derive each plan entry's state: `verified`, `failed`, `indeterminate`, `stale`, `waived`, or `unverified`. The latest result governs. Under enforcement, `confirm-suspect` cannot restore a stale verification; the verifier records a new result, which may cite still-applicable evidence with a rationale. Passing children do not automatically verify their parent; a parent can declare `method: "analysis"` with a roll-up criterion, and the independent verifier still records that result.
+
+**4. Validation (SE-4).**
+- Each accepted need declares `validation_plan[]` in the same form, referencing its operational scenarios. Validation uses `vv.recorded` with `purpose: "validation"` and records the intended environment and whether the validator is the stakeholder or an authorized representative. The same independence rules apply.
+- A failed validation raises an issue linked to the need. Changing requirements in response goes through a change request.
+
+**5. Bidirectional traceability (SE-3).**
+- Build shared typed edges from needs, requirement derivation, `allocations[]`, `predicates.py:requirement_targets`, and V&V results, and use them in `build_traceability_matrix`, `lineage` and `impact`. Extend `view traceability` with optional reverse and coverage output, paginated and ACL-filtered. Report accepted needs without requirements, approved requirements without justification or (for leaf requirements) allocation, and in-scope design elements without a requirement or a justifying decision.
+
+**6. Phase-gate rule.**
+- At `handover.opened`, and in a read-only preview available before sealing the outgoing book, evaluate all in-scope requirements and needs against the outgoing baseline:
+  - Every plan entry due at this phase or earlier must be `verified`, or fully covered by an active waiver. A waiver covering only some targets or cases leaves the rest subject to verification. Waived items stay distinct from verified items and enter the handover register.
+  - Entries due at a later phase are automatically listed in the register as transferred, with the owner assigned by the handover. They are not counted as verified.
+  - Only authorized supersession or retirement removes a requirement from scope. A rejected need needs a recorded rationale; an accepted need with no requirement and no disposition blocks the gate.
+  - Due entries that are failed, indeterminate, stale or unverified block the gate unless fully covered by an active waiver. Draft requirements must be approved, or transferred in the register as open drafts with an owner. Missing plans and missing trace links are resolved by adding the plan, correcting the links, or recording the justification (`derived_basis` or a justifying decision).
+- Fail closed at the gate if the preview is stale because the outgoing head changed. Introduce the rule together with Pivot 6; its read-only coverage report can land first.
+
+Under enforcement, new writes cannot mark a requirement verified through the legacy `verification` object, and moving an approved requirement back to `draft` requires an approved change request.
+
+**Migration:** Existing `data.verification` remains readable and historical events replay unchanged. In upgraded stores, legacy passes appear as **legacy verification — review required** under the warning mode and do not become verified results under enforcement without a new `vv.recorded` event. Legacy requirements can be upgraded by generating reviewable proposals from their existing method and evidence, without rewriting history. Default v1 `discover` and `context-pack` output stays unchanged. Expose the new operations through existing CLI patterns and the lean MCP read/commit verbs as well as the full profile.
+
+---
+
 ## Derived Observations (Proactive Structural Findings)
 
 Beyond answering point queries, a multi-agent project store contains structural patterns that are expensive for each stateless agent to rediscover on every turn. v2 adds a deterministic, read-only **observations** layer:
@@ -228,8 +286,8 @@ Re-phased after the 13-workflow hard-science & physical-engineering storyboard a
 | Phase | Scope | Primary Validation |
 |---|---|---|
 | **`v2.0-alpha`** *(Complete: `alpha.1`–`alpha.4`)* | Pivot 1 (Quantities: unit, tolerance, case, affine/delta + optional measurement uncertainty `unc` / guard-band `indeterminate` [**S1**]), Pivot 2 (Coexisting lifecycle stages), Pivot 3 (Bi-temporal facts + **S2** calibration windows), Clean-room foundation consolidation (`FieldClaim`, 7-value `basis`, in-log policy, single-point ACL, `candidate` posture, lean MCP), content-addressed `artifact_ref` + `validate --verify-artifacts` [**S5**], dynamic set-query calc bindings (`stale_set_membership`) + cross-field ordering predicates [**S9**], and client `tx_id` idempotency [**M11**] | Unit + integration suite + **White Rose Cycle 4a**: multi-unit pressure/ID checks, affine/delta temperature trap, guard-band indeterminate checks, multi-stage pipe IDs, bi-temporal replay, hashed artifact refs, and dynamic aggregate-set staleness. |
-| **`v2.0-beta`** | Pivot 5 (Books & federation + project ledger), Pivot 6 (Phase-gate handover + register), Pivot 4 (Entity identity lifecycle), gate-scoped hold points [**S7**], verifiable interface exports between company books with bilateral ICD sign-off [**S11**], and non-mutating `feedback.challenge` links against sealed phase books [**S12**] | **White Rose Cycle 4b**: split into OPP / NGC / Standards books with bilateral ICD sign-off, FEED → Detailed Design sealed handover with hold points and mandatory register, ops `feedback.challenge` against sealed design book, `land_plat` subsea/riser split and `03-EX33002` retirement. |
-| **`v2.0`** | Pivot 7 (CR rollback), Pivot 8 (Document control + `migrate-provenance`), Derived observations (`view observations`), Pivot 9 (optional SQLite index) | **White Rose Cycle 4c**: partial CR rejection + compensating rollback, K29 clause hold + legacy citation migration, deterministic root-blocker observation verification, and 10k-event SQLite benchmark. |
+| **`v2.0-beta`** | Pivot 5 (Books & federation + project ledger), Pivot 6 (Phase-gate handover + register), Pivot 4 (Entity identity lifecycle), gate-scoped hold points [**S7**], verifiable interface exports between company books with bilateral ICD sign-off [**S11**], non-mutating `feedback.challenge` links against sealed phase books [**S12**], and Pivot 10 (stakeholder needs, independent verification and validation, bidirectional traceability, V&V phase-gate rule [**SE-1**–**SE-4**]) | **White Rose Cycle 4b**: split into OPP / NGC / Standards books with bilateral ICD sign-off, FEED → Detailed Design sealed handover with hold points and mandatory register, ops `feedback.challenge` against sealed design book, `land_plat` subsea/riser split and `03-EX33002` retirement; Pivot 10 tests where a designer's self-verification, an evidence-free pass, and a pass contradicting a failing predicate are rejected, a due unverified requirement blocks handover, and a need traces forward to design and back from evidence. |
+| **`v2.0`** | Pivot 7 (CR rollback), Pivot 8 (Document control + `migrate-provenance`), Derived observations (`view observations`), Pivot 9 (optional SQLite index), typed architecture links [**SE-5**], integration evidence [**SE-6**], trade-study decisions [**SE-7**], technical performance measures and margins [**SE-8**], and risk and opportunity records [**SE-9**]; smaller follow-ups [**SE-10**–**SE-13**] as needed | **White Rose Cycle 4c**: partial CR rejection + compensating rollback, K29 clause hold + legacy citation migration, deterministic root-blocker observation verification, 10k-event SQLite benchmark, plus systems engineering checks for integrated subsystems, a recorded trade study, shrinking performance margins, and handover of open risks. |
 
 ### Dedicated Quantities & Affine/Delta Test Plan (Design)
 
@@ -267,6 +325,9 @@ To keep the core data architecture domain-neutral, discipline-specific ingestion
    - Validated against White Rose **K23 Full Chain Heat & Material Balances** (14 tables, 97 stream columns): renders selectable-text pages to image-only inputs so vision transcription can be scored cell-by-cell against the ground-truth text layer.
    - **Locale & physics guards:** Number format (decimal comma vs decimal point, space thousands separators) is declared per document/table (e.g., K23 Table 2.12 uses decimal commas like `"1,005 bar g"` = `1.005 barg` while its composition cells use decimal points and the other 13 tables use decimal points)—never guessed cell by cell. Ambiguous strings without locale context are rejected or stored as uncertain; physics checks verify split/mixer mass balance, phase-plausible density, and cross-document P/T agreement.
 
+4. **SysML v2 import/export plugin**
+   - Optional `v2.0` or later exchange plugin, outside the domain-neutral core, starting after Pivot 10. Export parts, interfaces, requirements and V&V links to SysML v2 textual notation first; add candidate-only imports later through the Systems Modeling API and Services representation. Preserve ID mappings and report unmapped constructs, as described in the [systems engineering gap review](se-gap-review.md#sysml-v2-relationship).
+
 ---
 
 ## How to Comment
@@ -300,6 +361,7 @@ Following the clean-room architecture comparison (`docs/design/cleanroom/compari
   4. **S7 — Gate-scoped hold points** (witness/PSSR/permit blockers that prevent gate advancement until independently cleared).
   5. **S11 — Bilateral ICDs & confidential cross-book interface projection** (verifiable partial sharing between company books).
   6. **S12 — Non-mutating `feedback.challenge` links** (operations pushing back against sealed design-phase books).
+  7. **Pivot 10 — Needs, independent V&V and bidirectional traceability** (stakeholder needs, verification plans, independent evidence-backed results, validation, and requirement checks at phase gates).
 
 ### Remaining Open Blind Spots (from `comparison.md` §4)
 These five architectural blind spots remain **open** for post-alpha design:
