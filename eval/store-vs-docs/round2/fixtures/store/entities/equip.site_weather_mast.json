@@ -1,0 +1,59 @@
+{
+  "id": "equip.site_weather_mast",
+  "kind": "equipment",
+  "history": [
+    "evt-0018"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "tag": "09-MET-001",
+        "height_m": 15.0,
+        "sampling_hz": 1.0,
+        "note": "Standalone environmental monitoring; no process or safety interlock links"
+      },
+      "title": "Barmston Meteorological Mast (09-MET-001)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "process_lead",
+        "actor": "process_lead.agent",
+        "timestamp": "2026-12-30T11:05:07-06:00",
+        "rationale": "Standalone weather station",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-001-Rev0"
+          }
+        ]
+      },
+      "event_id": "evt-0018"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "tag": "09-MET-001",
+    "height_m": 15.0,
+    "sampling_hz": 1.0,
+    "note": "Standalone environmental monitoring; no process or safety interlock links"
+  },
+  "title": "Barmston Meteorological Mast (09-MET-001)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "process_lead",
+    "actor": "process_lead.agent",
+    "timestamp": "2026-12-30T11:05:07-06:00",
+    "rationale": "Standalone weather station",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "TR-001-Rev0"
+      }
+    ]
+  },
+  "materialized": true
+}

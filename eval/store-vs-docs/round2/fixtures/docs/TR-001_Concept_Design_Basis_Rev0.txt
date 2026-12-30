@@ -1,0 +1,15 @@
+TRANSMITTAL TR-001 (Rev 0) — Concept Design Basis
+Date: 2025-03-01 | Author: Pipeline Lead
+
+1. Offshore CO2 Trunk Pipeline (Tag: 04-PL-100, alias: Endurance Import Line, Barmston Landfall to Endurance):
+   - MAOP: 182.0 barg | Wall thickness: 24.0 mm | Design code: PD 8010-2
+   - Hydrostatic strength test pressure: 239.7 barg | Corrosion allowance: 1.5 mm
+   - Concrete weight coating density: 3040 kg/m3
+   - Connected downstream systems: Barmston HIPPS (10-AA34001-A/B-D150), Endurance Reception Fine Filters (03-FIL32003-A/B/C), Subsea Power Cable (07-CAB-400), Endurance Caprock Integrity BHP Limit.
+
+2. Onshore CO2 Trunk Pipeline (Tag: 02-PL-200, Camblesforth to Barmston):
+   - MAOP: 135.0 barg | Length: 67.2 km | Design code: PD 8010-1 | Min design temp: -20.0 C
+   - Final route survey status: not approved.
+
+3. Barmston Meteorological Mast (Tag: 09-MET-001):
+   - Height: 15.0 m | Sampling: 1.0 Hz | Standalone environmental monitoring; no process or safety interlock links.

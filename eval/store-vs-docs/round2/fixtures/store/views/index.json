@@ -1,0 +1,102 @@
+{
+  "generated_from": "events/events.jsonl",
+  "log_head": "88c1dead873e0c9630a46c752fdd3f74b42be9819b66298826ae066878bfa811",
+  "head_event": "evt-0041",
+  "default_input_set": "baseline-v1",
+  "counts": {
+    "events": 41,
+    "entities": 24,
+    "input_sets": 1,
+    "input_sets_active": 1,
+    "bindings": 0,
+    "bindings_retired": 0,
+    "views": 1,
+    "issues": 4,
+    "issues_open": 4,
+    "issues_resolved": 0
+  },
+  "status_counts": {
+    "Preliminary": 26,
+    "Calculated": 0,
+    "Verified": 0
+  },
+  "entities": [
+    "cr.barm_pump_seal_flush (change_request v3, Preliminary)",
+    "decision.d19_235barg (decision v1, Preliminary)",
+    "decision.feed_handover_gate (decision v1, Preliminary)",
+    "decision.ro_30c_delivery (decision v1, Preliminary)",
+    "decision.ro_amine_post_comb (decision v1, Preliminary)",
+    "decision.ro_common_vent (decision v1, Preliminary)",
+    "decision.ro_subsea_compressor (decision v1, Preliminary)",
+    "decision.ro_two_wells (decision v1, Preliminary)",
+    "decision.ro_x80_steel (decision v1, Preliminary)",
+    "equip.barm_hipps (equipment v1, Preliminary)",
+    "equip.barm_pumps (equipment v2, Preliminary)",
+    "equip.endurance_filters (equipment v1, Preliminary)",
+    "equip.lox_storage (equipment v1, Preliminary)",
+    "equip.offshore_boosters (equipment v1, Preliminary)",
+    "equip.site_weather_mast (equipment v1, Preliminary)",
+    "equip.subsea_power_cable (equipment v1, Preliminary)",
+    "pipe.offshore_trunk (pipeline v5, Preliminary)",
+    "pipe.onshore_trunk (pipeline v3, Preliminary)",
+    "project.store (project v1, Preliminary)",
+    "req.caprock_bhp (requirement v1, Preliminary)",
+    "req.co2_purity (requirement v1, Preliminary)",
+    "req.hipps_sil3 (requirement v1, Preliminary)",
+    "req.offshore_hydrotest (requirement v1, Preliminary)",
+    "well.endurance_injectors (well v1, Preliminary)"
+  ],
+  "input_sets": [
+    "baseline-v1 (baseline, Preliminary)"
+  ],
+  "historical_input_sets_count": 0,
+  "bindings": [],
+  "other_set_bindings_counts": {},
+  "retired_bindings_count": 0,
+  "views": [
+    "view.agent_brief renderer=agent_brief input_set=baseline-v1"
+  ],
+  "issues": [
+    {
+      "id": "issue.caprock_overpressure",
+      "severity": "blocker",
+      "affects": [
+        "well.endurance_injectors",
+        "req.caprock_bhp",
+        "pipe.offshore_trunk"
+      ],
+      "summary": "HOLD (Blocks FEED handover): D-19 235 barg + 1,300 m dense-phase CO2 column (>330 barg BHP) exceeds revised TR-012 caprock min horizontal stress (228 barg, down from assumed 240 barg). Owner: safety_lead.",
+      "status": "Preliminary"
+    },
+    {
+      "id": "issue.hipps_d19_stale",
+      "severity": "blocker",
+      "affects": [
+        "equip.barm_hipps",
+        "req.hipps_sil3",
+        "pipe.offshore_trunk"
+      ],
+      "summary": "HOLD (Blocks FEED handover): 10-AA34001-A/B-D150 still carries pre-D-19 200 barg trip setpoint; post-D-19 surge study and SIL 3 closure time unverified. Owner: safety_lead.",
+      "status": "Preliminary"
+    },
+    {
+      "id": "issue.venting_unresolved",
+      "severity": "warning",
+      "affects": [
+        "decision.ro_common_vent"
+      ],
+      "summary": "Open HSE hold (WR-27): Offshore venting configuration unresolved; carries over to Detailed Design with mandatory QRA action. Owner: safety_lead.",
+      "status": "Preliminary"
+    },
+    {
+      "id": "issue.pump_vendor_deferred",
+      "severity": "info",
+      "affects": [
+        "equip.barm_pumps"
+      ],
+      "summary": "Barmston booster pump vendor/model deferred to Detailed Design procurement. Owner: process_lead.",
+      "status": "Preliminary"
+    }
+  ],
+  "resolved_issues_count": 0
+}

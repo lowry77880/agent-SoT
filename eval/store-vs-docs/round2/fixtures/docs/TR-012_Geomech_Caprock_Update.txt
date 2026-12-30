@@ -1,0 +1,6 @@
+TRANSMITTAL TR-012 — Endurance Geomechanical Caprock Stress Update
+Date: 2025-10-08 | Author: Safety Lead & Geomechanics
+
+Finding: Revised Endurance reservoir geomechanical analysis lowers the caprock minimum horizontal stress ceiling from the prior FEED assumption of 240.0 barg down to 228.0 barg (at 1,300 m TVDSS).
+Impact: Combining D-19's 235.0 barg offshore design pressure with a ~1,300 m dense-phase CO2 hydrostatic column yields >330 barg BHP without downhole choking, exceeding the revised 228.0 barg ceiling.
+Status: Endurance Caprock Integrity BHP Limit requirement is UNVERIFIED (analysis, Owner: safety_lead, due at FEED) and is a CRITICAL HOLD blocking FEED handover.

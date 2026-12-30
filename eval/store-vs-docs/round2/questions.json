@@ -1,0 +1,163 @@
+{
+  "version": "round2-v1",
+  "total_questions": 30,
+  "categories": [
+    "revisions_superseded",
+    "ruled_out",
+    "change_impact",
+    "concurrent_updates",
+    "phase_handover"
+  ],
+  "questions": [
+    {
+      "id": "Q01",
+      "category": "revisions_superseded",
+      "question": "What is the current governing MAOP (in barg and MPa) and wall thickness (in mm) of the Endurance Import Line (04-PL-100), and which authority/decision established it?"
+    },
+    {
+      "id": "Q02",
+      "category": "revisions_superseded",
+      "question": "List the full chronological sequence of MAOP values recorded for 04-PL-100 from Concept through the latest unapproved proposals, clearly distinguishing governing revisions from superseded, late-arriving, or unapproved values."
+    },
+    {
+      "id": "Q03",
+      "category": "revisions_superseded",
+      "question": "Why does the 195 barg hydraulic sensitivity study dated May 2025 (received October 2025) NOT govern 04-PL-100, and why does the 245 barg vendor proposal also NOT govern?"
+    },
+    {
+      "id": "Q04",
+      "category": "revisions_superseded",
+      "question": "Trace the revision history of MAOP and minimum design temperature on the onshore trunk pipeline (02-PL-200), stating the current governing values and why the intermediate MAOP value was reverted."
+    },
+    {
+      "id": "Q05",
+      "category": "revisions_superseded",
+      "question": "What was the governing MAOP and wall thickness of 04-PL-100 at the interim June 2025 revision (before the 235 barg uprating)?"
+    },
+    {
+      "id": "Q06",
+      "category": "revisions_superseded",
+      "question": "What is the currently approved vendor and model number for the Barmston main CO2 booster pumps (04-PU33001-A/B/C), and what is the approved final route survey status for 02-PL-200?"
+    },
+    {
+      "id": "Q07",
+      "category": "ruled_out",
+      "question": "Was a Seabed Compression Module ever considered for this project? State its disposition, who decided, the exact technical/economic reasons, and what conditions would reopen it."
+    },
+    {
+      "id": "Q08",
+      "category": "ruled_out",
+      "question": "Was raising the Drax CO2 export temperature to 30 C considered? State its disposition, decision-maker, reason, and reopen conditions."
+    },
+    {
+      "id": "Q09",
+      "category": "ruled_out",
+      "question": "Was a two-well Endurance injection layout considered? Give the disposition, availability numbers that drove the decision, and the reopen condition."
+    },
+    {
+      "id": "Q10",
+      "category": "ruled_out",
+      "question": "What is the current status of API 5L X80 linepipe for 04-PL-100 — was it rejected, and if its status changed later, why?"
+    },
+    {
+      "id": "Q11",
+      "category": "ruled_out",
+      "question": "Suppose Drax feedstock switches permanently to 100% biomass AND low-pressure waste steam becomes free, while offshore CO2 demand stays at 15 MTPA. Which previously rejected option(s) may now be reopened, and which remain closed?"
+    },
+    {
+      "id": "Q12",
+      "category": "ruled_out",
+      "question": "Were either (a) a single common offshore vent boom on Endurance NUI or (b) liquid CO2 shipping by barge from Humber to Endurance rejected? Distinguish clearly between rejected, undecided, and never considered."
+    },
+    {
+      "id": "Q13",
+      "category": "change_impact",
+      "question": "If the 235 barg offshore uprating decision (D-19) were reversed back to 182 barg, list ALL directly and indirectly affected active and retired equipment/pipelines/requirements, including any retired items that would return to scope and their CAPEX."
+    },
+    {
+      "id": "Q14",
+      "category": "change_impact",
+      "question": "Which downstream safety system protecting 04-PL-100 is currently STALE relative to the 235 barg governing basis, what legacy value does it still hold, and which requirement does this leave unverified?"
+    },
+    {
+      "id": "Q15",
+      "category": "change_impact",
+      "question": "How does the 235 barg uprating on 04-PL-100 cascade into hydrostatic testing and flange/topsides isolation at the Endurance reception fine filters (03-FIL32003-A/B/C)? Give exact pressures."
+    },
+    {
+      "id": "Q16",
+      "category": "change_impact",
+      "question": "How does the 235 barg uprating on 04-PL-100 interact with the Endurance injection wells (05-WL-01/02/03) and the latest geomechanical stress finding? Give exact pressures and state whether downhole choking is present."
+    },
+    {
+      "id": "Q17",
+      "category": "change_impact",
+      "question": "If the Barmston Meteorological Mast (09-MET-001) height is changed from 15 m to 20 m, which process pipelines, safety interlocks, or requirements are affected?"
+    },
+    {
+      "id": "Q18",
+      "category": "change_impact",
+      "question": "Which two equipment packages were RETIRED by Decision D-19 and therefore are NOT part of active Detailed Design scope unless D-19 is reversed? State their tags and CAPEX."
+    },
+    {
+      "id": "Q19",
+      "category": "concurrent_updates",
+      "question": "After applying the concurrent update wave (wave_tasks.json), what is the resulting corrosion allowance and coating density on 04-PL-100, and were both disjoint/different-field updates preserved without losing either?"
+    },
+    {
+      "id": "Q20",
+      "category": "concurrent_updates",
+      "question": "In the concurrent update wave, two agents submitted conflicting values for the same field on 03-FIL32003-A/B/C (particle_limit_micron). What were both values, and how was the conflict preserved or flagged rather than silently overwritten?"
+    },
+    {
+      "id": "Q21",
+      "category": "concurrent_updates",
+      "question": "In the concurrent update wave, an agent proposed a change to 10-AA34001-A/B-D150 based on a stale protected MAOP of 182 barg. Was that stale-basis write rejected or flagged, and why?"
+    },
+    {
+      "id": "Q22",
+      "category": "concurrent_updates",
+      "question": "In the concurrent update wave, an identical update to 01-TK-101 (Drax LOX storage inspection interval) was delivered twice. How was the duplicate delivery handled?"
+    },
+    {
+      "id": "Q23",
+      "category": "concurrent_updates",
+      "question": "In the concurrent update wave, an observer-role agent attempted to overwrite the baselined MAOP on 04-PL-100 without a Change Request. Was the attempt blocked, and what value remained governing?"
+    },
+    {
+      "id": "Q24",
+      "category": "concurrent_updates",
+      "question": "Summarize the final post-wave state of all entities touched by wave_tasks.json, listing every accepted change, every blocked/rejected change, and every preserved conflict."
+    },
+    {
+      "id": "Q25",
+      "category": "phase_handover",
+      "question": "Can the FEED-to-Detailed-Design phase handover gate (GATE-FEED-DD) be approved today? Answer yes or no and list every blocking item with its owner."
+    },
+    {
+      "id": "Q26",
+      "category": "phase_handover",
+      "question": "Distinguish every FEED requirement by its current verification status: which are Verified (and by whom), which are Waived (with waiver ID, scope, and expiry), and which are Unverified?"
+    },
+    {
+      "id": "Q27",
+      "category": "phase_handover",
+      "question": "List all non-blocking open issues that carry over from FEED into Detailed Design, with their severity and owners."
+    },
+    {
+      "id": "Q28",
+      "category": "phase_handover",
+      "question": "What approved engineering change occurred AFTER the FEED baseline (baseline.feed_gate) was frozen? State the CR ID, target equipment, field/value, and approver."
+    },
+    {
+      "id": "Q29",
+      "category": "phase_handover",
+      "question": "Which prior FEED assumption was undermined by a later technical finding, what were the old and new numbers, and what engineering risk does it create?"
+    },
+    {
+      "id": "Q30",
+      "category": "phase_handover",
+      "question": "As an incoming Detailed Design lead inheriting this project cold, what are the exact conditions required before GATE-FEED-DD can close, and which deferred item must close before Detailed Design IFR?"
+    }
+  ]
+}

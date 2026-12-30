@@ -1,0 +1,101 @@
+{
+  "id": "equip.barm_pumps",
+  "kind": "equipment",
+  "history": [
+    "evt-0016",
+    "evt-0040"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "tag": "04-PU33001-A/B/C",
+        "rated_capacity_mtpa_each": 2.43,
+        "phase1_count": 3,
+        "phase3_count": 8,
+        "discharge_design_barg": 235.0,
+        "approved_vendor": null,
+        "approved_model": null,
+        "upstream_ref": "pipe.offshore_trunk"
+      },
+      "title": "Barmston Main CO2 Booster Pumps (04-PU33001-A/B/C)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "process_lead",
+        "actor": "process_lead.agent",
+        "timestamp": "2026-12-30T11:05:07-06:00",
+        "rationale": "Updated discharge rating to 235 barg; vendor selection deferred to Detailed Design",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-009-Rev2"
+          }
+        ]
+      },
+      "event_id": "evt-0016"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "tag": "04-PU33001-A/B/C",
+        "rated_capacity_mtpa_each": 2.43,
+        "phase1_count": 3,
+        "phase3_count": 8,
+        "discharge_design_barg": 235.0,
+        "approved_vendor": null,
+        "approved_model": null,
+        "upstream_ref": "pipe.offshore_trunk",
+        "seal_plan": "API 682 Plan 53B"
+      },
+      "title": "Barmston Main CO2 Booster Pumps (04-PU33001-A/B/C)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "process_lead",
+        "actor": "process_lead.agent",
+        "timestamp": "2026-12-30T11:05:10-06:00",
+        "rationale": "Implement approved post-baseline seal plan update",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "CR-015"
+          }
+        ]
+      },
+      "event_id": "evt-0040",
+      "change_request_ref": "cr.barm_pump_seal_flush"
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "tag": "04-PU33001-A/B/C",
+    "rated_capacity_mtpa_each": 2.43,
+    "phase1_count": 3,
+    "phase3_count": 8,
+    "discharge_design_barg": 235.0,
+    "approved_vendor": null,
+    "approved_model": null,
+    "upstream_ref": "pipe.offshore_trunk",
+    "seal_plan": "API 682 Plan 53B"
+  },
+  "title": "Barmston Main CO2 Booster Pumps (04-PU33001-A/B/C)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "process_lead",
+    "actor": "process_lead.agent",
+    "timestamp": "2026-12-30T11:05:10-06:00",
+    "rationale": "Implement approved post-baseline seal plan update",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "CR-015"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,65 @@
+{
+  "id": "equip.barm_hipps",
+  "kind": "equipment",
+  "history": [
+    "evt-0012"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "tag": "10-AA34001-A/B-D150",
+        "trip_setpoint_barg": 200.0,
+        "protected_maop_barg": 182.0,
+        "valve_closure_s": null,
+        "sil_target": 3,
+        "status_note": "STALE: still set to legacy 200 barg pre-D-19 basis; surge-verified post-D-19 setpoint and closure time NOT approved",
+        "upstream_ref": "pipe.offshore_trunk"
+      },
+      "title": "Barmston HIPPS (10-AA34001-A/B-D150)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "safety_lead",
+        "actor": "safety_lead.agent",
+        "timestamp": "2026-12-30T11:05:06-06:00",
+        "rationale": "Legacy HIPPS basis prior to D-19",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-002-Rev0"
+          }
+        ]
+      },
+      "event_id": "evt-0012"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "tag": "10-AA34001-A/B-D150",
+    "trip_setpoint_barg": 200.0,
+    "protected_maop_barg": 182.0,
+    "valve_closure_s": null,
+    "sil_target": 3,
+    "status_note": "STALE: still set to legacy 200 barg pre-D-19 basis; surge-verified post-D-19 setpoint and closure time NOT approved",
+    "upstream_ref": "pipe.offshore_trunk"
+  },
+  "title": "Barmston HIPPS (10-AA34001-A/B-D150)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "safety_lead",
+    "actor": "safety_lead.agent",
+    "timestamp": "2026-12-30T11:05:06-06:00",
+    "rationale": "Legacy HIPPS basis prior to D-19",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "TR-002-Rev0"
+      }
+    ]
+  },
+  "materialized": true
+}

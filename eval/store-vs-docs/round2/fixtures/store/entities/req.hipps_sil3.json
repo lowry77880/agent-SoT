@@ -1,0 +1,71 @@
+{
+  "id": "req.hipps_sil3",
+  "kind": "requirement",
+  "history": [
+    "evt-0024"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "10-AA34001-A/B-D150 must achieve SIL 3 with surge-verified post-D-19 trip setpoint and closure time.",
+        "req_status": "Unverified",
+        "verification_method": "analysis",
+        "owner": "safety_lead",
+        "due_phase": "FEED",
+        "blocks_handover": true,
+        "refs": [
+          "equip.barm_hipps",
+          "pipe.offshore_trunk"
+        ]
+      },
+      "title": "Barmston HIPPS SIL 3 Surge Verification",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "safety_lead",
+        "actor": "safety_lead.agent",
+        "timestamp": "2026-12-30T11:05:08-06:00",
+        "rationale": "Open blocker pending surge study",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-009-Rev2"
+          }
+        ]
+      },
+      "event_id": "evt-0024"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "10-AA34001-A/B-D150 must achieve SIL 3 with surge-verified post-D-19 trip setpoint and closure time.",
+    "req_status": "Unverified",
+    "verification_method": "analysis",
+    "owner": "safety_lead",
+    "due_phase": "FEED",
+    "blocks_handover": true,
+    "refs": [
+      "equip.barm_hipps",
+      "pipe.offshore_trunk"
+    ]
+  },
+  "title": "Barmston HIPPS SIL 3 Surge Verification",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "safety_lead",
+    "actor": "safety_lead.agent",
+    "timestamp": "2026-12-30T11:05:08-06:00",
+    "rationale": "Open blocker pending surge study",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "TR-009-Rev2"
+      }
+    ]
+  },
+  "materialized": true
+}

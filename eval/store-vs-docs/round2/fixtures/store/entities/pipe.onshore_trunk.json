@@ -1,0 +1,125 @@
+{
+  "id": "pipe.onshore_trunk",
+  "kind": "pipeline",
+  "history": [
+    "evt-0009",
+    "evt-0010",
+    "evt-0011"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "tag": "02-PL-200",
+        "maop_barg": 135.0,
+        "length_km": 67.2,
+        "design_code": "PD 8010-1",
+        "min_design_temp_c": -20.0,
+        "final_route_survey_status": "not_approved"
+      },
+      "title": "Onshore CO2 Trunk Pipeline (02-PL-200, Camblesforth to Barmston)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "pipeline_lead",
+        "actor": "pipeline_lead.agent",
+        "timestamp": "2026-12-30T11:05:06-06:00",
+        "rationale": "Concept Rev 0 onshore trunk",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-001-Rev0"
+          }
+        ]
+      },
+      "event_id": "evt-0009"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "tag": "02-PL-200",
+        "maop_barg": 150.0,
+        "length_km": 68.0,
+        "design_code": "PD 8010-1",
+        "min_design_temp_c": -40.0,
+        "final_route_survey_status": "not_approved"
+      },
+      "title": "Onshore CO2 Trunk Pipeline (02-PL-200, Camblesforth to Barmston)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "pipeline_lead",
+        "actor": "pipeline_lead.agent",
+        "timestamp": "2026-12-30T11:05:06-06:00",
+        "rationale": "Rev 1 tested 150 barg MAOP and updated DCO length to 68.0 km",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-005-Rev1"
+          }
+        ]
+      },
+      "event_id": "evt-0010"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "tag": "02-PL-200",
+        "maop_barg": 135.0,
+        "length_km": 68.0,
+        "design_code": "PD 8010-1",
+        "min_design_temp_c": -55.0,
+        "final_route_survey_status": "not_approved",
+        "maop_mpa": 13.5,
+        "co2_purity_mol_pct": 99.7
+      },
+      "title": "Onshore CO2 Trunk Pipeline (02-PL-200, Camblesforth to Barmston)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "pipeline_lead",
+        "actor": "pipeline_lead.agent",
+        "timestamp": "2026-12-30T11:05:06-06:00",
+        "rationale": "Rev 2 reverted onshore MAOP back to 135 barg (13.5 MPa) to avoid compressor redesign; adopted -55 C flange temp (D-18)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-010-Rev2"
+          }
+        ]
+      },
+      "event_id": "evt-0011"
+    }
+  },
+  "version": 3,
+  "status": "Preliminary",
+  "data": {
+    "tag": "02-PL-200",
+    "maop_barg": 135.0,
+    "length_km": 68.0,
+    "design_code": "PD 8010-1",
+    "min_design_temp_c": -55.0,
+    "final_route_survey_status": "not_approved",
+    "maop_mpa": 13.5,
+    "co2_purity_mol_pct": 99.7
+  },
+  "title": "Onshore CO2 Trunk Pipeline (02-PL-200, Camblesforth to Barmston)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "pipeline_lead",
+    "actor": "pipeline_lead.agent",
+    "timestamp": "2026-12-30T11:05:06-06:00",
+    "rationale": "Rev 2 reverted onshore MAOP back to 135 barg (13.5 MPa) to avoid compressor redesign; adopted -55 C flange temp (D-18)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "TR-010-Rev2"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,117 @@
+{
+  "id": "req.co2_purity",
+  "kind": "requirement",
+  "history": [
+    "evt-0021"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "CO2 entering 02-PL-200 at Drax export must be >= 96.0 mol%.",
+        "target": "pipe.onshore_trunk",
+        "constraints": [
+          {
+            "field": "co2_purity_mol_pct",
+            "op": ">=",
+            "value": 96.0
+          }
+        ],
+        "req_status": "active",
+        "verification_plan": [
+          {
+            "id": "vp1",
+            "method": "analysis",
+            "due_phase": "FEED"
+          }
+        ],
+        "owner": "process_lead",
+        "due_phase": "FEED",
+        "blocks_handover": false
+      },
+      "title": "Pipeline Entry CO2 Purity >= 96 mol%",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "process_lead",
+        "actor": "process_lead.agent",
+        "timestamp": "2026-12-30T11:05:08-06:00",
+        "rationale": "Define CO2 entry purity requirement",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-006-HMB"
+          }
+        ]
+      },
+      "event_id": "evt-0021"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "CO2 entering 02-PL-200 at Drax export must be >= 96.0 mol%.",
+    "target": "pipe.onshore_trunk",
+    "constraints": [
+      {
+        "field": "co2_purity_mol_pct",
+        "op": ">=",
+        "value": 96.0
+      }
+    ],
+    "req_status": "active",
+    "verification_plan": [
+      {
+        "id": "vp1",
+        "method": "analysis",
+        "due_phase": "FEED"
+      }
+    ],
+    "owner": "process_lead",
+    "due_phase": "FEED",
+    "blocks_handover": false
+  },
+  "title": "Pipeline Entry CO2 Purity >= 96 mol%",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "process_lead",
+    "actor": "process_lead.agent",
+    "timestamp": "2026-12-30T11:05:08-06:00",
+    "rationale": "Define CO2 entry purity requirement",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "TR-006-HMB"
+      }
+    ]
+  },
+  "vv_results": {
+    "vp1": {
+      "policy_version": 1,
+      "event_id": "evt-0022",
+      "seq": 22,
+      "purpose": "verification",
+      "plan_id": "vp1",
+      "method": "analysis",
+      "result": "pass",
+      "waiver_used": false,
+      "evidence": [
+        {
+          "kind": "predicate",
+          "ref": "req.co2_purity"
+        }
+      ],
+      "verifier": "independent_reviewer",
+      "actor_assurance": "self_asserted",
+      "timestamp": "2026-12-30T11:05:08-06:00",
+      "requirement_version": 1,
+      "pins": {
+        "requirement": "955d3153721db81446825cb1163a9df99d500a970a82c4dfa1962149fca1d29c",
+        "entity:pipe.onshore_trunk": "50cf19688ec444518ab8202dd3398de19bf44d033ca82af78354ee1f0fbfb346"
+      }
+    }
+  },
+  "materialized": true
+}

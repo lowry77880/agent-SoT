@@ -1,0 +1,5 @@
+TRANSMITTAL TR-005 (Rev 1) — Onshore Trunk Pipeline Study
+Date: 2025-07-08 | Author: Pipeline Lead
+
+Subject: 02-PL-200 (Camblesforth to Barmston)
+- Tested MAOP increase to 150.0 barg; DCO route length updated from 67.2 km to 68.0 km; min design temp revised to -40.0 C.

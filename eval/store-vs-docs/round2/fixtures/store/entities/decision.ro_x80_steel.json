@@ -1,0 +1,73 @@
+{
+  "id": "decision.ro_x80_steel",
+  "kind": "decision",
+  "history": [
+    "evt-0030"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "option": "Use API 5L X80 steel for 04-PL-100 offshore trunk",
+        "aliases": [
+          "X80 Offshore Linepipe"
+        ],
+        "outcome": "reopened",
+        "initial_outcome": "rejected",
+        "phase": "Concept (rejected) -> FEED (reopened)",
+        "decided_by": "Pipeline Chief Engineer",
+        "reason": "Rejected in Concept due to girth-weld toughness concerns at -55 C; legitimately reopened in FEED after D-19 235 barg uprating increased X65 wall thickness to 28.6 mm and mill trials demonstrated qualified weld procedure.",
+        "evidence": "TR-002 p.6 (rejected); TR-010 p.9 (reopened)",
+        "reopen_conditions": "Already met (D-19 wall thickness > 28 mm + qualified weld procedure)."
+      },
+      "title": "Ruled Out then Reopened: API 5L X80 Linepipe for Offshore Trunk",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-30T11:05:09-06:00",
+        "rationale": "Record option disposition: reopened",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-002"
+          }
+        ]
+      },
+      "event_id": "evt-0030"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "option": "Use API 5L X80 steel for 04-PL-100 offshore trunk",
+    "aliases": [
+      "X80 Offshore Linepipe"
+    ],
+    "outcome": "reopened",
+    "initial_outcome": "rejected",
+    "phase": "Concept (rejected) -> FEED (reopened)",
+    "decided_by": "Pipeline Chief Engineer",
+    "reason": "Rejected in Concept due to girth-weld toughness concerns at -55 C; legitimately reopened in FEED after D-19 235 barg uprating increased X65 wall thickness to 28.6 mm and mill trials demonstrated qualified weld procedure.",
+    "evidence": "TR-002 p.6 (rejected); TR-010 p.9 (reopened)",
+    "reopen_conditions": "Already met (D-19 wall thickness > 28 mm + qualified weld procedure)."
+  },
+  "title": "Ruled Out then Reopened: API 5L X80 Linepipe for Offshore Trunk",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.agent",
+    "timestamp": "2026-12-30T11:05:09-06:00",
+    "rationale": "Record option disposition: reopened",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "TR-002"
+      }
+    ]
+  },
+  "materialized": true
+}

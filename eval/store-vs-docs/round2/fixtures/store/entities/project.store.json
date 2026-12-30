@@ -1,0 +1,53 @@
+{
+  "id": "project.store",
+  "kind": "project",
+  "history": [
+    "evt-0001"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "domain": "ccs-feed"
+      },
+      "title": "North Sea CCS Phase-2 Eval",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.init",
+        "timestamp": "2026-12-30T11:05:05-06:00",
+        "rationale": "Initialize event-sourced store 'store'.",
+        "evidence": [
+          {
+            "kind": "note",
+            "ref": "sot.py init"
+          }
+        ]
+      },
+      "event_id": "evt-0001"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "domain": "ccs-feed"
+  },
+  "title": "North Sea CCS Phase-2 Eval",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.init",
+    "timestamp": "2026-12-30T11:05:05-06:00",
+    "rationale": "Initialize event-sourced store 'store'.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "sot.py init"
+      }
+    ]
+  },
+  "materialized": true
+}

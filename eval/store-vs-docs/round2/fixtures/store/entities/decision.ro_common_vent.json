@@ -1,0 +1,71 @@
+{
+  "id": "decision.ro_common_vent",
+  "kind": "decision",
+  "history": [
+    "evt-0031"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "option": "Single common vent boom on Endurance NUI",
+        "aliases": [
+          "WR-27 Offshore Venting"
+        ],
+        "outcome": "undecided",
+        "phase": "FEED",
+        "decided_by": "Pending HSE QRA",
+        "reason": "Conflicting philosophies across K37 (single vent ~15d), K03 (separate systems), and K34 (no single-point venting 23.6d); under HSE hold.",
+        "evidence": "TR-008 Safety Hold Register p.3",
+        "reopen_conditions": "Completion of post-D-19 CFD dispersion QRA and transient dry-ice blowdown model."
+      },
+      "title": "Undecided: Single Common Offshore Vent Boom vs. Separate Topsides/Pipeline Vents",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-30T11:05:09-06:00",
+        "rationale": "Record option disposition: undecided",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-002"
+          }
+        ]
+      },
+      "event_id": "evt-0031"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "option": "Single common vent boom on Endurance NUI",
+    "aliases": [
+      "WR-27 Offshore Venting"
+    ],
+    "outcome": "undecided",
+    "phase": "FEED",
+    "decided_by": "Pending HSE QRA",
+    "reason": "Conflicting philosophies across K37 (single vent ~15d), K03 (separate systems), and K34 (no single-point venting 23.6d); under HSE hold.",
+    "evidence": "TR-008 Safety Hold Register p.3",
+    "reopen_conditions": "Completion of post-D-19 CFD dispersion QRA and transient dry-ice blowdown model."
+  },
+  "title": "Undecided: Single Common Offshore Vent Boom vs. Separate Topsides/Pipeline Vents",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.agent",
+    "timestamp": "2026-12-30T11:05:09-06:00",
+    "rationale": "Record option disposition: undecided",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "TR-002"
+      }
+    ]
+  },
+  "materialized": true
+}

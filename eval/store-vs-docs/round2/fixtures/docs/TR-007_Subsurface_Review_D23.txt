@@ -1,0 +1,11 @@
+TRANSMITTAL TR-007 — Endurance Well Count Review (Decision D-23)
+Date: 2025-08-14 | Author: Subsurface & Storage Authority
+
+1. Endurance CO2 Injection Wells (Tag: 05-WL-01/02/03):
+   - Adopted 3 injection wells with 5.5 in OD tubing, 1300 m TVDSS, no downhole choking.
+   - Initial FEED assumed caprock fracture ceiling: 240.0 barg.
+
+2. Rejected Option — Two-Well Endurance Injection Layout (D-23, alias: 2-Well Endurance Case):
+   - Disposition: REJECTED (FEED) by Subsurface & Storage Authority.
+   - Reason: Availability dropped to 91.4% during single-well workover vs. 98.2% with 3 x 5.5-inch wells.
+   - Reopen conditions: Contracted annual storage availability target relaxed below 92%.

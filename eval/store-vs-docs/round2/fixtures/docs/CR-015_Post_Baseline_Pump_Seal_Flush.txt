@@ -1,0 +1,7 @@
+CHANGE REQUEST CR-015 (Post-Baseline Approved Change)
+Date: 2025-10-16 | Raised by: Process Lead | Assessed & Approved by: Reviewer
+Applies after: baseline.feed_gate
+
+Target: Barmston Main CO2 Booster Pumps (04-PU33001-A/B/C), field: seal_plan
+Change: Adopted API 682 Plan 53B dual-pressurized seal flush for 235 barg CO2 service.
+Assessment: No downstream impact outside pump package. Implemented after baseline.feed_gate.

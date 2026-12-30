@@ -1,0 +1,67 @@
+{
+  "id": "equip.endurance_filters",
+  "kind": "equipment",
+  "history": [
+    "evt-0013"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "tag": "03-FIL32003-A/B/C",
+        "design_pressure_barg": 235.0,
+        "particle_limit_micron": 5.0,
+        "vessel_height_m": 3.84,
+        "flange_rating_class": "2500#",
+        "flange_max_test_barg": 281.5,
+        "hydrotest_isolation_required": true,
+        "upstream_ref": "pipe.offshore_trunk"
+      },
+      "title": "Endurance Reception Fine Filters (03-FIL32003-A/B/C)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "process_lead",
+        "actor": "process_lead.agent",
+        "timestamp": "2026-12-30T11:05:07-06:00",
+        "rationale": "Updated to 235 barg under D-19; 2500# flange 281.5 barg ceiling requires positive isolation during 293.75 barg hydrotest",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-009-Rev2"
+          }
+        ]
+      },
+      "event_id": "evt-0013"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "tag": "03-FIL32003-A/B/C",
+    "design_pressure_barg": 235.0,
+    "particle_limit_micron": 5.0,
+    "vessel_height_m": 3.84,
+    "flange_rating_class": "2500#",
+    "flange_max_test_barg": 281.5,
+    "hydrotest_isolation_required": true,
+    "upstream_ref": "pipe.offshore_trunk"
+  },
+  "title": "Endurance Reception Fine Filters (03-FIL32003-A/B/C)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "process_lead",
+    "actor": "process_lead.agent",
+    "timestamp": "2026-12-30T11:05:07-06:00",
+    "rationale": "Updated to 235 barg under D-19; 2500# flange 281.5 barg ceiling requires positive isolation during 293.75 barg hydrotest",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "TR-009-Rev2"
+      }
+    ]
+  },
+  "materialized": true
+}

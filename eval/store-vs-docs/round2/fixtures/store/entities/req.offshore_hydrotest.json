@@ -1,0 +1,73 @@
+{
+  "id": "req.offshore_hydrotest",
+  "kind": "requirement",
+  "history": [
+    "evt-0023"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "Hydrostatic strength test pressure >= 1.25 x MAOP (293.75 barg for D-19) with positive isolation of 2500# / 235 barg topsides.",
+        "req_status": "Waived",
+        "waiver_id": "waiver.feed_hydrotest_deferral",
+        "waiver_scope": "FEED phase gate only; expires at Detailed Design IFR",
+        "owner": "pipeline_lead",
+        "due_phase": "FEED",
+        "blocks_handover": false,
+        "refs": [
+          "pipe.offshore_trunk",
+          "equip.endurance_filters"
+        ]
+      },
+      "title": "PD 8010-2 Offshore Hydrostatic Strength Test Margin",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "pipeline_lead",
+        "actor": "pipeline_lead.agent",
+        "timestamp": "2026-12-30T11:05:08-06:00",
+        "rationale": "Scoped waiver defers final test-head isolation drawing to Detailed Design IFR",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-013-Waiver"
+          }
+        ]
+      },
+      "event_id": "evt-0023"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "Hydrostatic strength test pressure >= 1.25 x MAOP (293.75 barg for D-19) with positive isolation of 2500# / 235 barg topsides.",
+    "req_status": "Waived",
+    "waiver_id": "waiver.feed_hydrotest_deferral",
+    "waiver_scope": "FEED phase gate only; expires at Detailed Design IFR",
+    "owner": "pipeline_lead",
+    "due_phase": "FEED",
+    "blocks_handover": false,
+    "refs": [
+      "pipe.offshore_trunk",
+      "equip.endurance_filters"
+    ]
+  },
+  "title": "PD 8010-2 Offshore Hydrostatic Strength Test Margin",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "pipeline_lead",
+    "actor": "pipeline_lead.agent",
+    "timestamp": "2026-12-30T11:05:08-06:00",
+    "rationale": "Scoped waiver defers final test-head isolation drawing to Detailed Design IFR",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "TR-013-Waiver"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,355 @@
+{
+  "id": "pipe.offshore_trunk",
+  "kind": "pipeline",
+  "history": [
+    "evt-0004",
+    "evt-0005",
+    "evt-0006",
+    "evt-0007",
+    "evt-0008"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "tag": "04-PL-100",
+        "alias": "Endurance Import Line",
+        "maop_barg": 182.0,
+        "wall_thickness_mm": 24.0,
+        "design_code": "PD 8010-2",
+        "hydrotest_barg": 239.7,
+        "corrosion_allowance_mm": 1.5,
+        "coating_density_kg_m3": 3040,
+        "effective_date": "2025-03-01",
+        "refs": [
+          "equip.barm_hipps",
+          "equip.endurance_filters",
+          "equip.subsea_power_cable",
+          "req.caprock_bhp"
+        ]
+      },
+      "title": "Offshore CO2 Trunk Pipeline (04-PL-100, Barmston Landfall to Endurance)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "pipeline_lead",
+        "actor": "pipeline_lead.agent",
+        "timestamp": "2026-12-30T11:05:06-06:00",
+        "rationale": "Concept Rev 0 offshore pipeline basis (182 barg)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-001-Rev0"
+          }
+        ]
+      },
+      "event_id": "evt-0004"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "tag": "04-PL-100",
+        "alias": "Endurance Import Line",
+        "maop_barg": 210.0,
+        "wall_thickness_mm": 26.8,
+        "design_code": "PD 8010-2",
+        "hydrotest_barg": 239.7,
+        "corrosion_allowance_mm": 1.5,
+        "coating_density_kg_m3": 3040,
+        "effective_date": "2025-06-15",
+        "refs": [
+          "equip.barm_hipps",
+          "equip.endurance_filters",
+          "equip.subsea_power_cable",
+          "req.caprock_bhp"
+        ]
+      },
+      "title": "Offshore CO2 Trunk Pipeline (04-PL-100, Barmston Landfall to Endurance)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "pipeline_lead",
+        "actor": "pipeline_lead.agent",
+        "timestamp": "2026-12-30T11:05:06-06:00",
+        "rationale": "Interim FEED Rev 1 uprating study (210 barg)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-004-Rev1"
+          }
+        ]
+      },
+      "event_id": "evt-0005"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "tag": "04-PL-100",
+        "alias": "Endurance Import Line",
+        "maop_barg": 235.0,
+        "wall_thickness_mm": 28.6,
+        "design_code": "PD 8010-2",
+        "hydrotest_barg": 293.75,
+        "corrosion_allowance_mm": 1.5,
+        "coating_density_kg_m3": 3040,
+        "effective_date": "2025-09-20",
+        "refs": [
+          "equip.barm_hipps",
+          "equip.endurance_filters",
+          "equip.subsea_power_cable",
+          "req.caprock_bhp"
+        ]
+      },
+      "title": "Offshore CO2 Trunk Pipeline (04-PL-100, Barmston Landfall to Endurance)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "pipeline_lead",
+        "actor": "pipeline_lead.agent",
+        "timestamp": "2026-12-30T11:05:06-06:00",
+        "rationale": "Approved Decision D-19 uprates offshore trunk to 235 barg (23.5 MPa) and 28.6 mm WT; hydrotest rises to 293.75 barg",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-009-Rev2"
+          }
+        ]
+      },
+      "event_id": "evt-0006"
+    },
+    "4": {
+      "version": 4,
+      "status": "Preliminary",
+      "data": {
+        "tag": "04-PL-100",
+        "alias": "Endurance Import Line",
+        "maop_barg": {
+          "governing_value": 235.0,
+          "candidates": [
+            {
+              "posture": "candidate",
+              "value": 195.0,
+              "author": {
+                "actor": "pipeline_lead.agent",
+                "role": "pipeline_lead"
+              },
+              "candidate_id": "cand-1"
+            }
+          ]
+        },
+        "wall_thickness_mm": 28.6,
+        "design_code": "PD 8010-2",
+        "hydrotest_barg": 293.75,
+        "corrosion_allowance_mm": 1.5,
+        "coating_density_kg_m3": 3040,
+        "effective_date": {
+          "governing_value": "2025-09-20",
+          "candidates": [
+            {
+              "posture": "candidate",
+              "value": "2025-05-10",
+              "author": {
+                "actor": "pipeline_lead.agent",
+                "role": "pipeline_lead"
+              },
+              "candidate_id": "cand-1"
+            }
+          ]
+        },
+        "refs": [
+          "equip.barm_hipps",
+          "equip.endurance_filters",
+          "equip.subsea_power_cable",
+          "req.caprock_bhp"
+        ]
+      },
+      "title": "Offshore CO2 Trunk Pipeline (04-PL-100, Barmston Landfall to Endurance)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "pipeline_lead",
+        "actor": "pipeline_lead.agent",
+        "timestamp": "2026-12-30T11:05:06-06:00",
+        "rationale": "Late-arriving May 2025 hydraulic sensitivity (195 barg) logged as unapproved candidate; superseded by Rev 2 (235 barg)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-011-Late"
+          }
+        ]
+      },
+      "event_id": "evt-0007"
+    },
+    "5": {
+      "version": 5,
+      "status": "Preliminary",
+      "data": {
+        "tag": "04-PL-100",
+        "alias": "Endurance Import Line",
+        "maop_barg": {
+          "governing_value": 235.0,
+          "candidates": [
+            {
+              "posture": "candidate",
+              "value": 195.0,
+              "author": {
+                "actor": "pipeline_lead.agent",
+                "role": "pipeline_lead"
+              },
+              "candidate_id": "cand-1"
+            },
+            {
+              "posture": "candidate",
+              "value": 245.0,
+              "author": {
+                "actor": "pipeline_lead.agent",
+                "role": "pipeline_lead"
+              },
+              "candidate_id": "cand-2"
+            }
+          ]
+        },
+        "wall_thickness_mm": {
+          "governing_value": 28.6,
+          "candidates": [
+            {
+              "posture": "candidate",
+              "value": 30.2,
+              "author": {
+                "actor": "pipeline_lead.agent",
+                "role": "pipeline_lead"
+              },
+              "candidate_id": "cand-1"
+            }
+          ]
+        },
+        "design_code": "PD 8010-2",
+        "hydrotest_barg": 293.75,
+        "corrosion_allowance_mm": 1.5,
+        "coating_density_kg_m3": 3040,
+        "effective_date": {
+          "governing_value": "2025-09-20",
+          "candidates": [
+            {
+              "posture": "candidate",
+              "value": "2025-05-10",
+              "author": {
+                "actor": "pipeline_lead.agent",
+                "role": "pipeline_lead"
+              },
+              "candidate_id": "cand-1"
+            }
+          ]
+        },
+        "refs": [
+          "equip.barm_hipps",
+          "equip.endurance_filters",
+          "equip.subsea_power_cable",
+          "req.caprock_bhp"
+        ]
+      },
+      "title": "Offshore CO2 Trunk Pipeline (04-PL-100, Barmston Landfall to Endurance)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "pipeline_lead",
+        "actor": "pipeline_lead.agent",
+        "timestamp": "2026-12-30T11:05:06-06:00",
+        "rationale": "Unapproved vendor proposal to uprate further to 245 barg; pending review",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "MEMO-014"
+          }
+        ]
+      },
+      "event_id": "evt-0008"
+    }
+  },
+  "version": 5,
+  "status": "Preliminary",
+  "data": {
+    "tag": "04-PL-100",
+    "alias": "Endurance Import Line",
+    "maop_barg": {
+      "governing_value": 235.0,
+      "candidates": [
+        {
+          "posture": "candidate",
+          "value": 195.0,
+          "author": {
+            "actor": "pipeline_lead.agent",
+            "role": "pipeline_lead"
+          },
+          "candidate_id": "cand-1"
+        },
+        {
+          "posture": "candidate",
+          "value": 245.0,
+          "author": {
+            "actor": "pipeline_lead.agent",
+            "role": "pipeline_lead"
+          },
+          "candidate_id": "cand-2"
+        }
+      ]
+    },
+    "wall_thickness_mm": {
+      "governing_value": 28.6,
+      "candidates": [
+        {
+          "posture": "candidate",
+          "value": 30.2,
+          "author": {
+            "actor": "pipeline_lead.agent",
+            "role": "pipeline_lead"
+          },
+          "candidate_id": "cand-1"
+        }
+      ]
+    },
+    "design_code": "PD 8010-2",
+    "hydrotest_barg": 293.75,
+    "corrosion_allowance_mm": 1.5,
+    "coating_density_kg_m3": 3040,
+    "effective_date": {
+      "governing_value": "2025-09-20",
+      "candidates": [
+        {
+          "posture": "candidate",
+          "value": "2025-05-10",
+          "author": {
+            "actor": "pipeline_lead.agent",
+            "role": "pipeline_lead"
+          },
+          "candidate_id": "cand-1"
+        }
+      ]
+    },
+    "refs": [
+      "equip.barm_hipps",
+      "equip.endurance_filters",
+      "equip.subsea_power_cable",
+      "req.caprock_bhp"
+    ]
+  },
+  "title": "Offshore CO2 Trunk Pipeline (04-PL-100, Barmston Landfall to Endurance)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "pipeline_lead",
+    "actor": "pipeline_lead.agent",
+    "timestamp": "2026-12-30T11:05:06-06:00",
+    "rationale": "Unapproved vendor proposal to uprate further to 245 barg; pending review",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "MEMO-014"
+      }
+    ]
+  },
+  "materialized": true
+}

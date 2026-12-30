@@ -1,0 +1,73 @@
+{
+  "id": "decision.ro_subsea_compressor",
+  "kind": "decision",
+  "history": [
+    "evt-0026"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "option": "Subsea Wet-Gas CO2 Booster Station",
+        "aliases": [
+          "Seabed Compression Module",
+          "Subsea Booster Skid"
+        ],
+        "outcome": "rejected",
+        "phase": "Concept",
+        "decided_by": "Transport Lead & Client Technical Authority",
+        "reason": "TRL < 5 for dense-phase CO2; unacceptable intervention vessel OPEX (>GBP 18M/yr) and unavailability risk.",
+        "evidence": "TR-002 Concept Screening Minutes p.4",
+        "reopen_conditions": "Vendor qualification to TRL 7+ for dense-phase CO2 AND offshore flow demand > 20 MTPA."
+      },
+      "title": "Ruled Out: Subsea Wet-Gas CO2 Booster Station (alias: Seabed Compression Module)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-30T11:05:08-06:00",
+        "rationale": "Record option disposition: rejected",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-002"
+          }
+        ]
+      },
+      "event_id": "evt-0026"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "option": "Subsea Wet-Gas CO2 Booster Station",
+    "aliases": [
+      "Seabed Compression Module",
+      "Subsea Booster Skid"
+    ],
+    "outcome": "rejected",
+    "phase": "Concept",
+    "decided_by": "Transport Lead & Client Technical Authority",
+    "reason": "TRL < 5 for dense-phase CO2; unacceptable intervention vessel OPEX (>GBP 18M/yr) and unavailability risk.",
+    "evidence": "TR-002 Concept Screening Minutes p.4",
+    "reopen_conditions": "Vendor qualification to TRL 7+ for dense-phase CO2 AND offshore flow demand > 20 MTPA."
+  },
+  "title": "Ruled Out: Subsea Wet-Gas CO2 Booster Station (alias: Seabed Compression Module)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.agent",
+    "timestamp": "2026-12-30T11:05:08-06:00",
+    "rationale": "Record option disposition: rejected",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "TR-002"
+      }
+    ]
+  },
+  "materialized": true
+}

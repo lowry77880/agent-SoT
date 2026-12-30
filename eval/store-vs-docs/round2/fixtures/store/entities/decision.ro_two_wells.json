@@ -1,0 +1,71 @@
+{
+  "id": "decision.ro_two_wells",
+  "kind": "decision",
+  "history": [
+    "evt-0028"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "option": "Two 7-inch injection wells at Endurance instead of three 5.5-inch wells",
+        "aliases": [
+          "2-Well Endurance Case"
+        ],
+        "outcome": "rejected",
+        "phase": "FEED",
+        "decided_by": "Subsurface & Storage Authority",
+        "reason": "Availability dropped to 91.4% during single-well workover vs. 98.2% with 3 x 5.5-inch wells.",
+        "evidence": "TR-007 Subsurface Review p.11 (D-23)",
+        "reopen_conditions": "Contracted annual storage availability target relaxed below 92%."
+      },
+      "title": "Ruled Out: Two-Well Endurance Injection Layout (D-23)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-30T11:05:08-06:00",
+        "rationale": "Record option disposition: rejected",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-002"
+          }
+        ]
+      },
+      "event_id": "evt-0028"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "option": "Two 7-inch injection wells at Endurance instead of three 5.5-inch wells",
+    "aliases": [
+      "2-Well Endurance Case"
+    ],
+    "outcome": "rejected",
+    "phase": "FEED",
+    "decided_by": "Subsurface & Storage Authority",
+    "reason": "Availability dropped to 91.4% during single-well workover vs. 98.2% with 3 x 5.5-inch wells.",
+    "evidence": "TR-007 Subsurface Review p.11 (D-23)",
+    "reopen_conditions": "Contracted annual storage availability target relaxed below 92%."
+  },
+  "title": "Ruled Out: Two-Well Endurance Injection Layout (D-23)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.agent",
+    "timestamp": "2026-12-30T11:05:08-06:00",
+    "rationale": "Record option disposition: rejected",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "TR-002"
+      }
+    ]
+  },
+  "materialized": true
+}

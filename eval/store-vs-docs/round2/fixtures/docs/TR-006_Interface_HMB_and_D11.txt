@@ -1,0 +1,10 @@
+TRANSMITTAL TR-006 — Interface Minutes (D-11) & CO2 Purity Verification
+Date: 2025-07-22 | Author: Process Lead & Reviewer
+
+1. Requirement — Pipeline Entry CO2 Purity >= 96 mol%:
+   - Status: VERIFIED by reviewer (analysis method; T&S H&MB basis 99.7 mol% >= 96.0 mol% minimum). Owner: process_lead. Due phase: FEED.
+
+2. Rejected Option — Raise Drax CO2 Export Temperature to 30 C (D-11, alias: Warm CO2 Export):
+   - Disposition: REJECTED (FEED) by CPL & NGC Interface Board.
+   - Reason: Increased pipeline pressure drop and risked two-phase flow / dense-phase density loss in 02-PL-200.
+   - Reopen conditions: Onshore trunk diameter increased above 600 mm ND OR compressor discharge pressure raised above 150 barg.

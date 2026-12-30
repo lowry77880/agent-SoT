@@ -1,0 +1,4 @@
+MEMO-014 — Unapproved Vendor Proposal (245 barg)
+Date: 2025-10-05 | Status: PROPOSED / UNAPPROVED
+
+A linepipe vendor proposed further uprating 04-PL-100 to 245.0 barg (30.2 mm WT). This proposal has NOT been approved and does NOT govern. Current governing MAOP remains 235.0 barg (TR-009 Rev 2).

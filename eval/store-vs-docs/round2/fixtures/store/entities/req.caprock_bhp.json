@@ -1,0 +1,71 @@
+{
+  "id": "req.caprock_bhp",
+  "kind": "requirement",
+  "history": [
+    "evt-0020"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "Well bottom-hole pressure must stay below caprock minimum horizontal stress ceiling (228 barg per TR-012; previously assumed 240 barg).",
+        "req_status": "Unverified",
+        "verification_method": "analysis",
+        "owner": "safety_lead",
+        "due_phase": "FEED",
+        "blocks_handover": true,
+        "refs": [
+          "well.endurance_injectors",
+          "pipe.offshore_trunk"
+        ]
+      },
+      "title": "Endurance Caprock Integrity BHP Limit",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "safety_lead",
+        "actor": "safety_lead.agent",
+        "timestamp": "2026-12-30T11:05:07-06:00",
+        "rationale": "Unverified after D-19 235 barg + hydrostatic column (>330 barg BHP) and TR-012 228 barg ceiling",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-012-Geomech"
+          }
+        ]
+      },
+      "event_id": "evt-0020"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "Well bottom-hole pressure must stay below caprock minimum horizontal stress ceiling (228 barg per TR-012; previously assumed 240 barg).",
+    "req_status": "Unverified",
+    "verification_method": "analysis",
+    "owner": "safety_lead",
+    "due_phase": "FEED",
+    "blocks_handover": true,
+    "refs": [
+      "well.endurance_injectors",
+      "pipe.offshore_trunk"
+    ]
+  },
+  "title": "Endurance Caprock Integrity BHP Limit",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "safety_lead",
+    "actor": "safety_lead.agent",
+    "timestamp": "2026-12-30T11:05:07-06:00",
+    "rationale": "Unverified after D-19 235 barg + hydrostatic column (>330 barg BHP) and TR-012 228 barg ceiling",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "TR-012-Geomech"
+      }
+    ]
+  },
+  "materialized": true
+}

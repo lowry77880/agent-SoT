@@ -1,0 +1,18 @@
+TRANSMITTAL TR-013 — FEED-to-Detailed-Design Phase-Gate Handover Register (GATE-FEED-DD)
+Date: 2025-10-12 | Reviewer | Baseline: baseline.feed_gate
+
+HANDOVER DECISION: BLOCKED — CANNOT APPROVE HANDOVER.
+
+1. Blocking Items (must resolve before handover):
+   - Endurance Caprock Integrity BHP Limit (Unverified; Critical Hold; Owner: safety_lead)
+   - Barmston HIPPS SIL 3 Surge Verification (Unverified; Critical Hold; Owner: safety_lead)
+
+2. Waived Requirements:
+   - PD 8010-2 Offshore Hydrostatic Strength Test Margin: WAIVED via waiver.feed_hydrotest_deferral (scope: FEED phase gate only; expires at Detailed Design IFR; Owner: pipeline_lead). Does NOT block FEED handover.
+
+3. Verified Requirements:
+   - Pipeline Entry CO2 Purity >= 96 mol%: VERIFIED by reviewer (Owner: process_lead).
+
+4. Carryover Open Issues (non-blocking):
+   - Offshore venting philosophy WR-27 (warning, HSE QRA hold, Owner: safety_lead).
+   - Barmston booster pump vendor/model selection deferred to Detailed Design (info, Owner: process_lead).

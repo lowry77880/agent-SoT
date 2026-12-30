@@ -1,0 +1,63 @@
+{
+  "id": "equip.lox_storage",
+  "kind": "equipment",
+  "history": [
+    "evt-0017"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "tag": "01-TK-101",
+        "tanks_count": 1,
+        "tank_volume_m3": 300,
+        "comah_tier": "Lower Tier",
+        "comah_threshold_t": 200,
+        "inventory_t": 342
+      },
+      "title": "Drax OPP Back-up LOX Storage (01-TK-101)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "process_lead",
+        "actor": "process_lead.agent",
+        "timestamp": "2026-12-30T11:05:07-06:00",
+        "rationale": "Reduced from 4x300 m3 to 1x300 m3 under D-01 to target Lower Tier COMAH",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-003-Rev1"
+          }
+        ]
+      },
+      "event_id": "evt-0017"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "tag": "01-TK-101",
+    "tanks_count": 1,
+    "tank_volume_m3": 300,
+    "comah_tier": "Lower Tier",
+    "comah_threshold_t": 200,
+    "inventory_t": 342
+  },
+  "title": "Drax OPP Back-up LOX Storage (01-TK-101)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "process_lead",
+    "actor": "process_lead.agent",
+    "timestamp": "2026-12-30T11:05:07-06:00",
+    "rationale": "Reduced from 4x300 m3 to 1x300 m3 under D-01 to target Lower Tier COMAH",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "TR-003-Rev1"
+      }
+    ]
+  },
+  "materialized": true
+}

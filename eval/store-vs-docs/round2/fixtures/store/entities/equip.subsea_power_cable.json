@@ -1,0 +1,61 @@
+{
+  "id": "equip.subsea_power_cable",
+  "kind": "equipment",
+  "history": [
+    "evt-0014"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "tag": "07-CAB-400",
+        "lifecycle_state": "retired",
+        "capex_gbp_m": 92.0,
+        "reason_retired": "Eliminated by Decision D-19 removing offshore booster pumps; would return to scope if D-19 is reversed",
+        "upstream_ref": "decision.d19_235barg"
+      },
+      "title": "Barmston-to-Endurance Subsea Power Cable (07-CAB-400)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "pipeline_lead",
+        "actor": "pipeline_lead.agent",
+        "timestamp": "2026-12-30T11:05:07-06:00",
+        "rationale": "Retired following D-19",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-009-Rev2"
+          }
+        ]
+      },
+      "event_id": "evt-0014"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "tag": "07-CAB-400",
+    "lifecycle_state": "retired",
+    "capex_gbp_m": 92.0,
+    "reason_retired": "Eliminated by Decision D-19 removing offshore booster pumps; would return to scope if D-19 is reversed",
+    "upstream_ref": "decision.d19_235barg"
+  },
+  "title": "Barmston-to-Endurance Subsea Power Cable (07-CAB-400)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "pipeline_lead",
+    "actor": "pipeline_lead.agent",
+    "timestamp": "2026-12-30T11:05:07-06:00",
+    "rationale": "Retired following D-19",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "TR-009-Rev2"
+      }
+    ]
+  },
+  "materialized": true
+}

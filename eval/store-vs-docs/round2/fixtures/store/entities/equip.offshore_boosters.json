@@ -1,0 +1,61 @@
+{
+  "id": "equip.offshore_boosters",
+  "kind": "equipment",
+  "history": [
+    "evt-0015"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "tag": "04-PU33003-A/B/C",
+        "lifecycle_state": "retired",
+        "capex_gbp_m": 33.0,
+        "trigger_flow_mtpa": 10.0,
+        "upstream_ref": "decision.d19_235barg"
+      },
+      "title": "Future Offshore CO2 Booster Pumps (04-PU33003-A/B/C)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "process_lead",
+        "actor": "process_lead.agent",
+        "timestamp": "2026-12-30T11:05:07-06:00",
+        "rationale": "Retired following D-19",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-009-Rev2"
+          }
+        ]
+      },
+      "event_id": "evt-0015"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "tag": "04-PU33003-A/B/C",
+    "lifecycle_state": "retired",
+    "capex_gbp_m": 33.0,
+    "trigger_flow_mtpa": 10.0,
+    "upstream_ref": "decision.d19_235barg"
+  },
+  "title": "Future Offshore CO2 Booster Pumps (04-PU33003-A/B/C)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "process_lead",
+    "actor": "process_lead.agent",
+    "timestamp": "2026-12-30T11:05:07-06:00",
+    "rationale": "Retired following D-19",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "TR-009-Rev2"
+      }
+    ]
+  },
+  "materialized": true
+}

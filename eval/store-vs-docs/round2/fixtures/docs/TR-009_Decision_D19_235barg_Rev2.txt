@@ -1,0 +1,13 @@
+TRANSMITTAL TR-009 (Rev 2) — ADOPTED Decision D-19: 235 barg Offshore Uprating
+Date: 2025-09-20 | Authority: Project Steering Committee
+
+1. Decision D-19 ADOPTED:
+   - Uprate 04-PL-100 (Endurance Import Line) MAOP to 235.0 barg (23.5 MPa), wall thickness 28.6 mm, PD 8010-2 minimum hydrotest pressure 293.75 barg.
+   - Estimated savings: GBP 2.5M initial CAPEX, GBP 125.0M future CAPEX.
+
+2. Downstream Equipment Impacts:
+   - Endurance Reception Fine Filters (03-FIL32003-A/B/C): Updated to 235.0 barg design pressure, 5.0 micron particle limit, 3.84 m vessel height, 2500# flanges (max test rating 281.5 barg -> positive isolation required during 293.75 barg hydrotest).
+   - Barmston Main CO2 Booster Pumps (04-PU33001-A/B/C): Discharge design updated to 235.0 barg (2.43 MTPA each; Phase 1: 3 pumps, Phase 3: 8 pumps). Approved vendor & model: NOT YET SELECTED (deferred to Detailed Design; Owner: process_lead).
+   - RETIRED: Barmston-to-Endurance Subsea Power Cable (07-CAB-400, GBP 92.0M CAPEX) — eliminated by D-19; would return to scope if D-19 is reversed.
+   - RETIRED: Future Offshore CO2 Booster Pumps (04-PU33003-A/B/C, GBP 33.0M CAPEX, >10 MTPA trigger) — eliminated by D-19.
+   - STALE / UNVERIFIED: Barmston HIPPS (10-AA34001-A/B-D150) remains on legacy 200 barg trip setpoint; SIL 3 surge verification (requirement due at FEED, Owner: safety_lead) is UNVERIFIED and BLOCKS FEED handover.

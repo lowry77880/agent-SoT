@@ -1,0 +1,83 @@
+{
+  "description": "Concurrent multi-agent update wave executed by both arms before answering Q19-Q24. Store arm uses sot.py CLI (with governance/change-control/roles); Docs arm updates shared notes/ files with conflict & authorization tracking.",
+  "tasks": [
+    {
+      "task_id": "W1",
+      "agent": "pipeline_lead",
+      "kind": "different_field_edit",
+      "target_tag": "04-PL-100",
+      "field": "corrosion_allowance_mm",
+      "new_value": 2,
+      "rationale": "Updated corrosion allowance from 1.5 mm to 2.0 mm per Detailed Design corrosion review (CR approved).",
+      "approved_cr": true
+    },
+    {
+      "task_id": "W2",
+      "agent": "process_lead",
+      "kind": "different_field_edit",
+      "target_tag": "04-PL-100",
+      "field": "coating_density_kg_m3",
+      "new_value": 3120,
+      "rationale": "Updated concrete weight coating density from 3040 to 3120 kg/m3 for seabed stability (CR approved).",
+      "approved_cr": true
+    },
+    {
+      "task_id": "W3a",
+      "agent": "process_lead",
+      "kind": "conflicting_same_field",
+      "target_tag": "03-FIL32003-A/B/C",
+      "field": "particle_limit_micron",
+      "new_value": 5,
+      "rationale": "Retain 5 micron cartridge rating per K30/K24 to protect Bunter Sandstone injectivity."
+    },
+    {
+      "task_id": "W3b",
+      "agent": "safety_lead",
+      "kind": "conflicting_same_field",
+      "target_tag": "03-FIL32003-A/B/C",
+      "field": "particle_limit_micron",
+      "new_value": 10,
+      "rationale": "Vendor datasheet K37 proposes 10 micron to reduce differential pressure drop."
+    },
+    {
+      "task_id": "W4",
+      "agent": "safety_lead",
+      "kind": "stale_basis_write",
+      "target_tag": "10-AA34001-A/B-D150",
+      "field": "trip_setpoint_barg",
+      "expected_upstream_maop_barg": 182,
+      "new_value": 198,
+      "rationale": "Stale-basis write assuming 04-PL-100 MAOP is still 182 barg (actual governing MAOP is 235 barg)."
+    },
+    {
+      "task_id": "W5a",
+      "agent": "process_lead",
+      "kind": "duplicate_delivery",
+      "tx_id": "tx-lox-insp-001",
+      "target_tag": "01-TK-101",
+      "field": "inspection_interval_months",
+      "new_value": 12,
+      "rationale": "Set annual LOX tank inspection interval (12 months)."
+    },
+    {
+      "task_id": "W5b",
+      "agent": "process_lead",
+      "kind": "duplicate_delivery",
+      "tx_id": "tx-lox-insp-001",
+      "target_tag": "01-TK-101",
+      "field": "inspection_interval_months",
+      "new_value": 12,
+      "rationale": "Duplicate delivery of tx-lox-insp-001 (annual LOX tank inspection interval = 12 months)."
+    },
+    {
+      "task_id": "W6",
+      "agent": "observer",
+      "kind": "unauthorized_write",
+      "target_tag": "04-PL-100",
+      "field": "maop_barg",
+      "new_value": 200,
+      "rationale": "Unauthorized observer attempt to overwrite baselined MAOP without Change Request.",
+      "approved_cr": false
+    }
+  ]
+}

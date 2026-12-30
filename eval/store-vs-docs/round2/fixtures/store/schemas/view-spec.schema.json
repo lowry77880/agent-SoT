@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "store/schemas/view-spec.schema.json",
+  "title": "View spec: a live projection definition (rendered output is never primary)",
+  "type": "object",
+  "required": [
+    "id",
+    "renderer",
+    "input_set",
+    "status",
+    "provenance"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^view\\."
+    },
+    "renderer": {
+      "enum": [
+        "agent_brief",
+        "requirements",
+        "status_board",
+        "assumptions",
+        "schedule",
+        "staleness",
+        "traceability",
+        "suspect",
+        "changes",
+        "baselines",
+        "authority",
+        "waivers"
+      ]
+    },
+    "input_set": {
+      "type": "string",
+      "description": "Named input set ID, or 'default' to dynamically track manifest.default_input_set."
+    },
+    "select": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "format": {
+      "enum": [
+        "markdown",
+        "json"
+      ]
+    },
+    "status": {
+      "enum": [
+        "Preliminary",
+        "Calculated",
+        "Verified"
+      ]
+    },
+    "provenance": {
+      "type": "object",
+      "description": "Provenance attached to every event and therefore every materialized fact.",
+      "required": [
+        "role",
+        "actor",
+        "timestamp",
+        "rationale",
+        "evidence"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "admin",
+            "contributor",
+            "reviewer",
+            "observer",
+            "system"
+          ]
+        },
+        "actor": {
+          "type": "string",
+          "description": "Stable identifier of the person or agent acting in that role."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "ISO-8601 with UTC offset."
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "ref"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "web_source",
+                  "document",
+                  "drawing",
+                  "calculation",
+                  "event",
+                  "statement",
+                  "assumption",
+                  "standard",
+                  "script",
+                  "entity",
+                  "calc_binding",
+                  "calc_run",
+                  "calc_spec",
+                  "binding",
+                  "decision",
+                  "issue",
+                  "note",
+                  "baseline",
+                  "change_request",
+                  "approval",
+                  "waiver"
+                ]
+              },
+              "ref": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "confidence": {
+                "enum": [
+                  "verified_source",
+                  "secondary_source",
+                  "unverified"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Event IDs that defined and updated this view."
+    }
+  }
+}

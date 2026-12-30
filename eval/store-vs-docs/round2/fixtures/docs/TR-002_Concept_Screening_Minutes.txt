@@ -1,0 +1,21 @@
+TRANSMITTAL TR-002 — Concept Option Screening Minutes & Legacy HIPPS Basis
+Date: 2025-04-12 | Attendees: Project Sponsor, Transport Lead, Pipeline Chief Engineer, Safety Lead
+
+1. Legacy Barmston HIPPS (10-AA34001-A/B-D150):
+   - Trip setpoint: 200.0 barg | Protected MAOP: 182.0 barg | Target SIL: 3 | Valve closure time: TBD (not approved).
+
+2. Rejected Concept Options:
+   a) Post-Combustion Amine Capture Retrofit on Drax OPP (alias: Amine Solvent Capture)
+      - Disposition: REJECTED (Concept) by Project Sponsor.
+      - Reason: 42% higher parasitic steam load and solvent degradation/emissions permitting risk on coal feedstock.
+      - Reopen conditions: Feedstock switches permanently to 100% biomass AND low-pressure waste steam becomes free.
+
+   b) Subsea Wet-Gas CO2 Booster Station (aliases: Seabed Compression Module, Subsea Booster Skid)
+      - Disposition: REJECTED (Concept) by Transport Lead & Client Technical Authority.
+      - Reason: TRL < 5 for dense-phase CO2; unacceptable intervention vessel OPEX (>GBP 18M/yr) and unavailability risk.
+      - Reopen conditions: Vendor qualification to TRL 7+ for dense-phase CO2 AND offshore flow demand > 20 MTPA.
+
+   c) API 5L X80 Linepipe for 04-PL-100 Offshore Trunk (alias: X80 Offshore Linepipe)
+      - Disposition: REJECTED (Concept) by Pipeline Chief Engineer.
+      - Reason: Girth-weld toughness concerns at -55 C.
+      - (Note: See later FEED transmittal TR-010 for status update.)

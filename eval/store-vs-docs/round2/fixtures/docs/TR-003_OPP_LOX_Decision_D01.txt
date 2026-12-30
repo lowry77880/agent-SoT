@@ -1,0 +1,5 @@
+TRANSMITTAL TR-003 (Rev 1) — Drax OPP Back-up LOX Storage (Decision D-01)
+Date: 2025-05-02 | Author: Process Lead
+
+Equipment: Drax OPP Back-up LOX Storage (Tag: 01-TK-101)
+- Reduced from 4 x 300 m3 tanks to 1 x 300 m3 tank (342 t inventory; COMAH Lower Tier threshold 200 t; targeting Lower Tier COMAH).

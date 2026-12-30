@@ -1,0 +1,79 @@
+{
+  "id": "decision.d19_235barg",
+  "kind": "decision",
+  "history": [
+    "evt-0025"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "decision_id": "D-19",
+        "outcome": "adopted",
+        "phase": "FEED",
+        "decided_by": "Project Steering Committee",
+        "initial_capex_saving_gbp_m": 2.5,
+        "future_capex_saving_gbp_m": 125.0,
+        "refs": [
+          "pipe.offshore_trunk",
+          "equip.barm_hipps",
+          "equip.endurance_filters",
+          "equip.subsea_power_cable",
+          "equip.offshore_boosters",
+          "equip.barm_pumps"
+        ]
+      },
+      "title": "D-19: Uprate Offshore Pipeline to 235 barg and Eliminate Offshore Booster Pumps",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-30T11:05:08-06:00",
+        "rationale": "Adopted D-19",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-009-Rev2"
+          }
+        ]
+      },
+      "event_id": "evt-0025"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "decision_id": "D-19",
+    "outcome": "adopted",
+    "phase": "FEED",
+    "decided_by": "Project Steering Committee",
+    "initial_capex_saving_gbp_m": 2.5,
+    "future_capex_saving_gbp_m": 125.0,
+    "refs": [
+      "pipe.offshore_trunk",
+      "equip.barm_hipps",
+      "equip.endurance_filters",
+      "equip.subsea_power_cable",
+      "equip.offshore_boosters",
+      "equip.barm_pumps"
+    ]
+  },
+  "title": "D-19: Uprate Offshore Pipeline to 235 barg and Eliminate Offshore Booster Pumps",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.agent",
+    "timestamp": "2026-12-30T11:05:08-06:00",
+    "rationale": "Adopted D-19",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "TR-009-Rev2"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,4 @@
+TRANSMITTAL TR-011 — Late-Arriving May 2025 Hydraulic Sensitivity (SUPERSEDED)
+Report Effective Date: 2025-05-10 | Received Date: 2025-10-02 | Status: Unapproved / Superseded
+
+Note: This sensitivity study (195.0 barg MAOP on 04-PL-100) was performed in May 2025 before Decision D-19 and arrived late. It is NOT governing and is superseded by TR-009 Rev 2 (235.0 barg).

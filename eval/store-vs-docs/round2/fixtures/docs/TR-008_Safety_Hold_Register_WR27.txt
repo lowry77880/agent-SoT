@@ -1,0 +1,7 @@
+TRANSMITTAL TR-008 — Offshore Venting Safety Hold (WR-27)
+Date: 2025-08-29 | Author: Safety Lead
+
+Option: Single Common Vent Boom on Endurance NUI vs. Separate Topsides/Pipeline Vents (WR-27)
+- Disposition: UNDECIDED (FEED) — under HSE hold pending post-D-19 CFD dispersion QRA and transient dry-ice blowdown model.
+- Conflicting philosophies: K37 (single vent ~15d), K03 (separate systems), K34 (no single-point venting 23.6d).
+- Carries over to Detailed Design as open warning issue; Owner: safety_lead.

@@ -1,0 +1,10 @@
+TRANSMITTAL TR-010 (Rev 2) — Onshore MAOP Reversion & X80 Linepipe Reopening
+Date: 2025-09-28 | Author: Pipeline Chief Engineer
+
+1. Onshore Trunk Pipeline (02-PL-200) — Rev 2:
+   - REVERTED MAOP from 150.0 barg back to 135.0 barg (13.5 MPa) to avoid compressor redesign.
+   - Adopted -55.0 C flange minimum design temperature (D-18). DCO length remains 68.0 km.
+
+2. Reopened Option — API 5L X80 Linepipe for 04-PL-100 Offshore Trunk (alias: X80 Offshore Linepipe):
+   - Disposition: REOPENED in FEED (previously rejected in Concept TR-002).
+   - Reason: D-19 235 barg uprating raised X65 wall thickness to 28.6 mm AND mill trials demonstrated a qualified girth-weld procedure at -55 C.

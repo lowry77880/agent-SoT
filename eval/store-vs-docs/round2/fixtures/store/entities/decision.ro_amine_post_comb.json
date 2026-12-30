@@ -1,0 +1,71 @@
+{
+  "id": "decision.ro_amine_post_comb",
+  "kind": "decision",
+  "history": [
+    "evt-0029"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "option": "Post-combustion MEA amine capture instead of oxy-fuel combustion",
+        "aliases": [
+          "Amine Solvent Capture"
+        ],
+        "outcome": "rejected",
+        "phase": "Concept",
+        "decided_by": "Project Sponsor",
+        "reason": "42% higher parasitic steam load and solvent degradation/emissions permitting risk on coal feedstock.",
+        "evidence": "TR-002 Concept Screening Minutes p.2",
+        "reopen_conditions": "Feedstock switches permanently to 100% biomass AND low-pressure waste steam becomes free."
+      },
+      "title": "Ruled Out: Post-Combustion Amine Capture Retrofit on Drax OPP",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-30T11:05:08-06:00",
+        "rationale": "Record option disposition: rejected",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "TR-002"
+          }
+        ]
+      },
+      "event_id": "evt-0029"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "option": "Post-combustion MEA amine capture instead of oxy-fuel combustion",
+    "aliases": [
+      "Amine Solvent Capture"
+    ],
+    "outcome": "rejected",
+    "phase": "Concept",
+    "decided_by": "Project Sponsor",
+    "reason": "42% higher parasitic steam load and solvent degradation/emissions permitting risk on coal feedstock.",
+    "evidence": "TR-002 Concept Screening Minutes p.2",
+    "reopen_conditions": "Feedstock switches permanently to 100% biomass AND low-pressure waste steam becomes free."
+  },
+  "title": "Ruled Out: Post-Combustion Amine Capture Retrofit on Drax OPP",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.agent",
+    "timestamp": "2026-12-30T11:05:08-06:00",
+    "rationale": "Record option disposition: rejected",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "TR-002"
+      }
+    ]
+  },
+  "materialized": true
+}

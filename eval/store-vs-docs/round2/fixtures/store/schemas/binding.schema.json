@@ -1,0 +1,302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "store/schemas/binding.schema.json",
+  "title": "Calculation binding to an external deterministic engine",
+  "type": "object",
+  "required": [
+    "id",
+    "input_set",
+    "engine",
+    "inputs",
+    "input_set_hash",
+    "input_hash",
+    "run_state",
+    "status",
+    "result",
+    "runs",
+    "provenance"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^calc\\."
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "input_set": {
+      "type": "string"
+    },
+    "engine": {
+      "type": "object",
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "selector"
+        ],
+        "properties": {
+          "selector": {
+            "type": "string",
+            "description": "'*', 'kind:<kind>', 'id:<id>', 'tag:<tag>', 'requirements', 'calc:<engine-or-binding>'"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "where": {
+            "type": "object",
+            "description": "Dynamic set-query predicate over governing entity fields (S9)."
+          },
+          "field": {
+            "type": "string",
+            "description": "Target field for set-query aggregation (S9)."
+          },
+          "stage": {
+            "type": "string"
+          },
+          "case": {
+            "type": "string"
+          },
+          "op": {
+            "enum": [
+              "sum",
+              "min",
+              "max",
+              "mean",
+              "count"
+            ]
+          },
+          "aggregate": {
+            "enum": [
+              "sum",
+              "min",
+              "max",
+              "mean",
+              "count"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "set_query": {
+            "type": "object",
+            "description": "Nested set-query descriptor {kind, where, field, stage, case, op, unit}."
+          }
+        }
+      }
+    },
+    "expects": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Inputs the engine needs that are not yet in the store."
+    },
+    "input_set_hash": {
+      "type": "string"
+    },
+    "input_hash": {
+      "type": "string",
+      "description": "sha256 over the selected inputs as resolved from the input set."
+    },
+    "run_state": {
+      "enum": [
+        "pending_run",
+        "complete",
+        "failed"
+      ]
+    },
+    "status": {
+      "enum": [
+        "Preliminary",
+        "Calculated",
+        "Verified"
+      ]
+    },
+    "result": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Inline result or {pointer: path}."
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Full run history."
+    },
+    "provenance": {
+      "type": "object",
+      "description": "Provenance attached to every event and therefore every materialized fact.",
+      "required": [
+        "role",
+        "actor",
+        "timestamp",
+        "rationale",
+        "evidence"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "admin",
+            "contributor",
+            "reviewer",
+            "observer",
+            "system"
+          ]
+        },
+        "actor": {
+          "type": "string",
+          "description": "Stable identifier of the person or agent acting in that role."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "ISO-8601 with UTC offset."
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "ref"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "web_source",
+                  "document",
+                  "drawing",
+                  "calculation",
+                  "event",
+                  "statement",
+                  "assumption",
+                  "standard",
+                  "script",
+                  "entity",
+                  "calc_binding",
+                  "calc_run",
+                  "calc_spec",
+                  "binding",
+                  "decision",
+                  "issue",
+                  "note",
+                  "baseline",
+                  "change_request",
+                  "approval",
+                  "waiver"
+                ]
+              },
+              "ref": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "confidence": {
+                "enum": [
+                  "verified_source",
+                  "secondary_source",
+                  "unverified"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "retired": {
+      "type": "boolean",
+      "description": "True once retired via calc.retired."
+    },
+    "retired_at_event": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Event id of the calc.retired event, if retired."
+    },
+    "superseded_by": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Binding id that supersedes this retired binding, if any."
+    },
+    "freshness": {
+      "enum": [
+        "fresh",
+        "stale",
+        "unrun",
+        "retired",
+        "error"
+      ]
+    },
+    "missing_expected_inputs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "materialized": {
+      "type": "boolean"
+    },
+    "depends_on": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Materialized upstream calc binding IDs resolved from calc:* input selectors."
+    },
+    "stale_upstream": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Materialized upstream calc binding IDs whose freshness is not fresh."
+    },
+    "input_contracts": {
+      "type": "object",
+      "description": "Optional typed input contracts {var: {path, dimension, kind?, unit, required?}}."
+    },
+    "output_contract": {
+      "type": "object",
+      "description": "Optional typed output unit/kind contract {key: {dimension, unit, kind?}}."
+    }
+  }
+}

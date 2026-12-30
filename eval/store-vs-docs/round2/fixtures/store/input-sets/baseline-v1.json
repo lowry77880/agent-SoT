@@ -1,0 +1,30 @@
+{
+  "id": "baseline-v1",
+  "kind": "baseline",
+  "title": "store (baseline-v1)",
+  "description": "",
+  "extends": null,
+  "members": {
+    "project.store": 1
+  },
+  "overrides": {},
+  "status": "Preliminary",
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.init",
+    "timestamp": "2026-12-30T11:05:05-06:00",
+    "rationale": "Pin initial baseline input set 'baseline-v1'.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "sot.py init"
+      }
+    ]
+  },
+  "event_id": "evt-0002",
+  "resolved_input_set_hash": "f09981238fa02bf1eae5af65df36bb47602fff9f2135b95c21e1ed9dc35c7480",
+  "resolved_members": {
+    "project.store": 1
+  },
+  "materialized": true
+}
