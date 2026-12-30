@@ -94,7 +94,7 @@ def _tool_args_to_argv(name, args):
         if esv_val is not None:
             _add_opt(argv, "--expected-subject-version", int(esv_val))
         _add_opt(argv, "--strict", bool(a.get("strict", False)))
-        for _k in ("effective_at", "effective_until", "instrument"): _add_opt(argv, "--" + _k.replace("_", "-"), a.get(_k))
+        for _k in ("effective_at", "effective_until", "instrument", "tx_id"): _add_opt(argv, "--" + _k.replace("_", "-"), a.get(_k))
         _add_opt(argv, "--dry-run", bool(a.get("dry_run", False))); _add_opt(argv, "--respect-leases", bool(a.get("respect_leases", False)))
     elif name == "bind-calc":
         _add_opt(argv, "--id", a.get("id"))
@@ -166,7 +166,7 @@ def _tool_args_to_argv(name, args):
         _add_opt(argv, "--full", bool(a.get("full", False))); _add_opt(argv, "--as-of", a.get("as_of")); _add_opt(argv, "--effective-at", a.get("effective_at"))
         if not a.get("write", False): argv.append("--no-write")
     elif name == "validate":
-        _add_opt(argv, "--strict", bool(a.get("strict", False))); _add_opt(argv, "--since", a.get("since")); _add_opt(argv, "--as-of", a.get("as_of")); _add_opt(argv, "--effective-at", a.get("effective_at")); _add_opt(argv, "--json", bool(a.get("json", True)))
+        _add_opt(argv, "--strict", bool(a.get("strict", False))); _add_opt(argv, "--since", a.get("since")); _add_opt(argv, "--as-of", a.get("as_of")); _add_opt(argv, "--effective-at", a.get("effective_at")); _add_opt(argv, "--verify-artifacts", bool(a.get("verify_artifacts", False))); _add_opt(argv, "--json", bool(a.get("json", True)))
     elif name == "check-stale":
         _add_opt(argv, "--input-set", a.get("input_set"))
         _add_opt(argv, "--active-only", bool(a.get("active_only", False)))
@@ -331,6 +331,9 @@ def _tool_args_to_argv(name, args):
         for k in ("dimension", "scale", "si_unit", "offset", "kind", "ref", "aliases", "entity", "role", "actor", "rationale"): _add_opt(argv, "--" + k.replace("_", "-"), a.get(k))
         _add_opt(argv, "--dry-run", bool(a.get("dry_run", False)))
     else:
+        from .cli_artifacts import dispatch_artifact_mcp_tool
+        _art = dispatch_artifact_mcp_tool(name, a)
+        if _art is not None: return _art
         from .cli_lifecycle import build_lifecycle_mcp_argv; return build_lifecycle_mcp_argv(name, a, _add_opt)
     return argv
 

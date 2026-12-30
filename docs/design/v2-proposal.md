@@ -227,7 +227,7 @@ Re-phased after the 13-workflow hard-science & physical-engineering storyboard a
 
 | Phase | Scope | Primary Validation |
 |---|---|---|
-| **`v2.0-alpha`** | Pivot 1 (Quantities: unit, tolerance, case, affine/delta + optional measurement uncertainty `unc` / guard-band `indeterminate` [**S1**]), Pivot 2 (Coexisting lifecycle stages), Pivot 3 (Bi-temporal facts), content-addressed `artifact_ref` + `validate --verify-artifacts` [**S5**], set-query calc bindings (adding a member marks aggregate calcs stale) + cross-field ordering predicates [**S9**] | Unit + integration suite + **White Rose Cycle 4a**: multi-unit pressure/ID checks, affine/delta temperature trap, guard-band indeterminate checks, multi-stage pipe IDs, bi-temporal replay, hashed artifact refs, and dynamic aggregate-set staleness. |
+| **`v2.0-alpha`** *(Complete: `alpha.1`–`alpha.4`)* | Pivot 1 (Quantities: unit, tolerance, case, affine/delta + optional measurement uncertainty `unc` / guard-band `indeterminate` [**S1**]), Pivot 2 (Coexisting lifecycle stages), Pivot 3 (Bi-temporal facts + **S2** calibration windows), Clean-room foundation consolidation (`FieldClaim`, 7-value `basis`, in-log policy, single-point ACL, `candidate` posture, lean MCP), content-addressed `artifact_ref` + `validate --verify-artifacts` [**S5**], dynamic set-query calc bindings (`stale_set_membership`) + cross-field ordering predicates [**S9**], and client `tx_id` idempotency [**M11**] | Unit + integration suite + **White Rose Cycle 4a**: multi-unit pressure/ID checks, affine/delta temperature trap, guard-band indeterminate checks, multi-stage pipe IDs, bi-temporal replay, hashed artifact refs, and dynamic aggregate-set staleness. |
 | **`v2.0-beta`** | Pivot 5 (Books & federation + project ledger), Pivot 6 (Phase-gate handover + register), Pivot 4 (Entity identity lifecycle), gate-scoped hold points [**S7**], verifiable interface exports between company books with bilateral ICD sign-off [**S11**], and non-mutating `feedback.challenge` links against sealed phase books [**S12**] | **White Rose Cycle 4b**: split into OPP / NGC / Standards books with bilateral ICD sign-off, FEED → Detailed Design sealed handover with hold points and mandatory register, ops `feedback.challenge` against sealed design book, `land_plat` subsea/riser split and `03-EX33002` retirement. |
 | **`v2.0`** | Pivot 7 (CR rollback), Pivot 8 (Document control + `migrate-provenance`), Derived observations (`view observations`), Pivot 9 (optional SQLite index) | **White Rose Cycle 4c**: partial CR rejection + compensating rollback, K29 clause hold + legacy citation migration, deterministic root-blocker observation verification, and 10k-event SQLite benchmark. |
 
@@ -288,9 +288,18 @@ Following the clean-room architecture comparison (`docs/design/cleanroom/compari
 | 4 | Single-point read ACL (`scoped_state`, M9) & standard truncation envelope (F-03/F-14) | **Landed (`alpha.3`)** | `sot_pkg/acl.py`, `sot_pkg/context.py`, `sot_pkg/cli_read.py`, `sot_pkg/mcp_resources.py` |
 | 5 | First-class `posture: candidate` (SoD confirmation), explicit `$absent` unset (F-12) & non-deadlocking multi-entity rules (F-01) | **Landed (`alpha.3`)** | `sot_pkg/claims.py`, `sot_pkg/cli_claims.py`, `sot_pkg/predicates.py`, `sot_pkg/schema_check.py` |
 
-### Increment 4 Integration Hook (S5 Artifacts & S9 Set Bindings)
-- **S5 content-addressed artifacts** plug directly into `FieldClaim` as `value_type="artifact_ref"` (e.g. `{"$artifact": {"sha256": "...", "uri": "...", "mime": "...", "bytes": ...}}`), inheriting stage envelopes, candidate posture, single-point ACL, and `basis` provenance with zero reader changes.
-- **S9 set/collection bindings** plug directly into `FieldClaim` as `value_type="set_aggregate"` and `coord` selector metadata, allowing `calcs_dag` and `lineage` to invalidate aggregate bindings automatically whenever a member entity is added, removed, or revised.
+### Increment 4 Status & `v2.0-alpha` Completion (`v2.0.0-alpha.4`)
+- **`v2.0-alpha` is complete** across `alpha.1`–`alpha.4` (215 tests green on Python 3.10–3.13; 0 B delta on v1 `discover`/`context-pack`):
+  - **S5 content-addressed artifacts** landed on `FieldClaim` (`value_type="artifact_ref"`), with `artifact add|verify|list`, `validate --verify-artifacts`, tamper/swap/missing detection, identical-content no-invalidation, suspect flagging on changed `sha256`, and lean/full MCP exposure.
+  - **S9 dynamic set-query calc bindings & cross-field ordering predicates** landed on `FieldClaim` (`value_type="set_aggregate"`), with sorted member+version hashing (`stale_set_membership`), candidate exclusion, unit-checked SI sums (including mixed `kW`/`hp` and `kVA`), and `op="ordered"` alarm/safety hierarchies with deadbands.
+  - **M11 client `tx_id` idempotency** landed on `propose`, `artifact add`, and MCP `sot_commit`.
+- **Entering `v2.0-beta` next:**
+  1. **Pivot 5 — Books & federation** (project as a library of ownership-scoped books + project ledger).
+  2. **Pivot 6 — Phase-gate handover** (sealed phase books + mandatory carryover register for open issues/waivers/assumptions).
+  3. **Pivot 4 — Entity identity lifecycle** (permanent internal IDs separate from printed tags; split, merge, renumber, retire).
+  4. **S7 — Gate-scoped hold points** (witness/PSSR/permit blockers that prevent gate advancement until independently cleared).
+  5. **S11 — Bilateral ICDs & confidential cross-book interface projection** (verifiable partial sharing between company books).
+  6. **S12 — Non-mutating `feedback.challenge` links** (operations pushing back against sealed design-phase books).
 
 ### Remaining Open Blind Spots (from `comparison.md` §4)
 These five architectural blind spots remain **open** for post-alpha design:

@@ -4,6 +4,27 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [2.0.0-alpha.4] - 2026-12-29
+
+Final pre-release of the **v2.0-alpha** series (completing all Increment 1–4 alpha milestones; full backward compatibility with v1 stores and 0 B delta on v1 `discover`/`context-pack`).
+
+### Added
+- **Content-addressed binary artifact references (S5, `sot_pkg/artifacts.py`, `sot_pkg/cli_artifacts.py`):**
+  - Canonical `{"$artifact": {"sha256", "uri", "mime", "bytes", "role"?}}` shape flowing directly through `FieldClaim` as `value_type="artifact_ref"` (inheriting lifecycle stages, candidate posture, ACL, and `basis` provenance).
+  - `sot.py artifact add <file>` hashes files into `artifacts/<sha256><ext>` (or registers external URIs via `--uri` / `--no-copy`) and stages them as `posture="candidate"` by default unless `--confirm` is passed; `artifact verify` and `artifact list` subcommands.
+  - `sot.py validate --verify-artifacts` detects silent tampering (`artifact_hash_mismatch`), file swaps (`artifact_swapped`), and missing local blobs (`artifact_missing`), while offline metadata-only `validate --strict` still replays cleanly with a non-blocking `artifact_unverified` notice.
+  - Changing a governing artifact's `sha256` flags dependent entities as suspect (`kind="artifact_changed"`); re-adding identical content (`sha256` unchanged) appends 0 events and never invalidates dependents.
+  - Exposed in both lean MCP (`sot_commit` `op="artifact_add"`, `sot_validate` `verify_artifacts`) and full MCP (`artifact_add`, `validate` `verify_artifacts`).
+- **Dynamic set & collection calc bindings + cross-field ordering predicates (S9, `sot_pkg/set_bindings.py`, `sot_pkg/calcs_dag.py`, `sot_pkg/predicates.py`):**
+  - Canonical `{"$set_aggregate": {...}}` shape flowing through `FieldClaim` as `value_type="set_aggregate"`.
+  - Calc bindings can declare dynamic set-query selectors (`selector: "set:<kind>"` or `where`/`set_query`) that hash the sorted governing member set + member versions + resolved values. Adding, removing, or revising any matching member automatically marks aggregate calcs `stale` (`stale_set_membership`) and blocks dependent requirements from reporting false passes (e.g., adding a new motor to an electrical bus immediately marks the transformer load-sum calc stale).
+  - Candidate-only claims and `$absent` fields are excluded from sets until promoted; composes with `quantities.py` (unit-checked SI sums across mixed units such as `kW` + `hp`, plus `VA`/`kVA`/`MVA` apparent power units; rejects incompatible dimensions) and lifecycle stages (governing by default).
+  - Cross-field ordering requirement predicates (`op="ordered"` / `"ordering"`) enforce multi-field chains such as alarm hierarchies (`LL < L < H < HH`) and cross-entity safety chains (`HH < PSV <= MAOP`) with optional deadbands (`min_gap`/`gaps`) and unit conversion.
+- **Client `tx_id` idempotency (M11, `sot_pkg/schema_check.py`, `sot_pkg/cli_write.py`, `sot_pkg/mcp_profiles.py`):**
+  - Optional `tx_id` field on events (`--tx-id` on `propose` and `artifact add`, `tx_id` on lean `sot_commit` and full `propose` MCP tools). Retrying a write with the same `tx_id` returns the original sealed event (`idempotent_replay: true`) and appends nothing, even when optimistic concurrency guards like `--expected-version` were used; accidental key reuse on a different subject or event type fails loudly.
+- **Demo fixture & tests:**
+  - Added `fixtures/alpha4-demo/`, runnable `docs/alpha4-walkthrough.sh`, and 27 new tests in `tests/test_v2_0_alpha4.py` (215 tests total, green on Python 3.10–3.13).
+
 ## [2.0.0-alpha.3] - 2026-12-29
 
 ### Added — v2.0-alpha Increment 3: Foundation Consolidation (Clean-Room Adoptions #1–#5)

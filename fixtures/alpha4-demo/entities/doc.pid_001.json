@@ -1,0 +1,117 @@
+{
+  "id": "doc.pid_001",
+  "kind": "document",
+  "history": [
+    "evt-0004",
+    "evt-0005"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "doc_no": "GD110-0001"
+      },
+      "title": "P&ID GD110-0001 Rev C",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-29T19:54:11-06:00",
+        "rationale": "Register P&ID drawing record",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "GD110-0001"
+          }
+        ]
+      },
+      "event_id": "evt-0004"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "doc_no": "GD110-0001",
+        "source_file": {
+          "$artifact": {
+            "sha256": "01561fc51987a5a11d95c8b178c8aeef148dab4d823a7a82092d301b97351166",
+            "uri": "artifacts/01561fc51987a5a11d95c8b178c8aeef148dab4d823a7a82092d301b97351166.txt",
+            "mime": "text/plain",
+            "bytes": 65,
+            "role": "pid_scan"
+          }
+        }
+      },
+      "title": "P&ID GD110-0001 Rev C",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-29T19:54:11-06:00",
+        "rationale": "Attach hashed P&ID source file",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "artifacts/01561fc51987a5a11d95c8b178c8aeef148dab4d823a7a82092d301b97351166.txt"
+          }
+        ]
+      },
+      "event_id": "evt-0005",
+      "field_provenance": {
+        "source_file": {
+          "basis": "cited",
+          "kind": "sourced",
+          "sources": [
+            {
+              "document": "artifacts/01561fc51987a5a11d95c8b178c8aeef148dab4d823a7a82092d301b97351166.txt"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "doc_no": "GD110-0001",
+    "source_file": {
+      "$artifact": {
+        "sha256": "01561fc51987a5a11d95c8b178c8aeef148dab4d823a7a82092d301b97351166",
+        "uri": "artifacts/01561fc51987a5a11d95c8b178c8aeef148dab4d823a7a82092d301b97351166.txt",
+        "mime": "text/plain",
+        "bytes": 65,
+        "role": "pid_scan"
+      }
+    }
+  },
+  "title": "P&ID GD110-0001 Rev C",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.agent",
+    "timestamp": "2026-12-29T19:54:11-06:00",
+    "rationale": "Attach hashed P&ID source file",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "artifacts/01561fc51987a5a11d95c8b178c8aeef148dab4d823a7a82092d301b97351166.txt"
+      }
+    ]
+  },
+  "field_provenance": {
+    "source_file": {
+      "basis": "cited",
+      "kind": "sourced",
+      "sources": [
+        {
+          "document": "artifacts/01561fc51987a5a11d95c8b178c8aeef148dab4d823a7a82092d301b97351166.txt"
+        }
+      ]
+    }
+  },
+  "materialized": true
+}

@@ -1,0 +1,30 @@
+{
+  "id": "baseline-v1",
+  "kind": "baseline",
+  "title": "alpha4-demo (baseline-v1)",
+  "description": "",
+  "extends": null,
+  "members": {
+    "project.alpha4_demo": 1
+  },
+  "overrides": {},
+  "status": "Preliminary",
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.init",
+    "timestamp": "2026-12-29T19:54:11-06:00",
+    "rationale": "Pin initial baseline input set 'baseline-v1'.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "sot.py init"
+      }
+    ]
+  },
+  "event_id": "evt-0002",
+  "resolved_input_set_hash": "dc85a77fbddfba9b5a4d65c9788a04cc97fec8ec668661b58ccbbd7c993c7045",
+  "resolved_members": {
+    "project.alpha4_demo": 1
+  },
+  "materialized": true
+}

@@ -1,0 +1,63 @@
+{
+  "id": "motor.p_102",
+  "kind": "motor",
+  "history": [
+    "evt-0008"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "bus_id": "bus.mcc_01",
+        "status": "active",
+        "load_kva": {
+          "v": 180,
+          "unit": "kVA"
+        }
+      },
+      "title": "Motor P-102",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-29T19:54:12-06:00",
+        "rationale": "Register motor P-102",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "LOAD-LIST-R1"
+          }
+        ]
+      },
+      "event_id": "evt-0008"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "bus_id": "bus.mcc_01",
+    "status": "active",
+    "load_kva": {
+      "v": 180,
+      "unit": "kVA"
+    }
+  },
+  "title": "Motor P-102",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.agent",
+    "timestamp": "2026-12-29T19:54:12-06:00",
+    "rationale": "Register motor P-102",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "LOAD-LIST-R1"
+      }
+    ]
+  },
+  "materialized": true
+}

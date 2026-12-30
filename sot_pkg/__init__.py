@@ -1,5 +1,5 @@
 """agent-SoT zero-dependency Python stdlib package."""
-__version__ = "2.0.0a3"
+__version__ = "2.0.0a4"
 
 from .core import *
 from .quantities import *
@@ -7,6 +7,8 @@ from .stages import *
 from .temporal import *
 from .preflight import *
 from .claims import *
+from .artifacts import *
+from .set_bindings import *
 from .policy import *
 from .acl import *
 from .mcp_profiles import *

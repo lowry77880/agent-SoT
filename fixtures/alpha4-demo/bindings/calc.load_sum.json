@@ -1,0 +1,82 @@
+{
+  "id": "calc.load_sum",
+  "purpose": "",
+  "input_set": "is.base",
+  "engine": {
+    "name": "load_list_sum",
+    "version": "1.0"
+  },
+  "inputs": [
+    {
+      "selector": "set:motor",
+      "where": {
+        "bus_id": "bus.mcc_01",
+        "status": "active"
+      },
+      "field": "load_kva",
+      "op": "sum",
+      "unit": "kVA"
+    }
+  ],
+  "expects": [],
+  "input_set_hash": "7f60e6f1b3be1ed0223f5e056a55e6ab1d29853cf0c2494db250837025cf824e",
+  "input_hash": "c696e2e8f57409a7a23725686ba9f192d4d9ebcb967d81e7998dd54421626b5b",
+  "run_state": "complete",
+  "status": "Calculated",
+  "result": {
+    "total_kva": 720,
+    "utilization_pct": 72.0
+  },
+  "runs": [
+    {
+      "event_id": "evt-0014",
+      "timestamp": "2026-12-29T19:54:12-06:00",
+      "engine": {
+        "name": "load_list_sum",
+        "version": "1.0"
+      },
+      "input_hash": "c696e2e8f57409a7a23725686ba9f192d4d9ebcb967d81e7998dd54421626b5b",
+      "result": {
+        "total_kva": 720,
+        "utilization_pct": 72.0
+      },
+      "run_state": "complete",
+      "status": "Calculated",
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-29T19:54:12-06:00",
+        "rationale": "Bind dynamic set-query load sum",
+        "evidence": [
+          {
+            "kind": "calc_spec",
+            "ref": "load_list_sum@1.0"
+          }
+        ]
+      }
+    }
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.agent",
+    "timestamp": "2026-12-29T19:54:12-06:00",
+    "rationale": "Bind dynamic set-query load sum",
+    "evidence": [
+      {
+        "kind": "calc_spec",
+        "ref": "load_list_sum@1.0"
+      }
+    ]
+  },
+  "retired": false,
+  "retired_at_event": null,
+  "superseded_by": null,
+  "history": [
+    "evt-0014"
+  ],
+  "freshness": "fresh",
+  "depends_on": [],
+  "stale_upstream": [],
+  "missing_expected_inputs": [],
+  "materialized": true
+}

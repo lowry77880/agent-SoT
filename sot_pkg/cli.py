@@ -539,8 +539,8 @@ def main(argv=None):
     ugs.add_argument("--role", help="optional acting role")
     ugs.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
 
-    from .cli_claims import attach_claims_args, register_claims_subcommands
-    attach_temporal_and_stage_args(read_p=r, view_ps=_view_ps, val_p=vl, prop_p=p); register_lifecycle_subparsers(sp); attach_claims_args(read_p=r, query_p=q, delta_p=dl, cmp_p=cm, mcp_p=mcpp); register_claims_subcommands(sp)
+    from .cli_claims import attach_claims_args, register_claims_subcommands; from .cli_artifacts import attach_alpha4_args, register_artifact_subcommands
+    attach_temporal_and_stage_args(read_p=r, view_ps=_view_ps, val_p=vl, prop_p=p); register_lifecycle_subparsers(sp); attach_claims_args(read_p=r, query_p=q, delta_p=dl, cmp_p=cm, mcp_p=mcpp); register_claims_subcommands(sp); attach_alpha4_args(prop_p=p, val_p=vl); register_artifact_subcommands(sp)
     a = ap.parse_args(argv)
     if a.root:
         set_root(a.root)

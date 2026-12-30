@@ -122,7 +122,7 @@ def cmd_stage_write(a):
         "subject": a.subject,
         "field": a.field,
         "stage": a.stage,
-        "governing": merged["governing"],
+        "governing": merged.get("governing"),
         "governing_changed": gov_changed,
         "event": sealed,
     }, indent=2, ensure_ascii=False))

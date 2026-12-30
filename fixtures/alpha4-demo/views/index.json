@@ -1,0 +1,50 @@
+{
+  "generated_from": "events/events.jsonl",
+  "log_head": "10704575b7d70b13520047c6ab07c9b0318f46de624d94067fb3641c857c2be5",
+  "head_event": "evt-0015",
+  "default_input_set": "baseline-v1",
+  "counts": {
+    "events": 15,
+    "entities": 10,
+    "input_sets": 2,
+    "input_sets_active": 2,
+    "bindings": 1,
+    "bindings_retired": 0,
+    "views": 1,
+    "issues": 0,
+    "issues_open": 0,
+    "issues_resolved": 0
+  },
+  "status_counts": {
+    "Preliminary": 13,
+    "Calculated": 1,
+    "Verified": 0
+  },
+  "entities": [
+    "doc.pid_001 (document v2, Preliminary)",
+    "inst.pt_101 (instrument v1, Preliminary)",
+    "motor.p_101 (motor v1, Preliminary)",
+    "motor.p_102 (motor v1, Preliminary)",
+    "motor.p_103 (motor v1, Preliminary)",
+    "motor.p_104 (motor v1, Preliminary)",
+    "project.alpha4_demo (project v1, Preliminary)",
+    "req.alarm_order (requirement v1, Preliminary)",
+    "req.tx_margin (requirement v1, Preliminary)",
+    "tx.101 (transformer v1, Preliminary)"
+  ],
+  "input_sets": [
+    "baseline-v1 (baseline, Preliminary)",
+    "is.base (baseline, Preliminary)"
+  ],
+  "historical_input_sets_count": 0,
+  "bindings": [],
+  "other_set_bindings_counts": {
+    "is.base": 1
+  },
+  "retired_bindings_count": 0,
+  "views": [
+    "view.agent_brief renderer=agent_brief input_set=baseline-v1"
+  ],
+  "issues": [],
+  "resolved_issues_count": 0
+}

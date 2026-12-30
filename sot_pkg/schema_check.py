@@ -364,6 +364,13 @@ def _prepare_candidate_from_cache(event_list, expected_head=None, expected_subje
 def _append_sealed_locked(event_list, expected_head=None, expected_subject_versions=None):
     from .views import materialize
     with log_write_lock():
+        if len(event_list) == 1 and event_list[0].get("tx_id"):
+            _tx = event_list[0]["tx_id"]
+            for _ex in (cached_state().get("events") or []):
+                if _ex.get("tx_id") == _tx:
+                    if _ex.get("type") != event_list[0].get("type") or _ex.get("subject") != event_list[0].get("subject"):
+                        raise SotError(f"tx_id '{_tx}' already used by {_ex['event_id']} ({_ex['type']} on {_ex['subject']})")
+                    return [_ex]
         sealed_list, st = _prepare_candidate_from_cache(
             event_list,
             expected_head=expected_head,
@@ -382,39 +389,18 @@ def _append_sealed_locked(event_list, expected_head=None, expected_subject_versi
 
 
 def append_event(event, dry_run=False, expected_head=None, expected_subject_versions=None):
-    if not dry_run:
-        return _append_sealed_locked(
-            [event],
-            expected_head=expected_head,
-            expected_subject_versions=expected_subject_versions,
-        )[0]
-    sealed_list, _ = _prepare_candidate_from_cache(
-        [event],
-        expected_head=expected_head,
-        expected_subject_versions=expected_subject_versions,
-    )
-    return sealed_list[0]
-
+    if not dry_run: return _append_sealed_locked([event], expected_head=expected_head, expected_subject_versions=expected_subject_versions)[0]
+    return _prepare_candidate_from_cache([event], expected_head=expected_head, expected_subject_versions=expected_subject_versions)[0][0]
 
 def append_events_batch(event_list, dry_run=False, expected_head=None, expected_subject_versions=None):
-    if not dry_run:
-        return _append_sealed_locked(
-            event_list,
-            expected_head=expected_head,
-            expected_subject_versions=expected_subject_versions,
-        )
-    sealed_list, _ = _prepare_candidate_from_cache(
-        event_list,
-        expected_head=expected_head,
-        expected_subject_versions=expected_subject_versions,
-    )
-    return sealed_list
+    if not dry_run: return _append_sealed_locked(event_list, expected_head=expected_head, expected_subject_versions=expected_subject_versions)
+    return _prepare_candidate_from_cache(event_list, expected_head=expected_head, expected_subject_versions=expected_subject_versions)[0]
 
 
 # ---------------------------------------------------------------- replay
 
 def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None, base_head_hash=None,
-             base_req_violations=None, touched_subjects=None):
+             base_req_violations=None, touched_subjects=None, verify_artifacts=False):
     errors, warnings = list(st["errors"]), []
     mdoc = {}
     mp = os.path.join(core.ROOT, "manifest.json")
@@ -608,10 +594,9 @@ def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None
         try:
             s = binding_state(st, b)
             if s["freshness"] == "stale":
-                if s.get("stale_upstream"):
-                    warnings.append(f"{bid}: STALE via upstream calc(s): {', '.join(s['stale_upstream'])}")
-                else:
-                    warnings.append(f"{bid}: STALE — recorded input hash {short(b['input_hash'])} != current {short(s['current_input_hash'])}")
+                if s.get("stale_upstream"): warnings.append(f"{bid}: STALE via upstream calc(s): {', '.join(s['stale_upstream'])}")
+                elif s.get("stale_set_membership"): warnings.append(f"{bid}: STALE (stale_set_membership) — set members changed ({short(b['input_hash'])} != {short(s['current_input_hash'])})")
+                else: warnings.append(f"{bid}: STALE — recorded input hash {short(b['input_hash'])} != current {short(s['current_input_hash'])}")
             if s["missing_expected_inputs"]:
                 warnings.append(f"{bid}: missing expected inputs: {', '.join(s['missing_expected_inputs'])}")
         except SotError as ex:
@@ -661,11 +646,11 @@ def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None
         errors.extend(fp_errs)
         warnings.extend(fp_warns)
         from .governance import compute_suspect_items
-        warnings.extend(f"suspect [{x['kind']}]: {x['reason']}" for x in compute_suspect_items(st) if x.get("kind") in ("cr_partial_implementation_rejected", "overlapping_change_request"))
-    from .quantities import validate_entity_quantities
-    _qe, _qw = validate_entity_quantities(st, mdoc=mdoc, touched_subjects=touched_subjects)
-    errors.extend(_qe); warnings.extend(_qw)
+        warnings.extend(f"suspect [{x['kind']}]: {x['reason']}" for x in compute_suspect_items(st) if x.get("kind") in ("cr_partial_implementation_rejected", "overlapping_change_request", "artifact_changed"))
+    from .quantities import validate_entity_quantities; _qe, _qw = validate_entity_quantities(st, mdoc=mdoc, touched_subjects=touched_subjects); errors.extend(_qe); warnings.extend(_qw)
     from .stages import check_stage_divergence; warnings.extend(f"stage_divergence: {d['summary']}" for d in check_stage_divergence(st, mdoc=mdoc))
+    from .artifacts import verify_store_artifacts; _ae, _aw, _ = verify_store_artifacts(st, verify_blobs=verify_artifacts); errors.extend(_ae); warnings.extend(_aw)
+    from .set_bindings import validate_set_aggregates; _se, _sw = validate_set_aggregates(st); errors.extend(_se); warnings.extend(_sw)
     after_viols = evaluate_requirement_predicates(st["entities"], ignore_requirements=ignore_req_violations, st=st)
     if base_req_violations is not None:
         is_calc_run_only = bool(new_events) and all(e.get("type") == "calc.run_recorded" for e in new_events)

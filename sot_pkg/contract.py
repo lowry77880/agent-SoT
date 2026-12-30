@@ -164,6 +164,7 @@ def build_mcp_tools():
                     "if_match": {"type": "integer", "minimum": 0, "description": "Alias for expected_subject_version."},
                     "strict": {"type": "boolean", "default": False, "description": "Reject empty evidence list when true."},
                     "respect_leases": {"type": "boolean", "default": False, "description": "Fail closed if another actor holds an active lease on the target subject."},
+                    "tx_id": {"type": "string", "description": "Client idempotency key for retried writes."},
                     "dry_run": {"type": "boolean", "default": False},
                 },
             },
@@ -279,6 +280,7 @@ def build_mcp_tools():
                 "properties": {
                     "strict": {"type": "boolean", "default": False},
                     "since": {"type": "string", "pattern": "^evt-[0-9]{4,}$"},
+                    "verify_artifacts": {"type": "boolean", "default": False},
                     "json": {"type": "boolean", "default": False},
                 },
             },
@@ -593,6 +595,7 @@ def build_mcp_tools():
              "entity": {"type": "string"}, "role": role_prop, "actor": {"type": "string"},
              "rationale": {"type": "string"}, "dry_run": {"type": "boolean", "default": False}}}},
         *__import__("sot_pkg.cli_lifecycle", fromlist=["build_lifecycle_mcp_tools"]).build_lifecycle_mcp_tools(role_prop),
+        *__import__("sot_pkg.cli_artifacts", fromlist=["artifact_mcp_tools"]).artifact_mcp_tools(),
     ]
 
 

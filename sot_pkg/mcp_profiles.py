@@ -139,7 +139,7 @@ LEAN_TOOLS = [
                     "type": "string",
                     "enum": [
                         "propose", "stage_write", "set_governing",
-                        "confirm_candidate", "reject_candidate",
+                        "confirm_candidate", "reject_candidate", "artifact_add",
                         "cr", "approve", "waiver", "baseline",
                         "policy_update", "migrate_policy",
                         "record_drift", "bind_calc", "recompute", "confirm_suspect",
@@ -166,6 +166,14 @@ LEAN_TOOLS = [
                 "input_set": {"type": "string"},
                 "expected_head": {"type": "string"},
                 "expected_subject_version": {"type": "integer"},
+                "tx_id": {"type": "string", "description": "Client idempotency key for retried writes."},
+                "file": {"type": "string", "description": "File path for op='artifact_add'."},
+                "artifact_role": {"type": "string"},
+                "mime": {"type": "string"},
+                "uri": {"type": "string"},
+                "no_copy": {"type": "boolean", "default": False},
+                "confirm": {"type": "boolean", "default": False},
+                "basis": {"type": "string"},
                 "dry_run": {"type": "boolean", "default": False},
                 "respect_leases": {"type": "boolean", "default": False},
             },
@@ -199,6 +207,7 @@ LEAN_TOOLS = [
                 "effective_at": {"type": "string"},
                 "role": {"type": "string"},
                 "verify_checkpoints": {"type": "boolean", "default": False},
+                "verify_artifacts": {"type": "boolean", "default": False},
             },
         },
     },
@@ -442,6 +451,7 @@ def dispatch_lean_tool(name, args, run_cli_fn):
         _add_opt(argv, "--as-of", a.get("as_of"))
         _add_opt(argv, "--effective-at", a.get("effective_at"))
         _add_opt(argv, "--role", a.get("role"))
+        _add_opt(argv, "--verify-artifacts", bool(a.get("verify_artifacts", False)))
         return run_cli_fn(argv)
 
     if name == "sot_sync":
@@ -480,6 +490,7 @@ def _dispatch_commit(a, run_cli_fn):
         _add_opt(argv, "--change-request", a.get("change_request"))
         _add_opt(argv, "--expected-head", a.get("expected_head"))
         _add_opt(argv, "--expected-subject-version", a.get("expected_subject_version"))
+        _add_opt(argv, "--tx-id", a.get("tx_id"))
         _add_opt(argv, "--dry-run", bool(a.get("dry_run", False)))
         _add_opt(argv, "--respect-leases", bool(a.get("respect_leases", False)))
         for ev in (a.get("evidence") or []):
@@ -537,6 +548,25 @@ def _dispatch_commit(a, run_cli_fn):
                 "--rationale", str(a.get("rationale") or ""), "--json"]
         _add_opt(argv, "--actor", a.get("actor"))
         _add_opt(argv, "--decision", a.get("decision"))
+        return run_cli_fn(argv)
+
+    if op == "artifact_add":
+        argv = ["artifact", "add", str(a.get("file") or "")]
+        _add_opt(argv, "--subject", a.get("subject"))
+        _add_opt(argv, "--field", a.get("field"))
+        _add_opt(argv, "--role", a.get("role"))
+        _add_opt(argv, "--actor", a.get("actor"))
+        _add_opt(argv, "--rationale", a.get("rationale"))
+        _add_opt(argv, "--stage", a.get("stage"))
+        _add_opt(argv, "--artifact-role", a.get("artifact_role"))
+        _add_opt(argv, "--mime", a.get("mime"))
+        _add_opt(argv, "--uri", a.get("uri"))
+        _add_opt(argv, "--basis", a.get("basis"))
+        _add_opt(argv, "--candidate-id", a.get("candidate_id"))
+        _add_opt(argv, "--tx-id", a.get("tx_id"))
+        _add_opt(argv, "--no-copy", bool(a.get("no_copy", False)))
+        _add_opt(argv, "--confirm", bool(a.get("confirm", False)))
+        _add_opt(argv, "--dry-run", bool(a.get("dry_run", False)))
         return run_cli_fn(argv)
 
     if op == "recompute":

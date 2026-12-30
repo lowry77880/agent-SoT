@@ -206,19 +206,15 @@ def make_candidate_entry(value, provenance=None, author=None, candidate_id=None,
 
 
 def _classify_value_type(val):
-    if is_absent_sentinel(val):
-        return "absent"
-    if is_quantity(val):
-        return "quantity"
-    if isinstance(val, (dict, list)):
-        return "object"
-    return "scalar"
+    if is_absent_sentinel(val): return "absent"
+    if isinstance(val, dict) and isinstance(val.get("$artifact"), dict) and "stages" not in val: return "artifact_ref"
+    if isinstance(val, dict) and isinstance(val.get("$set_aggregate"), dict) and "stages" not in val: return "set_aggregate"
+    if is_quantity(val): return "quantity"
+    return "object" if isinstance(val, (dict, list)) else "scalar"
 
 
 def _extract_case(val):
-    if isinstance(val, dict) and isinstance(val.get("case"), str) and val["case"].strip():
-        return val["case"].strip()
-    return None
+    return val["case"].strip() if isinstance(val, dict) and isinstance(val.get("case"), str) and val["case"].strip() else None
 
 
 def _strip_candidate_meta(val):

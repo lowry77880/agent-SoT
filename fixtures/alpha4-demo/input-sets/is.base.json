@@ -1,0 +1,36 @@
+{
+  "id": "is.base",
+  "kind": "baseline",
+  "title": "is.base",
+  "description": "Base MCC-01 load list",
+  "extends": null,
+  "members": "*",
+  "overrides": {},
+  "status": "Preliminary",
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.agent",
+    "timestamp": "2026-12-29T19:54:12-06:00",
+    "rationale": "Define base electrical input set",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "LOAD-LIST-R1"
+      }
+    ]
+  },
+  "event_id": "evt-0013",
+  "resolved_input_set_hash": "7f60e6f1b3be1ed0223f5e056a55e6ab1d29853cf0c2494db250837025cf824e",
+  "resolved_members": {
+    "doc.pid_001": 2,
+    "inst.pt_101": 1,
+    "motor.p_101": 1,
+    "motor.p_102": 1,
+    "motor.p_103": 1,
+    "motor.p_104": 1,
+    "project.alpha4_demo": 1,
+    "req.alarm_order": 1,
+    "tx.101": 1
+  },
+  "materialized": true
+}

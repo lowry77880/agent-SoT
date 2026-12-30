@@ -71,9 +71,24 @@ def calc_dependencies(st, b):
 
 
 def select_inputs(snap, selectors, st=None, exclude_binding_id=None):
+    from .set_bindings import evaluate_set_aggregate, is_set_query_selector, resolve_set_members
     ents = snap["entities"]
     picked = {}
-    for sel in selectors or [{"selector": "*"}]:
+    set_ents = st["entities"] if (st is not None and isinstance(st.get("entities"), dict)) else ents
+    for idx, sel in enumerate(selectors or [{"selector": "*"}]):
+        if is_set_query_selector(sel):
+            res = resolve_set_members(set_ents, sel)
+            norm = res["selector"]
+            entry = {
+                "selector": norm,
+                "members": res["members"],
+                "member_count": res["member_count"],
+                "membership_hash": res["membership_hash"],
+            }
+            if norm.get("op"):
+                entry["aggregate"] = evaluate_set_aggregate(set_ents, sel, st=st)
+            picked[f"set:{idx}:{norm['kind']}"] = entry
+            continue
         s = sel.get("selector", "*")
         fields = sel.get("fields")
         if s.startswith("calc:"):
@@ -162,7 +177,9 @@ def binding_state(st, b, _seen=None):
             live_freshness = "not_current"
         else:
             live_freshness = "current"
-    return {"binding": b["id"], "input_set": b["input_set"], "engine": b["engine"],
+    from .set_bindings import is_set_query_selector
+    has_set_q = any(is_set_query_selector(sel) for sel in (b.get("inputs") or []))
+    out = {"binding": b["id"], "input_set": b["input_set"], "engine": b["engine"],
             "run_state": b.get("run_state"), "status": b["status"], "freshness": freshness,
             "pinned_freshness": freshness, "live_freshness": live_freshness,
             "retired": bool(b.get("retired")), "superseded_by": b.get("superseded_by"),
@@ -172,6 +189,12 @@ def binding_state(st, b, _seen=None):
             "live_input_hash": live_in,
             "recorded_input_set_hash": b.get("input_set_hash"), "current_input_set_hash": snap["input_set_hash"],
             "missing_expected_inputs": missing}
+    if has_set_q:
+        is_set_stale = (freshness == "stale" and not stale_upstream)
+        out["stale_set_membership"] = is_set_stale
+        if is_set_stale:
+            out["stale_reason"] = "stale_set_membership"
+    return out
 
 
 # ---------------------------------------------------------------- materialize

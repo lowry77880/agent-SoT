@@ -1,0 +1,83 @@
+{
+  "id": "inst.pt_101",
+  "kind": "instrument",
+  "history": [
+    "evt-0011"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "alarm_ll": {
+          "v": 2.0,
+          "unit": "barg"
+        },
+        "alarm_l": {
+          "v": 4.0,
+          "unit": "barg"
+        },
+        "alarm_h": {
+          "v": 16.0,
+          "unit": "barg"
+        },
+        "alarm_hh": {
+          "v": 18.0,
+          "unit": "barg"
+        }
+      },
+      "title": "PT-101 Separator Pressure",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-29T19:54:12-06:00",
+        "rationale": "Define pressure transmitter PT-101 alarm hierarchy",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "CAUSE-EFFECT-R1"
+          }
+        ]
+      },
+      "event_id": "evt-0011"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "alarm_ll": {
+      "v": 2.0,
+      "unit": "barg"
+    },
+    "alarm_l": {
+      "v": 4.0,
+      "unit": "barg"
+    },
+    "alarm_h": {
+      "v": 16.0,
+      "unit": "barg"
+    },
+    "alarm_hh": {
+      "v": 18.0,
+      "unit": "barg"
+    }
+  },
+  "title": "PT-101 Separator Pressure",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.agent",
+    "timestamp": "2026-12-29T19:54:12-06:00",
+    "rationale": "Define pressure transmitter PT-101 alarm hierarchy",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "CAUSE-EFFECT-R1"
+      }
+    ]
+  },
+  "materialized": true
+}

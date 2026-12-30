@@ -195,6 +195,9 @@ _BUILTIN_LIST = [
     _u("MW", "power", "W", 1e6),
     _u("BTU/h", "power", "W", 1055.05585262 / 3600.0),
     _u("hp", "power", "W", 745.69987158227),
+    _u("VA", "apparent_power", "VA", 1.0),
+    _u("kVA", "apparent_power", "VA", 1e3),
+    _u("MVA", "apparent_power", "VA", 1e6),
     # Specific heat (SI: J/(kg*K))
     _u("J/(kg*K)", "specific_heat", "J/(kg*K)", 1.0),
     _u("kJ/(kg*K)", "specific_heat", "J/(kg*K)", 1e3, aliases=("kJ/(kg*dK)",)),

@@ -65,6 +65,33 @@
             "items": {
               "type": "string"
             }
+          },
+          "where": {
+            "type": "object",
+            "description": "Dynamic set-query predicate over governing entity fields (S9)."
+          },
+          "field": {
+            "type": "string",
+            "description": "Target field for set-query aggregation (S9)."
+          },
+          "stage": {
+            "type": "string"
+          },
+          "case": {
+            "type": "string"
+          },
+          "op": {
+            "enum": ["sum", "min", "max", "mean", "count"]
+          },
+          "aggregate": {
+            "enum": ["sum", "min", "max", "mean", "count"]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "set_query": {
+            "type": "object",
+            "description": "Nested set-query descriptor {kind, where, field, stage, case, op, unit}."
           }
         }
       }

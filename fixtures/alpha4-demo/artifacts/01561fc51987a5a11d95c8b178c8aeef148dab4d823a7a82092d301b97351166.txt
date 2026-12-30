@@ -1,0 +1,1 @@
+Sample P&ID GD110-0001 Rev C content-addressed artifact payload.

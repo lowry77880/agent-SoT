@@ -138,6 +138,12 @@ def cmd_propose(a):
     if status == "Verified" and "verify" not in store_permissions().get(a.role, set()):
         raise SotError(f"role '{a.role}' may not set status Verified")
     st = cached_state()
+    _tx_id = getattr(a, "tx_id", None)
+    if _tx_id:
+        _ex = next((e for e in (st.get("events") or []) if e.get("tx_id") == _tx_id), None)
+        if _ex is not None:
+            if _ex.get("type") != a.type or _ex.get("subject") != a.subject: raise SotError(f"tx_id '{_tx_id}' already used by {_ex['event_id']} ({_ex['type']} on {_ex['subject']})")
+            print(json.dumps({"dry_run": a.dry_run, "appended": False, "idempotent_replay": True, "event": _ex}, indent=2, ensure_ascii=False)); return 0
     raw_data = getattr(a, "data", None)
     raw_payload = getattr(a, "payload", None)
     if raw_data and raw_payload:
@@ -156,8 +162,7 @@ def cmd_propose(a):
     payload = _load_json_obj(raw_payload, "--payload") if raw_payload else _load_json_obj(raw_data, "--data")
     from_data_flag = False if raw_payload else bool(raw_data)
     if a.type == "status.changed":
-        if _find_any(st, a.subject) is None:
-            raise SotError(f"unknown subject {a.subject}")
+        if _find_any(st, a.subject) is None: raise SotError(f"unknown subject {a.subject}")
         payload = {"status": status}
     elif a.type == "entity.revised":
         if a.subject not in st["entities"]:
@@ -170,8 +175,7 @@ def cmd_propose(a):
             payload = {"data": payload, **extra}
         else:
             payload = {"data": {k: v for k, v in payload.items() if k not in opt}, **{k: payload[k] for k in opt if k in payload}}
-        if a.title:
-            payload["title"] = a.title
+        if a.title: payload["title"] = a.title
     elif a.type in ("entity.created", "requirement.defined", "decision.recorded", "project.defined"):
         if getattr(a, "expected_subject_version", None) is not None:
             check_expected_subject_versions(st, {a.subject: a.expected_subject_version})
@@ -209,12 +213,10 @@ def cmd_propose(a):
         from .provenance import normalize_field_provenance
         payload["field_provenance"], _, prov_warnings = normalize_field_provenance(payload["field_provenance"])
     elif a.type == "issue.resolved":
-        if not any(i["id"] == a.subject for i in st["issues"]):
-            raise SotError(f"cannot resolve unknown issue {a.subject}")
+        if not any(i["id"] == a.subject for i in st["issues"]): raise SotError(f"cannot resolve unknown issue {a.subject}")
         payload.setdefault("summary", a.rationale)
     elif a.type == "calc.retired":
-        if a.subject not in st["bindings"]:
-            raise SotError(f"cannot retire unknown binding {a.subject}")
+        if a.subject not in st["bindings"]: raise SotError(f"cannot retire unknown binding {a.subject}")
     elif a.type == "view.updated":
         if a.subject not in st["views"]:
             raise SotError(f"cannot update unknown view {a.subject}")
@@ -285,6 +287,7 @@ def cmd_propose(a):
         req_warnings = [v for v in vdiff["blocking"] if v not in floor_v]
         if floor_v: raise RequirementViolationError(a.subject, floor_v)
         if req_warnings and getattr(a, "strict", False): raise RequirementViolationError(a.subject, req_warnings)
+    if _tx_id: ev["tx_id"] = _tx_id
     esv = {a.subject: a.expected_subject_version} if getattr(a, "expected_subject_version", None) is not None else None
     sealed = append_event(ev, dry_run=a.dry_run, expected_head=getattr(a, "expected_head", None), expected_subject_versions=esv)
     out = {"dry_run": a.dry_run, "appended": not a.dry_run, "event": sealed}
@@ -397,15 +400,14 @@ def cmd_view(a):
 def cmd_validate(a):
     if getattr(a, "role", None): check_role(a.role, "discover")
     from .cli_lifecycle import load_state_for_read_args; st = load_state_for_read_args(a)
-    errors, all_warnings = validate(st)
+    errors, all_warnings = validate(st, verify_artifacts=bool(getattr(a, "verify_artifacts", False)))
     since_id = getattr(a, "since", None)
     warnings, legacy_warnings = filter_warnings_since(st, all_warnings, since_id)
     strict = bool(getattr(a, "strict", False))
     as_json = bool(getattr(a, "json", False))
     materialized = False
-    if not errors and not getattr(a, "as_of", None) and not getattr(a, "effective_at", None):
-        materialize(st); materialized = True
-    _ip = ("[info:legacy-provenance] ", "[info:unitless] ")
+    if not errors and not getattr(a, "as_of", None) and not getattr(a, "effective_at", None): materialize(st); materialized = True
+    _ip = ("[info:legacy-provenance] ", "[info:unitless] ", "[info:artifact-unverified] ")
     _strip_info = lambda w: next((w[len(p):] for p in _ip if w.startswith(p)), w)
     info_notices, blocking_warnings = [w for w in warnings if w.startswith(_ip)], [w for w in warnings if not w.startswith(_ip)]
     ok = (not errors) and (not strict or not blocking_warnings)
@@ -430,8 +432,7 @@ def cmd_validate(a):
           f"{len(st['bindings'])} bindings, {len(st['views'])} views, "
           f"{len(open_issues(st))} open / {len(resolved_issues(st))} resolved issues — "
           f"{len(errors)} errors, {len(blocking_warnings)} warnings{info_note}{leg_note}")
-    if materialized:
-        print("hash chain: intact; materialized state regenerated")
+    if materialized: print("hash chain: intact; materialized state regenerated")
     return 0 if ok else 1
 
 def cmd_resolve(a):

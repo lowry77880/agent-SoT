@@ -504,6 +504,11 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
             field = c.get("field")
             op = c.get("op")
             expected = c.get("value")
+            if op in ("ordered", "ordering"):
+                from .set_bindings import evaluate_ordering_constraint
+                layer_name, is_floor = _layer_info(rdata, floor_set, constraint=c)
+                violations.extend(evaluate_ordering_constraint(rid, c, case_name, layer_name, is_floor, existing_targets, entities, target_filter=target_filter, st=st))
+                continue
             if not isinstance(field, str) or not field or not isinstance(op, str):
                 continue
             if isinstance(c.get("stage"), str) and c["stage"].strip() and "@" not in field:

@@ -186,6 +186,11 @@
         "token_bound"
       ],
       "description": "Whether actor/role was self-asserted (CLI/stdio) or bound to an authenticated server principal (HTTP MCP)."
+    },
+    "tx_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional client idempotency key; retried writes with the same tx_id return the original event without appending."
     }
   },
   "$defs": {
@@ -628,7 +633,6 @@
               "items": {
                 "type": "object",
                 "required": [
-                  "field",
                   "op"
                 ],
                 "properties": {
@@ -636,6 +640,31 @@
                     "type": "string",
                     "minLength": 1,
                     "description": "Field or dotted path in target entity data."
+                  },
+                  "fields": {
+                    "type": "array",
+                    "minItems": 2,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "Ordered list of fields for op='ordered' cross-field invariants (S9)."
+                  },
+                  "strict": {
+                    "type": "boolean"
+                  },
+                  "operators": {
+                    "type": "array",
+                    "items": {
+                      "enum": ["<", "<="]
+                    }
+                  },
+                  "min_gap": {},
+                  "gaps": {
+                    "type": "array"
+                  },
+                  "allow_missing": {
+                    "type": "boolean"
                   },
                   "op": {
                     "enum": [
@@ -654,7 +683,9 @@
                       "lte_ref",
                       "gt_ref",
                       "lt_ref",
-                      "all_equal"
+                      "all_equal",
+                      "ordered",
+                      "ordering"
                     ]
                   },
                   "value": {},
