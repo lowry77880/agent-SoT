@@ -158,12 +158,10 @@ def validate_json_schema(instance, schema, path="$", _root=None):
     if "oneOf" in schema:
         matches = sum(1 for sub in schema["oneOf"] if not validate_json_schema(instance, sub, path, root))
         if matches != 1:
-            violations.append({
-                "path": path,
-                "expected": "match exactly one schema in oneOf",
-                "got": _type_name(instance),
-                "hint": f"Value at {path} did not match any valid union variant",
-            })
+            violations.append({"path": path, "expected": "match exactly one schema in oneOf", "got": _type_name(instance), "hint": f"Value at {path} did not match any valid union variant"})
+    if "anyOf" in schema:
+        if not any(not validate_json_schema(instance, sub, path, root) for sub in schema["anyOf"]):
+            violations.append({"path": path, "expected": "match at least one schema in anyOf", "got": _type_name(instance), "hint": f"Value at {path} did not match any valid union variant"})
 
     if isinstance(instance, str):
         if "minLength" in schema and len(instance) < schema["minLength"]:

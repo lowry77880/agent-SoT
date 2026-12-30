@@ -133,12 +133,12 @@ def _parents_ok(parents, st=None):
 
 def cmd_propose(a):
     check_role(a.role, "propose")
-    status = a.status or "Preliminary"
-    if status not in STATUSES:
-        raise SotError(f"status must be one of {STATUSES}")
-    if status == "Verified" and "verify" not in store_permissions().get(a.role, set()):
-        raise SotError(f"role '{a.role}' may not set status Verified")
     st = cached_state()
+    _existing_ent = st["entities"].get(a.subject) if a.type == "entity.revised" else None
+    status = a.status or (_existing_ent.get("status", "Preliminary") if _existing_ent else "Preliminary")
+    if status not in STATUSES: raise SotError(f"status must be one of {STATUSES}")
+    if status == "Verified" and (a.status == "Verified" or not _existing_ent or _existing_ent.get("status") != "Verified") and "verify" not in store_permissions().get(a.role, set()):
+        raise SotError(f"role '{a.role}' may not set status Verified")
     _tx_id = getattr(a, "tx_id", None)
     if _tx_id:
         _ex = next((e for e in (st.get("events") or []) if e.get("tx_id") == _tx_id), None)
@@ -147,8 +147,7 @@ def cmd_propose(a):
             print(json.dumps({"dry_run": a.dry_run, "appended": False, "idempotent_replay": True, "event": _ex}, indent=2, ensure_ascii=False)); return 0
     raw_data = getattr(a, "data", None)
     raw_payload = getattr(a, "payload", None)
-    if raw_data and raw_payload:
-        raise SotError("pass either --data or --payload, not both")
+    if raw_data and raw_payload: raise SotError("pass either --data or --payload, not both")
     def _load_json_obj(raw, flag_name):
         if not raw:
             return {}
@@ -166,8 +165,7 @@ def cmd_propose(a):
         if _find_any(st, a.subject) is None: raise SotError(f"unknown subject {a.subject}")
         payload = {"status": status}
     elif a.type == "entity.revised":
-        if a.subject not in st["entities"]:
-            raise SotError(f"cannot revise unknown entity {a.subject}")
+        if a.subject not in st["entities"]: raise SotError(f"cannot revise unknown entity {a.subject}")
         opt = ("title", "refs", "tags", "field_provenance", "decision_ref")
         if isinstance(payload.get("data"), dict):
             payload = {"data": payload["data"], **{k: payload[k] for k in opt if k in payload}}
@@ -180,8 +178,7 @@ def cmd_propose(a):
     elif a.type in ("entity.created", "requirement.defined", "decision.recorded", "project.defined"):
         if getattr(a, "expected_subject_version", None) is not None:
             check_expected_subject_versions(st, {a.subject: a.expected_subject_version})
-        if a.subject in st["entities"]:
-            raise SotError(f"{a.subject} already exists; use --type entity.revised")
+        if a.subject in st["entities"]: raise SotError(f"{a.subject} already exists; use --type entity.revised")
         # If --data was passed with raw entity fields (not an envelope with 'data' dict), wrap into payload['data']
         if from_data_flag and not (isinstance(payload.get("data"), dict) and any(k in payload for k in ("kind", "title", "refs", "tags", "field_provenance"))):
             if not (isinstance(payload.get("data"), dict) and len(payload) == 1):
@@ -209,6 +206,8 @@ def cmd_propose(a):
         payload["field_provenance"] = {**(payload.get("field_provenance") if isinstance(payload.get("field_provenance"), dict) else {}), **fp_obj}
     if getattr(a, "supersedes_calc", None):
         from .governance import apply_supersedes_calc; apply_supersedes_calc(st, payload, a.supersedes_calc)
+    if getattr(a, "posture", "governing") == "candidate" and a.type in ("entity.created", "entity.revised", "requirement.defined", "decision.recorded", "project.defined"):
+        from .candidate_ops import wrap_propose_candidates; wrap_propose_candidates(payload, a.actor or f"{a.role}.agent", a.role, is_revision=(a.type == "entity.revised"), existing_fp=(_existing_ent.get("field_provenance") if _existing_ent else None))
     prov_warnings = []
     if isinstance(payload.get("field_provenance"), dict):
         from .provenance import normalize_field_provenance

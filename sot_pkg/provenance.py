@@ -417,12 +417,9 @@ def check_field_provenance_events(base_st, sealed_events, mdoc):
                 })
                 patch_fp = {}
             else:
-                _, norm_errs, _ = normalize_field_provenance(patch_fp)
+                patch_fp, norm_errs, _ = normalize_field_provenance(patch_fp)
                 for err in norm_errs:
-                    violations.append({
-                        "subject": sid, "field": None, "guard": "schema",
-                        "message": f"{sid}: {err}",
-                    })
+                    violations.append({"subject": sid, "field": None, "guard": "schema", "message": f"{sid}: {err}"})
 
         pdata = p.get("data") if isinstance(p.get("data"), dict) else {}
         prev_data = cur_data.get(sid, {}) if t == "entity.revised" else {}
@@ -457,6 +454,9 @@ def check_field_provenance_events(base_st, sealed_events, mdoc):
                     not isinstance(new_entry, dict)
                     or new_entry.get("kind") != "sourced"
                 )
+                from .candidate_ops import is_candidate_only_field_update
+                if val_changed and not prov_downgraded and is_candidate_only_field_update(old_val, new_val):
+                    val_changed = False
                 if val_changed or prov_downgraded:
                     dref = _extract_decision_ref(new_entry, p)
                     if not dref:
@@ -493,16 +493,15 @@ def check_field_provenance_events(base_st, sealed_events, mdoc):
                 if not is_new_or_changed:
                     continue
                 entry = next_fp.get(k)
+                from .candidate_ops import embedded_candidate_provenance_status
+                cand_handled, cand_err = embedded_candidate_provenance_status(prev_data.get(k) if t == "entity.revised" else None, new_val)
+                if cand_handled:
+                    if cand_err is None: continue
+                    if not (isinstance(patch_fp, dict) and isinstance(patch_fp.get(k), dict) and patch_fp[k].get("kind") in FIELD_PROVENANCE_KINDS):
+                        violations.append({"subject": sid, "field": k, "guard": "require_field_provenance", "message": f"{sid}.{k}: {cand_err} (require_field_provenance={req_mode})"})
+                    continue
                 if not isinstance(entry, dict) or entry.get("kind") not in FIELD_PROVENANCE_KINDS:
-                    violations.append({
-                        "subject": sid,
-                        "field": k,
-                        "guard": "require_field_provenance",
-                        "message": (
-                            f"{sid}.{k}: missing field_provenance entry for new/changed field "
-                            f"(require_field_provenance={req_mode})"
-                        ),
-                    })
+                    violations.append({"subject": sid, "field": k, "guard": "require_field_provenance", "message": f"{sid}.{k}: missing field_provenance entry for new/changed field (require_field_provenance={req_mode})"})
                 elif entry.get("kind") == "assumed" and not (
                     isinstance(entry.get("rationale"), str) and entry["rationale"].strip()
                 ):
@@ -593,9 +592,10 @@ def validate_store_field_provenance(st, mdoc):
                     continue
                 entry = fp.get(k)
                 if not isinstance(entry, dict) or entry.get("kind") not in FIELD_PROVENANCE_KINDS:
-                    target_bucket.append(
-                        f"{prefix}{eid}.{k}: missing field_provenance entry (require_field_provenance={req_mode})"
-                    )
+                    from .candidate_ops import embedded_candidate_provenance_status
+                    ch, ce = embedded_candidate_provenance_status(None, edata[k])
+                    if ch and ce is None: continue
+                    target_bucket.append(f"{prefix}{eid}.{k}: missing field_provenance entry (require_field_provenance={req_mode})")
                 elif entry.get("kind") == "assumed" and not (
                     isinstance(entry.get("rationale"), str) and entry["rationale"].strip()
                 ):
@@ -615,7 +615,8 @@ def validate_store_field_provenance(st, mdoc):
             for k in sorted(cur_d_l.keys()):
                 if k.startswith("_") or k in exempt_keys or cur_d_l[k] is None:
                     continue
-                if k in prev_d_l and not _strict_eq(cur_d_l[k], prev_d_l[k]):
+                from .candidate_ops import is_candidate_only_field_update
+                if k in prev_d_l and not _strict_eq(cur_d_l[k], prev_d_l[k]) and not is_candidate_only_field_update(prev_d_l[k], cur_d_l[k]):
                     old_e = prev_fp_l.get(k)
                     cur_e = cur_fp_l.get(k)
                     if isinstance(old_e, dict) and cur_e == old_e:
@@ -648,7 +649,8 @@ def validate_store_field_provenance(st, mdoc):
                         continue
                     if not (isinstance(old_entry, dict) and old_entry.get("kind") == "sourced"):
                         continue
-                    val_ch = k in prev_d and (k not in cur_d or not _strict_eq(cur_d.get(k), prev_d.get(k)))
+                    from .candidate_ops import is_candidate_only_field_update
+                    val_ch = k in prev_d and (k not in cur_d or (not _strict_eq(cur_d.get(k), prev_d.get(k)) and not is_candidate_only_field_update(prev_d.get(k), cur_d.get(k))))
                     new_entry = cur_fp_v.get(k)
                     prov_dg = (not isinstance(new_entry, dict)) or new_entry.get("kind") != "sourced"
                     if val_ch or prov_dg:

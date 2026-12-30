@@ -54,6 +54,14 @@ def _stage_read_guard(a, ent):
 def cmd_stage_write(a):
     check_role(a.role, "propose")
     st = cached_state()
+    _tx_id = getattr(a, "tx_id", None)
+    if _tx_id:
+        _ex = next((e for e in (st.get("events") or []) if e.get("tx_id") == _tx_id), None)
+        if _ex is not None:
+            if _ex.get("type") != "entity.revised" or _ex.get("subject") != a.subject:
+                raise SotError(f"tx_id '{_tx_id}' already used by {_ex['event_id']} ({_ex['type']} on {_ex['subject']})")
+            print(json.dumps({"dry_run": bool(getattr(a, "dry_run", False)), "appended": False, "idempotent_replay": True, "event": _ex}, indent=2, ensure_ascii=False))
+            return 0
     if a.subject not in st["entities"]:
         raise SotError(f"unknown entity '{a.subject}'. Create it first via 'propose'.")
     ent = st["entities"][a.subject]
@@ -79,19 +87,23 @@ def cmd_stage_write(a):
         prov["instrument"] = a.instrument
     prev_val = (ent.get("data") or {}).get(a.field)
     posture = getattr(a, "posture", "governing") or "governing"
+    target_stage = getattr(a, "stage", None)
     if posture == "candidate":
         from .claims import make_candidate_entry, merge_candidate_into_field
+        coord = {"stage": target_stage, "case": None} if target_stage else None
         cand_entry = make_candidate_entry(
             val,
             provenance=prov,
             author={"actor": a.actor or f"{a.role}.agent", "role": a.role},
-            coord={"stage": a.stage, "case": None},
+            coord=coord,
         )
         merged, gov_changed = merge_candidate_into_field(prev_val, cand_entry), False
     else:
+        if not target_stage:
+            raise SotError(f"--stage is required for governing stage-write (allowed stages: {', '.join(allowed)}; or pass --posture candidate for unstaged candidate intake)")
         merged, gov_changed = merge_stage_into_field(
             prev_val,
-            a.stage,
+            target_stage,
             val,
             provenance=prov,
             set_governing=bool(getattr(a, "set_governing", False)),
@@ -112,7 +124,7 @@ def cmd_stage_write(a):
         "role": a.role,
         "timestamp": now_iso(),
         "rationale": a.rationale,
-        "evidence": _evidence(a.evidence) if getattr(a, "evidence", None) else [{"kind": "statement", "ref": f"stage-write:{a.stage}"}],
+        "evidence": _evidence(a.evidence) if getattr(a, "evidence", None) else [{"kind": "statement", "ref": f"stage-write:{target_stage or posture}"}],
         "parents": [ent["history"][-1]] if ent.get("history") else [],
         "input_set": None,
         "status": getattr(a, "status", None) or ent.get("status", "Preliminary"),
@@ -126,6 +138,9 @@ def cmd_stage_write(a):
         ev["effective_until"] = a.effective_until
     if getattr(a, "change_request", None):
         ev["change_request"] = a.change_request
+        payload["change_request_ref"] = a.change_request
+    if _tx_id:
+        ev["tx_id"] = _tx_id
     dry_run = bool(getattr(a, "dry_run", False))
     sealed = append_event(ev, dry_run=dry_run, expected_head=getattr(a, "expected_head", None),
                           expected_subject_versions=_stage_read_guard(a, ent))
@@ -262,7 +277,7 @@ def register_lifecycle_subparsers(sp):
     sw = sp.add_parser("stage-write", help="write a value to a specific lifecycle stage on an entity field")
     sw.add_argument("subject", help="entity id (e.g. assembly.transfer_pipe)")
     sw.add_argument("field", help="field name (e.g. wall_thickness)")
-    sw.add_argument("--stage", required=True, help="target lifecycle stage (e.g. design, specified, purchased, as_built)")
+    sw.add_argument("--stage", default=None, help="target lifecycle stage (required for governing writes; optional for --posture candidate)")
     sw.add_argument("--value", required=True, help='JSON value or scalar (e.g. {"v":9.8,"unit":"mm"} or 9.8)')
     sw.add_argument("--unit", help="optional unit when --value is a bare number")
     sw.add_argument("--provenance", help="optional JSON per-stage provenance object")
@@ -280,6 +295,7 @@ def register_lifecycle_subparsers(sp):
     sw.add_argument("--evidence", action="append", default=[])
     sw.add_argument("--dry-run", dest="dry_run", action="store_true")
     sw.add_argument("--expected-head", dest="expected_head")
+    sw.add_argument("--tx-id", dest="tx_id", help="idempotency transaction ID (replaying the same tx_id is a no-op)")
 
     sg = sp.add_parser("set-governing", help="governed switch of the governing lifecycle stage on a field")
     sg.add_argument("subject", help="entity id")

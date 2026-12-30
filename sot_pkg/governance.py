@@ -334,6 +334,7 @@ def check_authority_events(base_st, sealed_events, mdoc=None, root=None):
 
     ent_kinds = {eid: e.get("kind", "entity") for eid, e in base_st.get("entities", {}).items()}
     ent_fp = {eid: copy.deepcopy(e.get("field_provenance") or {}) for eid, e in base_st.get("entities", {}).items()}
+    ent_status = {eid: e.get("status") for eid, e in base_st.get("entities", {}).items()}
     ent_data = {eid: copy.deepcopy(e.get("data") or {}) for eid, e in base_st.get("entities", {}).items()}
     ent_creators = {eid: _entity_creator(e) for eid, e in base_st.get("entities", {}).items()}
     conflict_actors = _conflict_actors_map(base_st)
@@ -396,6 +397,7 @@ def check_authority_events(base_st, sealed_events, mdoc=None, root=None):
             ent_kinds[sid] = kind
             ent_data[sid] = copy.deepcopy(pdata)
             ent_fp[sid] = copy.deepcopy(pfp)
+            ent_status[sid] = ev.get("status")
             ent_creators[sid] = actor
             for fk, fv in pfp.items():
                 if isinstance(fv, dict) and fv.get("kind") == "conflicted" and actor:
@@ -410,25 +412,16 @@ def check_authority_events(base_st, sealed_events, mdoc=None, root=None):
 
             # Governance-specific CR transitions & widening protection (M3, C1, C7, M5)
             if kind == "change_request":
-                old_s = prev_data.get("cr_status", "proposed")
-                new_s = pdata.get("cr_status")
+                old_s, new_s = prev_data.get("cr_status", "proposed"), pdata.get("cr_status")
                 if new_s is not None and new_s != old_s:
                     allowed_next = CR_TRANSITIONS.get(old_s, set())
                     if new_s not in allowed_next:
-                        _add_viol(
-                            ev, "approve_change", sid,
-                            f"invalid CR status transition on {sid}: '{old_s}' -> '{new_s}' (allowed: {sorted(allowed_next)})",
-                            field="cr_status", guard="cr_workflow",
-                        )
+                        _add_viol(ev, "approve_change", sid, f"invalid CR status transition on {sid}: '{old_s}' -> '{new_s}' (allowed: {sorted(allowed_next)})", field="cr_status", guard="cr_workflow")
                     if new_s == "approved":
                         _check(ev, "approve_change", kind, sid, "cr_status")
                         creator = ent_creators.get(sid) or prev_data.get("requester")
                         if sod.get("change_approval") and actor and creator and actor == creator:
-                            _add_viol(
-                                ev, "approve_change", sid,
-                                f"separation of duties: actor '{actor}' cannot approve their own change request '{sid}'",
-                                field="cr_status", guard="separation_of_duties",
-                            )
+                            _add_viol(ev, "approve_change", sid, f"separation of duties: actor '{actor}' cannot approve their own change request '{sid}'", field="cr_status", guard="separation_of_duties")
                 if old_s in ("approved", "implemented", "verified", "closed"):
                     if "affected_targets" in pdata or "approved_fields" in pdata:
                         _check(ev, "approve_change", kind, sid, "affected_targets")
@@ -444,20 +437,25 @@ def check_authority_events(base_st, sealed_events, mdoc=None, root=None):
                 if str(prev_data.get("req_status", "")).lower() == "approved" and _constraints_relaxed(prev_data, pdata):
                     _check(ev, "waive_requirement", kind, sid, "constraints")
 
-            # Close M3 bypass: check union of data keys AND field_provenance keys!
+            # Close M3 bypass + P4-1: pure candidate intake uses normal write ("assert"), governed edits use "supersede"
+            from .candidate_ops import candidate_only_revision_fields
+            is_pure_cand, cand_flds, gov_flds = candidate_only_revision_fields(ev, prev_data, prev_fp, prev_status=ent_status.get(sid))
+            cand_set = set(cand_flds) if is_pure_cand else set()
             checked_fields = sorted(set(pdata.keys()) | set(pfp.keys())) or ["*"]
+            if not is_pure_cand and "*" in gov_flds and "*" not in checked_fields:
+                _check(ev, "supersede", kind, sid, "*")
             for fk in checked_fields:
-                _check(ev, "supersede", kind, sid, fk)
+                if fk in cand_set:
+                    if has_rules and not (check_action_allowed(policy, ev.get("role", ""), "assert", kind=kind, subject=sid, field=fk)[0] or check_action_allowed(policy, ev.get("role", ""), "supersede", kind=kind, subject=sid, field=fk)[0]):
+                        _check(ev, "assert", kind, sid, fk)
+                else:
+                    _check(ev, "supersede", kind, sid, fk)
                 old_entry = prev_fp.get(fk) if isinstance(prev_fp.get(fk), dict) else {}
                 new_entry = pfp.get(fk) if isinstance(pfp.get(fk), dict) else {}
                 if old_entry.get("kind") == "conflicted" and new_entry.get("kind") and new_entry.get("kind") != "conflicted":
                     _check(ev, "resolve_conflict", kind, sid, fk)
                     if sod.get("conflict_resolution") and actor and conflict_actors.get((sid, fk)) == actor:
-                        _add_viol(
-                            ev, "resolve_conflict", sid,
-                            f"separation of duties: actor '{actor}' cannot resolve conflict they introduced on {sid}.{fk}",
-                            field=fk, guard="separation_of_duties",
-                        )
+                        _add_viol(ev, "resolve_conflict", sid, f"separation of duties: actor '{actor}' cannot resolve conflict they introduced on {sid}.{fk}", field=fk, guard="separation_of_duties")
 
             merged_d = dict(prev_data)
             for k, v in pdata.items():
@@ -474,7 +472,7 @@ def check_authority_events(base_st, sealed_events, mdoc=None, root=None):
                     merged_fp[k] = v
                     if isinstance(v, dict) and v.get("kind") == "conflicted" and actor:
                         conflict_actors[(sid, k)] = actor
-            ent_fp[sid] = merged_fp
+            ent_fp[sid] = merged_fp; ent_status[sid] = ev.get("status", ent_status.get(sid))
 
         elif t == "issue.resolved":
             _check(ev, "resolve_conflict", "issue", sid, "*")
@@ -995,7 +993,9 @@ def check_change_control_events(base_st, sealed_events, mdoc=None):
         kind = ent.get("kind", "entity")
         if kind == "change_request":
             continue
-        changed_fields = sorted(set((p.get("data") or {}).keys()) | set((p.get("field_provenance") or {}).keys()))
+        from .candidate_ops import candidate_only_revision_fields
+        is_pure_cand, _, changed_fields = candidate_only_revision_fields(ev, ent.get("data"), ent.get("field_provenance"), prev_status=ent.get("status"))
+        if is_pure_cand: continue
 
         # Check against EVERY active baseline whose scope matches (composable discipline baselines, C6)
         matching_bls = []

@@ -107,7 +107,6 @@ def make_candidate_field(
     candidate_id: str | None = None,
 ) -> dict[str, Any]:
     prov = {
-        "kind": "sourced",
         "basis": "cited",
         "sources": [{
             "document": "K31",
@@ -171,12 +170,10 @@ def ingest_candidate_entity(
             )
             for k, v in fields.items()
         }
-        fprov = {k: v["provenance"] for k, v in cand_data.items()}
         payload = {
             "kind": kind,
             "title": title,
             "data": cand_data,
-            "field_provenance": fprov,
             "tags": tags or ["pid-extracted", "unconfirmed"],
             "refs": refs or [],
         }
@@ -221,7 +218,6 @@ def ingest_candidate_entity(
         }
 
     patch_data = {}
-    fprov = {}
     for k, v in fields.items():
         cand = make_candidate_field(
             v,
@@ -235,7 +231,6 @@ def ingest_candidate_entity(
             candidate_id=f"cand-{file_sha256[:8]}-{k}",
         )
         patch_data[k] = merge_candidate_into_field(existing_data.get(k), cand)
-        fprov[k] = cand["provenance"]
 
     tx_id = f"{tx_prefix}-{file_sha256[:12]}-{subject}-merge"
     res = run_sot(store_root, [
@@ -244,7 +239,7 @@ def ingest_candidate_entity(
         "--rationale", f"Merge candidate extraction from {drawing} p.{pdf_page} without overwriting governing values",
         "--evidence", f"drawing:{drawing}#p{pdf_page}@{file_sha256[:12]}",
         "--tx-id", tx_id,
-        "--payload", json.dumps({"data": patch_data, "field_provenance": fprov}),
+        "--payload", json.dumps({"data": patch_data}),
     ])
     return {
         "subject": subject,

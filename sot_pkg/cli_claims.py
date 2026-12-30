@@ -188,6 +188,8 @@ def cmd_confirm_candidate(a):
     }
     if isinstance(picked.get("provenance"), dict):
         payload["field_provenance"] = {a.field: copy.deepcopy(picked["provenance"])}
+    if getattr(a, "change_request", None):
+        payload["change_request_ref"] = a.change_request
     ev = {
         "type": "entity.revised",
         "subject": a.subject,
@@ -317,6 +319,7 @@ def register_claims_subcommands(sub):
     pc.add_argument("--actor", default=None)
     pc.add_argument("--stage", default=None)
     pc.add_argument("--candidate-id", default=None)
+    pc.add_argument("--change-request", dest="change_request", default=None)
     pc.add_argument("--rationale", required=True)
     pc.add_argument("--evidence", action="append", default=[])
     pc.add_argument("--dry-run", action="store_true")

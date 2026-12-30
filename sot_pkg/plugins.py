@@ -24,6 +24,7 @@ from . import core
 from .core import BUILTIN_RENDERERS, ENTITY_KINDS as BUILTIN_ENTITY_KINDS, SotError, read_json
 
 _SNAKE_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+_KIND_RE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$")
 _MODULE_CACHE = {}  # (abs_path, mtime_ns) -> {"renderers": dict, "entity_kinds": list, "validators": list}
 
 
@@ -72,7 +73,7 @@ def _load_plugin_file(abs_path):
     elif isinstance(raw_kinds, (list, tuple, set)):
         entity_kinds = []
         for k in raw_kinds:
-            if not isinstance(k, str) or not _SNAKE_RE.match(k):
+            if not isinstance(k, str) or not _KIND_RE.match(k):
                 raise SotError(f"plugin '{abs_path}': invalid ENTITY_KINDS entry {k!r}")
             if k not in entity_kinds:
                 entity_kinds.append(k)
@@ -224,7 +225,7 @@ def available_entity_kinds(root=None):
         try:
             m = read_json(mp)
             for k in (m.get("entity_kinds") or []):
-                if isinstance(k, str) and _SNAKE_RE.match(k) and k not in BUILTIN_ENTITY_KINDS and k not in extras:
+                if isinstance(k, str) and _KIND_RE.match(k) and k not in BUILTIN_ENTITY_KINDS and k not in extras:
                     extras.append(k)
         except Exception:
             pass

@@ -80,7 +80,7 @@ from .calcs_dag import (
     run_simulate,
     select_inputs,
 )
-from .plugins import available_renderers, get_calcs_dir
+from .plugins import available_entity_kinds, available_evidence_kinds, available_renderers, get_calcs_dir
 from .sync import DeltaConflictError, export_delta, import_delta
 from .lineage import lineage, render_lineage_md
 from .context import context_pack
@@ -102,9 +102,11 @@ INIT_REQUIREMENT_LAYERS = ["regulatory", "policy", "owner", "delivery"]
 INIT_FLOOR_LAYERS = ["regulatory", "policy"]
 
 
-def _neutralize_schema(node, roles=None):
+def _neutralize_schema(node, roles=None, evidence_kinds=None, entity_kinds=None):
     """Rewrite domain-skewed enums in copied engine schemas to domain-neutral core vocabularies."""
     from .core import ENTITY_KINDS, EVIDENCE_KINDS, LAYERS
+    ev_kinds = list(evidence_kinds) if evidence_kinds is not None else list(EVIDENCE_KINDS)
+    en_kinds = list(entity_kinds) if entity_kinds is not None else list(ENTITY_KINDS)
     if isinstance(node, dict):
         ev = node.get("enum")
         if isinstance(ev, list) and ev and all(isinstance(x, str) for x in ev):
@@ -112,9 +114,9 @@ def _neutralize_schema(node, roles=None):
             if vals == set(LAYERS) or {"national_code", "state_local"} <= vals:
                 node["enum"] = list(INIT_REQUIREMENT_LAYERS)
             elif "code_citation" in vals and "note" in vals:
-                node["enum"] = list(EVIDENCE_KINDS)
+                node["enum"] = list(ev_kinds)
             elif {"wall", "opening", "space"} <= vals:
-                node["enum"] = list(ENTITY_KINDS)
+                node["enum"] = list(en_kinds)
             elif "permit_basis" in vals or "value_engineering" in vals:
                 neutral = {"permit_basis": "approval_basis", "value_engineering": "alternative"}
                 node["enum"] = [neutral.get(x, x) for x in ev]
@@ -127,10 +129,10 @@ def _neutralize_schema(node, roles=None):
                 ", ".join(INIT_REQUIREMENT_LAYERS),
             )
         for v in node.values():
-            _neutralize_schema(v, roles)
+            _neutralize_schema(v, roles, evidence_kinds=ev_kinds, entity_kinds=en_kinds)
     elif isinstance(node, list):
         for v in node:
-            _neutralize_schema(v, roles)
+            _neutralize_schema(v, roles, evidence_kinds=ev_kinds, entity_kinds=en_kinds)
     return node
 
 
@@ -332,18 +334,24 @@ def upgrade_schemas(root=None, dry_run=False):
     updated, unchanged = [], []
     if not dry_run:
         os.makedirs(dst_schemas, exist_ok=True)
+    renderers = list(available_renderers(target_root))
+    ev_kinds = list(available_evidence_kinds(target_root))
+    en_kinds = list(available_entity_kinds(target_root))
     for fname in sorted(os.listdir(src_schemas)):
         if not fname.endswith(".schema.json"):
             continue
-        sdoc = _neutralize_schema(read_json(os.path.join(src_schemas, fname)), roles_with_sys)
+        sdoc = _neutralize_schema(
+            read_json(os.path.join(src_schemas, fname)), roles_with_sys,
+            evidence_kinds=ev_kinds, entity_kinds=en_kinds,
+        )
         if fname == "view-spec.schema.json":
             r_prop = sdoc.get("properties", {}).get("renderer")
             if isinstance(r_prop, dict) and "enum" in r_prop:
-                r_prop["enum"] = list(BUILTIN_RENDERERS)
+                r_prop["enum"] = list(renderers)
         if fname == "event.schema.json":
             vd = sdoc.get("$defs", {}).get("payload_view_defined", {}).get("properties", {}).get("renderer")
             if isinstance(vd, dict) and "enum" in vd:
-                vd["enum"] = list(BUILTIN_RENDERERS)
+                vd["enum"] = list(renderers)
         rendered = json.dumps(sdoc, indent=2, ensure_ascii=False) + "\n"
         dst_p = os.path.join(dst_schemas, fname)
         prev = open(dst_p, encoding="utf-8").read() if os.path.isfile(dst_p) else None

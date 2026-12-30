@@ -234,9 +234,6 @@
               "object",
               "null"
             ],
-            "required": [
-              "kind"
-            ],
             "properties": {
               "kind": {
                 "enum": [
@@ -315,8 +312,60 @@
               },
               "decision_ref": {
                 "type": "string"
+              },
+              "basis": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "cited",
+                      "measured",
+                      "derived",
+                      "decided",
+                      "assumed",
+                      "inherited",
+                      "projected"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "binding",
+                      "output"
+                    ],
+                    "properties": {
+                      "binding": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "output": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "value_at_time": {},
+                      "run_event_id": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
               }
-            }
+            },
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "required": [
+                  "kind"
+                ]
+              },
+              {
+                "required": [
+                  "basis"
+                ]
+              }
+            ]
           }
         }
       }
@@ -332,8 +381,8 @@
       "properties": {
         "kind": {
           "type": "string",
-          "pattern": "^[a-z][a-z0-9_]*$",
-          "description": "Built-in entity kind or snake_case kind declared by a manifest domain plugin (enforced fail-closed by validate())."
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$",
+          "description": "Built-in entity kind or snake_case/dotted kind declared by a manifest domain plugin (enforced fail-closed by validate())."
         },
         "title": {
           "type": "string",
@@ -369,9 +418,6 @@
               "object",
               "null"
             ],
-            "required": [
-              "kind"
-            ],
             "properties": {
               "kind": {
                 "enum": [
@@ -450,8 +496,60 @@
               },
               "decision_ref": {
                 "type": "string"
+              },
+              "basis": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "cited",
+                      "measured",
+                      "derived",
+                      "decided",
+                      "assumed",
+                      "inherited",
+                      "projected"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "binding",
+                      "output"
+                    ],
+                    "properties": {
+                      "binding": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "output": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "value_at_time": {},
+                      "run_event_id": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
               }
-            }
+            },
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "required": [
+                  "kind"
+                ]
+              },
+              {
+                "required": [
+                  "basis"
+                ]
+              }
+            ]
           }
         }
       }
@@ -491,9 +589,6 @@
               "object",
               "null"
             ],
-            "required": [
-              "kind"
-            ],
             "properties": {
               "kind": {
                 "enum": [
@@ -572,8 +667,60 @@
               },
               "decision_ref": {
                 "type": "string"
+              },
+              "basis": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "cited",
+                      "measured",
+                      "derived",
+                      "decided",
+                      "assumed",
+                      "inherited",
+                      "projected"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "binding",
+                      "output"
+                    ],
+                    "properties": {
+                      "binding": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "output": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "value_at_time": {},
+                      "run_event_id": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
               }
-            }
+            },
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "required": [
+                  "kind"
+                ]
+              },
+              {
+                "required": [
+                  "basis"
+                ]
+              }
+            ]
           }
         },
         "decision_ref": {
@@ -657,7 +804,10 @@
                   "operators": {
                     "type": "array",
                     "items": {
-                      "enum": ["<", "<="]
+                      "enum": [
+                        "<",
+                        "<="
+                      ]
                     }
                   },
                   "min_gap": {},
@@ -751,9 +901,6 @@
               "object",
               "null"
             ],
-            "required": [
-              "kind"
-            ],
             "properties": {
               "kind": {
                 "enum": [
@@ -832,8 +979,60 @@
               },
               "decision_ref": {
                 "type": "string"
+              },
+              "basis": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "cited",
+                      "measured",
+                      "derived",
+                      "decided",
+                      "assumed",
+                      "inherited",
+                      "projected"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "binding",
+                      "output"
+                    ],
+                    "properties": {
+                      "binding": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "output": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "value_at_time": {},
+                      "run_event_id": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
               }
-            }
+            },
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "required": [
+                  "kind"
+                ]
+              },
+              {
+                "required": [
+                  "basis"
+                ]
+              }
+            ]
           }
         }
       }
@@ -1095,9 +1294,6 @@
               "object",
               "null"
             ],
-            "required": [
-              "kind"
-            ],
             "properties": {
               "kind": {
                 "enum": [
@@ -1176,8 +1372,60 @@
               },
               "decision_ref": {
                 "type": "string"
+              },
+              "basis": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "cited",
+                      "measured",
+                      "derived",
+                      "decided",
+                      "assumed",
+                      "inherited",
+                      "projected"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "binding",
+                      "output"
+                    ],
+                    "properties": {
+                      "binding": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "output": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "value_at_time": {},
+                      "run_event_id": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
               }
-            }
+            },
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "required": [
+                  "kind"
+                ]
+              },
+              {
+                "required": [
+                  "basis"
+                ]
+              }
+            ]
           }
         }
       }
