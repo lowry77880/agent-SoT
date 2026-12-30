@@ -15,6 +15,10 @@ SOT = os.path.join(REPO, "sot.py")
 sys.path.insert(0, REPO)
 import sot_pkg.core as core  # noqa: E402
 from sot_pkg.mcp_http import make_http_server  # noqa: E402
+try:
+    from legacy_verification import run_legacy_verification
+except ImportError:
+    from tests.legacy_verification import run_legacy_verification
 
 
 def run_sot(root, *args, check=True):
@@ -426,7 +430,7 @@ class TestV18GovernanceHardening(unittest.TestCase):
             run_sot(root, "recompute", "--input-set", "live-all", "--binding", "calc.pipe_sizing", "--role", "lead_eng", "--actor", "lead.a", "--rationale", "Initial run")
 
             # Requirement with TWO operating cases: normal & max
-            run_sot(
+            run_legacy_verification(
                 root, "propose", "--type", "requirement.defined", "--subject", "requirement.pipe_id",
                 "--role", "lead_eng", "--actor", "lead.a",
                 "--data", json.dumps({
@@ -657,7 +661,7 @@ class TestV18GovernanceHardening(unittest.TestCase):
                 "--role", "lead_eng", "--actor", "lead.a", "--rationale", "Bind K5",
             )
             run_sot(root, "recompute", "--input-set", "pinned-v1", "--binding", "calc.k5", "--role", "lead_eng", "--actor", "lead.a", "--rationale", "Run K5")
-            run_sot(
+            run_legacy_verification(
                 root, "propose", "--type", "requirement.defined", "--subject", "requirement.parent",
                 "--role", "lead_eng", "--actor", "lead.a",
                 "--data", json.dumps({

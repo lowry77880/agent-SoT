@@ -191,6 +191,28 @@ def scoped_state(st, role=None, policy=None, mdoc=None):
             ic["members"] = [m for m in mems if m not in denied_ids]
         scoped_isets[isid] = ic
 
+    # Verification results must not reveal evidence the reader cannot access.
+    for eid, ent in list(scoped_ents.items()):
+        if not ent.get("vv_results"):
+            continue
+        hidden_fields = eid in denied_fields_by_id and bool(
+            {"verification", "verification_plan", "verification_method"} & denied_fields_by_id[eid]
+        )
+        results = {}
+        for pid, rec in ent["vv_results"].items():
+            pins = rec.get("pins") or {}
+            touched = [k.split(":", 1)[1] for k in pins if k.startswith(("entity:", "calc:"))]
+            if hidden_fields or any(x in denied_ids or x in denied_fields_by_id for x in touched):
+                results = None
+                break
+            results[pid] = rec
+        if results is None:
+            ecopy = dict(ent)
+            ecopy.pop("vv_results", None)
+            ecopy["data"] = {k: v for k, v in (ent.get("data") or {}).items() if k != "verification"}
+            scoped_ents[eid] = ecopy
+            redacted_fields += 1
+
     out = dict(st)
     out["entities"] = scoped_ents
     out["input_sets"] = scoped_isets

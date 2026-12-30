@@ -13,6 +13,10 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOT_PY = os.path.join(REPO_ROOT, "sot.py")
 sys.path.insert(0, REPO_ROOT)
 import sot  # noqa: E402
+try:
+    from legacy_verification import run_legacy_verification
+except ImportError:
+    from tests.legacy_verification import run_legacy_verification
 
 
 def _run_cli(store_dir, *args):
@@ -251,7 +255,7 @@ class TestV17Governance(unittest.TestCase):
             ).returncode, 0)
 
             # 3. Define requirement traced to doc.client_spec@RevA, allocated to system.compressor.design_temp_c, verified at v1
-            self.assertEqual(_run_cli(
+            self.assertEqual(run_legacy_verification(
                 store, "propose", "--type", "requirement.defined", "--subject", "requirement.temp",
                 "--role", "lead_eng", "--rationale", "Define temp requirement",
                 "--data", json.dumps({

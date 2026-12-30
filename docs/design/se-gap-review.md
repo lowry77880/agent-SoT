@@ -45,6 +45,7 @@ Severity follows [`known-gaps.md`](../known-gaps.md). All additions are domain-n
 ### P0
 
 **SE-1 — Verification is self-declared and disconnected from evidence (`v2.0-beta`).**
+- **Implementation status:** Write-time independent verification is implemented (verification policy v1): `vv.recorded`, matching evidence, separation of duties, predicate and waiver checks, and evidence-change staleness. Requiring plans at initial approval, token-bound identity for floor requirements, and handover gates remain part of v2-beta.
 A requirement can be counted as verified without a valid method or any evidence, by its own designer, even while its constraints fail. Waiver controls (W1–W8) do not cover a plain `passed` status. R4 only concerns later staleness, and M5's enforced separation of duties does not include requirement verification.
 - **Minimal design:** Implement the [verification plan and independent result model](v2-proposal.md#pivot-10-needs-independent-vv-and-bidirectional-traceability): require a planned method and criteria at requirement approval; record results as separate append-only `vv.recorded` events pinned to versions; reject unverifiable passes at the common write gate; add a `verify_requirement` authority action and a `requirement_verification` separation-of-duties rule; and make the v2-beta handover evaluate every in-scope requirement.
 

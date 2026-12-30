@@ -82,7 +82,7 @@ python3 sot.py view view.agent_brief --role energy_modeler
 python3 sot.py validate --strict --since evt-0226       # hash chain + referential + schema checks
 python3 sot.py check-stale --active-only                # calc bindings whose inputs changed
 python3 sot.py --root fixtures/microgrid validate --strict
-python3 -m unittest discover -s tests -q                # full stdlib test suite (228/228)
+python3 -m unittest discover -s tests -q                # full stdlib test suite (243/243)
 ```
 
 > **Note on `--since evt-0226`:** On `fixtures/brenham-house/`, 12 early bootstrap events (`evt-0051`–`evt-0061`, `evt-0073`) predate mandatory evidence recording. `--since evt-0226` validates the full hash chain while scoping strict evidence warnings to events after that cutoff. Both `fixtures/microgrid/` and fresh `sot.py init` stores pass `validate --strict` from `evt-0001`.

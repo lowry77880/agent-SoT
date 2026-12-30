@@ -27,7 +27,7 @@ AUTHORITY_ACTIONS = (
     "waive_requirement",
     "approve",
     "baseline",
-    "read",
+    "read", "verify_requirement",
 )
 
 DEFAULT_SOURCE_TRUST_TIERS = (
@@ -1968,8 +1968,8 @@ def compute_suspect_items(st, eval_time=None):
                     "confirm_cmd": f"sot.py confirm-suspect {eid} --field legacy_waiver --source {eid} --revision {rev_token}",
                 })
 
-    from .temporal import compute_temporal_and_calibration_suspects
-    items.extend(compute_temporal_and_calibration_suspects(st))
+    from .temporal import compute_temporal_and_calibration_suspects; from .vv import verification_suspect_items
+    items.extend(compute_temporal_and_calibration_suspects(st)); items.extend(verification_suspect_items(st, eval_time=eval_time))
     from .artifacts import artifact_change_suspect_items
     items.extend(artifact_change_suspect_items(st))
     return items
@@ -2074,6 +2074,7 @@ def build_traceability_matrix(st, snap=None, eval_time=None):
             allocated_count += 1
 
         verif = d.get("verification") if isinstance(d.get("verification"), dict) else {}
+        if e.get("vv_results"): from .vv import effective_verification; verif = effective_verification(st, eid, verif, eval_time=now_s)
         v_status = verif.get("status", "unverified")
         v_susp = eid in suspect_verifs
         req_waivers = waivers_by_req.get(eid, [])
@@ -2083,10 +2084,7 @@ def build_traceability_matrix(st, snap=None, eval_time=None):
         if v_status == "passed" and not v_susp and not has_open_waiver and not is_legacy_waived:
             verified_count += 1
 
-        waiver_susp = any(
-            s.get("subject") == eid and str(s.get("kind", "")).startswith("waiver_")
-            for s in suspects
-        )
+        waiver_susp = any(s.get("subject") == eid and str(s.get("kind", "")).startswith("waiver_") for s in suspects)
         row_susp = (eid in suspect_req_src) or (eid in suspect_calc_reqs) or v_susp or waiver_susp or any(a["suspect"] for a in alloc_rows)
         if row_susp:
             suspect_rows += 1
@@ -2103,10 +2101,9 @@ def build_traceability_matrix(st, snap=None, eval_time=None):
             "source_suspect": eid in suspect_req_src,
             "allocations": alloc_rows,
             "verification": {
-                "method": verif.get("method"),
-                "status": v_status,
-                "evidence": verif.get("evidence") or [],
-                "suspect": v_susp,
+                "method": verif.get("method"), "status": v_status,
+                "evidence": verif.get("evidence") or [], "suspect": v_susp,
+                **({"plans": verif["plans"]} if "plans" in verif else {}),
             },
             "waivers": [
                 {

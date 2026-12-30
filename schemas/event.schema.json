@@ -53,7 +53,8 @@
         "waiver.closed",
         "unit.defined",
         "calibration.drift_discovered",
-        "policy.updated"
+        "policy.updated",
+        "vv.recorded"
       ]
     },
     "subject": {

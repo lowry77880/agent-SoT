@@ -7,6 +7,7 @@ All notable changes to `agent-SoT` are documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- **Independent requirement verification (SE-1):** new verification writes require a separate `vv.recorded` event from an independent verifier, with evidence matching the declared method and no unwaived failing predicates. Later evidence changes make the result suspect. Historical ledgers replay unchanged.
 - **Holds and seals enforced at write time:** all governed write paths share the `may-write` hold/seal checks and recheck current state at commit. Only roles with `propose` and `verify` permissions can place or release holds, in separate control-only writes. `stage-write` and `set-governing` reject concurrent changes to the same entity instead of overwriting them. Historical ledgers remain replayable.
 
 ### Changed

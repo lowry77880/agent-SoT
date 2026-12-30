@@ -65,7 +65,7 @@ EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requireme
                "input_set.defined", "input_set.promoted", "calc.bound", "calc.run_recorded", "calc.retired",
                "view.defined", "view.updated", "status.changed", "decision.recorded",
                "issue.raised", "issue.resolved", "checkpoint.sealed",
-               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined", "calibration.drift_discovered", "policy.updated"]
+               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined", "calibration.drift_discovered", "policy.updated", "vv.recorded"]
 BUILTIN_RENDERERS = ["agent_brief", "requirements", "status_board",
                      "assumptions", "schedule", "staleness",
                      "traceability", "suspect", "changes", "baselines", "authority", "waivers"]
@@ -249,7 +249,6 @@ def load_events(log_path=None, include_archive=True):
     if os.path.exists(lp):
         events.extend(_read_jsonl_file(lp))
     return events
-
 
 
 @contextlib.contextmanager
@@ -697,6 +696,7 @@ def apply_event(st, ev):
             "reason": p.get("reason") or ev.get("rationale"),
             "provenance": _prov_of(ev),
         })
+    elif t == "vv.recorded": from .vv import apply_vv_event; apply_vv_event(st, ev)
     elif t == "policy.updated":
         from .policy import apply_policy_event
         apply_policy_event(st, ev)

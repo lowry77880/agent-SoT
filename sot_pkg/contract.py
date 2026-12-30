@@ -660,7 +660,7 @@ def get_schema_contract(op=None, event_type=None, full=True):
             "mode": "summary",
             "store_version": m.get("version"),
             "store_name": m.get("name"),
-            "hint": "--event/--op/--full",
+            "hint": "--full",
             "ops": [t["name"] for t in tools],
             "events": ev_index,
             "store_capabilities": {

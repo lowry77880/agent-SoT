@@ -6,6 +6,10 @@ import subprocess
 import sys
 import tempfile
 import unittest
+try:
+    from legacy_verification import run_legacy_verification
+except ImportError:
+    from tests.legacy_verification import run_legacy_verification
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOT = os.path.join(REPO, "sot.py")
@@ -97,7 +101,7 @@ class TestV171CalcBoundRequirements(unittest.TestCase):
             "--data", json.dumps({"actual_id_in": 1.75, "schedule": "40"}),
         )
         # Define floor-layer calc-bound requirement: actual_id_in >= calc.pipe_sizing.design_v1.min_pipe_id_in
-        run_sot(
+        run_legacy_verification(
             self.root, "propose", "--type", "requirement.defined", "--subject", "requirement.pipe_min_id",
             "--role", "admin", "--rationale", "Enforce ordered pipe ID >= calculated minimum ID",
             "--title", "Supply Pipe Minimum ID", "--evidence", "document:BOD@RevA",

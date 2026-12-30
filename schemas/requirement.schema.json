@@ -335,6 +335,68 @@
         }
       ],
       "description": "Wildcard targeting by entity kind (string or list of kinds)."
+    },
+    "verification_plan": {
+      "type": "array",
+      "description": "Planned independent verification checks. Results are recorded separately with vv.recorded events.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "method"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "analysis",
+              "inspection",
+              "demonstration",
+              "test"
+            ]
+          },
+          "criteria": {
+            "oneOf": [
+              {
+                "const": "all"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            ]
+          },
+          "stage": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          },
+          "due_phase": {
+            "type": "string"
+          },
+          "procedure": {
+            "type": "string"
+          },
+          "acceptance_criterion": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "verification_method": {
+      "enum": [
+        "analysis",
+        "inspection",
+        "demonstration",
+        "test"
+      ],
+      "description": "Shorthand for a single verification check covering all criteria."
     }
   }
 }

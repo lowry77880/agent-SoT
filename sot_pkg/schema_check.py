@@ -293,6 +293,9 @@ def validate_event_schema(ev):
     schema = load_store_schema("event.schema.json")
     if schema is None:
         return
+    if ev.get("type") == "vv.recorded":  # additive event; older store schemas need no rewrite
+        enum = schema.get("properties", {}).get("type", {}).get("enum")
+        if isinstance(enum, list) and "vv.recorded" not in enum: enum.append("vv.recorded")
     violations = validate_json_schema(ev, schema, "$")
     if violations:
         raise SchemaValidationError("schemas/event.schema.json", violations)

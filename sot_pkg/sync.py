@@ -151,6 +151,7 @@ def import_delta(delta, dry_run=False, rebase=False):
         for e in new:
             validate_event_schema(e)
         st = _validate_candidate(local + new)
+        from .vv import check_imported_verification; check_imported_verification(local, new)
         if dry_run:
             return res
         with open(core.LOG, "a", encoding="utf-8") as f:

@@ -212,6 +212,13 @@ def may_write_preflight(
             if st_val in ("approved", "implemented"):
                 matching_crs.append({"id": eid, "state": st_val, "title": e.get("title")})
 
+    if exists and ent.get("kind") == "requirement" and field in ("verification", "verification.status"):
+        from .vv_evidence import _actor, authors
+        if _actor({"actor": eff_actor}) in authors(ent, requirement=True):
+            _escalate("denied")
+            reasons.append(f"separation of duties: actor '{eff_actor}' authored {subject} and cannot verify it")
+        hints.append("Record verification with an independent vv.recorded event citing evidence for the declared method.")
+
     # Deduplicate hints preserving order
     uniq_hints = list(dict.fromkeys(hints))
     return {
@@ -433,7 +440,9 @@ def check_hold_events(base_st, events):
 
 
 def enforce_hold_events(base_st, events):
+    from .vv import check_verification_events
     errors = check_hold_events(base_st, events)
+    errors += [e for e in check_verification_events(base_st, events) if e not in errors]
     if errors:
         raise SotError("event validation failed (log unchanged):" + "".join("\n  " + e for e in errors))
 
@@ -441,3 +450,5 @@ def enforce_hold_events(base_st, events):
 def apply_simulate_checks(base_st, new_sealed, mdoc, val_errors, val_all_warnings):
     apply_simulate_governance_checks(base_st, new_sealed, mdoc, val_errors, val_all_warnings)
     val_errors.extend(e for e in check_hold_events(base_st, new_sealed) if e not in val_errors)
+    from .vv import check_verification_events
+    val_errors.extend(e for e in check_verification_events(base_st, new_sealed) if e not in val_errors)
