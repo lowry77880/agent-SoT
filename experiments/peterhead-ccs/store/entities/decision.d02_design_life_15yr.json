@@ -1,0 +1,67 @@
+{
+  "id": "decision.d02_design_life_15yr",
+  "kind": "decision",
+  "history": [
+    "evt-0074"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "pcf": "D018",
+        "decision": "Extend operating & design life from 10 to 15 years",
+        "supersedes": "decision.pre_feed_10yr_life",
+        "approved_date": "2014-08-21",
+        "phase": "FEED",
+        "capex_impact": "< GBP 5M",
+        "opex_impact": "+5 yrs @ GBP 270-290M/yr",
+        "caveat": "Dependent on timing and costs of second major GT13 overhaul"
+      },
+      "title": "FEED Decision 2 (PCF D018): Extend Project Design Life from 10 to 15 Years",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:31-06:00",
+        "rationale": "Record project decision decision.d02_design_life_15yr",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P09.pdf#p6-7"
+          }
+        ]
+      },
+      "event_id": "evt-0074"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "pcf": "D018",
+    "decision": "Extend operating & design life from 10 to 15 years",
+    "supersedes": "decision.pre_feed_10yr_life",
+    "approved_date": "2014-08-21",
+    "phase": "FEED",
+    "capex_impact": "< GBP 5M",
+    "opex_impact": "+5 yrs @ GBP 270-290M/yr",
+    "caveat": "Dependent on timing and costs of second major GT13 overhaul"
+  },
+  "title": "FEED Decision 2 (PCF D018): Extend Project Design Life from 10 to 15 Years",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:31-06:00",
+    "rationale": "Record project decision decision.d02_design_life_15yr",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P09.pdf#p6-7"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,1054 @@
+{
+  "id": "system.goldeneye_storage",
+  "kind": "system",
+  "history": [
+    "evt-0054",
+    "evt-0118",
+    "evt-0127"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "formation": "Captain Sandstone Member (Captain D), Outer Moray Firth UKCS",
+        "primary_seals": "Rodby and Hidra formations (overlain by Chalk)",
+        "top_reservoir_depth": {
+          "v": 2516,
+          "unit": "m"
+        },
+        "top_reservoir_depth_ft": {
+          "v": 8255,
+          "unit": "ft"
+        },
+        "original_reservoir_pressure": {
+          "v": 263,
+          "unit": "bara"
+        },
+        "original_reservoir_pressure_psia": {
+          "v": 3815,
+          "unit": "psia"
+        },
+        "min_depleted_pressure_psia": {
+          "v": 2100,
+          "unit": "psia"
+        },
+        "end_of_15yr_pressure_psia": {
+          "v": 3800,
+          "unit": "psia"
+        },
+        "project_cumulative_co2_target": {
+          "v": 15,
+          "unit": "Mt"
+        },
+        "annual_injection_rate_target": {
+          "v": 1.0,
+          "unit": "Mt/yr"
+        },
+        "demonstrated_storage_capacity_min": {
+          "v": 30,
+          "unit": "Mt"
+        },
+        "containment_period_min": {
+          "v": 1000,
+          "unit": "yr"
+        },
+        "co2_tracer": "Xenon isotopes (revised late in FEED; not in original BDEP)",
+        "design_injection_life": {
+          "v": 15,
+          "unit": "yr"
+        }
+      },
+      "title": "Goldeneye Depleted Gas-Condensate CO2 Storage Complex (Captain Sandstone)",
+      "refs": [
+        "doc.p08",
+        "doc.p09",
+        "doc.p12",
+        "doc.p13",
+        "doc.p15"
+      ],
+      "tags": [
+        "offshore",
+        "subsurface",
+        "storage"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:27-06:00",
+        "rationale": "Ingest Goldeneye storage complex parameters and flag legacy 10-yr vs 15-yr injection period reference in P15",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf#p22"
+          },
+          {
+            "kind": "document",
+            "ref": "P09.pdf#p19"
+          },
+          {
+            "kind": "document",
+            "ref": "P12.pdf#p27"
+          },
+          {
+            "kind": "document",
+            "ref": "P13.pdf#p23"
+          },
+          {
+            "kind": "document",
+            "ref": "P15.pdf#p9-12"
+          },
+          {
+            "kind": "document",
+            "ref": "P15.pdf#p56"
+          }
+        ]
+      },
+      "event_id": "evt-0054",
+      "field_provenance": {
+        "formation": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P15",
+              "page": 12
+            }
+          ],
+          "kind": "sourced"
+        },
+        "primary_seals": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P12",
+              "page": 27
+            }
+          ],
+          "kind": "sourced"
+        },
+        "top_reservoir_depth": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P15",
+              "page": 12
+            }
+          ],
+          "kind": "sourced"
+        },
+        "top_reservoir_depth_ft": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P15",
+              "page": 12
+            }
+          ],
+          "kind": "sourced"
+        },
+        "original_reservoir_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P13",
+              "page": 23
+            }
+          ],
+          "kind": "sourced"
+        },
+        "original_reservoir_pressure_psia": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P13",
+              "page": 23
+            }
+          ],
+          "kind": "sourced"
+        },
+        "min_depleted_pressure_psia": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P13",
+              "page": 23
+            }
+          ],
+          "kind": "sourced"
+        },
+        "end_of_15yr_pressure_psia": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P13",
+              "page": 23
+            }
+          ],
+          "kind": "sourced"
+        },
+        "project_cumulative_co2_target": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P15",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        },
+        "annual_injection_rate_target": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P15",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        },
+        "demonstrated_storage_capacity_min": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P15",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        },
+        "containment_period_min": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P15",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        },
+        "co2_tracer": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 22
+            }
+          ],
+          "kind": "sourced"
+        },
+        "design_injection_life": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P09",
+              "page": 19,
+              "ref": "PCF D018"
+            },
+            {
+              "document": "P15",
+              "page": 9
+            }
+          ],
+          "competing": [
+            {
+              "value": "10-year CO2 injection period (geomechanical model conditioning)",
+              "source": {
+                "document": "P15",
+                "page": 56
+              }
+            },
+            {
+              "value": "15-year operating & injection life (approved 21-Aug-2014)",
+              "source": {
+                "document": "P09",
+                "page": 19
+              }
+            }
+          ],
+          "rationale": "P09 Decision 2 extended project life from 10 to 15 years, but P15 p.56 retains a 10-year geomechanical injection reference alongside 15-year figures on pp.9 and 100."
+        }
+      }
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "formation": "Captain Sandstone Member (Captain D), Outer Moray Firth UKCS",
+        "primary_seals": "Rodby and Hidra formations (overlain by Chalk)",
+        "top_reservoir_depth": {
+          "v": 2516,
+          "unit": "m"
+        },
+        "top_reservoir_depth_ft": {
+          "v": 8255,
+          "unit": "ft"
+        },
+        "original_reservoir_pressure": {
+          "v": 263,
+          "unit": "bara"
+        },
+        "original_reservoir_pressure_psia": {
+          "v": 3815,
+          "unit": "psia"
+        },
+        "min_depleted_pressure_psia": {
+          "v": 2100,
+          "unit": "psia"
+        },
+        "end_of_15yr_pressure_psia": {
+          "v": 3800,
+          "unit": "psia"
+        },
+        "project_cumulative_co2_target": {
+          "v": 15,
+          "unit": "Mt"
+        },
+        "annual_injection_rate_target": {
+          "v": 1.0,
+          "unit": "Mt/yr"
+        },
+        "demonstrated_storage_capacity_min": {
+          "v": 30,
+          "unit": "Mt"
+        },
+        "containment_period_min": {
+          "v": 1000,
+          "unit": "yr"
+        },
+        "co2_tracer": "Xenon isotopes (revised late in FEED; not in original BDEP)",
+        "design_injection_life": {
+          "v": 15,
+          "unit": "yr"
+        },
+        "maturity_level": "feed_complete_hazop",
+        "completed_gates": [
+          {
+            "gate": "Storage_Development_Plan_K03",
+            "completed_at": "2026-12-30T11:57:39-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "Geomechanical_Model",
+            "completed_at": "2026-12-30T11:57:39-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "MMV_Plan",
+            "completed_at": "2026-12-30T11:57:39-06:00",
+            "by": "ingest.reviewer"
+          }
+        ]
+      },
+      "title": "Goldeneye Depleted Gas-Condensate CO2 Storage Complex (Captain Sandstone)",
+      "refs": [
+        "doc.p08",
+        "doc.p09",
+        "doc.p12",
+        "doc.p13",
+        "doc.p15"
+      ],
+      "tags": [
+        "offshore",
+        "subsurface",
+        "storage"
+      ],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:39-06:00",
+        "rationale": "Record end-of-FEED maturity level (feed_complete_hazop) and completed gates for system.goldeneye_storage (P08 pp.79-80)",
+        "evidence": []
+      },
+      "event_id": "evt-0118",
+      "field_provenance": {
+        "formation": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P15",
+              "page": 12
+            }
+          ],
+          "kind": "sourced"
+        },
+        "primary_seals": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P12",
+              "page": 27
+            }
+          ],
+          "kind": "sourced"
+        },
+        "top_reservoir_depth": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P15",
+              "page": 12
+            }
+          ],
+          "kind": "sourced"
+        },
+        "top_reservoir_depth_ft": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P15",
+              "page": 12
+            }
+          ],
+          "kind": "sourced"
+        },
+        "original_reservoir_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P13",
+              "page": 23
+            }
+          ],
+          "kind": "sourced"
+        },
+        "original_reservoir_pressure_psia": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P13",
+              "page": 23
+            }
+          ],
+          "kind": "sourced"
+        },
+        "min_depleted_pressure_psia": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P13",
+              "page": 23
+            }
+          ],
+          "kind": "sourced"
+        },
+        "end_of_15yr_pressure_psia": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P13",
+              "page": 23
+            }
+          ],
+          "kind": "sourced"
+        },
+        "project_cumulative_co2_target": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P15",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        },
+        "annual_injection_rate_target": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P15",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        },
+        "demonstrated_storage_capacity_min": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P15",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        },
+        "containment_period_min": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P15",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        },
+        "co2_tracer": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 22
+            }
+          ],
+          "kind": "sourced"
+        },
+        "design_injection_life": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P09",
+              "page": 19,
+              "ref": "PCF D018"
+            },
+            {
+              "document": "P15",
+              "page": 9
+            }
+          ],
+          "competing": [
+            {
+              "value": "10-year CO2 injection period (geomechanical model conditioning)",
+              "source": {
+                "document": "P15",
+                "page": 56
+              }
+            },
+            {
+              "value": "15-year operating & injection life (approved 21-Aug-2014)",
+              "source": {
+                "document": "P09",
+                "page": 19
+              }
+            }
+          ],
+          "rationale": "P09 Decision 2 extended project life from 10 to 15 years, but P15 p.56 retains a 10-year geomechanical injection reference alongside 15-year figures on pp.9 and 100."
+        }
+      }
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "formation": "Captain Sandstone Member (Captain D), Outer Moray Firth UKCS",
+        "primary_seals": "Rodby and Hidra formations (overlain by Chalk)",
+        "top_reservoir_depth": {
+          "v": 2516,
+          "unit": "m"
+        },
+        "top_reservoir_depth_ft": {
+          "v": 8255,
+          "unit": "ft"
+        },
+        "original_reservoir_pressure": {
+          "v": 263,
+          "unit": "bara"
+        },
+        "original_reservoir_pressure_psia": {
+          "v": 3815,
+          "unit": "psia"
+        },
+        "min_depleted_pressure_psia": {
+          "v": 2100,
+          "unit": "psia"
+        },
+        "end_of_15yr_pressure_psia": {
+          "v": 3800,
+          "unit": "psia"
+        },
+        "project_cumulative_co2_target": {
+          "v": 15,
+          "unit": "Mt"
+        },
+        "annual_injection_rate_target": {
+          "v": 1.0,
+          "unit": "Mt/yr"
+        },
+        "demonstrated_storage_capacity_min": {
+          "v": 30,
+          "unit": "Mt"
+        },
+        "containment_period_min": {
+          "v": 1000,
+          "unit": "yr"
+        },
+        "co2_tracer": "Xenon isotopes (revised late in FEED; not in original BDEP)",
+        "design_injection_life": {
+          "v": 15,
+          "unit": "yr"
+        },
+        "maturity_level": "feed_complete_hazop",
+        "completed_gates": [
+          {
+            "gate": "Storage_Development_Plan_K03",
+            "completed_at": "2026-12-30T11:57:39-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "Geomechanical_Model",
+            "completed_at": "2026-12-30T11:57:39-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "MMV_Plan",
+            "completed_at": "2026-12-30T11:57:39-06:00",
+            "by": "ingest.reviewer"
+          }
+        ],
+        "aliases": [
+          "Goldeneye_Store",
+          "Captain_Sandstone"
+        ]
+      },
+      "title": "Goldeneye Depleted Gas-Condensate CO2 Storage Complex (Captain Sandstone)",
+      "refs": [
+        "doc.p08",
+        "doc.p09",
+        "doc.p12",
+        "doc.p13",
+        "doc.p15"
+      ],
+      "tags": [
+        "offshore",
+        "subsurface",
+        "storage"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:41-06:00",
+        "rationale": "Register common engineering aliases for system.goldeneye_storage",
+        "evidence": [
+          {
+            "kind": "statement",
+            "ref": "alias_registration"
+          }
+        ]
+      },
+      "event_id": "evt-0127",
+      "field_provenance": {
+        "formation": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P15",
+              "page": 12
+            }
+          ],
+          "kind": "sourced"
+        },
+        "primary_seals": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P12",
+              "page": 27
+            }
+          ],
+          "kind": "sourced"
+        },
+        "top_reservoir_depth": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P15",
+              "page": 12
+            }
+          ],
+          "kind": "sourced"
+        },
+        "top_reservoir_depth_ft": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P15",
+              "page": 12
+            }
+          ],
+          "kind": "sourced"
+        },
+        "original_reservoir_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P13",
+              "page": 23
+            }
+          ],
+          "kind": "sourced"
+        },
+        "original_reservoir_pressure_psia": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P13",
+              "page": 23
+            }
+          ],
+          "kind": "sourced"
+        },
+        "min_depleted_pressure_psia": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P13",
+              "page": 23
+            }
+          ],
+          "kind": "sourced"
+        },
+        "end_of_15yr_pressure_psia": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P13",
+              "page": 23
+            }
+          ],
+          "kind": "sourced"
+        },
+        "project_cumulative_co2_target": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P15",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        },
+        "annual_injection_rate_target": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P15",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        },
+        "demonstrated_storage_capacity_min": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P15",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        },
+        "containment_period_min": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P15",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        },
+        "co2_tracer": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 22
+            }
+          ],
+          "kind": "sourced"
+        },
+        "design_injection_life": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P09",
+              "page": 19,
+              "ref": "PCF D018"
+            },
+            {
+              "document": "P15",
+              "page": 9
+            }
+          ],
+          "competing": [
+            {
+              "value": "10-year CO2 injection period (geomechanical model conditioning)",
+              "source": {
+                "document": "P15",
+                "page": 56
+              }
+            },
+            {
+              "value": "15-year operating & injection life (approved 21-Aug-2014)",
+              "source": {
+                "document": "P09",
+                "page": 19
+              }
+            }
+          ],
+          "rationale": "P09 Decision 2 extended project life from 10 to 15 years, but P15 p.56 retains a 10-year geomechanical injection reference alongside 15-year figures on pp.9 and 100."
+        }
+      }
+    }
+  },
+  "version": 3,
+  "status": "Preliminary",
+  "data": {
+    "formation": "Captain Sandstone Member (Captain D), Outer Moray Firth UKCS",
+    "primary_seals": "Rodby and Hidra formations (overlain by Chalk)",
+    "top_reservoir_depth": {
+      "v": 2516,
+      "unit": "m"
+    },
+    "top_reservoir_depth_ft": {
+      "v": 8255,
+      "unit": "ft"
+    },
+    "original_reservoir_pressure": {
+      "v": 263,
+      "unit": "bara"
+    },
+    "original_reservoir_pressure_psia": {
+      "v": 3815,
+      "unit": "psia"
+    },
+    "min_depleted_pressure_psia": {
+      "v": 2100,
+      "unit": "psia"
+    },
+    "end_of_15yr_pressure_psia": {
+      "v": 3800,
+      "unit": "psia"
+    },
+    "project_cumulative_co2_target": {
+      "v": 15,
+      "unit": "Mt"
+    },
+    "annual_injection_rate_target": {
+      "v": 1.0,
+      "unit": "Mt/yr"
+    },
+    "demonstrated_storage_capacity_min": {
+      "v": 30,
+      "unit": "Mt"
+    },
+    "containment_period_min": {
+      "v": 1000,
+      "unit": "yr"
+    },
+    "co2_tracer": "Xenon isotopes (revised late in FEED; not in original BDEP)",
+    "design_injection_life": {
+      "v": 15,
+      "unit": "yr"
+    },
+    "maturity_level": "feed_complete_hazop",
+    "completed_gates": [
+      {
+        "gate": "Storage_Development_Plan_K03",
+        "completed_at": "2026-12-30T11:57:39-06:00",
+        "by": "ingest.reviewer"
+      },
+      {
+        "gate": "Geomechanical_Model",
+        "completed_at": "2026-12-30T11:57:39-06:00",
+        "by": "ingest.reviewer"
+      },
+      {
+        "gate": "MMV_Plan",
+        "completed_at": "2026-12-30T11:57:39-06:00",
+        "by": "ingest.reviewer"
+      }
+    ],
+    "aliases": [
+      "Goldeneye_Store",
+      "Captain_Sandstone"
+    ]
+  },
+  "title": "Goldeneye Depleted Gas-Condensate CO2 Storage Complex (Captain Sandstone)",
+  "refs": [
+    "doc.p08",
+    "doc.p09",
+    "doc.p12",
+    "doc.p13",
+    "doc.p15"
+  ],
+  "tags": [
+    "offshore",
+    "subsurface",
+    "storage"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:41-06:00",
+    "rationale": "Register common engineering aliases for system.goldeneye_storage",
+    "evidence": [
+      {
+        "kind": "statement",
+        "ref": "alias_registration"
+      }
+    ]
+  },
+  "field_provenance": {
+    "formation": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P15",
+          "page": 12
+        }
+      ],
+      "kind": "sourced"
+    },
+    "primary_seals": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P12",
+          "page": 27
+        }
+      ],
+      "kind": "sourced"
+    },
+    "top_reservoir_depth": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P15",
+          "page": 12
+        }
+      ],
+      "kind": "sourced"
+    },
+    "top_reservoir_depth_ft": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P15",
+          "page": 12
+        }
+      ],
+      "kind": "sourced"
+    },
+    "original_reservoir_pressure": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P13",
+          "page": 23
+        }
+      ],
+      "kind": "sourced"
+    },
+    "original_reservoir_pressure_psia": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P13",
+          "page": 23
+        }
+      ],
+      "kind": "sourced"
+    },
+    "min_depleted_pressure_psia": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P13",
+          "page": 23
+        }
+      ],
+      "kind": "sourced"
+    },
+    "end_of_15yr_pressure_psia": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P13",
+          "page": 23
+        }
+      ],
+      "kind": "sourced"
+    },
+    "project_cumulative_co2_target": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P15",
+          "page": 9
+        }
+      ],
+      "kind": "sourced"
+    },
+    "annual_injection_rate_target": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P15",
+          "page": 9
+        }
+      ],
+      "kind": "sourced"
+    },
+    "demonstrated_storage_capacity_min": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P15",
+          "page": 9
+        }
+      ],
+      "kind": "sourced"
+    },
+    "containment_period_min": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P15",
+          "page": 9
+        }
+      ],
+      "kind": "sourced"
+    },
+    "co2_tracer": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 22
+        }
+      ],
+      "kind": "sourced"
+    },
+    "design_injection_life": {
+      "kind": "conflicted",
+      "sources": [
+        {
+          "document": "P09",
+          "page": 19,
+          "ref": "PCF D018"
+        },
+        {
+          "document": "P15",
+          "page": 9
+        }
+      ],
+      "competing": [
+        {
+          "value": "10-year CO2 injection period (geomechanical model conditioning)",
+          "source": {
+            "document": "P15",
+            "page": 56
+          }
+        },
+        {
+          "value": "15-year operating & injection life (approved 21-Aug-2014)",
+          "source": {
+            "document": "P09",
+            "page": 19
+          }
+        }
+      ],
+      "rationale": "P09 Decision 2 extended project life from 10 to 15 years, but P15 p.56 retains a 10-year geomechanical injection reference alongside 15-year figures on pp.9 and 100."
+    }
+  },
+  "materialized": true
+}

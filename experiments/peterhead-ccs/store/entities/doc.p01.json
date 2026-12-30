@@ -1,0 +1,1044 @@
+{
+  "id": "doc.p01",
+  "kind": "document",
+  "history": [
+    "evt-0006",
+    "evt-0007",
+    "evt-0128"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "doc_id": "P01",
+        "kkd": "11.001",
+        "file": "P01.pdf",
+        "revision": "K06",
+        "issue_date": "08/03/2016",
+        "page_count": 54,
+        "text_parsed_pages": 54,
+        "image_only_pages_count": 0,
+        "image_only_pages": [],
+        "sha256": "89d46bc2764f3c508479dda7af1b91e24f2ff4103437f3d9e724cae02db7d4b4",
+        "bytes": 1882318,
+        "url": "https://assets.publishing.service.gov.uk/media/5a815c66ed915d74e6231d64/11_001_-_Basis_of_Design_for_the_CCS_Chain.pdf"
+      },
+      "title": "P01: 11.001 - Basis of Design for the CCS Chain",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:21-06:00",
+        "rationale": "Register source document P01 (KKD 11.001, Rev K06, 54 pages)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P01.pdf@K06"
+          }
+        ]
+      },
+      "event_id": "evt-0006"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "doc_id": "P01",
+        "kkd": "11.001",
+        "file": "P01.pdf",
+        "revision": "K06",
+        "issue_date": "08/03/2016",
+        "page_count": 54,
+        "text_parsed_pages": 54,
+        "image_only_pages_count": 0,
+        "image_only_pages": [],
+        "sha256": "89d46bc2764f3c508479dda7af1b91e24f2ff4103437f3d9e724cae02db7d4b4",
+        "bytes": 1882318,
+        "url": "https://assets.publishing.service.gov.uk/media/5a815c66ed915d74e6231d64/11_001_-_Basis_of_Design_for_the_CCS_Chain.pdf",
+        "page_coverage": [
+          {
+            "page": 1,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 2,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 3,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 4,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 5,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "system.power_plant",
+              "system.capture_plant",
+              "system.compression_conditioning"
+            ]
+          },
+          {
+            "page": 6,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "system.power_plant",
+              "system.compression_conditioning"
+            ]
+          },
+          {
+            "page": 7,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 8,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 9,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 10,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 11,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 12,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 13,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 14,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 15,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 16,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 17,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 18,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "system.offshore_pipeline"
+            ]
+          },
+          {
+            "page": 19,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 20,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 21,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 22,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 23,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 24,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 25,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 26,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 27,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 28,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 29,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "if.pipeline_goldeneye_platform",
+              "if.platform_wells_xmas_trees",
+              "if.st_fergus_methanol"
+            ]
+          },
+          {
+            "page": 30,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 31,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 32,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 33,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 34,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 35,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 36,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 37,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 38,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 39,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 40,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 41,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 42,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 43,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 44,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 45,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 46,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "spec.co2_export",
+              "system.power_plant"
+            ]
+          },
+          {
+            "page": 47,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "spec.co2_export",
+              "requirement.co2_export_spec"
+            ]
+          },
+          {
+            "page": 48,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 49,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 50,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 51,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 52,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 53,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 54,
+            "state": "text_parsed",
+            "confidence": 1.0
+          }
+        ]
+      },
+      "title": "P01: 11.001 - Basis of Design for the CCS Chain",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:21-06:00",
+        "rationale": "Record per-page poppler pdftotext extraction coverage for P01 (54 text_parsed, 0 unparsed_image_only)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "artifact_coverage"
+          }
+        ]
+      },
+      "event_id": "evt-0007"
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "doc_id": "P01",
+        "kkd": "11.001",
+        "file": "P01.pdf",
+        "revision": "K06",
+        "issue_date": "08/03/2016",
+        "page_count": 54,
+        "text_parsed_pages": 54,
+        "image_only_pages_count": 0,
+        "image_only_pages": [],
+        "sha256": "89d46bc2764f3c508479dda7af1b91e24f2ff4103437f3d9e724cae02db7d4b4",
+        "bytes": 1882318,
+        "url": "https://assets.publishing.service.gov.uk/media/5a815c66ed915d74e6231d64/11_001_-_Basis_of_Design_for_the_CCS_Chain.pdf",
+        "page_coverage": [
+          {
+            "page": 1,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 2,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 3,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 4,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 5,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "system.power_plant",
+              "system.capture_plant",
+              "system.compression_conditioning"
+            ]
+          },
+          {
+            "page": 6,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "system.power_plant",
+              "system.compression_conditioning"
+            ]
+          },
+          {
+            "page": 7,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 8,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 9,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 10,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 11,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 12,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 13,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 14,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 15,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 16,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 17,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 18,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "system.offshore_pipeline"
+            ]
+          },
+          {
+            "page": 19,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 20,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 21,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 22,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 23,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 24,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 25,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 26,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 27,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 28,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 29,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "if.pipeline_goldeneye_platform",
+              "if.platform_wells_xmas_trees",
+              "if.st_fergus_methanol"
+            ]
+          },
+          {
+            "page": 30,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 31,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 32,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 33,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 34,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 35,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 36,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 37,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 38,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 39,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 40,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 41,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 42,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 43,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 44,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 45,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 46,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "spec.co2_export",
+              "system.power_plant"
+            ]
+          },
+          {
+            "page": 47,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "spec.co2_export",
+              "requirement.co2_export_spec"
+            ]
+          },
+          {
+            "page": 48,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 49,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 50,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 51,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 52,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 53,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 54,
+            "state": "text_parsed",
+            "confidence": 1.0
+          }
+        ],
+        "aliases": [
+          "BoD",
+          "KKD_11.001"
+        ]
+      },
+      "title": "P01: 11.001 - Basis of Design for the CCS Chain",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:41-06:00",
+        "rationale": "Register common engineering aliases for doc.p01",
+        "evidence": [
+          {
+            "kind": "statement",
+            "ref": "alias_registration"
+          }
+        ]
+      },
+      "event_id": "evt-0128"
+    }
+  },
+  "version": 3,
+  "status": "Preliminary",
+  "data": {
+    "doc_id": "P01",
+    "kkd": "11.001",
+    "file": "P01.pdf",
+    "revision": "K06",
+    "issue_date": "08/03/2016",
+    "page_count": 54,
+    "text_parsed_pages": 54,
+    "image_only_pages_count": 0,
+    "image_only_pages": [],
+    "sha256": "89d46bc2764f3c508479dda7af1b91e24f2ff4103437f3d9e724cae02db7d4b4",
+    "bytes": 1882318,
+    "url": "https://assets.publishing.service.gov.uk/media/5a815c66ed915d74e6231d64/11_001_-_Basis_of_Design_for_the_CCS_Chain.pdf",
+    "page_coverage": [
+      {
+        "page": 1,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 2,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 3,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 4,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 5,
+        "state": "text_parsed",
+        "confidence": 1.0,
+        "linked_entities": [
+          "system.power_plant",
+          "system.capture_plant",
+          "system.compression_conditioning"
+        ]
+      },
+      {
+        "page": 6,
+        "state": "text_parsed",
+        "confidence": 1.0,
+        "linked_entities": [
+          "system.power_plant",
+          "system.compression_conditioning"
+        ]
+      },
+      {
+        "page": 7,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 8,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 9,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 10,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 11,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 12,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 13,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 14,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 15,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 16,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 17,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 18,
+        "state": "text_parsed",
+        "confidence": 1.0,
+        "linked_entities": [
+          "system.offshore_pipeline"
+        ]
+      },
+      {
+        "page": 19,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 20,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 21,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 22,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 23,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 24,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 25,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 26,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 27,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 28,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 29,
+        "state": "text_parsed",
+        "confidence": 1.0,
+        "linked_entities": [
+          "if.pipeline_goldeneye_platform",
+          "if.platform_wells_xmas_trees",
+          "if.st_fergus_methanol"
+        ]
+      },
+      {
+        "page": 30,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 31,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 32,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 33,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 34,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 35,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 36,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 37,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 38,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 39,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 40,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 41,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 42,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 43,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 44,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 45,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 46,
+        "state": "text_parsed",
+        "confidence": 1.0,
+        "linked_entities": [
+          "spec.co2_export",
+          "system.power_plant"
+        ]
+      },
+      {
+        "page": 47,
+        "state": "text_parsed",
+        "confidence": 1.0,
+        "linked_entities": [
+          "spec.co2_export",
+          "requirement.co2_export_spec"
+        ]
+      },
+      {
+        "page": 48,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 49,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 50,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 51,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 52,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 53,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 54,
+        "state": "text_parsed",
+        "confidence": 1.0
+      }
+    ],
+    "aliases": [
+      "BoD",
+      "KKD_11.001"
+    ]
+  },
+  "title": "P01: 11.001 - Basis of Design for the CCS Chain",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:41-06:00",
+    "rationale": "Register common engineering aliases for doc.p01",
+    "evidence": [
+      {
+        "kind": "statement",
+        "ref": "alias_registration"
+      }
+    ]
+  },
+  "materialized": true
+}

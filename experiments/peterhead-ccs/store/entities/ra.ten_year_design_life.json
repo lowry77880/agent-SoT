@@ -1,0 +1,93 @@
+{
+  "id": "ra.ten_year_design_life",
+  "kind": "rejected_alternative",
+  "history": [
+    "evt-0089"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "option": "10-Year Project Design and Operating Life",
+        "reason": "10-year life was too short to amortize CAPEX competitively; extending to 15 years materially reduced CfD strike price for <GBP 5M additional CAPEX.",
+        "evidence_refs": [
+          "P09.pdf p.6-7",
+          "P09.pdf p.19 (PCF D018)"
+        ],
+        "decider": "Shell / SSE MoC Panel",
+        "phase": "FEED",
+        "reopen_conditions": [
+          "Second major GT13 overhaul cost/timing proves uneconomic for years 11-15"
+        ],
+        "decision_ref": "decision.d02_design_life_15yr",
+        "subsystem": "system.om_economics",
+        "topic": "design_life"
+      },
+      "title": "Rejected: 10-Year Project Design and Operating Life",
+      "refs": [
+        "decision.d02_design_life_15yr",
+        "system.om_economics"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:34-06:00",
+        "rationale": "Record rejected alternative ra.ten_year_design_life",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P09.pdf p.6-7"
+          },
+          {
+            "kind": "document",
+            "ref": "P09.pdf p.19 (PCF D018)"
+          }
+        ]
+      },
+      "event_id": "evt-0089"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "option": "10-Year Project Design and Operating Life",
+    "reason": "10-year life was too short to amortize CAPEX competitively; extending to 15 years materially reduced CfD strike price for <GBP 5M additional CAPEX.",
+    "evidence_refs": [
+      "P09.pdf p.6-7",
+      "P09.pdf p.19 (PCF D018)"
+    ],
+    "decider": "Shell / SSE MoC Panel",
+    "phase": "FEED",
+    "reopen_conditions": [
+      "Second major GT13 overhaul cost/timing proves uneconomic for years 11-15"
+    ],
+    "decision_ref": "decision.d02_design_life_15yr",
+    "subsystem": "system.om_economics",
+    "topic": "design_life"
+  },
+  "title": "Rejected: 10-Year Project Design and Operating Life",
+  "refs": [
+    "decision.d02_design_life_15yr",
+    "system.om_economics"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:34-06:00",
+    "rationale": "Record rejected alternative ra.ten_year_design_life",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P09.pdf p.6-7"
+      },
+      {
+        "kind": "document",
+        "ref": "P09.pdf p.19 (PCF D018)"
+      }
+    ]
+  },
+  "materialized": true
+}

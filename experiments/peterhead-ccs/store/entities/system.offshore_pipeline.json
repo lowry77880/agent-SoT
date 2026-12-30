@@ -1,0 +1,1131 @@
+{
+  "id": "system.offshore_pipeline",
+  "kind": "system",
+  "history": [
+    "evt-0050",
+    "evt-0114",
+    "evt-0125"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "new_spur_length": {
+          "v": 21.6,
+          "unit": "km"
+        },
+        "onshore_approach_length": {
+          "v": 300,
+          "unit": "m"
+        },
+        "hdd_landfall_length": {
+          "v": 900,
+          "unit": "m"
+        },
+        "new_spur_od": {
+          "v": 20,
+          "unit": "in"
+        },
+        "new_spur_od_mm": {
+          "v": 508,
+          "unit": "mm"
+        },
+        "new_spur_wall_thickness": {
+          "v": 14.3,
+          "unit": "mm"
+        },
+        "subsea_tie_in_kp": "KP 19.6 on existing 20-inch Goldeneye pipeline",
+        "existing_goldeneye_total_offshore_length": {
+          "v": 101,
+          "unit": "km"
+        },
+        "existing_goldeneye_onshore_length": {
+          "v": 0.6,
+          "unit": "km"
+        },
+        "existing_goldeneye_reused_length": {
+          "v": 80,
+          "unit": "km"
+        },
+        "existing_goldeneye_od": {
+          "v": 20,
+          "unit": "in"
+        },
+        "existing_pipeline_installed_year": 2004,
+        "existing_pipeline_hc_freed_date": "May 2013 (cleaned to 5 ppmv oil-in-water, <1 kg solids, inhibited RX-5227 @ 1000 ppmv, 7-year protection life)",
+        "pipeline_maop": {
+          "v": 133,
+          "unit": "bara"
+        },
+        "riser_spool_design_pressure": {
+          "v": 132,
+          "unit": "barg"
+        },
+        "ssiv_scope": "Replace existing SSIV and umbilical (new umbilical routed via J-Tube J2); leave existing units in place",
+        "intelligent_pigging_status": "Deferred from FEED to Execute phase (UT + MFL planned Q2 2016, ~GBP 4M)"
+      },
+      "title": "CO2 Export Pipeline System (New 21.6 km Spur + Reused 80 km Goldeneye 20-inch Pipeline)",
+      "refs": [
+        "doc.p01",
+        "doc.p02",
+        "doc.p08",
+        "doc.p09"
+      ],
+      "tags": [
+        "offshore",
+        "pipeline"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:27-06:00",
+        "rationale": "Ingest new 20-inch CO2 spur and reused Goldeneye offshore pipeline parameters",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P01.pdf#p16-18"
+          },
+          {
+            "kind": "document",
+            "ref": "P02.pdf#p31"
+          },
+          {
+            "kind": "document",
+            "ref": "P02.pdf#p120-127"
+          },
+          {
+            "kind": "document",
+            "ref": "P08.pdf#p35-38"
+          },
+          {
+            "kind": "document",
+            "ref": "P09.pdf#p10"
+          }
+        ]
+      },
+      "event_id": "evt-0050",
+      "field_provenance": {
+        "new_spur_length": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 31
+            }
+          ],
+          "kind": "sourced"
+        },
+        "onshore_approach_length": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 31
+            }
+          ],
+          "kind": "sourced"
+        },
+        "hdd_landfall_length": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 31
+            }
+          ],
+          "kind": "sourced"
+        },
+        "new_spur_od": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 120
+            }
+          ],
+          "kind": "sourced"
+        },
+        "new_spur_od_mm": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 38
+            }
+          ],
+          "kind": "sourced"
+        },
+        "new_spur_wall_thickness": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 38
+            }
+          ],
+          "kind": "sourced"
+        },
+        "subsea_tie_in_kp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 35
+            }
+          ],
+          "kind": "sourced"
+        },
+        "existing_goldeneye_total_offshore_length": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 18,
+              "table": "Table 2-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "existing_goldeneye_onshore_length": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 18,
+              "table": "Table 2-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "existing_goldeneye_reused_length": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 16
+            }
+          ],
+          "kind": "sourced"
+        },
+        "existing_goldeneye_od": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 18,
+              "table": "Table 2-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "existing_pipeline_installed_year": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 17
+            }
+          ],
+          "kind": "sourced"
+        },
+        "existing_pipeline_hc_freed_date": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 121
+            }
+          ],
+          "kind": "sourced"
+        },
+        "pipeline_maop": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 127
+            }
+          ],
+          "kind": "sourced"
+        },
+        "riser_spool_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 122
+            }
+          ],
+          "kind": "sourced"
+        },
+        "ssiv_scope": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 122
+            }
+          ],
+          "kind": "sourced"
+        },
+        "intelligent_pigging_status": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P09",
+              "page": 10
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "new_spur_length": {
+          "v": 21.6,
+          "unit": "km"
+        },
+        "onshore_approach_length": {
+          "v": 300,
+          "unit": "m"
+        },
+        "hdd_landfall_length": {
+          "v": 900,
+          "unit": "m"
+        },
+        "new_spur_od": {
+          "v": 20,
+          "unit": "in"
+        },
+        "new_spur_od_mm": {
+          "v": 508,
+          "unit": "mm"
+        },
+        "new_spur_wall_thickness": {
+          "v": 14.3,
+          "unit": "mm"
+        },
+        "subsea_tie_in_kp": "KP 19.6 on existing 20-inch Goldeneye pipeline",
+        "existing_goldeneye_total_offshore_length": {
+          "v": 101,
+          "unit": "km"
+        },
+        "existing_goldeneye_onshore_length": {
+          "v": 0.6,
+          "unit": "km"
+        },
+        "existing_goldeneye_reused_length": {
+          "v": 80,
+          "unit": "km"
+        },
+        "existing_goldeneye_od": {
+          "v": 20,
+          "unit": "in"
+        },
+        "existing_pipeline_installed_year": 2004,
+        "existing_pipeline_hc_freed_date": "May 2013 (cleaned to 5 ppmv oil-in-water, <1 kg solids, inhibited RX-5227 @ 1000 ppmv, 7-year protection life)",
+        "pipeline_maop": {
+          "v": 133,
+          "unit": "bara"
+        },
+        "riser_spool_design_pressure": {
+          "v": 132,
+          "unit": "barg"
+        },
+        "ssiv_scope": "Replace existing SSIV and umbilical (new umbilical routed via J-Tube J2); leave existing units in place",
+        "intelligent_pigging_status": "Deferred from FEED to Execute phase (UT + MFL planned Q2 2016, ~GBP 4M)",
+        "maturity_level": "feed_complete_hazop",
+        "completed_gates": [
+          {
+            "gate": "HAZID",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "HAZOP_3_nodes_35_actions",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "HDD_Geotech_Survey",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "HC_Freeing_2013",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          }
+        ]
+      },
+      "title": "CO2 Export Pipeline System (New 21.6 km Spur + Reused 80 km Goldeneye 20-inch Pipeline)",
+      "refs": [
+        "doc.p01",
+        "doc.p02",
+        "doc.p08",
+        "doc.p09"
+      ],
+      "tags": [
+        "offshore",
+        "pipeline"
+      ],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:38-06:00",
+        "rationale": "Record end-of-FEED maturity level (feed_complete_hazop) and completed gates for system.offshore_pipeline (P08 pp.79-80)",
+        "evidence": []
+      },
+      "event_id": "evt-0114",
+      "field_provenance": {
+        "new_spur_length": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 31
+            }
+          ],
+          "kind": "sourced"
+        },
+        "onshore_approach_length": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 31
+            }
+          ],
+          "kind": "sourced"
+        },
+        "hdd_landfall_length": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 31
+            }
+          ],
+          "kind": "sourced"
+        },
+        "new_spur_od": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 120
+            }
+          ],
+          "kind": "sourced"
+        },
+        "new_spur_od_mm": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 38
+            }
+          ],
+          "kind": "sourced"
+        },
+        "new_spur_wall_thickness": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 38
+            }
+          ],
+          "kind": "sourced"
+        },
+        "subsea_tie_in_kp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 35
+            }
+          ],
+          "kind": "sourced"
+        },
+        "existing_goldeneye_total_offshore_length": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 18,
+              "table": "Table 2-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "existing_goldeneye_onshore_length": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 18,
+              "table": "Table 2-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "existing_goldeneye_reused_length": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 16
+            }
+          ],
+          "kind": "sourced"
+        },
+        "existing_goldeneye_od": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 18,
+              "table": "Table 2-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "existing_pipeline_installed_year": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 17
+            }
+          ],
+          "kind": "sourced"
+        },
+        "existing_pipeline_hc_freed_date": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 121
+            }
+          ],
+          "kind": "sourced"
+        },
+        "pipeline_maop": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 127
+            }
+          ],
+          "kind": "sourced"
+        },
+        "riser_spool_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 122
+            }
+          ],
+          "kind": "sourced"
+        },
+        "ssiv_scope": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 122
+            }
+          ],
+          "kind": "sourced"
+        },
+        "intelligent_pigging_status": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P09",
+              "page": 10
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "new_spur_length": {
+          "v": 21.6,
+          "unit": "km"
+        },
+        "onshore_approach_length": {
+          "v": 300,
+          "unit": "m"
+        },
+        "hdd_landfall_length": {
+          "v": 900,
+          "unit": "m"
+        },
+        "new_spur_od": {
+          "v": 20,
+          "unit": "in"
+        },
+        "new_spur_od_mm": {
+          "v": 508,
+          "unit": "mm"
+        },
+        "new_spur_wall_thickness": {
+          "v": 14.3,
+          "unit": "mm"
+        },
+        "subsea_tie_in_kp": "KP 19.6 on existing 20-inch Goldeneye pipeline",
+        "existing_goldeneye_total_offshore_length": {
+          "v": 101,
+          "unit": "km"
+        },
+        "existing_goldeneye_onshore_length": {
+          "v": 0.6,
+          "unit": "km"
+        },
+        "existing_goldeneye_reused_length": {
+          "v": 80,
+          "unit": "km"
+        },
+        "existing_goldeneye_od": {
+          "v": 20,
+          "unit": "in"
+        },
+        "existing_pipeline_installed_year": 2004,
+        "existing_pipeline_hc_freed_date": "May 2013 (cleaned to 5 ppmv oil-in-water, <1 kg solids, inhibited RX-5227 @ 1000 ppmv, 7-year protection life)",
+        "pipeline_maop": {
+          "v": 133,
+          "unit": "bara"
+        },
+        "riser_spool_design_pressure": {
+          "v": 132,
+          "unit": "barg"
+        },
+        "ssiv_scope": "Replace existing SSIV and umbilical (new umbilical routed via J-Tube J2); leave existing units in place",
+        "intelligent_pigging_status": "Deferred from FEED to Execute phase (UT + MFL planned Q2 2016, ~GBP 4M)",
+        "maturity_level": "feed_complete_hazop",
+        "completed_gates": [
+          {
+            "gate": "HAZID",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "HAZOP_3_nodes_35_actions",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "HDD_Geotech_Survey",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "HC_Freeing_2013",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          }
+        ],
+        "aliases": [
+          "Goldeneye_Pipeline",
+          "SSIV",
+          "HDD_Landfall"
+        ]
+      },
+      "title": "CO2 Export Pipeline System (New 21.6 km Spur + Reused 80 km Goldeneye 20-inch Pipeline)",
+      "refs": [
+        "doc.p01",
+        "doc.p02",
+        "doc.p08",
+        "doc.p09"
+      ],
+      "tags": [
+        "offshore",
+        "pipeline"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:40-06:00",
+        "rationale": "Register common engineering aliases for system.offshore_pipeline",
+        "evidence": [
+          {
+            "kind": "statement",
+            "ref": "alias_registration"
+          }
+        ]
+      },
+      "event_id": "evt-0125",
+      "field_provenance": {
+        "new_spur_length": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 31
+            }
+          ],
+          "kind": "sourced"
+        },
+        "onshore_approach_length": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 31
+            }
+          ],
+          "kind": "sourced"
+        },
+        "hdd_landfall_length": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 31
+            }
+          ],
+          "kind": "sourced"
+        },
+        "new_spur_od": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 120
+            }
+          ],
+          "kind": "sourced"
+        },
+        "new_spur_od_mm": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 38
+            }
+          ],
+          "kind": "sourced"
+        },
+        "new_spur_wall_thickness": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 38
+            }
+          ],
+          "kind": "sourced"
+        },
+        "subsea_tie_in_kp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 35
+            }
+          ],
+          "kind": "sourced"
+        },
+        "existing_goldeneye_total_offshore_length": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 18,
+              "table": "Table 2-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "existing_goldeneye_onshore_length": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 18,
+              "table": "Table 2-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "existing_goldeneye_reused_length": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 16
+            }
+          ],
+          "kind": "sourced"
+        },
+        "existing_goldeneye_od": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 18,
+              "table": "Table 2-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "existing_pipeline_installed_year": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 17
+            }
+          ],
+          "kind": "sourced"
+        },
+        "existing_pipeline_hc_freed_date": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 121
+            }
+          ],
+          "kind": "sourced"
+        },
+        "pipeline_maop": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 127
+            }
+          ],
+          "kind": "sourced"
+        },
+        "riser_spool_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 122
+            }
+          ],
+          "kind": "sourced"
+        },
+        "ssiv_scope": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 122
+            }
+          ],
+          "kind": "sourced"
+        },
+        "intelligent_pigging_status": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P09",
+              "page": 10
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    }
+  },
+  "version": 3,
+  "status": "Preliminary",
+  "data": {
+    "new_spur_length": {
+      "v": 21.6,
+      "unit": "km"
+    },
+    "onshore_approach_length": {
+      "v": 300,
+      "unit": "m"
+    },
+    "hdd_landfall_length": {
+      "v": 900,
+      "unit": "m"
+    },
+    "new_spur_od": {
+      "v": 20,
+      "unit": "in"
+    },
+    "new_spur_od_mm": {
+      "v": 508,
+      "unit": "mm"
+    },
+    "new_spur_wall_thickness": {
+      "v": 14.3,
+      "unit": "mm"
+    },
+    "subsea_tie_in_kp": "KP 19.6 on existing 20-inch Goldeneye pipeline",
+    "existing_goldeneye_total_offshore_length": {
+      "v": 101,
+      "unit": "km"
+    },
+    "existing_goldeneye_onshore_length": {
+      "v": 0.6,
+      "unit": "km"
+    },
+    "existing_goldeneye_reused_length": {
+      "v": 80,
+      "unit": "km"
+    },
+    "existing_goldeneye_od": {
+      "v": 20,
+      "unit": "in"
+    },
+    "existing_pipeline_installed_year": 2004,
+    "existing_pipeline_hc_freed_date": "May 2013 (cleaned to 5 ppmv oil-in-water, <1 kg solids, inhibited RX-5227 @ 1000 ppmv, 7-year protection life)",
+    "pipeline_maop": {
+      "v": 133,
+      "unit": "bara"
+    },
+    "riser_spool_design_pressure": {
+      "v": 132,
+      "unit": "barg"
+    },
+    "ssiv_scope": "Replace existing SSIV and umbilical (new umbilical routed via J-Tube J2); leave existing units in place",
+    "intelligent_pigging_status": "Deferred from FEED to Execute phase (UT + MFL planned Q2 2016, ~GBP 4M)",
+    "maturity_level": "feed_complete_hazop",
+    "completed_gates": [
+      {
+        "gate": "HAZID",
+        "completed_at": "2026-12-30T11:57:38-06:00",
+        "by": "ingest.reviewer"
+      },
+      {
+        "gate": "HAZOP_3_nodes_35_actions",
+        "completed_at": "2026-12-30T11:57:38-06:00",
+        "by": "ingest.reviewer"
+      },
+      {
+        "gate": "HDD_Geotech_Survey",
+        "completed_at": "2026-12-30T11:57:38-06:00",
+        "by": "ingest.reviewer"
+      },
+      {
+        "gate": "HC_Freeing_2013",
+        "completed_at": "2026-12-30T11:57:38-06:00",
+        "by": "ingest.reviewer"
+      }
+    ],
+    "aliases": [
+      "Goldeneye_Pipeline",
+      "SSIV",
+      "HDD_Landfall"
+    ]
+  },
+  "title": "CO2 Export Pipeline System (New 21.6 km Spur + Reused 80 km Goldeneye 20-inch Pipeline)",
+  "refs": [
+    "doc.p01",
+    "doc.p02",
+    "doc.p08",
+    "doc.p09"
+  ],
+  "tags": [
+    "offshore",
+    "pipeline"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:40-06:00",
+    "rationale": "Register common engineering aliases for system.offshore_pipeline",
+    "evidence": [
+      {
+        "kind": "statement",
+        "ref": "alias_registration"
+      }
+    ]
+  },
+  "field_provenance": {
+    "new_spur_length": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 31
+        }
+      ],
+      "kind": "sourced"
+    },
+    "onshore_approach_length": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 31
+        }
+      ],
+      "kind": "sourced"
+    },
+    "hdd_landfall_length": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 31
+        }
+      ],
+      "kind": "sourced"
+    },
+    "new_spur_od": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 120
+        }
+      ],
+      "kind": "sourced"
+    },
+    "new_spur_od_mm": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 38
+        }
+      ],
+      "kind": "sourced"
+    },
+    "new_spur_wall_thickness": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 38
+        }
+      ],
+      "kind": "sourced"
+    },
+    "subsea_tie_in_kp": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 35
+        }
+      ],
+      "kind": "sourced"
+    },
+    "existing_goldeneye_total_offshore_length": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 18,
+          "table": "Table 2-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "existing_goldeneye_onshore_length": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 18,
+          "table": "Table 2-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "existing_goldeneye_reused_length": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 16
+        }
+      ],
+      "kind": "sourced"
+    },
+    "existing_goldeneye_od": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 18,
+          "table": "Table 2-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "existing_pipeline_installed_year": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 17
+        }
+      ],
+      "kind": "sourced"
+    },
+    "existing_pipeline_hc_freed_date": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 121
+        }
+      ],
+      "kind": "sourced"
+    },
+    "pipeline_maop": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 127
+        }
+      ],
+      "kind": "sourced"
+    },
+    "riser_spool_design_pressure": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 122
+        }
+      ],
+      "kind": "sourced"
+    },
+    "ssiv_scope": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 122
+        }
+      ],
+      "kind": "sourced"
+    },
+    "intelligent_pigging_status": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P09",
+          "page": 10
+        }
+      ],
+      "kind": "sourced"
+    }
+  },
+  "materialized": true
+}

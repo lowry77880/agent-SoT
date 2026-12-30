@@ -1,0 +1,93 @@
+{
+  "id": "ra.well_dual_completion",
+  "kind": "rejected_alternative",
+  "history": [
+    "evt-0097"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "option": "Well Completion: Dual Completion",
+        "reason": "Extra wellhead and Xmas tree complexity/cost and restricted intervention (only one string accessible if Y-tool used) vs single tapered tubing.",
+        "evidence_refs": [
+          "P20.pdf p.115",
+          "P20.pdf p.121 (Section 6.2)"
+        ],
+        "decider": "Shell Wells Concept Select Team",
+        "phase": "Concept Select",
+        "reopen_conditions": [
+          "Injection rate turndown exceeds what multi-well single-tapered operation can accommodate"
+        ],
+        "decision_ref": "decision.well_completion_single_tapered",
+        "subsystem": "system.offshore_wells",
+        "topic": "well_completion"
+      },
+      "title": "Rejected: Well Completion: Dual Completion",
+      "refs": [
+        "decision.well_completion_single_tapered",
+        "system.offshore_wells"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:35-06:00",
+        "rationale": "Record rejected alternative ra.well_dual_completion",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P20.pdf p.115"
+          },
+          {
+            "kind": "document",
+            "ref": "P20.pdf p.121 (Section 6.2)"
+          }
+        ]
+      },
+      "event_id": "evt-0097"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "option": "Well Completion: Dual Completion",
+    "reason": "Extra wellhead and Xmas tree complexity/cost and restricted intervention (only one string accessible if Y-tool used) vs single tapered tubing.",
+    "evidence_refs": [
+      "P20.pdf p.115",
+      "P20.pdf p.121 (Section 6.2)"
+    ],
+    "decider": "Shell Wells Concept Select Team",
+    "phase": "Concept Select",
+    "reopen_conditions": [
+      "Injection rate turndown exceeds what multi-well single-tapered operation can accommodate"
+    ],
+    "decision_ref": "decision.well_completion_single_tapered",
+    "subsystem": "system.offshore_wells",
+    "topic": "well_completion"
+  },
+  "title": "Rejected: Well Completion: Dual Completion",
+  "refs": [
+    "decision.well_completion_single_tapered",
+    "system.offshore_wells"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:35-06:00",
+    "rationale": "Record rejected alternative ra.well_dual_completion",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P20.pdf p.115"
+      },
+      {
+        "kind": "document",
+        "ref": "P20.pdf p.121 (Section 6.2)"
+      }
+    ]
+  },
+  "materialized": true
+}

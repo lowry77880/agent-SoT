@@ -1,0 +1,65 @@
+{
+  "id": "decision.d04_gt13_upgrade",
+  "kind": "decision",
+  "history": [
+    "evt-0076"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "pcf": "D026",
+        "decision": "Implement Siemens CMF+ and SP7 efficiency/output upgrades on GT13",
+        "approved_date": "2015-10-08",
+        "phase": "Execution Preparation (late FEED)",
+        "capex_impact": "< GBP 5M",
+        "opex_impact": "GBP 590k/yr LTSA + GBP 5.8-7.5M fuel gas",
+        "caveat": "Requires 275kV export cable debottlenecking; not reflected in P18 BDEP App 2"
+      },
+      "title": "FEED Decision 4 (PCF D026): GT13 Gas Turbine Upgrade (CMF+ & SP7)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:31-06:00",
+        "rationale": "Record project decision decision.d04_gt13_upgrade",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P09.pdf#p19"
+          }
+        ]
+      },
+      "event_id": "evt-0076"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "pcf": "D026",
+    "decision": "Implement Siemens CMF+ and SP7 efficiency/output upgrades on GT13",
+    "approved_date": "2015-10-08",
+    "phase": "Execution Preparation (late FEED)",
+    "capex_impact": "< GBP 5M",
+    "opex_impact": "GBP 590k/yr LTSA + GBP 5.8-7.5M fuel gas",
+    "caveat": "Requires 275kV export cable debottlenecking; not reflected in P18 BDEP App 2"
+  },
+  "title": "FEED Decision 4 (PCF D026): GT13 Gas Turbine Upgrade (CMF+ & SP7)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:31-06:00",
+    "rationale": "Record project decision decision.d04_gt13_upgrade",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P09.pdf#p19"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,93 @@
+{
+  "id": "ra.methanol_from_peterhead",
+  "kind": "rejected_alternative",
+  "history": [
+    "evt-0093"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "option": "Supply Methanol from Peterhead via New 20 km 4-inch Piggy-Back Line & 2nd HDD",
+        "reason": "4-inch piggy-back line made bundle too large for single HDD tunnel, requiring a second HDD; reusing St Fergus MEG system saves GBP 15-20M CAPEX.",
+        "evidence_refs": [
+          "P09.pdf p.11",
+          "P09.pdf p.20 (PCF C002)"
+        ],
+        "decider": "Shell MoC Panel",
+        "phase": "FEED",
+        "reopen_conditions": [
+          "Existing 4-inch Goldeneye MEG pipeline or St Fergus MEG module fails integrity assessment"
+        ],
+        "decision_ref": "decision.d09_methanol_st_fergus",
+        "subsystem": "system.methanol_system",
+        "topic": "methanol_supply"
+      },
+      "title": "Rejected: Supply Methanol from Peterhead via New 20 km 4-inch Piggy-Back Line & 2nd HDD",
+      "refs": [
+        "decision.d09_methanol_st_fergus",
+        "system.methanol_system"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:34-06:00",
+        "rationale": "Record rejected alternative ra.methanol_from_peterhead",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P09.pdf p.11"
+          },
+          {
+            "kind": "document",
+            "ref": "P09.pdf p.20 (PCF C002)"
+          }
+        ]
+      },
+      "event_id": "evt-0093"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "option": "Supply Methanol from Peterhead via New 20 km 4-inch Piggy-Back Line & 2nd HDD",
+    "reason": "4-inch piggy-back line made bundle too large for single HDD tunnel, requiring a second HDD; reusing St Fergus MEG system saves GBP 15-20M CAPEX.",
+    "evidence_refs": [
+      "P09.pdf p.11",
+      "P09.pdf p.20 (PCF C002)"
+    ],
+    "decider": "Shell MoC Panel",
+    "phase": "FEED",
+    "reopen_conditions": [
+      "Existing 4-inch Goldeneye MEG pipeline or St Fergus MEG module fails integrity assessment"
+    ],
+    "decision_ref": "decision.d09_methanol_st_fergus",
+    "subsystem": "system.methanol_system",
+    "topic": "methanol_supply"
+  },
+  "title": "Rejected: Supply Methanol from Peterhead via New 20 km 4-inch Piggy-Back Line & 2nd HDD",
+  "refs": [
+    "decision.d09_methanol_st_fergus",
+    "system.methanol_system"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:34-06:00",
+    "rationale": "Record rejected alternative ra.methanol_from_peterhead",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P09.pdf p.11"
+      },
+      {
+        "kind": "document",
+        "ref": "P09.pdf p.20 (PCF C002)"
+      }
+    ]
+  },
+  "materialized": true
+}

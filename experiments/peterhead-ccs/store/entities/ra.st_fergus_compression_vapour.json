@@ -1,0 +1,83 @@
+{
+  "id": "ra.st_fergus_compression_vapour",
+  "kind": "rejected_alternative",
+  "history": [
+    "evt-0094"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "option": "Option 1: Blackhill/St Fergus HP Compression + Onshore 30 bara Vapour-Phase Pipeline",
+        "reason": "Splitting LP/HP compression across Peterhead and St Fergus with onshore vapour-phase routing around Peterhead was inferior to co-locating full compression at Peterhead with direct offshore spur.",
+        "evidence_refs": [
+          "P19.pdf p.5-9"
+        ],
+        "decider": "Shell / SSE Site Selection Team",
+        "phase": "Pre-FEED / Select",
+        "reopen_conditions": [
+          "Peterhead former tank farm plot becomes unavailable for HP compression"
+        ],
+        "decision_ref": "decision.site_selection_peterhead",
+        "subsystem": "system.compression_conditioning",
+        "topic": "site_selection"
+      },
+      "title": "Rejected: Option 1: Blackhill/St Fergus HP Compression + Onshore 30 bara Vapour-Phase Pipeline",
+      "refs": [
+        "decision.site_selection_peterhead",
+        "system.compression_conditioning"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:35-06:00",
+        "rationale": "Record rejected alternative ra.st_fergus_compression_vapour",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P19.pdf p.5-9"
+          }
+        ]
+      },
+      "event_id": "evt-0094"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "option": "Option 1: Blackhill/St Fergus HP Compression + Onshore 30 bara Vapour-Phase Pipeline",
+    "reason": "Splitting LP/HP compression across Peterhead and St Fergus with onshore vapour-phase routing around Peterhead was inferior to co-locating full compression at Peterhead with direct offshore spur.",
+    "evidence_refs": [
+      "P19.pdf p.5-9"
+    ],
+    "decider": "Shell / SSE Site Selection Team",
+    "phase": "Pre-FEED / Select",
+    "reopen_conditions": [
+      "Peterhead former tank farm plot becomes unavailable for HP compression"
+    ],
+    "decision_ref": "decision.site_selection_peterhead",
+    "subsystem": "system.compression_conditioning",
+    "topic": "site_selection"
+  },
+  "title": "Rejected: Option 1: Blackhill/St Fergus HP Compression + Onshore 30 bara Vapour-Phase Pipeline",
+  "refs": [
+    "decision.site_selection_peterhead",
+    "system.compression_conditioning"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:35-06:00",
+    "rationale": "Record rejected alternative ra.st_fergus_compression_vapour",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P19.pdf p.5-9"
+      }
+    ]
+  },
+  "materialized": true
+}

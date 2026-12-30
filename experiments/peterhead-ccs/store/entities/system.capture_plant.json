@@ -1,0 +1,1012 @@
+{
+  "id": "system.capture_plant",
+  "kind": "system",
+  "history": [
+    "evt-0047",
+    "evt-0112",
+    "evt-0122"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "technology": "Post-combustion amine absorption (Shell Cansolv DC201 solvent)",
+        "parasitic_load": {
+          "v": 16.5,
+          "unit": "MWe"
+        },
+        "flue_gas_inlet_pressure_normal": {
+          "v": 1.013,
+          "unit": "bara"
+        },
+        "flue_gas_inlet_pressure_max": {
+          "v": 1.04,
+          "unit": "bara"
+        },
+        "scr_nox_outlet_target": {
+          "v": 1,
+          "unit": "ppmv"
+        },
+        "nh3_pretreatment_design": {
+          "v": 5,
+          "unit": "ppmw"
+        },
+        "nh3_pretreatment_expected": {
+          "v": 2,
+          "unit": "ppmw"
+        },
+        "produced_co2_target_purity": {
+          "v": 98,
+          "unit": "mol%"
+        },
+        "produced_co2_h2o_before_dehyd": {
+          "v": 2,
+          "unit": "mol%"
+        },
+        "produced_co2_o2_before_deox": {
+          "v": 20,
+          "unit": "ppmv"
+        },
+        "wwtp_acid_wash_disposal": "Simplified bio-treater WWTP + offsite UK incineration of acid wash effluent (late-FEED Decision 6; P02 BDEP still shows complex onsite bio-treater)",
+        "wwtp_maintenance_export_flow": {
+          "v": 27.8,
+          "unit": "m3/h"
+        },
+        "location": "Peterhead Power Station (adjacent to GT13)"
+      },
+      "title": "Carbon Capture Plant (Cansolv DC201 Amine + Simplified WWTP)",
+      "refs": [
+        "doc.p01",
+        "doc.p02",
+        "doc.p08",
+        "doc.p09",
+        "doc.p19"
+      ],
+      "tags": [
+        "onshore",
+        "capture"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:26-06:00",
+        "rationale": "Ingest Cansolv DC201 Carbon Capture Plant parameters and flag WWTP BDEP vs Decision 6 conflict",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P01.pdf#p5"
+          },
+          {
+            "kind": "document",
+            "ref": "P01.pdf#p46"
+          },
+          {
+            "kind": "document",
+            "ref": "P02.pdf#p104"
+          },
+          {
+            "kind": "document",
+            "ref": "P02.pdf#p158"
+          },
+          {
+            "kind": "document",
+            "ref": "P09.pdf#p9"
+          }
+        ]
+      },
+      "event_id": "evt-0047",
+      "field_provenance": {
+        "technology": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 30
+            }
+          ],
+          "kind": "sourced"
+        },
+        "parasitic_load": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "flue_gas_inlet_pressure_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-2"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "flue_gas_inlet_pressure_max": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-2"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "scr_nox_outlet_target": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 72
+            }
+          ],
+          "kind": "sourced"
+        },
+        "nh3_pretreatment_design": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-2 Note 2"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "nh3_pretreatment_expected": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-2 Note 2"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "produced_co2_target_purity": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 158
+            }
+          ],
+          "kind": "sourced"
+        },
+        "produced_co2_h2o_before_dehyd": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 158
+            }
+          ],
+          "kind": "sourced"
+        },
+        "produced_co2_o2_before_deox": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 158
+            }
+          ],
+          "kind": "sourced"
+        },
+        "wwtp_acid_wash_disposal": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P09",
+              "page": 9,
+              "ref": "Decision 6"
+            },
+            {
+              "document": "P08",
+              "page": 22
+            }
+          ],
+          "competing": [
+            {
+              "value": "Complex on-site bio-treater WWTP treating amine acid wash effluent",
+              "source": {
+                "document": "P02",
+                "page": 104
+              }
+            },
+            {
+              "value": "Simplified WWTP + offsite incineration of acid wash effluent",
+              "source": {
+                "document": "P09",
+                "page": 9
+              }
+            }
+          ],
+          "rationale": "P09 p.9 explicitly notes late-FEED WWTP simplification is not reflected in P02 (BDEP 11.003)."
+        },
+        "wwtp_maintenance_export_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 104
+            }
+          ],
+          "kind": "sourced"
+        },
+        "location": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P19",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "technology": "Post-combustion amine absorption (Shell Cansolv DC201 solvent)",
+        "parasitic_load": {
+          "v": 16.5,
+          "unit": "MWe"
+        },
+        "flue_gas_inlet_pressure_normal": {
+          "v": 1.013,
+          "unit": "bara"
+        },
+        "flue_gas_inlet_pressure_max": {
+          "v": 1.04,
+          "unit": "bara"
+        },
+        "scr_nox_outlet_target": {
+          "v": 1,
+          "unit": "ppmv"
+        },
+        "nh3_pretreatment_design": {
+          "v": 5,
+          "unit": "ppmw"
+        },
+        "nh3_pretreatment_expected": {
+          "v": 2,
+          "unit": "ppmw"
+        },
+        "produced_co2_target_purity": {
+          "v": 98,
+          "unit": "mol%"
+        },
+        "produced_co2_h2o_before_dehyd": {
+          "v": 2,
+          "unit": "mol%"
+        },
+        "produced_co2_o2_before_deox": {
+          "v": 20,
+          "unit": "ppmv"
+        },
+        "wwtp_acid_wash_disposal": "Simplified bio-treater WWTP + offsite UK incineration of acid wash effluent (late-FEED Decision 6; P02 BDEP still shows complex onsite bio-treater)",
+        "wwtp_maintenance_export_flow": {
+          "v": 27.8,
+          "unit": "m3/h"
+        },
+        "location": "Peterhead Power Station (adjacent to GT13)",
+        "maturity_level": "feed_complete_hazop",
+        "completed_gates": [
+          {
+            "gate": "HAZID",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "HAZOP_44_nodes_594_actions",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "TCM_Mongstad_DC201_Pilot",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          }
+        ]
+      },
+      "title": "Carbon Capture Plant (Cansolv DC201 Amine + Simplified WWTP)",
+      "refs": [
+        "doc.p01",
+        "doc.p02",
+        "doc.p08",
+        "doc.p09",
+        "doc.p19"
+      ],
+      "tags": [
+        "onshore",
+        "capture"
+      ],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:38-06:00",
+        "rationale": "Record end-of-FEED maturity level (feed_complete_hazop) and completed gates for system.capture_plant (P08 pp.79-80)",
+        "evidence": []
+      },
+      "event_id": "evt-0112",
+      "field_provenance": {
+        "technology": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 30
+            }
+          ],
+          "kind": "sourced"
+        },
+        "parasitic_load": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "flue_gas_inlet_pressure_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-2"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "flue_gas_inlet_pressure_max": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-2"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "scr_nox_outlet_target": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 72
+            }
+          ],
+          "kind": "sourced"
+        },
+        "nh3_pretreatment_design": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-2 Note 2"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "nh3_pretreatment_expected": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-2 Note 2"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "produced_co2_target_purity": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 158
+            }
+          ],
+          "kind": "sourced"
+        },
+        "produced_co2_h2o_before_dehyd": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 158
+            }
+          ],
+          "kind": "sourced"
+        },
+        "produced_co2_o2_before_deox": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 158
+            }
+          ],
+          "kind": "sourced"
+        },
+        "wwtp_acid_wash_disposal": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P09",
+              "page": 9,
+              "ref": "Decision 6"
+            },
+            {
+              "document": "P08",
+              "page": 22
+            }
+          ],
+          "competing": [
+            {
+              "value": "Complex on-site bio-treater WWTP treating amine acid wash effluent",
+              "source": {
+                "document": "P02",
+                "page": 104
+              }
+            },
+            {
+              "value": "Simplified WWTP + offsite incineration of acid wash effluent",
+              "source": {
+                "document": "P09",
+                "page": 9
+              }
+            }
+          ],
+          "rationale": "P09 p.9 explicitly notes late-FEED WWTP simplification is not reflected in P02 (BDEP 11.003)."
+        },
+        "wwtp_maintenance_export_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 104
+            }
+          ],
+          "kind": "sourced"
+        },
+        "location": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P19",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "technology": "Post-combustion amine absorption (Shell Cansolv DC201 solvent)",
+        "parasitic_load": {
+          "v": 16.5,
+          "unit": "MWe"
+        },
+        "flue_gas_inlet_pressure_normal": {
+          "v": 1.013,
+          "unit": "bara"
+        },
+        "flue_gas_inlet_pressure_max": {
+          "v": 1.04,
+          "unit": "bara"
+        },
+        "scr_nox_outlet_target": {
+          "v": 1,
+          "unit": "ppmv"
+        },
+        "nh3_pretreatment_design": {
+          "v": 5,
+          "unit": "ppmw"
+        },
+        "nh3_pretreatment_expected": {
+          "v": 2,
+          "unit": "ppmw"
+        },
+        "produced_co2_target_purity": {
+          "v": 98,
+          "unit": "mol%"
+        },
+        "produced_co2_h2o_before_dehyd": {
+          "v": 2,
+          "unit": "mol%"
+        },
+        "produced_co2_o2_before_deox": {
+          "v": 20,
+          "unit": "ppmv"
+        },
+        "wwtp_acid_wash_disposal": "Simplified bio-treater WWTP + offsite UK incineration of acid wash effluent (late-FEED Decision 6; P02 BDEP still shows complex onsite bio-treater)",
+        "wwtp_maintenance_export_flow": {
+          "v": 27.8,
+          "unit": "m3/h"
+        },
+        "location": "Peterhead Power Station (adjacent to GT13)",
+        "maturity_level": "feed_complete_hazop",
+        "completed_gates": [
+          {
+            "gate": "HAZID",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "HAZOP_44_nodes_594_actions",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "TCM_Mongstad_DC201_Pilot",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          }
+        ],
+        "aliases": [
+          "CCP",
+          "Cansolv",
+          "WWTP"
+        ]
+      },
+      "title": "Carbon Capture Plant (Cansolv DC201 Amine + Simplified WWTP)",
+      "refs": [
+        "doc.p01",
+        "doc.p02",
+        "doc.p08",
+        "doc.p09",
+        "doc.p19"
+      ],
+      "tags": [
+        "onshore",
+        "capture"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:40-06:00",
+        "rationale": "Register common engineering aliases for system.capture_plant",
+        "evidence": [
+          {
+            "kind": "statement",
+            "ref": "alias_registration"
+          }
+        ]
+      },
+      "event_id": "evt-0122",
+      "field_provenance": {
+        "technology": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 30
+            }
+          ],
+          "kind": "sourced"
+        },
+        "parasitic_load": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "flue_gas_inlet_pressure_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-2"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "flue_gas_inlet_pressure_max": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-2"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "scr_nox_outlet_target": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 72
+            }
+          ],
+          "kind": "sourced"
+        },
+        "nh3_pretreatment_design": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-2 Note 2"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "nh3_pretreatment_expected": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-2 Note 2"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "produced_co2_target_purity": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 158
+            }
+          ],
+          "kind": "sourced"
+        },
+        "produced_co2_h2o_before_dehyd": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 158
+            }
+          ],
+          "kind": "sourced"
+        },
+        "produced_co2_o2_before_deox": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 158
+            }
+          ],
+          "kind": "sourced"
+        },
+        "wwtp_acid_wash_disposal": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P09",
+              "page": 9,
+              "ref": "Decision 6"
+            },
+            {
+              "document": "P08",
+              "page": 22
+            }
+          ],
+          "competing": [
+            {
+              "value": "Complex on-site bio-treater WWTP treating amine acid wash effluent",
+              "source": {
+                "document": "P02",
+                "page": 104
+              }
+            },
+            {
+              "value": "Simplified WWTP + offsite incineration of acid wash effluent",
+              "source": {
+                "document": "P09",
+                "page": 9
+              }
+            }
+          ],
+          "rationale": "P09 p.9 explicitly notes late-FEED WWTP simplification is not reflected in P02 (BDEP 11.003)."
+        },
+        "wwtp_maintenance_export_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 104
+            }
+          ],
+          "kind": "sourced"
+        },
+        "location": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P19",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    }
+  },
+  "version": 3,
+  "status": "Preliminary",
+  "data": {
+    "technology": "Post-combustion amine absorption (Shell Cansolv DC201 solvent)",
+    "parasitic_load": {
+      "v": 16.5,
+      "unit": "MWe"
+    },
+    "flue_gas_inlet_pressure_normal": {
+      "v": 1.013,
+      "unit": "bara"
+    },
+    "flue_gas_inlet_pressure_max": {
+      "v": 1.04,
+      "unit": "bara"
+    },
+    "scr_nox_outlet_target": {
+      "v": 1,
+      "unit": "ppmv"
+    },
+    "nh3_pretreatment_design": {
+      "v": 5,
+      "unit": "ppmw"
+    },
+    "nh3_pretreatment_expected": {
+      "v": 2,
+      "unit": "ppmw"
+    },
+    "produced_co2_target_purity": {
+      "v": 98,
+      "unit": "mol%"
+    },
+    "produced_co2_h2o_before_dehyd": {
+      "v": 2,
+      "unit": "mol%"
+    },
+    "produced_co2_o2_before_deox": {
+      "v": 20,
+      "unit": "ppmv"
+    },
+    "wwtp_acid_wash_disposal": "Simplified bio-treater WWTP + offsite UK incineration of acid wash effluent (late-FEED Decision 6; P02 BDEP still shows complex onsite bio-treater)",
+    "wwtp_maintenance_export_flow": {
+      "v": 27.8,
+      "unit": "m3/h"
+    },
+    "location": "Peterhead Power Station (adjacent to GT13)",
+    "maturity_level": "feed_complete_hazop",
+    "completed_gates": [
+      {
+        "gate": "HAZID",
+        "completed_at": "2026-12-30T11:57:38-06:00",
+        "by": "ingest.reviewer"
+      },
+      {
+        "gate": "HAZOP_44_nodes_594_actions",
+        "completed_at": "2026-12-30T11:57:38-06:00",
+        "by": "ingest.reviewer"
+      },
+      {
+        "gate": "TCM_Mongstad_DC201_Pilot",
+        "completed_at": "2026-12-30T11:57:38-06:00",
+        "by": "ingest.reviewer"
+      }
+    ],
+    "aliases": [
+      "CCP",
+      "Cansolv",
+      "WWTP"
+    ]
+  },
+  "title": "Carbon Capture Plant (Cansolv DC201 Amine + Simplified WWTP)",
+  "refs": [
+    "doc.p01",
+    "doc.p02",
+    "doc.p08",
+    "doc.p09",
+    "doc.p19"
+  ],
+  "tags": [
+    "onshore",
+    "capture"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:40-06:00",
+    "rationale": "Register common engineering aliases for system.capture_plant",
+    "evidence": [
+      {
+        "kind": "statement",
+        "ref": "alias_registration"
+      }
+    ]
+  },
+  "field_provenance": {
+    "technology": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 30
+        }
+      ],
+      "kind": "sourced"
+    },
+    "parasitic_load": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 5,
+          "table": "Table ES-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "flue_gas_inlet_pressure_normal": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 46,
+          "table": "Table 5-2"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "flue_gas_inlet_pressure_max": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 46,
+          "table": "Table 5-2"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "scr_nox_outlet_target": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 72
+        }
+      ],
+      "kind": "sourced"
+    },
+    "nh3_pretreatment_design": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 46,
+          "table": "Table 5-2 Note 2"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "nh3_pretreatment_expected": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 46,
+          "table": "Table 5-2 Note 2"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "produced_co2_target_purity": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 158
+        }
+      ],
+      "kind": "sourced"
+    },
+    "produced_co2_h2o_before_dehyd": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 158
+        }
+      ],
+      "kind": "sourced"
+    },
+    "produced_co2_o2_before_deox": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 158
+        }
+      ],
+      "kind": "sourced"
+    },
+    "wwtp_acid_wash_disposal": {
+      "kind": "conflicted",
+      "sources": [
+        {
+          "document": "P09",
+          "page": 9,
+          "ref": "Decision 6"
+        },
+        {
+          "document": "P08",
+          "page": 22
+        }
+      ],
+      "competing": [
+        {
+          "value": "Complex on-site bio-treater WWTP treating amine acid wash effluent",
+          "source": {
+            "document": "P02",
+            "page": 104
+          }
+        },
+        {
+          "value": "Simplified WWTP + offsite incineration of acid wash effluent",
+          "source": {
+            "document": "P09",
+            "page": 9
+          }
+        }
+      ],
+      "rationale": "P09 p.9 explicitly notes late-FEED WWTP simplification is not reflected in P02 (BDEP 11.003)."
+    },
+    "wwtp_maintenance_export_flow": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 104
+        }
+      ],
+      "kind": "sourced"
+    },
+    "location": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P19",
+          "page": 9
+        }
+      ],
+      "kind": "sourced"
+    }
+  },
+  "materialized": true
+}

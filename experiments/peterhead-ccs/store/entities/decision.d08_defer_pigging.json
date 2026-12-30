@@ -1,0 +1,61 @@
+{
+  "id": "decision.d08_defer_pigging",
+  "kind": "decision",
+  "history": [
+    "evt-0080"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "pcf": "C001",
+        "decision": "Defer GBP 4M UT+MFL intelligent pigging of existing 20-inch Goldeneye pipeline from early FEED to Execute phase",
+        "approved_date": "2014-01-23",
+        "phase": "FEED",
+        "capex_impact": "Neutral (GBP 4M shifted in time)"
+      },
+      "title": "FEED Decision 8 (PCF C001): Defer Existing Pipeline Intelligent Pigging to Execute",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:32-06:00",
+        "rationale": "Record project decision decision.d08_defer_pigging",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P09.pdf#p10-11"
+          }
+        ]
+      },
+      "event_id": "evt-0080"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "pcf": "C001",
+    "decision": "Defer GBP 4M UT+MFL intelligent pigging of existing 20-inch Goldeneye pipeline from early FEED to Execute phase",
+    "approved_date": "2014-01-23",
+    "phase": "FEED",
+    "capex_impact": "Neutral (GBP 4M shifted in time)"
+  },
+  "title": "FEED Decision 8 (PCF C001): Defer Existing Pipeline Intelligent Pigging to Execute",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:32-06:00",
+    "rationale": "Record project decision decision.d08_defer_pigging",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P09.pdf#p10-11"
+      }
+    ]
+  },
+  "materialized": true
+}

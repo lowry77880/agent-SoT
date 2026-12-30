@@ -1,0 +1,59 @@
+{
+  "id": "decision.pre_feed_10yr_life",
+  "kind": "decision",
+  "history": [
+    "evt-0068"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "status": "superseded",
+        "superseded_by": "decision.d02_design_life_15yr",
+        "phase": "Pre-FEED",
+        "summary": "Original 10-year operating period based on remaining service life of existing assets; superseded in FEED by 15-year extension (PCF D018)."
+      },
+      "title": "Superseded Pre-FEED: 10-Year Project Design Life",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:30-06:00",
+        "rationale": "Record project decision decision.pre_feed_10yr_life",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P09.pdf#p6-7"
+          }
+        ]
+      },
+      "event_id": "evt-0068"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "status": "superseded",
+    "superseded_by": "decision.d02_design_life_15yr",
+    "phase": "Pre-FEED",
+    "summary": "Original 10-year operating period based on remaining service life of existing assets; superseded in FEED by 15-year extension (PCF D018)."
+  },
+  "title": "Superseded Pre-FEED: 10-Year Project Design Life",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:30-06:00",
+    "rationale": "Record project decision decision.pre_feed_10yr_life",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P09.pdf#p6-7"
+      }
+    ]
+  },
+  "materialized": true
+}

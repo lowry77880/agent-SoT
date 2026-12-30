@@ -1,0 +1,61 @@
+{
+  "id": "decision.d10_w2w_vessel",
+  "kind": "decision",
+  "history": [
+    "evt-0082"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "pcf": "n/a",
+        "decision": "Select Walk-to-Work (W2W) accommodation vessel to support Goldeneye offshore construction (cheapest option)",
+        "approved_date": "2014-02",
+        "phase": "FEED",
+        "capex_impact": "GBP 15M to 20M (absolute)"
+      },
+      "title": "FEED Decision 10: Walk-to-Work (W2W) Accommodation Vessel for Offshore Execution",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:32-06:00",
+        "rationale": "Record project decision decision.d10_w2w_vessel",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P09.pdf#p20"
+          }
+        ]
+      },
+      "event_id": "evt-0082"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "pcf": "n/a",
+    "decision": "Select Walk-to-Work (W2W) accommodation vessel to support Goldeneye offshore construction (cheapest option)",
+    "approved_date": "2014-02",
+    "phase": "FEED",
+    "capex_impact": "GBP 15M to 20M (absolute)"
+  },
+  "title": "FEED Decision 10: Walk-to-Work (W2W) Accommodation Vessel for Offshore Execution",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:32-06:00",
+    "rationale": "Record project decision decision.d10_w2w_vessel",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P09.pdf#p20"
+      }
+    ]
+  },
+  "materialized": true
+}

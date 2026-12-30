@@ -1,0 +1,632 @@
+{
+  "id": "doc.p17",
+  "kind": "document",
+  "history": [
+    "evt-0038",
+    "evt-0039"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "doc_id": "P17",
+        "kkd": "11.077",
+        "file": "P17.pdf",
+        "revision": "K03",
+        "issue_date": "15/01/2016",
+        "page_count": 50,
+        "text_parsed_pages": 50,
+        "image_only_pages_count": 0,
+        "image_only_pages": [],
+        "sha256": "48db77b0f118e158be08fa4d92a30ce88f7c9ae6006622df042f82f5a912026b",
+        "bytes": 1831882,
+        "url": "https://assets.publishing.service.gov.uk/media/5a7f101440f0b62305b84d71/11.077_-_Surveillance_Metering_Allocation_Strategy_and_Design_Package.pdf"
+      },
+      "title": "P17: 11.077 - Surveillance Metering Allocation Strategy and Design Package",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:25-06:00",
+        "rationale": "Register source document P17 (KKD 11.077, Rev K03, 50 pages)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P17.pdf@K03"
+          }
+        ]
+      },
+      "event_id": "evt-0038"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "doc_id": "P17",
+        "kkd": "11.077",
+        "file": "P17.pdf",
+        "revision": "K03",
+        "issue_date": "15/01/2016",
+        "page_count": 50,
+        "text_parsed_pages": 50,
+        "image_only_pages_count": 0,
+        "image_only_pages": [],
+        "sha256": "48db77b0f118e158be08fa4d92a30ce88f7c9ae6006622df042f82f5a912026b",
+        "bytes": 1831882,
+        "url": "https://assets.publishing.service.gov.uk/media/5a7f101440f0b62305b84d71/11.077_-_Surveillance_Metering_Allocation_Strategy_and_Design_Package.pdf",
+        "page_coverage": [
+          {
+            "page": 1,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 2,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 3,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 4,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 5,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 6,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 7,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 8,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 9,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 10,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 11,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 12,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 13,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 14,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 15,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 16,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 17,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 18,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 19,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 20,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 21,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 22,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "system.metering_allocation"
+            ]
+          },
+          {
+            "page": 23,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 24,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 25,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 26,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "hold.cfd_eu_ets_metering_uncertainty"
+            ]
+          },
+          {
+            "page": 27,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 28,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 29,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 30,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 31,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 32,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 33,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "requirement.eu_ets_metering"
+            ]
+          },
+          {
+            "page": 34,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 35,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 36,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 37,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 38,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 39,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 40,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 41,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 42,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 43,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 44,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 45,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 46,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 47,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 48,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 49,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 50,
+            "state": "text_parsed",
+            "confidence": 1.0
+          }
+        ]
+      },
+      "title": "P17: 11.077 - Surveillance Metering Allocation Strategy and Design Package",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:25-06:00",
+        "rationale": "Record per-page poppler pdftotext extraction coverage for P17 (50 text_parsed, 0 unparsed_image_only)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "artifact_coverage"
+          }
+        ]
+      },
+      "event_id": "evt-0039"
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "doc_id": "P17",
+    "kkd": "11.077",
+    "file": "P17.pdf",
+    "revision": "K03",
+    "issue_date": "15/01/2016",
+    "page_count": 50,
+    "text_parsed_pages": 50,
+    "image_only_pages_count": 0,
+    "image_only_pages": [],
+    "sha256": "48db77b0f118e158be08fa4d92a30ce88f7c9ae6006622df042f82f5a912026b",
+    "bytes": 1831882,
+    "url": "https://assets.publishing.service.gov.uk/media/5a7f101440f0b62305b84d71/11.077_-_Surveillance_Metering_Allocation_Strategy_and_Design_Package.pdf",
+    "page_coverage": [
+      {
+        "page": 1,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 2,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 3,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 4,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 5,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 6,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 7,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 8,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 9,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 10,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 11,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 12,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 13,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 14,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 15,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 16,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 17,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 18,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 19,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 20,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 21,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 22,
+        "state": "text_parsed",
+        "confidence": 1.0,
+        "linked_entities": [
+          "system.metering_allocation"
+        ]
+      },
+      {
+        "page": 23,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 24,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 25,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 26,
+        "state": "text_parsed",
+        "confidence": 1.0,
+        "linked_entities": [
+          "hold.cfd_eu_ets_metering_uncertainty"
+        ]
+      },
+      {
+        "page": 27,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 28,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 29,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 30,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 31,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 32,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 33,
+        "state": "text_parsed",
+        "confidence": 1.0,
+        "linked_entities": [
+          "requirement.eu_ets_metering"
+        ]
+      },
+      {
+        "page": 34,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 35,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 36,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 37,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 38,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 39,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 40,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 41,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 42,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 43,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 44,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 45,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 46,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 47,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 48,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 49,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 50,
+        "state": "text_parsed",
+        "confidence": 1.0
+      }
+    ]
+  },
+  "title": "P17: 11.077 - Surveillance Metering Allocation Strategy and Design Package",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:25-06:00",
+    "rationale": "Record per-page poppler pdftotext extraction coverage for P17 (50 text_parsed, 0 unparsed_image_only)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "artifact_coverage"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,782 @@
+{
+  "id": "doc.p16",
+  "kind": "document",
+  "history": [
+    "evt-0036",
+    "evt-0037"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "doc_id": "P16",
+        "kkd": "11.005",
+        "file": "P16.pdf",
+        "revision": "K02",
+        "issue_date": "15/05/2015",
+        "page_count": 66,
+        "text_parsed_pages": 66,
+        "image_only_pages_count": 0,
+        "image_only_pages": [],
+        "sha256": "3079d687f24aad39596a1e1a57ccf504c95d1b1ce3aef51ed8d104905f94e074",
+        "bytes": 1111781,
+        "url": "https://assets.publishing.service.gov.uk/media/5a80178bed915d74e33f8656/11.005_-_Operations_and_Maintenance_Philosophy.pdf"
+      },
+      "title": "P16: 11.005 - Operations and Maintenance Philosophy",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:25-06:00",
+        "rationale": "Register source document P16 (KKD 11.005, Rev K02, 66 pages)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P16.pdf@K02"
+          }
+        ]
+      },
+      "event_id": "evt-0036"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "doc_id": "P16",
+        "kkd": "11.005",
+        "file": "P16.pdf",
+        "revision": "K02",
+        "issue_date": "15/05/2015",
+        "page_count": 66,
+        "text_parsed_pages": 66,
+        "image_only_pages_count": 0,
+        "image_only_pages": [],
+        "sha256": "3079d687f24aad39596a1e1a57ccf504c95d1b1ce3aef51ed8d104905f94e074",
+        "bytes": 1111781,
+        "url": "https://assets.publishing.service.gov.uk/media/5a80178bed915d74e33f8656/11.005_-_Operations_and_Maintenance_Philosophy.pdf",
+        "page_coverage": [
+          {
+            "page": 1,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 2,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 3,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 4,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 5,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 6,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 7,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 8,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 9,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 10,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 11,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 12,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 13,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 14,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 15,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 16,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 17,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 18,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 19,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 20,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 21,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 22,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 23,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 24,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 25,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 26,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 27,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 28,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 29,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "system.om_economics",
+              "hold.platform_diesel_spof"
+            ]
+          },
+          {
+            "page": 30,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 31,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 32,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 33,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 34,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 35,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 36,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 37,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 38,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 39,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 40,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 41,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 42,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 43,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 44,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 45,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 46,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 47,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 48,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 49,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 50,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 51,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 52,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 53,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 54,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 55,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 56,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 57,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 58,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 59,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 60,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 61,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 62,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 63,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 64,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 65,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 66,
+            "state": "text_parsed",
+            "confidence": 1.0
+          }
+        ]
+      },
+      "title": "P16: 11.005 - Operations and Maintenance Philosophy",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:25-06:00",
+        "rationale": "Record per-page poppler pdftotext extraction coverage for P16 (66 text_parsed, 0 unparsed_image_only)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "artifact_coverage"
+          }
+        ]
+      },
+      "event_id": "evt-0037"
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "doc_id": "P16",
+    "kkd": "11.005",
+    "file": "P16.pdf",
+    "revision": "K02",
+    "issue_date": "15/05/2015",
+    "page_count": 66,
+    "text_parsed_pages": 66,
+    "image_only_pages_count": 0,
+    "image_only_pages": [],
+    "sha256": "3079d687f24aad39596a1e1a57ccf504c95d1b1ce3aef51ed8d104905f94e074",
+    "bytes": 1111781,
+    "url": "https://assets.publishing.service.gov.uk/media/5a80178bed915d74e33f8656/11.005_-_Operations_and_Maintenance_Philosophy.pdf",
+    "page_coverage": [
+      {
+        "page": 1,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 2,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 3,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 4,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 5,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 6,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 7,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 8,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 9,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 10,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 11,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 12,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 13,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 14,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 15,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 16,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 17,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 18,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 19,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 20,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 21,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 22,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 23,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 24,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 25,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 26,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 27,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 28,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 29,
+        "state": "text_parsed",
+        "confidence": 1.0,
+        "linked_entities": [
+          "system.om_economics",
+          "hold.platform_diesel_spof"
+        ]
+      },
+      {
+        "page": 30,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 31,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 32,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 33,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 34,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 35,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 36,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 37,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 38,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 39,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 40,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 41,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 42,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 43,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 44,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 45,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 46,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 47,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 48,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 49,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 50,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 51,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 52,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 53,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 54,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 55,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 56,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 57,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 58,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 59,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 60,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 61,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 62,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 63,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 64,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 65,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 66,
+        "state": "text_parsed",
+        "confidence": 1.0
+      }
+    ]
+  },
+  "title": "P16: 11.005 - Operations and Maintenance Philosophy",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:25-06:00",
+    "rationale": "Record per-page poppler pdftotext extraction coverage for P16 (66 text_parsed, 0 unparsed_image_only)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "artifact_coverage"
+      }
+    ]
+  },
+  "materialized": true
+}

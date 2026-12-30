@@ -1,0 +1,1534 @@
+{
+  "id": "doc.p15",
+  "kind": "document",
+  "history": [
+    "evt-0034",
+    "evt-0035"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "doc_id": "P15",
+        "kkd": "11.128",
+        "file": "P15.pdf",
+        "revision": "K03",
+        "issue_date": "01/07/2015",
+        "page_count": 140,
+        "text_parsed_pages": 140,
+        "image_only_pages_count": 0,
+        "image_only_pages": [],
+        "sha256": "757e342e9e3d9a707bcc04393eb22fe7598d42cf12ca99251acbc07661e99944",
+        "bytes": 5165881,
+        "url": "https://assets.publishing.service.gov.uk/media/5a7f717ce5274a2e87db5e28/DECC_Ready_-_KKD_11.128_Storage_Development_Plan.pdf"
+      },
+      "title": "P15: 11.128 Storage Development Plan",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:24-06:00",
+        "rationale": "Register source document P15 (KKD 11.128, Rev K03, 140 pages)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P15.pdf@K03"
+          }
+        ]
+      },
+      "event_id": "evt-0034"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "doc_id": "P15",
+        "kkd": "11.128",
+        "file": "P15.pdf",
+        "revision": "K03",
+        "issue_date": "01/07/2015",
+        "page_count": 140,
+        "text_parsed_pages": 140,
+        "image_only_pages_count": 0,
+        "image_only_pages": [],
+        "sha256": "757e342e9e3d9a707bcc04393eb22fe7598d42cf12ca99251acbc07661e99944",
+        "bytes": 5165881,
+        "url": "https://assets.publishing.service.gov.uk/media/5a7f717ce5274a2e87db5e28/DECC_Ready_-_KKD_11.128_Storage_Development_Plan.pdf",
+        "page_coverage": [
+          {
+            "page": 1,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 2,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 3,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 4,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 5,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 6,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 7,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 8,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 9,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "system.goldeneye_storage",
+              "requirement.storage_capacity"
+            ]
+          },
+          {
+            "page": 10,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 11,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 12,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "system.goldeneye_storage"
+            ]
+          },
+          {
+            "page": 13,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 14,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 15,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 16,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 17,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 18,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 19,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 20,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 21,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 22,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 23,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 24,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 25,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 26,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 27,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 28,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 29,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 30,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 31,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 32,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 33,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 34,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 35,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 36,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 37,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 38,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 39,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 40,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 41,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 42,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 43,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 44,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 45,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 46,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 47,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 48,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 49,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 50,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 51,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 52,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 53,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 54,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 55,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 56,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 57,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 58,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 59,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 60,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 61,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 62,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 63,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 64,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 65,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 66,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 67,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 68,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 69,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 70,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 71,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 72,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 73,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 74,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 75,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 76,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 77,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 78,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 79,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 80,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 81,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 82,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 83,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 84,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 85,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 86,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 87,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 88,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "spec.co2_export"
+            ]
+          },
+          {
+            "page": 89,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 90,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 91,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 92,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 93,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 94,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 95,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 96,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 97,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 98,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 99,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 100,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 101,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 102,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 103,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 104,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 105,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 106,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 107,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 108,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 109,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 110,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 111,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 112,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 113,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 114,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 115,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 116,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 117,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 118,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 119,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 120,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 121,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 122,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 123,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 124,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 125,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 126,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 127,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 128,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 129,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 130,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 131,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 132,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 133,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 134,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 135,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 136,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 137,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 138,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 139,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 140,
+            "state": "text_parsed",
+            "confidence": 1.0
+          }
+        ]
+      },
+      "title": "P15: 11.128 Storage Development Plan",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:25-06:00",
+        "rationale": "Record per-page poppler pdftotext extraction coverage for P15 (140 text_parsed, 0 unparsed_image_only)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "artifact_coverage"
+          }
+        ]
+      },
+      "event_id": "evt-0035"
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "doc_id": "P15",
+    "kkd": "11.128",
+    "file": "P15.pdf",
+    "revision": "K03",
+    "issue_date": "01/07/2015",
+    "page_count": 140,
+    "text_parsed_pages": 140,
+    "image_only_pages_count": 0,
+    "image_only_pages": [],
+    "sha256": "757e342e9e3d9a707bcc04393eb22fe7598d42cf12ca99251acbc07661e99944",
+    "bytes": 5165881,
+    "url": "https://assets.publishing.service.gov.uk/media/5a7f717ce5274a2e87db5e28/DECC_Ready_-_KKD_11.128_Storage_Development_Plan.pdf",
+    "page_coverage": [
+      {
+        "page": 1,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 2,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 3,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 4,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 5,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 6,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 7,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 8,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 9,
+        "state": "text_parsed",
+        "confidence": 1.0,
+        "linked_entities": [
+          "system.goldeneye_storage",
+          "requirement.storage_capacity"
+        ]
+      },
+      {
+        "page": 10,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 11,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 12,
+        "state": "text_parsed",
+        "confidence": 1.0,
+        "linked_entities": [
+          "system.goldeneye_storage"
+        ]
+      },
+      {
+        "page": 13,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 14,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 15,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 16,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 17,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 18,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 19,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 20,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 21,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 22,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 23,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 24,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 25,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 26,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 27,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 28,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 29,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 30,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 31,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 32,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 33,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 34,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 35,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 36,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 37,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 38,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 39,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 40,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 41,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 42,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 43,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 44,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 45,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 46,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 47,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 48,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 49,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 50,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 51,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 52,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 53,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 54,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 55,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 56,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 57,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 58,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 59,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 60,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 61,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 62,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 63,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 64,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 65,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 66,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 67,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 68,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 69,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 70,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 71,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 72,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 73,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 74,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 75,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 76,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 77,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 78,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 79,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 80,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 81,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 82,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 83,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 84,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 85,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 86,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 87,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 88,
+        "state": "text_parsed",
+        "confidence": 1.0,
+        "linked_entities": [
+          "spec.co2_export"
+        ]
+      },
+      {
+        "page": 89,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 90,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 91,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 92,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 93,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 94,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 95,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 96,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 97,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 98,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 99,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 100,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 101,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 102,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 103,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 104,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 105,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 106,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 107,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 108,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 109,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 110,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 111,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 112,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 113,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 114,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 115,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 116,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 117,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 118,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 119,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 120,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 121,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 122,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 123,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 124,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 125,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 126,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 127,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 128,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 129,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 130,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 131,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 132,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 133,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 134,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 135,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 136,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 137,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 138,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 139,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 140,
+        "state": "text_parsed",
+        "confidence": 1.0
+      }
+    ]
+  },
+  "title": "P15: 11.128 Storage Development Plan",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:25-06:00",
+    "rationale": "Record per-page poppler pdftotext extraction coverage for P15 (140 text_parsed, 0 unparsed_image_only)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "artifact_coverage"
+      }
+    ]
+  },
+  "materialized": true
+}

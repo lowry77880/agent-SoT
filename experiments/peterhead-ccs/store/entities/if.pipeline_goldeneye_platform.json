@@ -1,0 +1,73 @@
+{
+  "id": "if.pipeline_goldeneye_platform",
+  "kind": "interface_boundary",
+  "history": [
+    "evt-0133"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "interface_point": "Goldeneye 20-inch riser tie-in weld upstream of new platform ESDV + new SSIV & J-Tube J2 umbilical",
+        "parties": [
+          "Landfall_Pipeline_Subsea_EPCI",
+          "Offshore_Platform_EPC"
+        ],
+        "controlled_targets": [
+          "system.offshore_pipeline",
+          "system.goldeneye_platform"
+        ],
+        "protective_devices": [
+          "New Subsea Isolation Valve (SSIV) with RO bypass",
+          "New top-of-riser platform ESDV"
+        ]
+      },
+      "title": "Offshore CO2 Pipeline <-> Goldeneye Platform Topsides (Pipeline EPCI vs Offshore EPC)",
+      "refs": [
+        "system.offshore_pipeline",
+        "system.goldeneye_platform"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:42-06:00",
+        "rationale": "Register multi-party interface boundary if.pipeline_goldeneye_platform",
+        "evidence": []
+      },
+      "event_id": "evt-0133"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "interface_point": "Goldeneye 20-inch riser tie-in weld upstream of new platform ESDV + new SSIV & J-Tube J2 umbilical",
+    "parties": [
+      "Landfall_Pipeline_Subsea_EPCI",
+      "Offshore_Platform_EPC"
+    ],
+    "controlled_targets": [
+      "system.offshore_pipeline",
+      "system.goldeneye_platform"
+    ],
+    "protective_devices": [
+      "New Subsea Isolation Valve (SSIV) with RO bypass",
+      "New top-of-riser platform ESDV"
+    ]
+  },
+  "title": "Offshore CO2 Pipeline <-> Goldeneye Platform Topsides (Pipeline EPCI vs Offshore EPC)",
+  "refs": [
+    "system.offshore_pipeline",
+    "system.goldeneye_platform"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:42-06:00",
+    "rationale": "Register multi-party interface boundary if.pipeline_goldeneye_platform",
+    "evidence": []
+  },
+  "materialized": true
+}

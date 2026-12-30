@@ -1,0 +1,75 @@
+{
+  "id": "req.eu_ets_metering",
+  "kind": "requirement",
+  "history": [
+    "evt-0065"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target": "system.metering_allocation",
+        "layer": "regulatory",
+        "constraints": [
+          {
+            "field": "eu_ets_co2_uncertainty_max_pct",
+            "op": "<=",
+            "value": {
+              "v": 2.5,
+              "unit": "%"
+            }
+          }
+        ]
+      },
+      "title": "EU ETS Tier 4 Dense-Phase CO2 Metering Uncertainty",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:29-06:00",
+        "rationale": "EU ETS Tier 4 requires <= 2.5% measurement uncertainty for dense-phase CO2 transfer",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P17.pdf#p35"
+          }
+        ]
+      },
+      "event_id": "evt-0065"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target": "system.metering_allocation",
+    "layer": "regulatory",
+    "constraints": [
+      {
+        "field": "eu_ets_co2_uncertainty_max_pct",
+        "op": "<=",
+        "value": {
+          "v": 2.5,
+          "unit": "%"
+        }
+      }
+    ]
+  },
+  "title": "EU ETS Tier 4 Dense-Phase CO2 Metering Uncertainty",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:29-06:00",
+    "rationale": "EU ETS Tier 4 requires <= 2.5% measurement uncertainty for dense-phase CO2 transfer",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P17.pdf#p35"
+      }
+    ]
+  },
+  "materialized": true
+}

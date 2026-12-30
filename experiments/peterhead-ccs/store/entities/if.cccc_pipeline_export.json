@@ -1,0 +1,77 @@
+{
+  "id": "if.cccc_pipeline_export",
+  "kind": "interface_boundary",
+  "history": [
+    "evt-0132"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "interface_point": "Peterhead Compression Discharge Battery Limit (121 bara, 25 degC, Coriolis custody meter)",
+        "parties": [
+          "Shell_Onshore_CCCC_EPC",
+          "Landfall_Pipeline_Subsea_EPCI"
+        ],
+        "controlled_targets": [
+          "spec.co2_export",
+          "system.compression_conditioning",
+          "system.offshore_pipeline"
+        ],
+        "protective_devices": [
+          "Compressor discharge pressure control & HIPPS/PSV protection",
+          "Coriolis Tier 4 custody transfer meter"
+        ]
+      },
+      "title": "CCCC Plant <-> Offshore CO2 Export Pipeline (Onshore EPC vs Pipeline EPCI)",
+      "refs": [
+        "spec.co2_export",
+        "system.compression_conditioning",
+        "system.offshore_pipeline"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:42-06:00",
+        "rationale": "Register multi-party interface boundary if.cccc_pipeline_export",
+        "evidence": []
+      },
+      "event_id": "evt-0132"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "interface_point": "Peterhead Compression Discharge Battery Limit (121 bara, 25 degC, Coriolis custody meter)",
+    "parties": [
+      "Shell_Onshore_CCCC_EPC",
+      "Landfall_Pipeline_Subsea_EPCI"
+    ],
+    "controlled_targets": [
+      "spec.co2_export",
+      "system.compression_conditioning",
+      "system.offshore_pipeline"
+    ],
+    "protective_devices": [
+      "Compressor discharge pressure control & HIPPS/PSV protection",
+      "Coriolis Tier 4 custody transfer meter"
+    ]
+  },
+  "title": "CCCC Plant <-> Offshore CO2 Export Pipeline (Onshore EPC vs Pipeline EPCI)",
+  "refs": [
+    "spec.co2_export",
+    "system.compression_conditioning",
+    "system.offshore_pipeline"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:42-06:00",
+    "rationale": "Register multi-party interface boundary if.cccc_pipeline_export",
+    "evidence": []
+  },
+  "materialized": true
+}

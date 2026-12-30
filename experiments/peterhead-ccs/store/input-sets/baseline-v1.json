@@ -1,0 +1,30 @@
+{
+  "id": "baseline-v1",
+  "kind": "baseline",
+  "title": "peterhead-ccs (baseline-v1)",
+  "description": "",
+  "extends": null,
+  "members": {
+    "project.peterhead_ccs": 1
+  },
+  "overrides": {},
+  "status": "Preliminary",
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:20-06:00",
+    "rationale": "Pin initial baseline input set 'baseline-v1'.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "sot.py init"
+      }
+    ]
+  },
+  "event_id": "evt-0002",
+  "resolved_input_set_hash": "dedd7d90584c802f2610b42585438a008cd93c9103f8d5a66bdd8b359c6cf47b",
+  "resolved_members": {
+    "project.peterhead_ccs": 1
+  },
+  "materialized": true
+}

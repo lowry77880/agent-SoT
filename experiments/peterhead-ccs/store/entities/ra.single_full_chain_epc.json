@@ -1,0 +1,83 @@
+{
+  "id": "ra.single_full_chain_epc",
+  "kind": "rejected_alternative",
+  "history": [
+    "evt-0088"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "option": "Single Full-Chain EPC Contract (CCCC + Subsea Pipeline + Offshore Topsides)",
+        "reason": "Supply chain engagement showed very few contractors would bid all three disparate scopes, creating risk of no competition or large risk premiums.",
+        "evidence_refs": [
+          "P09.pdf p.6"
+        ],
+        "decider": "Shell Contracting Team",
+        "phase": "FEED",
+        "reopen_conditions": [
+          "Availability of multiple Tier-1 EPC consortia willing to competitively bid full onshore+subsea+offshore CCS chain"
+        ],
+        "decision_ref": "decision.d01_contracting_epc",
+        "subsystem": "project.peterhead_ccs",
+        "topic": "contracting"
+      },
+      "title": "Rejected: Single Full-Chain EPC Contract (CCCC + Subsea Pipeline + Offshore Topsides)",
+      "refs": [
+        "decision.d01_contracting_epc",
+        "project.peterhead_ccs"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:33-06:00",
+        "rationale": "Record rejected alternative ra.single_full_chain_epc",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P09.pdf p.6"
+          }
+        ]
+      },
+      "event_id": "evt-0088"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "option": "Single Full-Chain EPC Contract (CCCC + Subsea Pipeline + Offshore Topsides)",
+    "reason": "Supply chain engagement showed very few contractors would bid all three disparate scopes, creating risk of no competition or large risk premiums.",
+    "evidence_refs": [
+      "P09.pdf p.6"
+    ],
+    "decider": "Shell Contracting Team",
+    "phase": "FEED",
+    "reopen_conditions": [
+      "Availability of multiple Tier-1 EPC consortia willing to competitively bid full onshore+subsea+offshore CCS chain"
+    ],
+    "decision_ref": "decision.d01_contracting_epc",
+    "subsystem": "project.peterhead_ccs",
+    "topic": "contracting"
+  },
+  "title": "Rejected: Single Full-Chain EPC Contract (CCCC + Subsea Pipeline + Offshore Topsides)",
+  "refs": [
+    "decision.d01_contracting_epc",
+    "project.peterhead_ccs"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:33-06:00",
+    "rationale": "Record rejected alternative ra.single_full_chain_epc",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P09.pdf p.6"
+      }
+    ]
+  },
+  "materialized": true
+}

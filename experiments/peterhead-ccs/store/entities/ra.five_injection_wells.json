@@ -1,0 +1,103 @@
+{
+  "id": "ra.five_injection_wells",
+  "kind": "rejected_alternative",
+  "history": [
+    "evt-0090"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "option": "Recompleting All 5 Existing Goldeneye Production Wells for CO2 Injection",
+        "reason": "Maximum of 3 operating wells required for injection duty; working over 4 wells (3 injectors + 1 monitor) saves GBP 7-10M CAPEX while preserving redundancy.",
+        "evidence_refs": [
+          "P09.pdf p.7",
+          "P09.pdf p.19 (PCF C004)",
+          "P08.pdf p.42"
+        ],
+        "decider": "Shell Wells & MoC Panel",
+        "phase": "FEED",
+        "reopen_conditions": [
+          "Pre-workover well integrity failure in one of the 4 selected wells (5th well can be reinstated up to workover campaign)"
+        ],
+        "decision_ref": "decision.d03_four_wells_worked_over",
+        "subsystem": "system.offshore_wells",
+        "topic": "well_count"
+      },
+      "title": "Rejected: Recompleting All 5 Existing Goldeneye Production Wells for CO2 Injection",
+      "refs": [
+        "decision.d03_four_wells_worked_over",
+        "system.offshore_wells"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:34-06:00",
+        "rationale": "Record rejected alternative ra.five_injection_wells",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P09.pdf p.7"
+          },
+          {
+            "kind": "document",
+            "ref": "P09.pdf p.19 (PCF C004)"
+          },
+          {
+            "kind": "document",
+            "ref": "P08.pdf p.42"
+          }
+        ]
+      },
+      "event_id": "evt-0090"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "option": "Recompleting All 5 Existing Goldeneye Production Wells for CO2 Injection",
+    "reason": "Maximum of 3 operating wells required for injection duty; working over 4 wells (3 injectors + 1 monitor) saves GBP 7-10M CAPEX while preserving redundancy.",
+    "evidence_refs": [
+      "P09.pdf p.7",
+      "P09.pdf p.19 (PCF C004)",
+      "P08.pdf p.42"
+    ],
+    "decider": "Shell Wells & MoC Panel",
+    "phase": "FEED",
+    "reopen_conditions": [
+      "Pre-workover well integrity failure in one of the 4 selected wells (5th well can be reinstated up to workover campaign)"
+    ],
+    "decision_ref": "decision.d03_four_wells_worked_over",
+    "subsystem": "system.offshore_wells",
+    "topic": "well_count"
+  },
+  "title": "Rejected: Recompleting All 5 Existing Goldeneye Production Wells for CO2 Injection",
+  "refs": [
+    "decision.d03_four_wells_worked_over",
+    "system.offshore_wells"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:34-06:00",
+    "rationale": "Record rejected alternative ra.five_injection_wells",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P09.pdf p.7"
+      },
+      {
+        "kind": "document",
+        "ref": "P09.pdf p.19 (PCF C004)"
+      },
+      {
+        "kind": "document",
+        "ref": "P08.pdf p.42"
+      }
+    ]
+  },
+  "materialized": true
+}

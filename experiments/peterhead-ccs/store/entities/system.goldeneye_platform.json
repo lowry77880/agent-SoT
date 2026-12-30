@@ -1,0 +1,643 @@
+{
+  "id": "system.goldeneye_platform",
+  "kind": "system",
+  "history": [
+    "evt-0052",
+    "evt-0116"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "structure_type": "Four-legged steel normally unmanned installation (NUI)",
+        "well_slots_total": 8,
+        "existing_wells_count": 5,
+        "spare_slots_count": 3,
+        "parasitic_load": {
+          "v": 0.1,
+          "unit": "MWe"
+        },
+        "co2_handling_design_pressure": {
+          "v": 213,
+          "unit": "barg"
+        },
+        "co2_handling_min_design_temp": {
+          "v": -80,
+          "unit": "degC"
+        },
+        "relief_vent_design_pressure": {
+          "v": 213,
+          "unit": "barg"
+        },
+        "relief_vent_min_design_temp": {
+          "v": -100,
+          "unit": "degC"
+        },
+        "relief_vent_max_design_temp": {
+          "v": 50,
+          "unit": "degC"
+        },
+        "hpu_hp_relief_set_pressure": {
+          "v": 213,
+          "unit": "barg"
+        },
+        "hpu_hp_controlled_pressure": {
+          "v": 120,
+          "unit": "barg"
+        },
+        "offshore_execution_support": "Walk-to-Work (W2W) accommodation vessel (GBP 15-20M)"
+      },
+      "title": "Goldeneye Offshore Wellhead Platform (Modified NUI Topsides)",
+      "refs": [
+        "doc.p01",
+        "doc.p02",
+        "doc.p09",
+        "doc.p20"
+      ],
+      "tags": [
+        "offshore",
+        "platform"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:27-06:00",
+        "rationale": "Ingest Goldeneye offshore platform topsides design envelope",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P01.pdf#p5"
+          },
+          {
+            "kind": "document",
+            "ref": "P01.pdf#p18"
+          },
+          {
+            "kind": "document",
+            "ref": "P02.pdf#p132-136"
+          },
+          {
+            "kind": "document",
+            "ref": "P09.pdf#p20"
+          },
+          {
+            "kind": "document",
+            "ref": "P20.pdf#p13"
+          }
+        ]
+      },
+      "event_id": "evt-0052",
+      "field_provenance": {
+        "structure_type": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 18
+            }
+          ],
+          "kind": "sourced"
+        },
+        "well_slots_total": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P20",
+              "page": 13
+            }
+          ],
+          "kind": "sourced"
+        },
+        "existing_wells_count": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P20",
+              "page": 13
+            }
+          ],
+          "kind": "sourced"
+        },
+        "spare_slots_count": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P20",
+              "page": 13
+            }
+          ],
+          "kind": "sourced"
+        },
+        "parasitic_load": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "co2_handling_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 132
+            }
+          ],
+          "kind": "sourced"
+        },
+        "co2_handling_min_design_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 132
+            }
+          ],
+          "kind": "sourced"
+        },
+        "relief_vent_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 132
+            }
+          ],
+          "kind": "sourced"
+        },
+        "relief_vent_min_design_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 132
+            }
+          ],
+          "kind": "sourced"
+        },
+        "relief_vent_max_design_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 132
+            }
+          ],
+          "kind": "sourced"
+        },
+        "hpu_hp_relief_set_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 136
+            }
+          ],
+          "kind": "sourced"
+        },
+        "hpu_hp_controlled_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 136
+            }
+          ],
+          "kind": "sourced"
+        },
+        "offshore_execution_support": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P09",
+              "page": 20,
+              "table": "Table A-1"
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "structure_type": "Four-legged steel normally unmanned installation (NUI)",
+        "well_slots_total": 8,
+        "existing_wells_count": 5,
+        "spare_slots_count": 3,
+        "parasitic_load": {
+          "v": 0.1,
+          "unit": "MWe"
+        },
+        "co2_handling_design_pressure": {
+          "v": 213,
+          "unit": "barg"
+        },
+        "co2_handling_min_design_temp": {
+          "v": -80,
+          "unit": "degC"
+        },
+        "relief_vent_design_pressure": {
+          "v": 213,
+          "unit": "barg"
+        },
+        "relief_vent_min_design_temp": {
+          "v": -100,
+          "unit": "degC"
+        },
+        "relief_vent_max_design_temp": {
+          "v": 50,
+          "unit": "degC"
+        },
+        "hpu_hp_relief_set_pressure": {
+          "v": 213,
+          "unit": "barg"
+        },
+        "hpu_hp_controlled_pressure": {
+          "v": 120,
+          "unit": "barg"
+        },
+        "offshore_execution_support": "Walk-to-Work (W2W) accommodation vessel (GBP 15-20M)",
+        "maturity_level": "feed_complete_hazop",
+        "completed_gates": [
+          {
+            "gate": "HAZID",
+            "completed_at": "2026-12-30T11:57:39-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "HAZOP_7_nodes_75_actions",
+            "completed_at": "2026-12-30T11:57:39-06:00",
+            "by": "ingest.reviewer"
+          }
+        ]
+      },
+      "title": "Goldeneye Offshore Wellhead Platform (Modified NUI Topsides)",
+      "refs": [
+        "doc.p01",
+        "doc.p02",
+        "doc.p09",
+        "doc.p20"
+      ],
+      "tags": [
+        "offshore",
+        "platform"
+      ],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:39-06:00",
+        "rationale": "Record end-of-FEED maturity level (feed_complete_hazop) and completed gates for system.goldeneye_platform (P08 pp.79-80)",
+        "evidence": []
+      },
+      "event_id": "evt-0116",
+      "field_provenance": {
+        "structure_type": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 18
+            }
+          ],
+          "kind": "sourced"
+        },
+        "well_slots_total": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P20",
+              "page": 13
+            }
+          ],
+          "kind": "sourced"
+        },
+        "existing_wells_count": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P20",
+              "page": 13
+            }
+          ],
+          "kind": "sourced"
+        },
+        "spare_slots_count": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P20",
+              "page": 13
+            }
+          ],
+          "kind": "sourced"
+        },
+        "parasitic_load": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "co2_handling_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 132
+            }
+          ],
+          "kind": "sourced"
+        },
+        "co2_handling_min_design_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 132
+            }
+          ],
+          "kind": "sourced"
+        },
+        "relief_vent_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 132
+            }
+          ],
+          "kind": "sourced"
+        },
+        "relief_vent_min_design_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 132
+            }
+          ],
+          "kind": "sourced"
+        },
+        "relief_vent_max_design_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 132
+            }
+          ],
+          "kind": "sourced"
+        },
+        "hpu_hp_relief_set_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 136
+            }
+          ],
+          "kind": "sourced"
+        },
+        "hpu_hp_controlled_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 136
+            }
+          ],
+          "kind": "sourced"
+        },
+        "offshore_execution_support": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P09",
+              "page": 20,
+              "table": "Table A-1"
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "structure_type": "Four-legged steel normally unmanned installation (NUI)",
+    "well_slots_total": 8,
+    "existing_wells_count": 5,
+    "spare_slots_count": 3,
+    "parasitic_load": {
+      "v": 0.1,
+      "unit": "MWe"
+    },
+    "co2_handling_design_pressure": {
+      "v": 213,
+      "unit": "barg"
+    },
+    "co2_handling_min_design_temp": {
+      "v": -80,
+      "unit": "degC"
+    },
+    "relief_vent_design_pressure": {
+      "v": 213,
+      "unit": "barg"
+    },
+    "relief_vent_min_design_temp": {
+      "v": -100,
+      "unit": "degC"
+    },
+    "relief_vent_max_design_temp": {
+      "v": 50,
+      "unit": "degC"
+    },
+    "hpu_hp_relief_set_pressure": {
+      "v": 213,
+      "unit": "barg"
+    },
+    "hpu_hp_controlled_pressure": {
+      "v": 120,
+      "unit": "barg"
+    },
+    "offshore_execution_support": "Walk-to-Work (W2W) accommodation vessel (GBP 15-20M)",
+    "maturity_level": "feed_complete_hazop",
+    "completed_gates": [
+      {
+        "gate": "HAZID",
+        "completed_at": "2026-12-30T11:57:39-06:00",
+        "by": "ingest.reviewer"
+      },
+      {
+        "gate": "HAZOP_7_nodes_75_actions",
+        "completed_at": "2026-12-30T11:57:39-06:00",
+        "by": "ingest.reviewer"
+      }
+    ]
+  },
+  "title": "Goldeneye Offshore Wellhead Platform (Modified NUI Topsides)",
+  "refs": [
+    "doc.p01",
+    "doc.p02",
+    "doc.p09",
+    "doc.p20"
+  ],
+  "tags": [
+    "offshore",
+    "platform"
+  ],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:39-06:00",
+    "rationale": "Record end-of-FEED maturity level (feed_complete_hazop) and completed gates for system.goldeneye_platform (P08 pp.79-80)",
+    "evidence": []
+  },
+  "field_provenance": {
+    "structure_type": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 18
+        }
+      ],
+      "kind": "sourced"
+    },
+    "well_slots_total": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P20",
+          "page": 13
+        }
+      ],
+      "kind": "sourced"
+    },
+    "existing_wells_count": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P20",
+          "page": 13
+        }
+      ],
+      "kind": "sourced"
+    },
+    "spare_slots_count": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P20",
+          "page": 13
+        }
+      ],
+      "kind": "sourced"
+    },
+    "parasitic_load": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 5,
+          "table": "Table ES-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "co2_handling_design_pressure": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 132
+        }
+      ],
+      "kind": "sourced"
+    },
+    "co2_handling_min_design_temp": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 132
+        }
+      ],
+      "kind": "sourced"
+    },
+    "relief_vent_design_pressure": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 132
+        }
+      ],
+      "kind": "sourced"
+    },
+    "relief_vent_min_design_temp": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 132
+        }
+      ],
+      "kind": "sourced"
+    },
+    "relief_vent_max_design_temp": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 132
+        }
+      ],
+      "kind": "sourced"
+    },
+    "hpu_hp_relief_set_pressure": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 136
+        }
+      ],
+      "kind": "sourced"
+    },
+    "hpu_hp_controlled_pressure": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 136
+        }
+      ],
+      "kind": "sourced"
+    },
+    "offshore_execution_support": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P09",
+          "page": 20,
+          "table": "Table A-1"
+        }
+      ],
+      "kind": "sourced"
+    }
+  },
+  "materialized": true
+}

@@ -1,0 +1,93 @@
+{
+  "id": "ra.drill_new_injection_wells",
+  "kind": "rejected_alternative",
+  "history": [
+    "evt-0100"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "option": "Drilling New CO2 Injection Wells Instead of Working Over Existing Goldeneye Wells",
+        "reason": "Existing Goldeneye wells have fit-for-purpose lower completions (4-inch screens + gravel pack) and casing; drilling new wells incurs much higher CAPEX and offshore footprint.",
+        "evidence_refs": [
+          "P20.pdf p.10-11",
+          "P01.pdf p.16"
+        ],
+        "decider": "Shell Wells Concept Select Team",
+        "phase": "Concept Select",
+        "reopen_conditions": [
+          "Severe casing or cement integrity failure across multiple existing Goldeneye wells"
+        ],
+        "decision_ref": "decision.well_completion_single_tapered",
+        "subsystem": "system.offshore_wells",
+        "topic": "well_construction"
+      },
+      "title": "Rejected: Drilling New CO2 Injection Wells Instead of Working Over Existing Goldeneye Wells",
+      "refs": [
+        "decision.well_completion_single_tapered",
+        "system.offshore_wells"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:36-06:00",
+        "rationale": "Record rejected alternative ra.drill_new_injection_wells",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P20.pdf p.10-11"
+          },
+          {
+            "kind": "document",
+            "ref": "P01.pdf p.16"
+          }
+        ]
+      },
+      "event_id": "evt-0100"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "option": "Drilling New CO2 Injection Wells Instead of Working Over Existing Goldeneye Wells",
+    "reason": "Existing Goldeneye wells have fit-for-purpose lower completions (4-inch screens + gravel pack) and casing; drilling new wells incurs much higher CAPEX and offshore footprint.",
+    "evidence_refs": [
+      "P20.pdf p.10-11",
+      "P01.pdf p.16"
+    ],
+    "decider": "Shell Wells Concept Select Team",
+    "phase": "Concept Select",
+    "reopen_conditions": [
+      "Severe casing or cement integrity failure across multiple existing Goldeneye wells"
+    ],
+    "decision_ref": "decision.well_completion_single_tapered",
+    "subsystem": "system.offshore_wells",
+    "topic": "well_construction"
+  },
+  "title": "Rejected: Drilling New CO2 Injection Wells Instead of Working Over Existing Goldeneye Wells",
+  "refs": [
+    "decision.well_completion_single_tapered",
+    "system.offshore_wells"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:36-06:00",
+    "rationale": "Record rejected alternative ra.drill_new_injection_wells",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P20.pdf p.10-11"
+      },
+      {
+        "kind": "document",
+        "ref": "P01.pdf p.16"
+      }
+    ]
+  },
+  "materialized": true
+}

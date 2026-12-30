@@ -1,0 +1,73 @@
+{
+  "id": "if.pps_cccc_flue_gas_steam",
+  "kind": "interface_boundary",
+  "history": [
+    "evt-0131"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "interface_point": "Peterhead Power Station Battery Limit (GT13 flue gas, ST20 LP/MP steam, 275kV, cooling water, 170m stack)",
+        "parties": [
+          "SSE_Generation",
+          "Shell_UK_CCCC"
+        ],
+        "controlled_targets": [
+          "system.power_plant",
+          "system.capture_plant"
+        ],
+        "protective_devices": [
+          "SCR NOx abatement system",
+          "Booster fan & flue gas damper isolation"
+        ]
+      },
+      "title": "Peterhead Power Station <-> CCCC Plant Battery Limit (SSE vs Shell)",
+      "refs": [
+        "system.power_plant",
+        "system.capture_plant"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:41-06:00",
+        "rationale": "Register multi-party interface boundary if.pps_cccc_flue_gas_steam",
+        "evidence": []
+      },
+      "event_id": "evt-0131"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "interface_point": "Peterhead Power Station Battery Limit (GT13 flue gas, ST20 LP/MP steam, 275kV, cooling water, 170m stack)",
+    "parties": [
+      "SSE_Generation",
+      "Shell_UK_CCCC"
+    ],
+    "controlled_targets": [
+      "system.power_plant",
+      "system.capture_plant"
+    ],
+    "protective_devices": [
+      "SCR NOx abatement system",
+      "Booster fan & flue gas damper isolation"
+    ]
+  },
+  "title": "Peterhead Power Station <-> CCCC Plant Battery Limit (SSE vs Shell)",
+  "refs": [
+    "system.power_plant",
+    "system.capture_plant"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:41-06:00",
+    "rationale": "Register multi-party interface boundary if.pps_cccc_flue_gas_steam",
+    "evidence": []
+  },
+  "materialized": true
+}

@@ -1,0 +1,2733 @@
+{
+  "id": "system.compression_conditioning",
+  "kind": "system",
+  "history": [
+    "evt-0048",
+    "evt-0058",
+    "evt-0059",
+    "evt-0060",
+    "evt-0061",
+    "evt-0113",
+    "evt-0123"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "location": "Peterhead Power Station former heavy fuel oil tank farm (co-located with capture)",
+        "parasitic_load": {
+          "v": 18.0,
+          "unit": "MWe"
+        },
+        "export_flowrate_normal": {
+          "v": 128.3,
+          "unit": "t/h"
+        },
+        "export_flowrate_design_max": {
+          "v": 137.0,
+          "unit": "t/h"
+        },
+        "o2_removal_design_flow": {
+          "v": 161887,
+          "unit": "kg/h"
+        },
+        "o2_removal_h2_flow": {
+          "v": 1.0,
+          "unit": "kg/h"
+        },
+        "o2_removal_design_pressure": {
+          "v": 47.0,
+          "unit": "bar"
+        },
+        "o2_removal_operating_temp": {
+          "v": 150.5,
+          "unit": "degC"
+        },
+        "dehydration_technology": "Molecular sieve (upstream filter coalescer; final vendor bed type TBC in Detailed Design)",
+        "dehydration_design_flow": {
+          "v": 160820,
+          "unit": "kg/h"
+        },
+        "dehydration_design_pressure": {
+          "v": 37.9,
+          "unit": "bar"
+        },
+        "dehydration_design_temp": {
+          "v": 24,
+          "unit": "degC"
+        },
+        "filtration_type": "2 x 100% basket filters (<5 um outlet, dP normal <0.1 bar / dirty <0.5 bar)",
+        "discharge_pressure_battery_limit": {
+          "v": 121,
+          "unit": "bara"
+        },
+        "discharge_temp_aftercooler": {
+          "v": 25,
+          "unit": "degC"
+        }
+      },
+      "title": "CO2 Compression and Conditioning Plant (Peterhead Former Tank Farm)",
+      "refs": [
+        "doc.p01",
+        "doc.p02",
+        "doc.p08",
+        "doc.p19"
+      ],
+      "tags": [
+        "onshore",
+        "compression"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:27-06:00",
+        "rationale": "Ingest CO2 compression and conditioning plant specs and flag max export flowrate spread (137 vs 138 vs 138.3 t/h)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P01.pdf#p5-6"
+          },
+          {
+            "kind": "document",
+            "ref": "P01.pdf#p46"
+          },
+          {
+            "kind": "document",
+            "ref": "P02.pdf#p82"
+          },
+          {
+            "kind": "document",
+            "ref": "P08.pdf#p29"
+          },
+          {
+            "kind": "document",
+            "ref": "P19.pdf#p9"
+          }
+        ]
+      },
+      "event_id": "evt-0048",
+      "field_provenance": {
+        "location": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P19",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        },
+        "parasitic_load": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "export_flowrate_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 6,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "export_flowrate_design_max": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "competing": [
+            {
+              "value": "137 t/h (Design Load Max Case)",
+              "source": {
+                "document": "P01",
+                "page": 46,
+                "table": "Table 5-3"
+              }
+            },
+            {
+              "value": "138 t/h (maximum dense phase CO2 flowrate)",
+              "source": {
+                "document": "P02",
+                "page": 127
+              }
+            },
+            {
+              "value": "138.3 t/h (Compressor Output Flow Rate, Design Case)",
+              "source": {
+                "document": "P08",
+                "page": 29,
+                "table": "Table 2-4"
+              }
+            }
+          ],
+          "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h."
+        },
+        "o2_removal_design_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_removal_h2_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_removal_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_removal_operating_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_technology": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 82
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_design_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_design_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "filtration_type": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "discharge_pressure_battery_limit": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "discharge_temp_aftercooler": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "location": "Peterhead Power Station former heavy fuel oil tank farm (co-located with capture)",
+        "parasitic_load": {
+          "v": 18.0,
+          "unit": "MWe"
+        },
+        "export_flowrate_normal": {
+          "v": 128.3,
+          "unit": "t/h"
+        },
+        "export_flowrate_design_max": {
+          "v": 137.0,
+          "unit": "t/h"
+        },
+        "o2_removal_design_flow": {
+          "v": 161887,
+          "unit": "kg/h"
+        },
+        "o2_removal_h2_flow": {
+          "v": 1.0,
+          "unit": "kg/h"
+        },
+        "o2_removal_design_pressure": {
+          "v": 47.0,
+          "unit": "bar"
+        },
+        "o2_removal_operating_temp": {
+          "v": 150.5,
+          "unit": "degC"
+        },
+        "dehydration_technology": "Molecular sieve (upstream filter coalescer; final vendor bed type TBC in Detailed Design)",
+        "dehydration_design_flow": {
+          "v": 160820,
+          "unit": "kg/h"
+        },
+        "dehydration_design_pressure": {
+          "v": 37.9,
+          "unit": "bar"
+        },
+        "dehydration_design_temp": {
+          "v": 24,
+          "unit": "degC"
+        },
+        "filtration_type": "2 x 100% basket filters (<5 um outlet, dP normal <0.1 bar / dirty <0.5 bar)",
+        "discharge_pressure_battery_limit": {
+          "v": 121,
+          "unit": "bara"
+        },
+        "discharge_temp_aftercooler": {
+          "v": 25,
+          "unit": "degC"
+        },
+        "export_flowrate": {
+          "$context_values": [
+            {
+              "context": {
+                "case": "normal"
+              },
+              "value": {
+                "v": 128.3,
+                "unit": "t/h"
+              },
+              "provenance": {
+                "basis": "cited",
+                "sources": [
+                  {
+                    "document": "P01",
+                    "page": 6
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "title": "CO2 Compression and Conditioning Plant (Peterhead Former Tank Farm)",
+      "refs": [
+        "doc.p01",
+        "doc.p02",
+        "doc.p08",
+        "doc.p19"
+      ],
+      "tags": [
+        "onshore",
+        "compression"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:28-06:00",
+        "rationale": "Record context-qualified CO2 export flowrate for case=normal (P01 p.6)",
+        "evidence": [
+          {
+            "kind": "statement",
+            "ref": "document:P01.pdf#p6"
+          }
+        ]
+      },
+      "event_id": "evt-0058",
+      "field_provenance": {
+        "location": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P19",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        },
+        "parasitic_load": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "export_flowrate_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 6,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "export_flowrate_design_max": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "competing": [
+            {
+              "value": "137 t/h (Design Load Max Case)",
+              "source": {
+                "document": "P01",
+                "page": 46,
+                "table": "Table 5-3"
+              }
+            },
+            {
+              "value": "138 t/h (maximum dense phase CO2 flowrate)",
+              "source": {
+                "document": "P02",
+                "page": 127
+              }
+            },
+            {
+              "value": "138.3 t/h (Compressor Output Flow Rate, Design Case)",
+              "source": {
+                "document": "P08",
+                "page": 29,
+                "table": "Table 2-4"
+              }
+            }
+          ],
+          "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h."
+        },
+        "o2_removal_design_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_removal_h2_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_removal_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_removal_operating_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_technology": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 82
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_design_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_design_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "filtration_type": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "discharge_pressure_battery_limit": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "discharge_temp_aftercooler": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "export_flowrate": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 6
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "location": "Peterhead Power Station former heavy fuel oil tank farm (co-located with capture)",
+        "parasitic_load": {
+          "v": 18.0,
+          "unit": "MWe"
+        },
+        "export_flowrate_normal": {
+          "v": 128.3,
+          "unit": "t/h"
+        },
+        "export_flowrate_design_max": {
+          "v": 137.0,
+          "unit": "t/h"
+        },
+        "o2_removal_design_flow": {
+          "v": 161887,
+          "unit": "kg/h"
+        },
+        "o2_removal_h2_flow": {
+          "v": 1.0,
+          "unit": "kg/h"
+        },
+        "o2_removal_design_pressure": {
+          "v": 47.0,
+          "unit": "bar"
+        },
+        "o2_removal_operating_temp": {
+          "v": 150.5,
+          "unit": "degC"
+        },
+        "dehydration_technology": "Molecular sieve (upstream filter coalescer; final vendor bed type TBC in Detailed Design)",
+        "dehydration_design_flow": {
+          "v": 160820,
+          "unit": "kg/h"
+        },
+        "dehydration_design_pressure": {
+          "v": 37.9,
+          "unit": "bar"
+        },
+        "dehydration_design_temp": {
+          "v": 24,
+          "unit": "degC"
+        },
+        "filtration_type": "2 x 100% basket filters (<5 um outlet, dP normal <0.1 bar / dirty <0.5 bar)",
+        "discharge_pressure_battery_limit": {
+          "v": 121,
+          "unit": "bara"
+        },
+        "discharge_temp_aftercooler": {
+          "v": 25,
+          "unit": "degC"
+        },
+        "export_flowrate": {
+          "$context_values": [
+            {
+              "context": {
+                "case": "normal"
+              },
+              "value": {
+                "v": 128.3,
+                "unit": "t/h"
+              },
+              "provenance": {
+                "basis": "cited",
+                "sources": [
+                  {
+                    "document": "P01",
+                    "page": 6
+                  }
+                ]
+              }
+            },
+            {
+              "context": {
+                "case": "design_load_max_p01"
+              },
+              "value": {
+                "v": 137.0,
+                "unit": "t/h"
+              },
+              "provenance": {
+                "basis": "cited",
+                "sources": [
+                  {
+                    "document": "P01",
+                    "page": 46
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "title": "CO2 Compression and Conditioning Plant (Peterhead Former Tank Farm)",
+      "refs": [
+        "doc.p01",
+        "doc.p02",
+        "doc.p08",
+        "doc.p19"
+      ],
+      "tags": [
+        "onshore",
+        "compression"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:28-06:00",
+        "rationale": "Record context-qualified CO2 export flowrate for case=design_load_max_p01 (P01 p.46)",
+        "evidence": [
+          {
+            "kind": "statement",
+            "ref": "document:P01.pdf#p46"
+          }
+        ]
+      },
+      "event_id": "evt-0059",
+      "field_provenance": {
+        "location": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P19",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        },
+        "parasitic_load": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "export_flowrate_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 6,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "export_flowrate_design_max": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "competing": [
+            {
+              "value": "137 t/h (Design Load Max Case)",
+              "source": {
+                "document": "P01",
+                "page": 46,
+                "table": "Table 5-3"
+              }
+            },
+            {
+              "value": "138 t/h (maximum dense phase CO2 flowrate)",
+              "source": {
+                "document": "P02",
+                "page": 127
+              }
+            },
+            {
+              "value": "138.3 t/h (Compressor Output Flow Rate, Design Case)",
+              "source": {
+                "document": "P08",
+                "page": 29,
+                "table": "Table 2-4"
+              }
+            }
+          ],
+          "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h."
+        },
+        "o2_removal_design_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_removal_h2_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_removal_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_removal_operating_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_technology": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 82
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_design_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_design_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "filtration_type": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "discharge_pressure_battery_limit": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "discharge_temp_aftercooler": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "export_flowrate": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    },
+    "4": {
+      "version": 4,
+      "status": "Preliminary",
+      "data": {
+        "location": "Peterhead Power Station former heavy fuel oil tank farm (co-located with capture)",
+        "parasitic_load": {
+          "v": 18.0,
+          "unit": "MWe"
+        },
+        "export_flowrate_normal": {
+          "v": 128.3,
+          "unit": "t/h"
+        },
+        "export_flowrate_design_max": {
+          "v": 137.0,
+          "unit": "t/h"
+        },
+        "o2_removal_design_flow": {
+          "v": 161887,
+          "unit": "kg/h"
+        },
+        "o2_removal_h2_flow": {
+          "v": 1.0,
+          "unit": "kg/h"
+        },
+        "o2_removal_design_pressure": {
+          "v": 47.0,
+          "unit": "bar"
+        },
+        "o2_removal_operating_temp": {
+          "v": 150.5,
+          "unit": "degC"
+        },
+        "dehydration_technology": "Molecular sieve (upstream filter coalescer; final vendor bed type TBC in Detailed Design)",
+        "dehydration_design_flow": {
+          "v": 160820,
+          "unit": "kg/h"
+        },
+        "dehydration_design_pressure": {
+          "v": 37.9,
+          "unit": "bar"
+        },
+        "dehydration_design_temp": {
+          "v": 24,
+          "unit": "degC"
+        },
+        "filtration_type": "2 x 100% basket filters (<5 um outlet, dP normal <0.1 bar / dirty <0.5 bar)",
+        "discharge_pressure_battery_limit": {
+          "v": 121,
+          "unit": "bara"
+        },
+        "discharge_temp_aftercooler": {
+          "v": 25,
+          "unit": "degC"
+        },
+        "export_flowrate": {
+          "$context_values": [
+            {
+              "context": {
+                "case": "normal"
+              },
+              "value": {
+                "v": 128.3,
+                "unit": "t/h"
+              },
+              "provenance": {
+                "basis": "cited",
+                "sources": [
+                  {
+                    "document": "P01",
+                    "page": 6
+                  }
+                ]
+              }
+            },
+            {
+              "context": {
+                "case": "design_load_max_p01"
+              },
+              "value": {
+                "v": 137.0,
+                "unit": "t/h"
+              },
+              "provenance": {
+                "basis": "cited",
+                "sources": [
+                  {
+                    "document": "P01",
+                    "page": 46
+                  }
+                ]
+              }
+            },
+            {
+              "context": {
+                "case": "max_dense_phase_p02"
+              },
+              "value": {
+                "v": 138.0,
+                "unit": "t/h"
+              },
+              "provenance": {
+                "basis": "cited",
+                "sources": [
+                  {
+                    "document": "P02",
+                    "page": 127
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "title": "CO2 Compression and Conditioning Plant (Peterhead Former Tank Farm)",
+      "refs": [
+        "doc.p01",
+        "doc.p02",
+        "doc.p08",
+        "doc.p19"
+      ],
+      "tags": [
+        "onshore",
+        "compression"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:29-06:00",
+        "rationale": "Record context-qualified CO2 export flowrate for case=max_dense_phase_p02 (P02 p.127)",
+        "evidence": [
+          {
+            "kind": "statement",
+            "ref": "document:P02.pdf#p127"
+          }
+        ]
+      },
+      "event_id": "evt-0060",
+      "field_provenance": {
+        "location": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P19",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        },
+        "parasitic_load": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "export_flowrate_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 6,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "export_flowrate_design_max": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "competing": [
+            {
+              "value": "137 t/h (Design Load Max Case)",
+              "source": {
+                "document": "P01",
+                "page": 46,
+                "table": "Table 5-3"
+              }
+            },
+            {
+              "value": "138 t/h (maximum dense phase CO2 flowrate)",
+              "source": {
+                "document": "P02",
+                "page": 127
+              }
+            },
+            {
+              "value": "138.3 t/h (Compressor Output Flow Rate, Design Case)",
+              "source": {
+                "document": "P08",
+                "page": 29,
+                "table": "Table 2-4"
+              }
+            }
+          ],
+          "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h."
+        },
+        "o2_removal_design_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_removal_h2_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_removal_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_removal_operating_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_technology": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 82
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_design_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_design_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "filtration_type": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "discharge_pressure_battery_limit": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "discharge_temp_aftercooler": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "export_flowrate": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 127
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    },
+    "5": {
+      "version": 5,
+      "status": "Preliminary",
+      "data": {
+        "location": "Peterhead Power Station former heavy fuel oil tank farm (co-located with capture)",
+        "parasitic_load": {
+          "v": 18.0,
+          "unit": "MWe"
+        },
+        "export_flowrate_normal": {
+          "v": 128.3,
+          "unit": "t/h"
+        },
+        "export_flowrate_design_max": {
+          "v": 137.0,
+          "unit": "t/h"
+        },
+        "o2_removal_design_flow": {
+          "v": 161887,
+          "unit": "kg/h"
+        },
+        "o2_removal_h2_flow": {
+          "v": 1.0,
+          "unit": "kg/h"
+        },
+        "o2_removal_design_pressure": {
+          "v": 47.0,
+          "unit": "bar"
+        },
+        "o2_removal_operating_temp": {
+          "v": 150.5,
+          "unit": "degC"
+        },
+        "dehydration_technology": "Molecular sieve (upstream filter coalescer; final vendor bed type TBC in Detailed Design)",
+        "dehydration_design_flow": {
+          "v": 160820,
+          "unit": "kg/h"
+        },
+        "dehydration_design_pressure": {
+          "v": 37.9,
+          "unit": "bar"
+        },
+        "dehydration_design_temp": {
+          "v": 24,
+          "unit": "degC"
+        },
+        "filtration_type": "2 x 100% basket filters (<5 um outlet, dP normal <0.1 bar / dirty <0.5 bar)",
+        "discharge_pressure_battery_limit": {
+          "v": 121,
+          "unit": "bara"
+        },
+        "discharge_temp_aftercooler": {
+          "v": 25,
+          "unit": "degC"
+        },
+        "export_flowrate": {
+          "$context_values": [
+            {
+              "context": {
+                "case": "normal"
+              },
+              "value": {
+                "v": 128.3,
+                "unit": "t/h"
+              },
+              "provenance": {
+                "basis": "cited",
+                "sources": [
+                  {
+                    "document": "P01",
+                    "page": 6
+                  }
+                ]
+              }
+            },
+            {
+              "context": {
+                "case": "design_load_max_p01"
+              },
+              "value": {
+                "v": 137.0,
+                "unit": "t/h"
+              },
+              "provenance": {
+                "basis": "cited",
+                "sources": [
+                  {
+                    "document": "P01",
+                    "page": 46
+                  }
+                ]
+              }
+            },
+            {
+              "context": {
+                "case": "max_dense_phase_p02"
+              },
+              "value": {
+                "v": 138.0,
+                "unit": "t/h"
+              },
+              "provenance": {
+                "basis": "cited",
+                "sources": [
+                  {
+                    "document": "P02",
+                    "page": 127
+                  }
+                ]
+              }
+            },
+            {
+              "context": {
+                "case": "design_case_p08"
+              },
+              "value": {
+                "v": 138.3,
+                "unit": "t/h"
+              },
+              "provenance": {
+                "basis": "cited",
+                "sources": [
+                  {
+                    "document": "P08",
+                    "page": 29
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "title": "CO2 Compression and Conditioning Plant (Peterhead Former Tank Farm)",
+      "refs": [
+        "doc.p01",
+        "doc.p02",
+        "doc.p08",
+        "doc.p19"
+      ],
+      "tags": [
+        "onshore",
+        "compression"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:29-06:00",
+        "rationale": "Record context-qualified CO2 export flowrate for case=design_case_p08 (P08 p.29)",
+        "evidence": [
+          {
+            "kind": "statement",
+            "ref": "document:P08.pdf#p29"
+          }
+        ]
+      },
+      "event_id": "evt-0061",
+      "field_provenance": {
+        "location": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P19",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        },
+        "parasitic_load": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "export_flowrate_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 6,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "export_flowrate_design_max": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "competing": [
+            {
+              "value": "137 t/h (Design Load Max Case)",
+              "source": {
+                "document": "P01",
+                "page": 46,
+                "table": "Table 5-3"
+              }
+            },
+            {
+              "value": "138 t/h (maximum dense phase CO2 flowrate)",
+              "source": {
+                "document": "P02",
+                "page": 127
+              }
+            },
+            {
+              "value": "138.3 t/h (Compressor Output Flow Rate, Design Case)",
+              "source": {
+                "document": "P08",
+                "page": 29,
+                "table": "Table 2-4"
+              }
+            }
+          ],
+          "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h."
+        },
+        "o2_removal_design_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_removal_h2_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_removal_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_removal_operating_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_technology": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 82
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_design_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_design_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "filtration_type": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "discharge_pressure_battery_limit": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "discharge_temp_aftercooler": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "export_flowrate": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    },
+    "6": {
+      "version": 6,
+      "status": "Preliminary",
+      "data": {
+        "location": "Peterhead Power Station former heavy fuel oil tank farm (co-located with capture)",
+        "parasitic_load": {
+          "v": 18.0,
+          "unit": "MWe"
+        },
+        "export_flowrate_normal": {
+          "v": 128.3,
+          "unit": "t/h"
+        },
+        "export_flowrate_design_max": {
+          "v": 137.0,
+          "unit": "t/h"
+        },
+        "o2_removal_design_flow": {
+          "v": 161887,
+          "unit": "kg/h"
+        },
+        "o2_removal_h2_flow": {
+          "v": 1.0,
+          "unit": "kg/h"
+        },
+        "o2_removal_design_pressure": {
+          "v": 47.0,
+          "unit": "bar"
+        },
+        "o2_removal_operating_temp": {
+          "v": 150.5,
+          "unit": "degC"
+        },
+        "dehydration_technology": "Molecular sieve (upstream filter coalescer; final vendor bed type TBC in Detailed Design)",
+        "dehydration_design_flow": {
+          "v": 160820,
+          "unit": "kg/h"
+        },
+        "dehydration_design_pressure": {
+          "v": 37.9,
+          "unit": "bar"
+        },
+        "dehydration_design_temp": {
+          "v": 24,
+          "unit": "degC"
+        },
+        "filtration_type": "2 x 100% basket filters (<5 um outlet, dP normal <0.1 bar / dirty <0.5 bar)",
+        "discharge_pressure_battery_limit": {
+          "v": 121,
+          "unit": "bara"
+        },
+        "discharge_temp_aftercooler": {
+          "v": 25,
+          "unit": "degC"
+        },
+        "export_flowrate": {
+          "$context_values": [
+            {
+              "context": {
+                "case": "normal"
+              },
+              "value": {
+                "v": 128.3,
+                "unit": "t/h"
+              },
+              "provenance": {
+                "basis": "cited",
+                "sources": [
+                  {
+                    "document": "P01",
+                    "page": 6
+                  }
+                ]
+              }
+            },
+            {
+              "context": {
+                "case": "design_load_max_p01"
+              },
+              "value": {
+                "v": 137.0,
+                "unit": "t/h"
+              },
+              "provenance": {
+                "basis": "cited",
+                "sources": [
+                  {
+                    "document": "P01",
+                    "page": 46
+                  }
+                ]
+              }
+            },
+            {
+              "context": {
+                "case": "max_dense_phase_p02"
+              },
+              "value": {
+                "v": 138.0,
+                "unit": "t/h"
+              },
+              "provenance": {
+                "basis": "cited",
+                "sources": [
+                  {
+                    "document": "P02",
+                    "page": 127
+                  }
+                ]
+              }
+            },
+            {
+              "context": {
+                "case": "design_case_p08"
+              },
+              "value": {
+                "v": 138.3,
+                "unit": "t/h"
+              },
+              "provenance": {
+                "basis": "cited",
+                "sources": [
+                  {
+                    "document": "P08",
+                    "page": 29
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "maturity_level": "feed_complete_hazop",
+        "completed_gates": [
+          {
+            "gate": "HAZID",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "HAZOP_44_nodes_594_actions",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          }
+        ]
+      },
+      "title": "CO2 Compression and Conditioning Plant (Peterhead Former Tank Farm)",
+      "refs": [
+        "doc.p01",
+        "doc.p02",
+        "doc.p08",
+        "doc.p19"
+      ],
+      "tags": [
+        "onshore",
+        "compression"
+      ],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:38-06:00",
+        "rationale": "Record end-of-FEED maturity level (feed_complete_hazop) and completed gates for system.compression_conditioning (P08 pp.79-80)",
+        "evidence": []
+      },
+      "event_id": "evt-0113",
+      "field_provenance": {
+        "location": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P19",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        },
+        "parasitic_load": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "export_flowrate_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 6,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "export_flowrate_design_max": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "competing": [
+            {
+              "value": "137 t/h (Design Load Max Case)",
+              "source": {
+                "document": "P01",
+                "page": 46,
+                "table": "Table 5-3"
+              }
+            },
+            {
+              "value": "138 t/h (maximum dense phase CO2 flowrate)",
+              "source": {
+                "document": "P02",
+                "page": 127
+              }
+            },
+            {
+              "value": "138.3 t/h (Compressor Output Flow Rate, Design Case)",
+              "source": {
+                "document": "P08",
+                "page": 29,
+                "table": "Table 2-4"
+              }
+            }
+          ],
+          "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h."
+        },
+        "o2_removal_design_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_removal_h2_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_removal_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_removal_operating_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_technology": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 82
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_design_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_design_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "filtration_type": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "discharge_pressure_battery_limit": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "discharge_temp_aftercooler": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "export_flowrate": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    },
+    "7": {
+      "version": 7,
+      "status": "Preliminary",
+      "data": {
+        "location": "Peterhead Power Station former heavy fuel oil tank farm (co-located with capture)",
+        "parasitic_load": {
+          "v": 18.0,
+          "unit": "MWe"
+        },
+        "export_flowrate_normal": {
+          "v": 128.3,
+          "unit": "t/h"
+        },
+        "export_flowrate_design_max": {
+          "v": 137.0,
+          "unit": "t/h"
+        },
+        "o2_removal_design_flow": {
+          "v": 161887,
+          "unit": "kg/h"
+        },
+        "o2_removal_h2_flow": {
+          "v": 1.0,
+          "unit": "kg/h"
+        },
+        "o2_removal_design_pressure": {
+          "v": 47.0,
+          "unit": "bar"
+        },
+        "o2_removal_operating_temp": {
+          "v": 150.5,
+          "unit": "degC"
+        },
+        "dehydration_technology": "Molecular sieve (upstream filter coalescer; final vendor bed type TBC in Detailed Design)",
+        "dehydration_design_flow": {
+          "v": 160820,
+          "unit": "kg/h"
+        },
+        "dehydration_design_pressure": {
+          "v": 37.9,
+          "unit": "bar"
+        },
+        "dehydration_design_temp": {
+          "v": 24,
+          "unit": "degC"
+        },
+        "filtration_type": "2 x 100% basket filters (<5 um outlet, dP normal <0.1 bar / dirty <0.5 bar)",
+        "discharge_pressure_battery_limit": {
+          "v": 121,
+          "unit": "bara"
+        },
+        "discharge_temp_aftercooler": {
+          "v": 25,
+          "unit": "degC"
+        },
+        "export_flowrate": {
+          "$context_values": [
+            {
+              "context": {
+                "case": "normal"
+              },
+              "value": {
+                "v": 128.3,
+                "unit": "t/h"
+              },
+              "provenance": {
+                "basis": "cited",
+                "sources": [
+                  {
+                    "document": "P01",
+                    "page": 6
+                  }
+                ]
+              }
+            },
+            {
+              "context": {
+                "case": "design_load_max_p01"
+              },
+              "value": {
+                "v": 137.0,
+                "unit": "t/h"
+              },
+              "provenance": {
+                "basis": "cited",
+                "sources": [
+                  {
+                    "document": "P01",
+                    "page": 46
+                  }
+                ]
+              }
+            },
+            {
+              "context": {
+                "case": "max_dense_phase_p02"
+              },
+              "value": {
+                "v": 138.0,
+                "unit": "t/h"
+              },
+              "provenance": {
+                "basis": "cited",
+                "sources": [
+                  {
+                    "document": "P02",
+                    "page": 127
+                  }
+                ]
+              }
+            },
+            {
+              "context": {
+                "case": "design_case_p08"
+              },
+              "value": {
+                "v": 138.3,
+                "unit": "t/h"
+              },
+              "provenance": {
+                "basis": "cited",
+                "sources": [
+                  {
+                    "document": "P08",
+                    "page": 29
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "maturity_level": "feed_complete_hazop",
+        "completed_gates": [
+          {
+            "gate": "HAZID",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "HAZOP_44_nodes_594_actions",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          }
+        ],
+        "aliases": [
+          "CCCC",
+          "CO2_Compressor"
+        ]
+      },
+      "title": "CO2 Compression and Conditioning Plant (Peterhead Former Tank Farm)",
+      "refs": [
+        "doc.p01",
+        "doc.p02",
+        "doc.p08",
+        "doc.p19"
+      ],
+      "tags": [
+        "onshore",
+        "compression"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:40-06:00",
+        "rationale": "Register common engineering aliases for system.compression_conditioning",
+        "evidence": [
+          {
+            "kind": "statement",
+            "ref": "alias_registration"
+          }
+        ]
+      },
+      "event_id": "evt-0123",
+      "field_provenance": {
+        "location": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P19",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        },
+        "parasitic_load": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "export_flowrate_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 6,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "export_flowrate_design_max": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "competing": [
+            {
+              "value": "137 t/h (Design Load Max Case)",
+              "source": {
+                "document": "P01",
+                "page": 46,
+                "table": "Table 5-3"
+              }
+            },
+            {
+              "value": "138 t/h (maximum dense phase CO2 flowrate)",
+              "source": {
+                "document": "P02",
+                "page": 127
+              }
+            },
+            {
+              "value": "138.3 t/h (Compressor Output Flow Rate, Design Case)",
+              "source": {
+                "document": "P08",
+                "page": 29,
+                "table": "Table 2-4"
+              }
+            }
+          ],
+          "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h."
+        },
+        "o2_removal_design_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_removal_h2_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_removal_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_removal_operating_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_technology": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 82
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_design_flow": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "dehydration_design_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "filtration_type": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "discharge_pressure_battery_limit": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "discharge_temp_aftercooler": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "export_flowrate": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 29
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    }
+  },
+  "version": 7,
+  "status": "Preliminary",
+  "data": {
+    "location": "Peterhead Power Station former heavy fuel oil tank farm (co-located with capture)",
+    "parasitic_load": {
+      "v": 18.0,
+      "unit": "MWe"
+    },
+    "export_flowrate_normal": {
+      "v": 128.3,
+      "unit": "t/h"
+    },
+    "export_flowrate_design_max": {
+      "v": 137.0,
+      "unit": "t/h"
+    },
+    "o2_removal_design_flow": {
+      "v": 161887,
+      "unit": "kg/h"
+    },
+    "o2_removal_h2_flow": {
+      "v": 1.0,
+      "unit": "kg/h"
+    },
+    "o2_removal_design_pressure": {
+      "v": 47.0,
+      "unit": "bar"
+    },
+    "o2_removal_operating_temp": {
+      "v": 150.5,
+      "unit": "degC"
+    },
+    "dehydration_technology": "Molecular sieve (upstream filter coalescer; final vendor bed type TBC in Detailed Design)",
+    "dehydration_design_flow": {
+      "v": 160820,
+      "unit": "kg/h"
+    },
+    "dehydration_design_pressure": {
+      "v": 37.9,
+      "unit": "bar"
+    },
+    "dehydration_design_temp": {
+      "v": 24,
+      "unit": "degC"
+    },
+    "filtration_type": "2 x 100% basket filters (<5 um outlet, dP normal <0.1 bar / dirty <0.5 bar)",
+    "discharge_pressure_battery_limit": {
+      "v": 121,
+      "unit": "bara"
+    },
+    "discharge_temp_aftercooler": {
+      "v": 25,
+      "unit": "degC"
+    },
+    "export_flowrate": {
+      "$context_values": [
+        {
+          "context": {
+            "case": "normal"
+          },
+          "value": {
+            "v": 128.3,
+            "unit": "t/h"
+          },
+          "provenance": {
+            "basis": "cited",
+            "sources": [
+              {
+                "document": "P01",
+                "page": 6
+              }
+            ]
+          }
+        },
+        {
+          "context": {
+            "case": "design_load_max_p01"
+          },
+          "value": {
+            "v": 137.0,
+            "unit": "t/h"
+          },
+          "provenance": {
+            "basis": "cited",
+            "sources": [
+              {
+                "document": "P01",
+                "page": 46
+              }
+            ]
+          }
+        },
+        {
+          "context": {
+            "case": "max_dense_phase_p02"
+          },
+          "value": {
+            "v": 138.0,
+            "unit": "t/h"
+          },
+          "provenance": {
+            "basis": "cited",
+            "sources": [
+              {
+                "document": "P02",
+                "page": 127
+              }
+            ]
+          }
+        },
+        {
+          "context": {
+            "case": "design_case_p08"
+          },
+          "value": {
+            "v": 138.3,
+            "unit": "t/h"
+          },
+          "provenance": {
+            "basis": "cited",
+            "sources": [
+              {
+                "document": "P08",
+                "page": 29
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "maturity_level": "feed_complete_hazop",
+    "completed_gates": [
+      {
+        "gate": "HAZID",
+        "completed_at": "2026-12-30T11:57:38-06:00",
+        "by": "ingest.reviewer"
+      },
+      {
+        "gate": "HAZOP_44_nodes_594_actions",
+        "completed_at": "2026-12-30T11:57:38-06:00",
+        "by": "ingest.reviewer"
+      }
+    ],
+    "aliases": [
+      "CCCC",
+      "CO2_Compressor"
+    ]
+  },
+  "title": "CO2 Compression and Conditioning Plant (Peterhead Former Tank Farm)",
+  "refs": [
+    "doc.p01",
+    "doc.p02",
+    "doc.p08",
+    "doc.p19"
+  ],
+  "tags": [
+    "onshore",
+    "compression"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:40-06:00",
+    "rationale": "Register common engineering aliases for system.compression_conditioning",
+    "evidence": [
+      {
+        "kind": "statement",
+        "ref": "alias_registration"
+      }
+    ]
+  },
+  "field_provenance": {
+    "location": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P19",
+          "page": 9
+        }
+      ],
+      "kind": "sourced"
+    },
+    "parasitic_load": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 5,
+          "table": "Table ES-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "export_flowrate_normal": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 6,
+          "table": "Table ES-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "export_flowrate_design_max": {
+      "kind": "conflicted",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 46,
+          "table": "Table 5-3"
+        }
+      ],
+      "competing": [
+        {
+          "value": "137 t/h (Design Load Max Case)",
+          "source": {
+            "document": "P01",
+            "page": 46,
+            "table": "Table 5-3"
+          }
+        },
+        {
+          "value": "138 t/h (maximum dense phase CO2 flowrate)",
+          "source": {
+            "document": "P02",
+            "page": 127
+          }
+        },
+        {
+          "value": "138.3 t/h (Compressor Output Flow Rate, Design Case)",
+          "source": {
+            "document": "P08",
+            "page": 29,
+            "table": "Table 2-4"
+          }
+        }
+      ],
+      "rationale": "Maximum CO2 export mass flowrate varies across P01 (137 t/h), P02/P16 (138 t/h), and P08 (138.3 t/h); normal operating case is 128.3 t/h."
+    },
+    "o2_removal_design_flow": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 29,
+          "table": "Table 2-3"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "o2_removal_h2_flow": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 29,
+          "table": "Table 2-3"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "o2_removal_design_pressure": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 29,
+          "table": "Table 2-3"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "o2_removal_operating_temp": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 29,
+          "table": "Table 2-3"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "dehydration_technology": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 82
+        }
+      ],
+      "kind": "sourced"
+    },
+    "dehydration_design_flow": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 29,
+          "table": "Table 2-3"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "dehydration_design_pressure": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 29,
+          "table": "Table 2-3"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "dehydration_design_temp": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 29,
+          "table": "Table 2-3"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "filtration_type": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 29,
+          "table": "Table 2-3"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "discharge_pressure_battery_limit": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 46,
+          "table": "Table 5-3"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "discharge_temp_aftercooler": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 46,
+          "table": "Table 5-3"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "export_flowrate": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 29
+        }
+      ],
+      "kind": "sourced"
+    }
+  },
+  "materialized": true
+}

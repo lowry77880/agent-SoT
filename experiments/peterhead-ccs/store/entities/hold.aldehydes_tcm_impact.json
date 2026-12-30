@@ -1,0 +1,61 @@
+{
+  "id": "hold.aldehydes_tcm_impact",
+  "kind": "hold_item",
+  "history": [
+    "evt-0138"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "hold_kind": "HOLD",
+        "hold_status": "open",
+        "blocks": [
+          "spec.co2_export"
+        ],
+        "owner": "Shell Capture & Subsurface Leads",
+        "closure_phase": "Detailed Design",
+        "reason": "P08 p.30: Study unexpected TCM Mongstad trace acetaldehyde (<95 ppmv) and formaldehyde (<0.15 ppmv) impacts on O2 catalyst, mol sieve, and Goldeneye reservoir."
+      },
+      "title": "HOLD: hold.aldehydes_tcm_impact",
+      "refs": [
+        "spec.co2_export"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:43-06:00",
+        "rationale": "Register HOLD hold.aldehydes_tcm_impact blocking spec.co2_export",
+        "evidence": []
+      },
+      "event_id": "evt-0138"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "hold_kind": "HOLD",
+    "hold_status": "open",
+    "blocks": [
+      "spec.co2_export"
+    ],
+    "owner": "Shell Capture & Subsurface Leads",
+    "closure_phase": "Detailed Design",
+    "reason": "P08 p.30: Study unexpected TCM Mongstad trace acetaldehyde (<95 ppmv) and formaldehyde (<0.15 ppmv) impacts on O2 catalyst, mol sieve, and Goldeneye reservoir."
+  },
+  "title": "HOLD: hold.aldehydes_tcm_impact",
+  "refs": [
+    "spec.co2_export"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:43-06:00",
+    "rationale": "Register HOLD hold.aldehydes_tcm_impact blocking spec.co2_export",
+    "evidence": []
+  },
+  "materialized": true
+}

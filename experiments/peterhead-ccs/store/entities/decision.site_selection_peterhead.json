@@ -1,0 +1,55 @@
+{
+  "id": "decision.site_selection_peterhead",
+  "kind": "decision",
+  "history": [
+    "evt-0083"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "decision": "Select Option 2: co-locate capture, HP compression, and conditioning at Peterhead former tank farm with direct ~20 km offshore dense-phase spur",
+        "phase": "Pre-FEED / Select"
+      },
+      "title": "Site Selection: Co-Locate Compression & Conditioning at Peterhead + Direct Offshore Spur",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:33-06:00",
+        "rationale": "Record project decision decision.site_selection_peterhead",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P19.pdf#p9"
+          }
+        ]
+      },
+      "event_id": "evt-0083"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "decision": "Select Option 2: co-locate capture, HP compression, and conditioning at Peterhead former tank farm with direct ~20 km offshore dense-phase spur",
+    "phase": "Pre-FEED / Select"
+  },
+  "title": "Site Selection: Co-Locate Compression & Conditioning at Peterhead + Direct Offshore Spur",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:33-06:00",
+    "rationale": "Record project decision decision.site_selection_peterhead",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P19.pdf#p9"
+      }
+    ]
+  },
+  "materialized": true
+}

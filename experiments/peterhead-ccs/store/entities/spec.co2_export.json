@@ -1,0 +1,684 @@
+{
+  "id": "spec.co2_export",
+  "kind": "material",
+  "history": [
+    "evt-0049",
+    "evt-0124"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "pressure_battery_limit": {
+          "v": 121,
+          "unit": "bara"
+        },
+        "temperature_aftercooler": {
+          "v": 25,
+          "unit": "degC"
+        },
+        "h2o_max_vol": {
+          "v": 50,
+          "unit": "ppmv"
+        },
+        "h2o_max_mass": {
+          "v": 20,
+          "unit": "ppmw"
+        },
+        "o2_max": {
+          "v": 5,
+          "unit": "ppmv"
+        },
+        "volatiles_max": {
+          "v": 0.6,
+          "unit": "mol%"
+        },
+        "h2_max": {
+          "v": 0.5,
+          "unit": "mol%"
+        },
+        "particulates_max_size": {
+          "v": 5,
+          "unit": "um"
+        },
+        "acetaldehyde_expected_max": {
+          "v": 95,
+          "unit": "ppmv"
+        },
+        "formaldehyde_expected_max": {
+          "v": 0.15,
+          "unit": "ppmv"
+        }
+      },
+      "title": "Export CO2 Product Specification (Battery Limit to Offshore Pipeline)",
+      "refs": [
+        "doc.p01",
+        "doc.p02",
+        "doc.p08",
+        "doc.p12",
+        "doc.p13",
+        "doc.p15"
+      ],
+      "tags": [
+        "co2-spec",
+        "process"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:27-06:00",
+        "rationale": "Ingest Export CO2 specification with O2 1 vs 5 ppmv cross-document conflict and TCM aldehyde findings",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P01.pdf#p46-47"
+          },
+          {
+            "kind": "document",
+            "ref": "P02.pdf#p146"
+          },
+          {
+            "kind": "document",
+            "ref": "P08.pdf#p29-30"
+          },
+          {
+            "kind": "document",
+            "ref": "P12.pdf#p17"
+          },
+          {
+            "kind": "document",
+            "ref": "P13.pdf#p24"
+          },
+          {
+            "kind": "document",
+            "ref": "P15.pdf#p88"
+          }
+        ]
+      },
+      "event_id": "evt-0049",
+      "field_provenance": {
+        "pressure_battery_limit": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "temperature_aftercooler": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "h2o_max_vol": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 47,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "h2o_max_mass": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 159
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_max": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 47,
+              "table": "Table 5-3"
+            },
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-4"
+            }
+          ],
+          "competing": [
+            {
+              "value": "1 ppmv (0.000001 mole fraction)",
+              "source": {
+                "document": "P12",
+                "page": 17
+              }
+            },
+            {
+              "value": "1 ppmv (0.000001 mole fraction)",
+              "source": {
+                "document": "P13",
+                "page": 24
+              }
+            },
+            {
+              "value": "1 ppmv (molar/volume)",
+              "source": {
+                "document": "P15",
+                "page": 88
+              }
+            },
+            {
+              "value": "5 ppmv (late-FEED relaxation)",
+              "source": {
+                "document": "P01",
+                "page": 47
+              }
+            }
+          ],
+          "rationale": "P12/P13/P15 specify O2 <= 1 ppmv to prevent 13Cr tubing corrosion; late-FEED P01/P02/P08 relax to <= 5 ppmv with O2 reactor impact deferred to Execute."
+        },
+        "volatiles_max": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 47,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "h2_max": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 47,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "particulates_max_size": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 47,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "acetaldehyde_expected_max": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 30
+            }
+          ],
+          "kind": "sourced"
+        },
+        "formaldehyde_expected_max": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 30
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "pressure_battery_limit": {
+          "v": 121,
+          "unit": "bara"
+        },
+        "temperature_aftercooler": {
+          "v": 25,
+          "unit": "degC"
+        },
+        "h2o_max_vol": {
+          "v": 50,
+          "unit": "ppmv"
+        },
+        "h2o_max_mass": {
+          "v": 20,
+          "unit": "ppmw"
+        },
+        "o2_max": {
+          "v": 5,
+          "unit": "ppmv"
+        },
+        "volatiles_max": {
+          "v": 0.6,
+          "unit": "mol%"
+        },
+        "h2_max": {
+          "v": 0.5,
+          "unit": "mol%"
+        },
+        "particulates_max_size": {
+          "v": 5,
+          "unit": "um"
+        },
+        "acetaldehyde_expected_max": {
+          "v": 95,
+          "unit": "ppmv"
+        },
+        "formaldehyde_expected_max": {
+          "v": 0.15,
+          "unit": "ppmv"
+        },
+        "aliases": [
+          "CO2_Spec",
+          "Export_CO2"
+        ]
+      },
+      "title": "Export CO2 Product Specification (Battery Limit to Offshore Pipeline)",
+      "refs": [
+        "doc.p01",
+        "doc.p02",
+        "doc.p08",
+        "doc.p12",
+        "doc.p13",
+        "doc.p15"
+      ],
+      "tags": [
+        "co2-spec",
+        "process"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:40-06:00",
+        "rationale": "Register common engineering aliases for spec.co2_export",
+        "evidence": [
+          {
+            "kind": "statement",
+            "ref": "alias_registration"
+          }
+        ]
+      },
+      "event_id": "evt-0124",
+      "field_provenance": {
+        "pressure_battery_limit": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "temperature_aftercooler": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "h2o_max_vol": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 47,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "h2o_max_mass": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 159
+            }
+          ],
+          "kind": "sourced"
+        },
+        "o2_max": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 47,
+              "table": "Table 5-3"
+            },
+            {
+              "document": "P08",
+              "page": 29,
+              "table": "Table 2-4"
+            }
+          ],
+          "competing": [
+            {
+              "value": "1 ppmv (0.000001 mole fraction)",
+              "source": {
+                "document": "P12",
+                "page": 17
+              }
+            },
+            {
+              "value": "1 ppmv (0.000001 mole fraction)",
+              "source": {
+                "document": "P13",
+                "page": 24
+              }
+            },
+            {
+              "value": "1 ppmv (molar/volume)",
+              "source": {
+                "document": "P15",
+                "page": 88
+              }
+            },
+            {
+              "value": "5 ppmv (late-FEED relaxation)",
+              "source": {
+                "document": "P01",
+                "page": 47
+              }
+            }
+          ],
+          "rationale": "P12/P13/P15 specify O2 <= 1 ppmv to prevent 13Cr tubing corrosion; late-FEED P01/P02/P08 relax to <= 5 ppmv with O2 reactor impact deferred to Execute."
+        },
+        "volatiles_max": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 47,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "h2_max": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 47,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "particulates_max_size": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 47,
+              "table": "Table 5-3"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "acetaldehyde_expected_max": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 30
+            }
+          ],
+          "kind": "sourced"
+        },
+        "formaldehyde_expected_max": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 30
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "pressure_battery_limit": {
+      "v": 121,
+      "unit": "bara"
+    },
+    "temperature_aftercooler": {
+      "v": 25,
+      "unit": "degC"
+    },
+    "h2o_max_vol": {
+      "v": 50,
+      "unit": "ppmv"
+    },
+    "h2o_max_mass": {
+      "v": 20,
+      "unit": "ppmw"
+    },
+    "o2_max": {
+      "v": 5,
+      "unit": "ppmv"
+    },
+    "volatiles_max": {
+      "v": 0.6,
+      "unit": "mol%"
+    },
+    "h2_max": {
+      "v": 0.5,
+      "unit": "mol%"
+    },
+    "particulates_max_size": {
+      "v": 5,
+      "unit": "um"
+    },
+    "acetaldehyde_expected_max": {
+      "v": 95,
+      "unit": "ppmv"
+    },
+    "formaldehyde_expected_max": {
+      "v": 0.15,
+      "unit": "ppmv"
+    },
+    "aliases": [
+      "CO2_Spec",
+      "Export_CO2"
+    ]
+  },
+  "title": "Export CO2 Product Specification (Battery Limit to Offshore Pipeline)",
+  "refs": [
+    "doc.p01",
+    "doc.p02",
+    "doc.p08",
+    "doc.p12",
+    "doc.p13",
+    "doc.p15"
+  ],
+  "tags": [
+    "co2-spec",
+    "process"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:40-06:00",
+    "rationale": "Register common engineering aliases for spec.co2_export",
+    "evidence": [
+      {
+        "kind": "statement",
+        "ref": "alias_registration"
+      }
+    ]
+  },
+  "field_provenance": {
+    "pressure_battery_limit": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 46,
+          "table": "Table 5-3"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "temperature_aftercooler": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 46,
+          "table": "Table 5-3"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "h2o_max_vol": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 47,
+          "table": "Table 5-3"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "h2o_max_mass": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 159
+        }
+      ],
+      "kind": "sourced"
+    },
+    "o2_max": {
+      "kind": "conflicted",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 47,
+          "table": "Table 5-3"
+        },
+        {
+          "document": "P08",
+          "page": 29,
+          "table": "Table 2-4"
+        }
+      ],
+      "competing": [
+        {
+          "value": "1 ppmv (0.000001 mole fraction)",
+          "source": {
+            "document": "P12",
+            "page": 17
+          }
+        },
+        {
+          "value": "1 ppmv (0.000001 mole fraction)",
+          "source": {
+            "document": "P13",
+            "page": 24
+          }
+        },
+        {
+          "value": "1 ppmv (molar/volume)",
+          "source": {
+            "document": "P15",
+            "page": 88
+          }
+        },
+        {
+          "value": "5 ppmv (late-FEED relaxation)",
+          "source": {
+            "document": "P01",
+            "page": 47
+          }
+        }
+      ],
+      "rationale": "P12/P13/P15 specify O2 <= 1 ppmv to prevent 13Cr tubing corrosion; late-FEED P01/P02/P08 relax to <= 5 ppmv with O2 reactor impact deferred to Execute."
+    },
+    "volatiles_max": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 47,
+          "table": "Table 5-3"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "h2_max": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 47,
+          "table": "Table 5-3"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "particulates_max_size": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 47,
+          "table": "Table 5-3"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "acetaldehyde_expected_max": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 30
+        }
+      ],
+      "kind": "sourced"
+    },
+    "formaldehyde_expected_max": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 30
+        }
+      ],
+      "kind": "sourced"
+    }
+  },
+  "materialized": true
+}

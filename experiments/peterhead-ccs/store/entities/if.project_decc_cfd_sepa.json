@@ -1,0 +1,69 @@
+{
+  "id": "if.project_decc_cfd_sepa",
+  "kind": "interface_boundary",
+  "history": [
+    "evt-0136"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "interface_point": "CfD Clean Electricity Output & EU ETS Tier 4 / PPC Regulatory Metering Boundaries",
+        "parties": [
+          "Shell_PCCS_SPV",
+          "DECC_OCCS_SEPA"
+        ],
+        "controlled_targets": [
+          "system.metering_allocation"
+        ],
+        "protective_devices": [
+          "275kV fiscal electricity meter",
+          "EU ETS Tier 4 Coriolis CO2 transfer meter"
+        ]
+      },
+      "title": "Project SPV <-> UK Regulators (Shell/SPV vs DECC OCCS & SEPA)",
+      "refs": [
+        "system.metering_allocation"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:42-06:00",
+        "rationale": "Register multi-party interface boundary if.project_decc_cfd_sepa",
+        "evidence": []
+      },
+      "event_id": "evt-0136"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "interface_point": "CfD Clean Electricity Output & EU ETS Tier 4 / PPC Regulatory Metering Boundaries",
+    "parties": [
+      "Shell_PCCS_SPV",
+      "DECC_OCCS_SEPA"
+    ],
+    "controlled_targets": [
+      "system.metering_allocation"
+    ],
+    "protective_devices": [
+      "275kV fiscal electricity meter",
+      "EU ETS Tier 4 Coriolis CO2 transfer meter"
+    ]
+  },
+  "title": "Project SPV <-> UK Regulators (Shell/SPV vs DECC OCCS & SEPA)",
+  "refs": [
+    "system.metering_allocation"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:42-06:00",
+    "rationale": "Register multi-party interface boundary if.project_decc_cfd_sepa",
+    "evidence": []
+  },
+  "materialized": true
+}

@@ -1,0 +1,83 @@
+{
+  "id": "ra.onshore_dense_phase_pipeline",
+  "kind": "rejected_alternative",
+  "history": [
+    "evt-0095"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "option": "Option 3: Peterhead HP Compression + Onshore 120 bara Dense-Phase Pipeline Around Town",
+        "reason": "Onshore dense-phase CO2 pipeline had no UK approval precedent and challenging public risk perception compared to direct subsea spur.",
+        "evidence_refs": [
+          "P19.pdf p.6-9"
+        ],
+        "decider": "Shell / SSE Site Selection Team",
+        "phase": "Pre-FEED / Select",
+        "reopen_conditions": [
+          "Direct offshore subsea route blocked by environmental or marine permitting refusal"
+        ],
+        "decision_ref": "decision.site_selection_peterhead",
+        "subsystem": "system.offshore_pipeline",
+        "topic": "pipeline_routing"
+      },
+      "title": "Rejected: Option 3: Peterhead HP Compression + Onshore 120 bara Dense-Phase Pipeline Around Town",
+      "refs": [
+        "decision.site_selection_peterhead",
+        "system.offshore_pipeline"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:35-06:00",
+        "rationale": "Record rejected alternative ra.onshore_dense_phase_pipeline",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P19.pdf p.6-9"
+          }
+        ]
+      },
+      "event_id": "evt-0095"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "option": "Option 3: Peterhead HP Compression + Onshore 120 bara Dense-Phase Pipeline Around Town",
+    "reason": "Onshore dense-phase CO2 pipeline had no UK approval precedent and challenging public risk perception compared to direct subsea spur.",
+    "evidence_refs": [
+      "P19.pdf p.6-9"
+    ],
+    "decider": "Shell / SSE Site Selection Team",
+    "phase": "Pre-FEED / Select",
+    "reopen_conditions": [
+      "Direct offshore subsea route blocked by environmental or marine permitting refusal"
+    ],
+    "decision_ref": "decision.site_selection_peterhead",
+    "subsystem": "system.offshore_pipeline",
+    "topic": "pipeline_routing"
+  },
+  "title": "Rejected: Option 3: Peterhead HP Compression + Onshore 120 bara Dense-Phase Pipeline Around Town",
+  "refs": [
+    "decision.site_selection_peterhead",
+    "system.offshore_pipeline"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:35-06:00",
+    "rationale": "Record rejected alternative ra.onshore_dense_phase_pipeline",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P19.pdf p.6-9"
+      }
+    ]
+  },
+  "materialized": true
+}

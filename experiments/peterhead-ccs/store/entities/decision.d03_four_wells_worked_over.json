@@ -1,0 +1,65 @@
+{
+  "id": "decision.d03_four_wells_worked_over",
+  "kind": "decision",
+  "history": [
+    "evt-0075"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "pcf": "C004",
+        "decision": "Work over 4 wells instead of 5 (3 CO2 injectors + 1 monitoring well GYA03; 5th well abandoned)",
+        "supersedes": "decision.pre_feed_5_wells",
+        "approved_date": "2014-02-06",
+        "phase": "FEED",
+        "capex_impact": "GBP -7M to -10M saving",
+        "reopen_note": "5th well can be reinstated up to workover campaign"
+      },
+      "title": "FEED Decision 3 (PCF C004): Work Over 4 of 5 Goldeneye Wells (3 Injectors + 1 Monitor)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:31-06:00",
+        "rationale": "Record project decision decision.d03_four_wells_worked_over",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P09.pdf#p7"
+          }
+        ]
+      },
+      "event_id": "evt-0075"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "pcf": "C004",
+    "decision": "Work over 4 wells instead of 5 (3 CO2 injectors + 1 monitoring well GYA03; 5th well abandoned)",
+    "supersedes": "decision.pre_feed_5_wells",
+    "approved_date": "2014-02-06",
+    "phase": "FEED",
+    "capex_impact": "GBP -7M to -10M saving",
+    "reopen_note": "5th well can be reinstated up to workover campaign"
+  },
+  "title": "FEED Decision 3 (PCF C004): Work Over 4 of 5 Goldeneye Wells (3 Injectors + 1 Monitor)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:31-06:00",
+    "rationale": "Record project decision decision.d03_four_wells_worked_over",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P09.pdf#p7"
+      }
+    ]
+  },
+  "materialized": true
+}

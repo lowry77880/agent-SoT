@@ -1,0 +1,55 @@
+{
+  "id": "decision.no_flare_vent_only",
+  "kind": "decision",
+  "history": [
+    "evt-0086"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "decision": "Use atmospheric/absorber vent stacks and PSVs/thermal relief; no flare system required because CO2 is non-flammable",
+        "phase": "FEED"
+      },
+      "title": "Relief & Venting Philosophy: Vent-Only System (No CO2 Flare)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:33-06:00",
+        "rationale": "Record project decision decision.no_flare_vent_only",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P07.pdf#p7"
+          }
+        ]
+      },
+      "event_id": "evt-0086"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "decision": "Use atmospheric/absorber vent stacks and PSVs/thermal relief; no flare system required because CO2 is non-flammable",
+    "phase": "FEED"
+  },
+  "title": "Relief & Venting Philosophy: Vent-Only System (No CO2 Flare)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:33-06:00",
+    "rationale": "Record project decision decision.no_flare_vent_only",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P07.pdf#p7"
+      }
+    ]
+  },
+  "materialized": true
+}

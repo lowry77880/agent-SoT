@@ -1,0 +1,83 @@
+{
+  "id": "ra.co2_flare_system",
+  "kind": "rejected_alternative",
+  "history": [
+    "evt-0101"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "option": "Flare System for CO2 Process Relief and Blowdown",
+        "reason": "CO2 is non-flammable so there is negligible fire risk from CO2 release; atmospheric/absorber venting and PSVs are sufficient (lube oil skid segregated).",
+        "evidence_refs": [
+          "P07.pdf p.7"
+        ],
+        "decider": "Shell Process Safety / Relief Study Team",
+        "phase": "FEED",
+        "reopen_conditions": [
+          "Introduction of flammable hydrocarbon co-streams into CO2 compression or offshore handling"
+        ],
+        "decision_ref": "decision.no_flare_vent_only",
+        "subsystem": "system.relief_vent",
+        "topic": "relief_vent"
+      },
+      "title": "Rejected: Flare System for CO2 Process Relief and Blowdown",
+      "refs": [
+        "decision.no_flare_vent_only",
+        "system.relief_vent"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:36-06:00",
+        "rationale": "Record rejected alternative ra.co2_flare_system",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P07.pdf p.7"
+          }
+        ]
+      },
+      "event_id": "evt-0101"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "option": "Flare System for CO2 Process Relief and Blowdown",
+    "reason": "CO2 is non-flammable so there is negligible fire risk from CO2 release; atmospheric/absorber venting and PSVs are sufficient (lube oil skid segregated).",
+    "evidence_refs": [
+      "P07.pdf p.7"
+    ],
+    "decider": "Shell Process Safety / Relief Study Team",
+    "phase": "FEED",
+    "reopen_conditions": [
+      "Introduction of flammable hydrocarbon co-streams into CO2 compression or offshore handling"
+    ],
+    "decision_ref": "decision.no_flare_vent_only",
+    "subsystem": "system.relief_vent",
+    "topic": "relief_vent"
+  },
+  "title": "Rejected: Flare System for CO2 Process Relief and Blowdown",
+  "refs": [
+    "decision.no_flare_vent_only",
+    "system.relief_vent"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:36-06:00",
+    "rationale": "Record rejected alternative ra.co2_flare_system",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P07.pdf p.7"
+      }
+    ]
+  },
+  "materialized": true
+}

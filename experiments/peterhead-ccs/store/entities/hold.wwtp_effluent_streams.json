@@ -1,0 +1,61 @@
+{
+  "id": "hold.wwtp_effluent_streams",
+  "kind": "hold_item",
+  "history": [
+    "evt-0139"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "hold_kind": "HOLD",
+        "hold_status": "open",
+        "blocks": [
+          "system.capture_plant"
+        ],
+        "owner": "Onshore CCCC EPC Process Lead",
+        "closure_phase": "Detailed Design",
+        "reason": "P04 p.217 (HOLD 2 on WWTP discharge streams 486/487) + P09 p.9: Update BDEP for late-FEED WWTP simplification and offsite acid wash incineration."
+      },
+      "title": "HOLD: hold.wwtp_effluent_streams",
+      "refs": [
+        "system.capture_plant"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:43-06:00",
+        "rationale": "Register HOLD hold.wwtp_effluent_streams blocking system.capture_plant",
+        "evidence": []
+      },
+      "event_id": "evt-0139"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "hold_kind": "HOLD",
+    "hold_status": "open",
+    "blocks": [
+      "system.capture_plant"
+    ],
+    "owner": "Onshore CCCC EPC Process Lead",
+    "closure_phase": "Detailed Design",
+    "reason": "P04 p.217 (HOLD 2 on WWTP discharge streams 486/487) + P09 p.9: Update BDEP for late-FEED WWTP simplification and offsite acid wash incineration."
+  },
+  "title": "HOLD: hold.wwtp_effluent_streams",
+  "refs": [
+    "system.capture_plant"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:43-06:00",
+    "rationale": "Register HOLD hold.wwtp_effluent_streams blocking system.capture_plant",
+    "evidence": []
+  },
+  "materialized": true
+}

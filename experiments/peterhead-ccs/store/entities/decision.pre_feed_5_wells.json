@@ -1,0 +1,59 @@
+{
+  "id": "decision.pre_feed_5_wells",
+  "kind": "decision",
+  "history": [
+    "evt-0069"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "status": "superseded",
+        "superseded_by": "decision.d03_four_wells_worked_over",
+        "phase": "Pre-FEED",
+        "summary": "Pre-FEED philosophy to recomplete all 5 existing Goldeneye production wells for maximum redundancy; superseded by PCF C004 reducing workover to 4 wells."
+      },
+      "title": "Superseded Pre-FEED: Recomplete All 5 Goldeneye Wells",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:30-06:00",
+        "rationale": "Record project decision decision.pre_feed_5_wells",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P09.pdf#p7"
+          }
+        ]
+      },
+      "event_id": "evt-0069"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "status": "superseded",
+    "superseded_by": "decision.d03_four_wells_worked_over",
+    "phase": "Pre-FEED",
+    "summary": "Pre-FEED philosophy to recomplete all 5 existing Goldeneye production wells for maximum redundancy; superseded by PCF C004 reducing workover to 4 wells."
+  },
+  "title": "Superseded Pre-FEED: Recomplete All 5 Goldeneye Wells",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:30-06:00",
+    "rationale": "Record project decision decision.pre_feed_5_wells",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P09.pdf#p7"
+      }
+    ]
+  },
+  "materialized": true
+}

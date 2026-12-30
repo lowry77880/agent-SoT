@@ -1,0 +1,93 @@
+{
+  "id": "ra.boo_contracting",
+  "kind": "rejected_alternative",
+  "history": [
+    "evt-0087"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "option": "Build-Own-Operate (BOO) Contracting Model",
+        "reason": "Market tender responses were not sufficiently competitive compared to EPC due to large financing requirements and long payback period.",
+        "evidence_refs": [
+          "P09.pdf p.5-6",
+          "P09.pdf p.19 (Table A-1)"
+        ],
+        "decider": "Shell Management / MoC Panel",
+        "phase": "FEED",
+        "reopen_conditions": [
+          "Competitive BOO market financing with lower risk premium than EPC"
+        ],
+        "decision_ref": "decision.d01_contracting_epc",
+        "subsystem": "project.peterhead_ccs",
+        "topic": "contracting"
+      },
+      "title": "Rejected: Build-Own-Operate (BOO) Contracting Model",
+      "refs": [
+        "decision.d01_contracting_epc",
+        "project.peterhead_ccs"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:33-06:00",
+        "rationale": "Record rejected alternative ra.boo_contracting",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P09.pdf p.5-6"
+          },
+          {
+            "kind": "document",
+            "ref": "P09.pdf p.19 (Table A-1)"
+          }
+        ]
+      },
+      "event_id": "evt-0087"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "option": "Build-Own-Operate (BOO) Contracting Model",
+    "reason": "Market tender responses were not sufficiently competitive compared to EPC due to large financing requirements and long payback period.",
+    "evidence_refs": [
+      "P09.pdf p.5-6",
+      "P09.pdf p.19 (Table A-1)"
+    ],
+    "decider": "Shell Management / MoC Panel",
+    "phase": "FEED",
+    "reopen_conditions": [
+      "Competitive BOO market financing with lower risk premium than EPC"
+    ],
+    "decision_ref": "decision.d01_contracting_epc",
+    "subsystem": "project.peterhead_ccs",
+    "topic": "contracting"
+  },
+  "title": "Rejected: Build-Own-Operate (BOO) Contracting Model",
+  "refs": [
+    "decision.d01_contracting_epc",
+    "project.peterhead_ccs"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:33-06:00",
+    "rationale": "Record rejected alternative ra.boo_contracting",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P09.pdf p.5-6"
+      },
+      {
+        "kind": "document",
+        "ref": "P09.pdf p.19 (Table A-1)"
+      }
+    ]
+  },
+  "materialized": true
+}

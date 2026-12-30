@@ -1,0 +1,61 @@
+{
+  "id": "hold.co2_intervention_rig_qualification",
+  "kind": "hold_item",
+  "history": [
+    "evt-0144"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "hold_kind": "TBD",
+        "hold_status": "open",
+        "blocks": [
+          "system.offshore_wells"
+        ],
+        "owner": "Shell Wells Engineering Lead",
+        "closure_phase": "Execute",
+        "reason": "P10 p.28: Modification scope to qualify an offshore drilling rig for pure CO2 well intervention is currently undefined."
+      },
+      "title": "TBD: hold.co2_intervention_rig_qualification",
+      "refs": [
+        "system.offshore_wells"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:44-06:00",
+        "rationale": "Register TBD hold.co2_intervention_rig_qualification blocking system.offshore_wells",
+        "evidence": []
+      },
+      "event_id": "evt-0144"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "hold_kind": "TBD",
+    "hold_status": "open",
+    "blocks": [
+      "system.offshore_wells"
+    ],
+    "owner": "Shell Wells Engineering Lead",
+    "closure_phase": "Execute",
+    "reason": "P10 p.28: Modification scope to qualify an offshore drilling rig for pure CO2 well intervention is currently undefined."
+  },
+  "title": "TBD: hold.co2_intervention_rig_qualification",
+  "refs": [
+    "system.offshore_wells"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:44-06:00",
+    "rationale": "Register TBD hold.co2_intervention_rig_qualification blocking system.offshore_wells",
+    "evidence": []
+  },
+  "materialized": true
+}

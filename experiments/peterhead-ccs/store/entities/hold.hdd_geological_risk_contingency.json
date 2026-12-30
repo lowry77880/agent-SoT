@@ -1,0 +1,61 @@
+{
+  "id": "hold.hdd_geological_risk_contingency",
+  "kind": "hold_item",
+  "history": [
+    "evt-0146"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "hold_kind": "TBC",
+        "hold_status": "open",
+        "blocks": [
+          "system.offshore_pipeline"
+        ],
+        "owner": "Landfall EPCI Lead",
+        "closure_phase": "Execute",
+        "reason": "P09 pp.9-10: Significant weathered granite geological risk remains at Peterhead HDD landfall; open-cut contingency retained in EPCI."
+      },
+      "title": "TBC: hold.hdd_geological_risk_contingency",
+      "refs": [
+        "system.offshore_pipeline"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:44-06:00",
+        "rationale": "Register TBC hold.hdd_geological_risk_contingency blocking system.offshore_pipeline",
+        "evidence": []
+      },
+      "event_id": "evt-0146"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "hold_kind": "TBC",
+    "hold_status": "open",
+    "blocks": [
+      "system.offshore_pipeline"
+    ],
+    "owner": "Landfall EPCI Lead",
+    "closure_phase": "Execute",
+    "reason": "P09 pp.9-10: Significant weathered granite geological risk remains at Peterhead HDD landfall; open-cut contingency retained in EPCI."
+  },
+  "title": "TBC: hold.hdd_geological_risk_contingency",
+  "refs": [
+    "system.offshore_pipeline"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:44-06:00",
+    "rationale": "Register TBC hold.hdd_geological_risk_contingency blocking system.offshore_pipeline",
+    "evidence": []
+  },
+  "materialized": true
+}

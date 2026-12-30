@@ -1,0 +1,59 @@
+{
+  "id": "decision.pre_feed_methanol_peterhead",
+  "kind": "decision",
+  "history": [
+    "evt-0072"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "status": "superseded",
+        "superseded_by": "decision.d09_methanol_st_fergus",
+        "phase": "Pre-FEED",
+        "summary": "Pre-FEED premise to lay a 20 km 4-inch piggy-back methanol line from Peterhead requiring a second HDD; superseded by PCF C002 reusing St Fergus MEG facility."
+      },
+      "title": "Superseded Pre-FEED: Supply Methanol from Peterhead via New 20 km 4-inch Line",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:31-06:00",
+        "rationale": "Record project decision decision.pre_feed_methanol_peterhead",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P09.pdf#p11"
+          }
+        ]
+      },
+      "event_id": "evt-0072"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "status": "superseded",
+    "superseded_by": "decision.d09_methanol_st_fergus",
+    "phase": "Pre-FEED",
+    "summary": "Pre-FEED premise to lay a 20 km 4-inch piggy-back methanol line from Peterhead requiring a second HDD; superseded by PCF C002 reusing St Fergus MEG facility."
+  },
+  "title": "Superseded Pre-FEED: Supply Methanol from Peterhead via New 20 km 4-inch Line",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:31-06:00",
+    "rationale": "Record project decision decision.pre_feed_methanol_peterhead",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P09.pdf#p11"
+      }
+    ]
+  },
+  "materialized": true
+}

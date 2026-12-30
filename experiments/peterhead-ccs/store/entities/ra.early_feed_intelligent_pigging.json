@@ -1,0 +1,93 @@
+{
+  "id": "ra.early_feed_intelligent_pigging",
+  "kind": "rejected_alternative",
+  "history": [
+    "evt-0092"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "option": "Executing GBP 4M Intelligent Pigging of Existing Pipeline Early in FEED",
+        "reason": "Deferring UT+MFL pigging to Execute allows inspecting new 20 km spur and existing line together, captures pre-startup baseline, lets biocide toxicity decay, and defers GBP 4M spend post-FID.",
+        "evidence_refs": [
+          "P09.pdf p.10-11",
+          "P09.pdf p.20 (PCF C001)"
+        ],
+        "decider": "Shell MoC Panel",
+        "phase": "FEED",
+        "reopen_conditions": [
+          "New evidence of internal/external corrosion in existing Goldeneye pipeline prior to FID"
+        ],
+        "decision_ref": "decision.d08_defer_pigging",
+        "subsystem": "system.offshore_pipeline",
+        "topic": "pipeline_integrity"
+      },
+      "title": "Rejected: Executing GBP 4M Intelligent Pigging of Existing Pipeline Early in FEED",
+      "refs": [
+        "decision.d08_defer_pigging",
+        "system.offshore_pipeline"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:34-06:00",
+        "rationale": "Record rejected alternative ra.early_feed_intelligent_pigging",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P09.pdf p.10-11"
+          },
+          {
+            "kind": "document",
+            "ref": "P09.pdf p.20 (PCF C001)"
+          }
+        ]
+      },
+      "event_id": "evt-0092"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "option": "Executing GBP 4M Intelligent Pigging of Existing Pipeline Early in FEED",
+    "reason": "Deferring UT+MFL pigging to Execute allows inspecting new 20 km spur and existing line together, captures pre-startup baseline, lets biocide toxicity decay, and defers GBP 4M spend post-FID.",
+    "evidence_refs": [
+      "P09.pdf p.10-11",
+      "P09.pdf p.20 (PCF C001)"
+    ],
+    "decider": "Shell MoC Panel",
+    "phase": "FEED",
+    "reopen_conditions": [
+      "New evidence of internal/external corrosion in existing Goldeneye pipeline prior to FID"
+    ],
+    "decision_ref": "decision.d08_defer_pigging",
+    "subsystem": "system.offshore_pipeline",
+    "topic": "pipeline_integrity"
+  },
+  "title": "Rejected: Executing GBP 4M Intelligent Pigging of Existing Pipeline Early in FEED",
+  "refs": [
+    "decision.d08_defer_pigging",
+    "system.offshore_pipeline"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:34-06:00",
+    "rationale": "Record rejected alternative ra.early_feed_intelligent_pigging",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P09.pdf p.10-11"
+      },
+      {
+        "kind": "document",
+        "ref": "P09.pdf p.20 (PCF C001)"
+      }
+    ]
+  },
+  "materialized": true
+}

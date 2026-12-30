@@ -1,0 +1,91 @@
+{
+  "id": "req.storage_capacity",
+  "kind": "requirement",
+  "history": [
+    "evt-0064"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target": "system.goldeneye_storage",
+        "layer": "regulatory",
+        "constraints": [
+          {
+            "field": "demonstrated_storage_capacity_min",
+            "op": ">=",
+            "value": {
+              "v": 15,
+              "unit": "Mt"
+            }
+          },
+          {
+            "field": "containment_period_min",
+            "op": ">=",
+            "value": {
+              "v": 1000,
+              "unit": "yr"
+            }
+          }
+        ]
+      },
+      "title": "Goldeneye Storage Capacity & 1000-Year Containment",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:29-06:00",
+        "rationale": "Storage complex must demonstrably contain >= 15 Mt CO2 for > 1,000 years",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P15.pdf#p9"
+          }
+        ]
+      },
+      "event_id": "evt-0064"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target": "system.goldeneye_storage",
+    "layer": "regulatory",
+    "constraints": [
+      {
+        "field": "demonstrated_storage_capacity_min",
+        "op": ">=",
+        "value": {
+          "v": 15,
+          "unit": "Mt"
+        }
+      },
+      {
+        "field": "containment_period_min",
+        "op": ">=",
+        "value": {
+          "v": 1000,
+          "unit": "yr"
+        }
+      }
+    ]
+  },
+  "title": "Goldeneye Storage Capacity & 1000-Year Containment",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:29-06:00",
+    "rationale": "Storage complex must demonstrably contain >= 15 Mt CO2 for > 1,000 years",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P15.pdf#p9"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,61 @@
+{
+  "id": "hold.platform_diesel_spof",
+  "kind": "hold_item",
+  "history": [
+    "evt-0147"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "hold_kind": "TBD",
+        "hold_status": "open",
+        "blocks": [
+          "system.goldeneye_platform"
+        ],
+        "owner": "Offshore Platform EPC Lead",
+        "closure_phase": "Detailed Design",
+        "reason": "P16 p.29: Single diesel storage tank on Goldeneye platform identified as potential single point of failure (SPoF) for power generation availability."
+      },
+      "title": "TBD: hold.platform_diesel_spof",
+      "refs": [
+        "system.goldeneye_platform"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:45-06:00",
+        "rationale": "Register TBD hold.platform_diesel_spof blocking system.goldeneye_platform",
+        "evidence": []
+      },
+      "event_id": "evt-0147"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "hold_kind": "TBD",
+    "hold_status": "open",
+    "blocks": [
+      "system.goldeneye_platform"
+    ],
+    "owner": "Offshore Platform EPC Lead",
+    "closure_phase": "Detailed Design",
+    "reason": "P16 p.29: Single diesel storage tank on Goldeneye platform identified as potential single point of failure (SPoF) for power generation availability."
+  },
+  "title": "TBD: hold.platform_diesel_spof",
+  "refs": [
+    "system.goldeneye_platform"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:45-06:00",
+    "rationale": "Register TBD hold.platform_diesel_spof blocking system.goldeneye_platform",
+    "evidence": []
+  },
+  "materialized": true
+}

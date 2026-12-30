@@ -1,0 +1,343 @@
+{
+  "id": "system.metering_allocation",
+  "kind": "system",
+  "history": [
+    "evt-0055",
+    "evt-0119"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "dense_phase_co2_meter_type": "Coriolis mass flow meter",
+        "eu_ets_co2_transfer_tier": "Tier 4",
+        "eu_ets_co2_uncertainty_max_pct": {
+          "v": 2.5,
+          "unit": "%"
+        },
+        "feed_flue_gas_uncertainty_pct": {
+          "v": 7.5,
+          "unit": "%"
+        },
+        "regulators": [
+          "SEPA (EU ETS & PPC permitting)",
+          "DECC OCCS (CfD Clean Electricity Output)"
+        ],
+        "data_retention_proposed_days": {
+          "v": 10,
+          "unit": "d"
+        }
+      },
+      "title": "Surveillance, Custody Transfer Metering & EU ETS / CfD Allocation System",
+      "refs": [
+        "doc.p17"
+      ],
+      "tags": [
+        "metering",
+        "regulatory"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:28-06:00",
+        "rationale": "Ingest custody transfer, EU ETS, and CfD metering design basis",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P17.pdf#p9"
+          },
+          {
+            "kind": "document",
+            "ref": "P17.pdf#p22"
+          },
+          {
+            "kind": "document",
+            "ref": "P17.pdf#p35-38"
+          }
+        ]
+      },
+      "event_id": "evt-0055",
+      "field_provenance": {
+        "dense_phase_co2_meter_type": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P17",
+              "page": 38
+            }
+          ],
+          "kind": "sourced"
+        },
+        "eu_ets_co2_transfer_tier": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P17",
+              "page": 22
+            }
+          ],
+          "kind": "sourced"
+        },
+        "eu_ets_co2_uncertainty_max_pct": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P17",
+              "page": 35
+            }
+          ],
+          "kind": "sourced"
+        },
+        "feed_flue_gas_uncertainty_pct": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P17",
+              "page": 35
+            }
+          ],
+          "kind": "sourced"
+        },
+        "regulators": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P17",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        },
+        "data_retention_proposed_days": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P17",
+              "page": 38
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "dense_phase_co2_meter_type": "Coriolis mass flow meter",
+        "eu_ets_co2_transfer_tier": "Tier 4",
+        "eu_ets_co2_uncertainty_max_pct": {
+          "v": 2.5,
+          "unit": "%"
+        },
+        "feed_flue_gas_uncertainty_pct": {
+          "v": 7.5,
+          "unit": "%"
+        },
+        "regulators": [
+          "SEPA (EU ETS & PPC permitting)",
+          "DECC OCCS (CfD Clean Electricity Output)"
+        ],
+        "data_retention_proposed_days": {
+          "v": 10,
+          "unit": "d"
+        },
+        "maturity_level": "feed_partial_hazid",
+        "completed_gates": [
+          {
+            "gate": "Metering_Strategy_K03",
+            "completed_at": "2026-12-30T11:57:39-06:00",
+            "by": "ingest.reviewer"
+          }
+        ]
+      },
+      "title": "Surveillance, Custody Transfer Metering & EU ETS / CfD Allocation System",
+      "refs": [
+        "doc.p17"
+      ],
+      "tags": [
+        "metering",
+        "regulatory"
+      ],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:39-06:00",
+        "rationale": "Record end-of-FEED maturity level (feed_partial_hazid) and completed gates for system.metering_allocation (P08 pp.79-80)",
+        "evidence": []
+      },
+      "event_id": "evt-0119",
+      "field_provenance": {
+        "dense_phase_co2_meter_type": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P17",
+              "page": 38
+            }
+          ],
+          "kind": "sourced"
+        },
+        "eu_ets_co2_transfer_tier": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P17",
+              "page": 22
+            }
+          ],
+          "kind": "sourced"
+        },
+        "eu_ets_co2_uncertainty_max_pct": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P17",
+              "page": 35
+            }
+          ],
+          "kind": "sourced"
+        },
+        "feed_flue_gas_uncertainty_pct": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P17",
+              "page": 35
+            }
+          ],
+          "kind": "sourced"
+        },
+        "regulators": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P17",
+              "page": 9
+            }
+          ],
+          "kind": "sourced"
+        },
+        "data_retention_proposed_days": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P17",
+              "page": 38
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "dense_phase_co2_meter_type": "Coriolis mass flow meter",
+    "eu_ets_co2_transfer_tier": "Tier 4",
+    "eu_ets_co2_uncertainty_max_pct": {
+      "v": 2.5,
+      "unit": "%"
+    },
+    "feed_flue_gas_uncertainty_pct": {
+      "v": 7.5,
+      "unit": "%"
+    },
+    "regulators": [
+      "SEPA (EU ETS & PPC permitting)",
+      "DECC OCCS (CfD Clean Electricity Output)"
+    ],
+    "data_retention_proposed_days": {
+      "v": 10,
+      "unit": "d"
+    },
+    "maturity_level": "feed_partial_hazid",
+    "completed_gates": [
+      {
+        "gate": "Metering_Strategy_K03",
+        "completed_at": "2026-12-30T11:57:39-06:00",
+        "by": "ingest.reviewer"
+      }
+    ]
+  },
+  "title": "Surveillance, Custody Transfer Metering & EU ETS / CfD Allocation System",
+  "refs": [
+    "doc.p17"
+  ],
+  "tags": [
+    "metering",
+    "regulatory"
+  ],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:39-06:00",
+    "rationale": "Record end-of-FEED maturity level (feed_partial_hazid) and completed gates for system.metering_allocation (P08 pp.79-80)",
+    "evidence": []
+  },
+  "field_provenance": {
+    "dense_phase_co2_meter_type": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P17",
+          "page": 38
+        }
+      ],
+      "kind": "sourced"
+    },
+    "eu_ets_co2_transfer_tier": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P17",
+          "page": 22
+        }
+      ],
+      "kind": "sourced"
+    },
+    "eu_ets_co2_uncertainty_max_pct": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P17",
+          "page": 35
+        }
+      ],
+      "kind": "sourced"
+    },
+    "feed_flue_gas_uncertainty_pct": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P17",
+          "page": 35
+        }
+      ],
+      "kind": "sourced"
+    },
+    "regulators": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P17",
+          "page": 9
+        }
+      ],
+      "kind": "sourced"
+    },
+    "data_retention_proposed_days": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P17",
+          "page": 38
+        }
+      ],
+      "kind": "sourced"
+    }
+  },
+  "materialized": true
+}

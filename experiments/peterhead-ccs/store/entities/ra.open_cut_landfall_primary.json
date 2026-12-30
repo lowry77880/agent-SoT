@@ -1,0 +1,83 @@
+{
+  "id": "ra.open_cut_landfall_primary",
+  "kind": "rejected_alternative",
+  "history": [
+    "evt-0102"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "option": "Open-Cut Trench as Primary Pipeline Landfall Method",
+        "reason": "HDD chosen as primary method to minimise environmental and HSE construction impacts; open-cut retained only as contingency in Landfall EPCI.",
+        "evidence_refs": [
+          "P09.pdf p.9-10"
+        ],
+        "decider": "Shell Pipeline & Landfall Team",
+        "phase": "FEED",
+        "reopen_conditions": [
+          "Unforeseen granite collapse or drilling failure during full-scale HDD execution"
+        ],
+        "decision_ref": "decision.d07_hdd_landfall",
+        "subsystem": "system.offshore_pipeline",
+        "topic": "landfall"
+      },
+      "title": "Rejected: Open-Cut Trench as Primary Pipeline Landfall Method",
+      "refs": [
+        "decision.d07_hdd_landfall",
+        "system.offshore_pipeline"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:36-06:00",
+        "rationale": "Record rejected alternative ra.open_cut_landfall_primary",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P09.pdf p.9-10"
+          }
+        ]
+      },
+      "event_id": "evt-0102"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "option": "Open-Cut Trench as Primary Pipeline Landfall Method",
+    "reason": "HDD chosen as primary method to minimise environmental and HSE construction impacts; open-cut retained only as contingency in Landfall EPCI.",
+    "evidence_refs": [
+      "P09.pdf p.9-10"
+    ],
+    "decider": "Shell Pipeline & Landfall Team",
+    "phase": "FEED",
+    "reopen_conditions": [
+      "Unforeseen granite collapse or drilling failure during full-scale HDD execution"
+    ],
+    "decision_ref": "decision.d07_hdd_landfall",
+    "subsystem": "system.offshore_pipeline",
+    "topic": "landfall"
+  },
+  "title": "Rejected: Open-Cut Trench as Primary Pipeline Landfall Method",
+  "refs": [
+    "decision.d07_hdd_landfall",
+    "system.offshore_pipeline"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:36-06:00",
+    "rationale": "Record rejected alternative ra.open_cut_landfall_primary",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P09.pdf p.9-10"
+      }
+    ]
+  },
+  "materialized": true
+}

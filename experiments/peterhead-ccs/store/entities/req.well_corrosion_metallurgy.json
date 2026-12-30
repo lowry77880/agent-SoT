@@ -1,0 +1,69 @@
+{
+  "id": "req.well_corrosion_metallurgy",
+  "kind": "requirement",
+  "history": [
+    "evt-0067"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target": "system.offshore_wells",
+        "layer": "policy",
+        "constraints": [
+          {
+            "field": "co2_injector_wells",
+            "op": ">=",
+            "value": 3
+          }
+        ]
+      },
+      "title": "CO2 Injection Well CRA Metallurgy Requirement",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:30-06:00",
+        "rationale": "Minimum 3 CO2 injection wells required with 13Cr/S13Cr CRA tubing and low-temperature Xmas tree/tubing hanger",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P20.pdf#p11-12"
+          }
+        ]
+      },
+      "event_id": "evt-0067"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target": "system.offshore_wells",
+    "layer": "policy",
+    "constraints": [
+      {
+        "field": "co2_injector_wells",
+        "op": ">=",
+        "value": 3
+      }
+    ]
+  },
+  "title": "CO2 Injection Well CRA Metallurgy Requirement",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:30-06:00",
+    "rationale": "Minimum 3 CO2 injection wells required with 13Cr/S13Cr CRA tubing and low-temperature Xmas tree/tubing hanger",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P20.pdf#p11-12"
+      }
+    ]
+  },
+  "materialized": true
+}

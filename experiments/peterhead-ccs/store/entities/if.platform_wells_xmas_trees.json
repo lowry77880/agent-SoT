@@ -1,0 +1,73 @@
+{
+  "id": "if.platform_wells_xmas_trees",
+  "kind": "interface_boundary",
+  "history": [
+    "evt-0134"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "interface_point": "Well Christmas Trees flanged spool piece downstream of choke valves (GYA01/03/04/05)",
+        "parties": [
+          "Offshore_Platform_EPC",
+          "Wells_Integrated_Services_Contractor"
+        ],
+        "controlled_targets": [
+          "system.goldeneye_platform",
+          "system.offshore_wells"
+        ],
+        "protective_devices": [
+          "Wellhead low-temp Xmas tree & choke valve",
+          "Subsurface Safety Valve (SSSV)"
+        ]
+      },
+      "title": "Goldeneye Platform Topsides <-> Injection Wells (Offshore EPC vs Wells ISC)",
+      "refs": [
+        "system.goldeneye_platform",
+        "system.offshore_wells"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:42-06:00",
+        "rationale": "Register multi-party interface boundary if.platform_wells_xmas_trees",
+        "evidence": []
+      },
+      "event_id": "evt-0134"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "interface_point": "Well Christmas Trees flanged spool piece downstream of choke valves (GYA01/03/04/05)",
+    "parties": [
+      "Offshore_Platform_EPC",
+      "Wells_Integrated_Services_Contractor"
+    ],
+    "controlled_targets": [
+      "system.goldeneye_platform",
+      "system.offshore_wells"
+    ],
+    "protective_devices": [
+      "Wellhead low-temp Xmas tree & choke valve",
+      "Subsurface Safety Valve (SSSV)"
+    ]
+  },
+  "title": "Goldeneye Platform Topsides <-> Injection Wells (Offshore EPC vs Wells ISC)",
+  "refs": [
+    "system.goldeneye_platform",
+    "system.offshore_wells"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:42-06:00",
+    "rationale": "Register multi-party interface boundary if.platform_wells_xmas_trees",
+    "evidence": []
+  },
+  "materialized": true
+}

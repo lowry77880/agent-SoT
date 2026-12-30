@@ -1,0 +1,55 @@
+{
+  "id": "decision.well_completion_single_tapered",
+  "kind": "decision",
+  "history": [
+    "evt-0084"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "decision": "Select single tapered small-bore 13Cr/S13Cr tubing string to maintain dense-phase CO2 via friction and prevent low-temperature issues",
+        "phase": "Concept Select"
+      },
+      "title": "Well Completion Concept: Single Tapered Small-Bore Friction-Dominated Tubing",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:33-06:00",
+        "rationale": "Record project decision decision.well_completion_single_tapered",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P20.pdf#p11"
+          }
+        ]
+      },
+      "event_id": "evt-0084"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "decision": "Select single tapered small-bore 13Cr/S13Cr tubing string to maintain dense-phase CO2 via friction and prevent low-temperature issues",
+    "phase": "Concept Select"
+  },
+  "title": "Well Completion Concept: Single Tapered Small-Bore Friction-Dominated Tubing",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:33-06:00",
+    "rationale": "Record project decision decision.well_completion_single_tapered",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P20.pdf#p11"
+      }
+    ]
+  },
+  "materialized": true
+}

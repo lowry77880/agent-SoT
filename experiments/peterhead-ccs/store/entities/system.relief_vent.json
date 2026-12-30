@@ -1,0 +1,342 @@
+{
+  "id": "system.relief_vent",
+  "kind": "system",
+  "history": [
+    "evt-0056",
+    "evt-0120"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "flare_required": false,
+        "onshore_vent_locations": [
+          "Bottom of absorber tower (recycle / existing 170m stack)",
+          "Compression plant local vent stack"
+        ],
+        "offshore_vent_locations": [
+          "Existing Goldeneye platform vent stack (retained)",
+          "Below-deck thermal relief valves"
+        ],
+        "offshore_vent_design_pressure": {
+          "v": 213,
+          "unit": "barg"
+        },
+        "offshore_vent_min_temp": {
+          "v": -100,
+          "unit": "degC"
+        },
+        "lube_oil_fire_mitigation": "CO2 compressor lube oil skid located away from compressor"
+      },
+      "title": "Full-Chain CO2 Relief and Venting System (No Flare)",
+      "refs": [
+        "doc.p07",
+        "doc.p02"
+      ],
+      "tags": [
+        "safety",
+        "relief-vent"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:28-06:00",
+        "rationale": "Ingest CO2 relief and venting philosophy (no flare system)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P07.pdf#p7"
+          },
+          {
+            "kind": "document",
+            "ref": "P02.pdf#p132"
+          }
+        ]
+      },
+      "event_id": "evt-0056",
+      "field_provenance": {
+        "flare_required": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P07",
+              "page": 7
+            }
+          ],
+          "kind": "sourced"
+        },
+        "onshore_vent_locations": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P07",
+              "page": 7
+            }
+          ],
+          "kind": "sourced"
+        },
+        "offshore_vent_locations": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P07",
+              "page": 7
+            }
+          ],
+          "kind": "sourced"
+        },
+        "offshore_vent_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 132
+            }
+          ],
+          "kind": "sourced"
+        },
+        "offshore_vent_min_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 132
+            }
+          ],
+          "kind": "sourced"
+        },
+        "lube_oil_fire_mitigation": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P07",
+              "page": 7
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "flare_required": false,
+        "onshore_vent_locations": [
+          "Bottom of absorber tower (recycle / existing 170m stack)",
+          "Compression plant local vent stack"
+        ],
+        "offshore_vent_locations": [
+          "Existing Goldeneye platform vent stack (retained)",
+          "Below-deck thermal relief valves"
+        ],
+        "offshore_vent_design_pressure": {
+          "v": 213,
+          "unit": "barg"
+        },
+        "offshore_vent_min_temp": {
+          "v": -100,
+          "unit": "degC"
+        },
+        "lube_oil_fire_mitigation": "CO2 compressor lube oil skid located away from compressor",
+        "maturity_level": "feed_complete_hazop",
+        "completed_gates": [
+          {
+            "gate": "Relief_Flare_Vent_Study_K03",
+            "completed_at": "2026-12-30T11:57:39-06:00",
+            "by": "ingest.reviewer"
+          }
+        ]
+      },
+      "title": "Full-Chain CO2 Relief and Venting System (No Flare)",
+      "refs": [
+        "doc.p07",
+        "doc.p02"
+      ],
+      "tags": [
+        "safety",
+        "relief-vent"
+      ],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:39-06:00",
+        "rationale": "Record end-of-FEED maturity level (feed_complete_hazop) and completed gates for system.relief_vent (P08 pp.79-80)",
+        "evidence": []
+      },
+      "event_id": "evt-0120",
+      "field_provenance": {
+        "flare_required": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P07",
+              "page": 7
+            }
+          ],
+          "kind": "sourced"
+        },
+        "onshore_vent_locations": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P07",
+              "page": 7
+            }
+          ],
+          "kind": "sourced"
+        },
+        "offshore_vent_locations": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P07",
+              "page": 7
+            }
+          ],
+          "kind": "sourced"
+        },
+        "offshore_vent_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 132
+            }
+          ],
+          "kind": "sourced"
+        },
+        "offshore_vent_min_temp": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 132
+            }
+          ],
+          "kind": "sourced"
+        },
+        "lube_oil_fire_mitigation": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P07",
+              "page": 7
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "flare_required": false,
+    "onshore_vent_locations": [
+      "Bottom of absorber tower (recycle / existing 170m stack)",
+      "Compression plant local vent stack"
+    ],
+    "offshore_vent_locations": [
+      "Existing Goldeneye platform vent stack (retained)",
+      "Below-deck thermal relief valves"
+    ],
+    "offshore_vent_design_pressure": {
+      "v": 213,
+      "unit": "barg"
+    },
+    "offshore_vent_min_temp": {
+      "v": -100,
+      "unit": "degC"
+    },
+    "lube_oil_fire_mitigation": "CO2 compressor lube oil skid located away from compressor",
+    "maturity_level": "feed_complete_hazop",
+    "completed_gates": [
+      {
+        "gate": "Relief_Flare_Vent_Study_K03",
+        "completed_at": "2026-12-30T11:57:39-06:00",
+        "by": "ingest.reviewer"
+      }
+    ]
+  },
+  "title": "Full-Chain CO2 Relief and Venting System (No Flare)",
+  "refs": [
+    "doc.p07",
+    "doc.p02"
+  ],
+  "tags": [
+    "safety",
+    "relief-vent"
+  ],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:39-06:00",
+    "rationale": "Record end-of-FEED maturity level (feed_complete_hazop) and completed gates for system.relief_vent (P08 pp.79-80)",
+    "evidence": []
+  },
+  "field_provenance": {
+    "flare_required": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P07",
+          "page": 7
+        }
+      ],
+      "kind": "sourced"
+    },
+    "onshore_vent_locations": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P07",
+          "page": 7
+        }
+      ],
+      "kind": "sourced"
+    },
+    "offshore_vent_locations": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P07",
+          "page": 7
+        }
+      ],
+      "kind": "sourced"
+    },
+    "offshore_vent_design_pressure": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 132
+        }
+      ],
+      "kind": "sourced"
+    },
+    "offshore_vent_min_temp": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 132
+        }
+      ],
+      "kind": "sourced"
+    },
+    "lube_oil_fire_mitigation": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P07",
+          "page": 7
+        }
+      ],
+      "kind": "sourced"
+    }
+  },
+  "materialized": true
+}

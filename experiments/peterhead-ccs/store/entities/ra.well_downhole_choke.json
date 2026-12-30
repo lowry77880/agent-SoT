@@ -1,0 +1,93 @@
+{
+  "id": "ra.well_downhole_choke",
+  "kind": "rejected_alternative",
+  "history": [
+    "evt-0099"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "option": "Well Completion: Big Tubing + Downhole Smart Choke",
+        "reason": "Requires special control lines, expensive smart workover, high chance of interventions to change chokes, and blocks corrosion/PIT logging & reservoir access below choke.",
+        "evidence_refs": [
+          "P20.pdf p.117",
+          "P20.pdf p.121 (Section 6.2)"
+        ],
+        "decider": "Shell Wells Concept Select Team",
+        "phase": "Concept Select",
+        "reopen_conditions": [
+          "High-reliability retrievable CO2-qualified downhole chokes proven without compromising barrier logging"
+        ],
+        "decision_ref": "decision.well_completion_single_tapered",
+        "subsystem": "system.offshore_wells",
+        "topic": "well_completion"
+      },
+      "title": "Rejected: Well Completion: Big Tubing + Downhole Smart Choke",
+      "refs": [
+        "decision.well_completion_single_tapered",
+        "system.offshore_wells"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:35-06:00",
+        "rationale": "Record rejected alternative ra.well_downhole_choke",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P20.pdf p.117"
+          },
+          {
+            "kind": "document",
+            "ref": "P20.pdf p.121 (Section 6.2)"
+          }
+        ]
+      },
+      "event_id": "evt-0099"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "option": "Well Completion: Big Tubing + Downhole Smart Choke",
+    "reason": "Requires special control lines, expensive smart workover, high chance of interventions to change chokes, and blocks corrosion/PIT logging & reservoir access below choke.",
+    "evidence_refs": [
+      "P20.pdf p.117",
+      "P20.pdf p.121 (Section 6.2)"
+    ],
+    "decider": "Shell Wells Concept Select Team",
+    "phase": "Concept Select",
+    "reopen_conditions": [
+      "High-reliability retrievable CO2-qualified downhole chokes proven without compromising barrier logging"
+    ],
+    "decision_ref": "decision.well_completion_single_tapered",
+    "subsystem": "system.offshore_wells",
+    "topic": "well_completion"
+  },
+  "title": "Rejected: Well Completion: Big Tubing + Downhole Smart Choke",
+  "refs": [
+    "decision.well_completion_single_tapered",
+    "system.offshore_wells"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:35-06:00",
+    "rationale": "Record rejected alternative ra.well_downhole_choke",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P20.pdf p.117"
+      },
+      {
+        "kind": "document",
+        "ref": "P20.pdf p.121 (Section 6.2)"
+      }
+    ]
+  },
+  "materialized": true
+}

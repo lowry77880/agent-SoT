@@ -1,0 +1,61 @@
+{
+  "id": "hold.cfd_eu_ets_metering_uncertainty",
+  "kind": "hold_item",
+  "history": [
+    "evt-0141"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "hold_kind": "HOLD",
+        "hold_status": "open",
+        "blocks": [
+          "system.metering_allocation"
+        ],
+        "owner": "Shell Metering & Commercial Lead",
+        "closure_phase": "Detailed Design",
+        "reason": "P17 pp.26, 34 / P08 p.22: Finalise DECC CfD metering fault uncertainty limits and confirm EU ETS flue-gas measurement accuracy."
+      },
+      "title": "HOLD: hold.cfd_eu_ets_metering_uncertainty",
+      "refs": [
+        "system.metering_allocation"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:43-06:00",
+        "rationale": "Register HOLD hold.cfd_eu_ets_metering_uncertainty blocking system.metering_allocation",
+        "evidence": []
+      },
+      "event_id": "evt-0141"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "hold_kind": "HOLD",
+    "hold_status": "open",
+    "blocks": [
+      "system.metering_allocation"
+    ],
+    "owner": "Shell Metering & Commercial Lead",
+    "closure_phase": "Detailed Design",
+    "reason": "P17 pp.26, 34 / P08 p.22: Finalise DECC CfD metering fault uncertainty limits and confirm EU ETS flue-gas measurement accuracy."
+  },
+  "title": "HOLD: hold.cfd_eu_ets_metering_uncertainty",
+  "refs": [
+    "system.metering_allocation"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:43-06:00",
+    "rationale": "Register HOLD hold.cfd_eu_ets_metering_uncertainty blocking system.metering_allocation",
+    "evidence": []
+  },
+  "materialized": true
+}

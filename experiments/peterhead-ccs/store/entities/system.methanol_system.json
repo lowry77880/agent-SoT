@@ -1,0 +1,318 @@
+{
+  "id": "system.methanol_system",
+  "kind": "system",
+  "history": [
+    "evt-0051",
+    "evt-0115"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "supply_location": "Shell St Fergus Gas Terminal (converted existing Goldeneye MEG system)",
+        "pipeline_diameter": {
+          "v": 4,
+          "unit": "in"
+        },
+        "reduced_design_pressure": {
+          "v": 240,
+          "unit": "barg"
+        },
+        "flange_rating": "1500#",
+        "capex_saving_vs_peterhead": "GBP 15-20M saving (OPEX +GBP 300k/yr)"
+      },
+      "title": "Methanol Hydrate Inhibition System (Converted St Fergus MEG Facility + 4-inch Line)",
+      "refs": [
+        "doc.p01",
+        "doc.p02",
+        "doc.p09"
+      ],
+      "tags": [
+        "st-fergus",
+        "methanol"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:27-06:00",
+        "rationale": "Ingest converted St Fergus methanol injection system specifications",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P01.pdf#p18"
+          },
+          {
+            "kind": "document",
+            "ref": "P02.pdf#p142"
+          },
+          {
+            "kind": "document",
+            "ref": "P09.pdf#p11"
+          },
+          {
+            "kind": "document",
+            "ref": "P09.pdf#p20"
+          }
+        ]
+      },
+      "event_id": "evt-0051",
+      "field_provenance": {
+        "supply_location": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P09",
+              "page": 11
+            }
+          ],
+          "kind": "sourced"
+        },
+        "pipeline_diameter": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 18,
+              "table": "Table 2-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "reduced_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 142
+            }
+          ],
+          "kind": "sourced"
+        },
+        "flange_rating": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 142
+            }
+          ],
+          "kind": "sourced"
+        },
+        "capex_saving_vs_peterhead": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P09",
+              "page": 20,
+              "table": "Table A-1"
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "supply_location": "Shell St Fergus Gas Terminal (converted existing Goldeneye MEG system)",
+        "pipeline_diameter": {
+          "v": 4,
+          "unit": "in"
+        },
+        "reduced_design_pressure": {
+          "v": 240,
+          "unit": "barg"
+        },
+        "flange_rating": "1500#",
+        "capex_saving_vs_peterhead": "GBP 15-20M saving (OPEX +GBP 300k/yr)",
+        "maturity_level": "feed_complete_hazop",
+        "completed_gates": [
+          {
+            "gate": "HAZID",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "HAZOP_3_nodes_28_actions",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          }
+        ]
+      },
+      "title": "Methanol Hydrate Inhibition System (Converted St Fergus MEG Facility + 4-inch Line)",
+      "refs": [
+        "doc.p01",
+        "doc.p02",
+        "doc.p09"
+      ],
+      "tags": [
+        "st-fergus",
+        "methanol"
+      ],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:38-06:00",
+        "rationale": "Record end-of-FEED maturity level (feed_complete_hazop) and completed gates for system.methanol_system (P08 pp.79-80)",
+        "evidence": []
+      },
+      "event_id": "evt-0115",
+      "field_provenance": {
+        "supply_location": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P09",
+              "page": 11
+            }
+          ],
+          "kind": "sourced"
+        },
+        "pipeline_diameter": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 18,
+              "table": "Table 2-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "reduced_design_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 142
+            }
+          ],
+          "kind": "sourced"
+        },
+        "flange_rating": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 142
+            }
+          ],
+          "kind": "sourced"
+        },
+        "capex_saving_vs_peterhead": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P09",
+              "page": 20,
+              "table": "Table A-1"
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "supply_location": "Shell St Fergus Gas Terminal (converted existing Goldeneye MEG system)",
+    "pipeline_diameter": {
+      "v": 4,
+      "unit": "in"
+    },
+    "reduced_design_pressure": {
+      "v": 240,
+      "unit": "barg"
+    },
+    "flange_rating": "1500#",
+    "capex_saving_vs_peterhead": "GBP 15-20M saving (OPEX +GBP 300k/yr)",
+    "maturity_level": "feed_complete_hazop",
+    "completed_gates": [
+      {
+        "gate": "HAZID",
+        "completed_at": "2026-12-30T11:57:38-06:00",
+        "by": "ingest.reviewer"
+      },
+      {
+        "gate": "HAZOP_3_nodes_28_actions",
+        "completed_at": "2026-12-30T11:57:38-06:00",
+        "by": "ingest.reviewer"
+      }
+    ]
+  },
+  "title": "Methanol Hydrate Inhibition System (Converted St Fergus MEG Facility + 4-inch Line)",
+  "refs": [
+    "doc.p01",
+    "doc.p02",
+    "doc.p09"
+  ],
+  "tags": [
+    "st-fergus",
+    "methanol"
+  ],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:38-06:00",
+    "rationale": "Record end-of-FEED maturity level (feed_complete_hazop) and completed gates for system.methanol_system (P08 pp.79-80)",
+    "evidence": []
+  },
+  "field_provenance": {
+    "supply_location": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P09",
+          "page": 11
+        }
+      ],
+      "kind": "sourced"
+    },
+    "pipeline_diameter": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 18,
+          "table": "Table 2-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "reduced_design_pressure": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 142
+        }
+      ],
+      "kind": "sourced"
+    },
+    "flange_rating": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 142
+        }
+      ],
+      "kind": "sourced"
+    },
+    "capex_saving_vs_peterhead": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P09",
+          "page": 20,
+          "table": "Table A-1"
+        }
+      ],
+      "kind": "sourced"
+    }
+  },
+  "materialized": true
+}

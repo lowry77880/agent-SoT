@@ -1,0 +1,59 @@
+{
+  "id": "decision.d06_wwtp_simplified",
+  "kind": "decision",
+  "history": [
+    "evt-0078"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "decision": "Adopt simplified bio-treater WWTP for ammonia effluent and dispose amine acid wash effluent offsite via UK incineration",
+        "supersedes": "decision.pre_feed_wwtp_onsite_acid_wash",
+        "phase": "End of FEED",
+        "caveat": "Not reflected in P02 (BDEP 11.003); to be implemented in Execute"
+      },
+      "title": "FEED Decision 6: Simplified WWTP + Offsite Incineration of Acid Wash Effluent",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:32-06:00",
+        "rationale": "Record project decision decision.d06_wwtp_simplified",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P09.pdf#p8-9"
+          }
+        ]
+      },
+      "event_id": "evt-0078"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "decision": "Adopt simplified bio-treater WWTP for ammonia effluent and dispose amine acid wash effluent offsite via UK incineration",
+    "supersedes": "decision.pre_feed_wwtp_onsite_acid_wash",
+    "phase": "End of FEED",
+    "caveat": "Not reflected in P02 (BDEP 11.003); to be implemented in Execute"
+  },
+  "title": "FEED Decision 6: Simplified WWTP + Offsite Incineration of Acid Wash Effluent",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:32-06:00",
+    "rationale": "Record project decision decision.d06_wwtp_simplified",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P09.pdf#p8-9"
+      }
+    ]
+  },
+  "materialized": true
+}

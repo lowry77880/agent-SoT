@@ -1,0 +1,73 @@
+{
+  "id": "if.st_fergus_methanol",
+  "kind": "interface_boundary",
+  "history": [
+    "evt-0135"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "interface_point": "Tie-in to existing 4-inch methanol riser upstream of new ESDV (240 barg / 1500#)",
+        "parties": [
+          "Shell_St_Fergus_Terminal",
+          "Offshore_Platform_EPC"
+        ],
+        "controlled_targets": [
+          "system.methanol_system",
+          "system.goldeneye_platform"
+        ],
+        "protective_devices": [
+          "New 4-inch riser ESDV",
+          "St Fergus methanol injection pumps & pressure protection"
+        ]
+      },
+      "title": "St Fergus Methanol Supply <-> Goldeneye Platform (Shell St Fergus vs Offshore EPC)",
+      "refs": [
+        "system.methanol_system",
+        "system.goldeneye_platform"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:42-06:00",
+        "rationale": "Register multi-party interface boundary if.st_fergus_methanol",
+        "evidence": []
+      },
+      "event_id": "evt-0135"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "interface_point": "Tie-in to existing 4-inch methanol riser upstream of new ESDV (240 barg / 1500#)",
+    "parties": [
+      "Shell_St_Fergus_Terminal",
+      "Offshore_Platform_EPC"
+    ],
+    "controlled_targets": [
+      "system.methanol_system",
+      "system.goldeneye_platform"
+    ],
+    "protective_devices": [
+      "New 4-inch riser ESDV",
+      "St Fergus methanol injection pumps & pressure protection"
+    ]
+  },
+  "title": "St Fergus Methanol Supply <-> Goldeneye Platform (Shell St Fergus vs Offshore EPC)",
+  "refs": [
+    "system.methanol_system",
+    "system.goldeneye_platform"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:42-06:00",
+    "rationale": "Register multi-party interface boundary if.st_fergus_methanol",
+    "evidence": []
+  },
+  "materialized": true
+}

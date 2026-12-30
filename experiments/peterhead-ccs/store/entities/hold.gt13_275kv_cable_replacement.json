@@ -1,0 +1,61 @@
+{
+  "id": "hold.gt13_275kv_cable_replacement",
+  "kind": "hold_item",
+  "history": [
+    "evt-0143"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "hold_kind": "HOLD",
+        "hold_status": "open",
+        "blocks": [
+          "system.power_plant"
+        ],
+        "owner": "SSE Power Plant Electrical Lead",
+        "closure_phase": "Detailed Design",
+        "reason": "P08 p.22 / P09 p.19: Complete GT13 275 kV export cable replacement/debottlenecking and update P18 BDEP Appendix 2 for CMF+/SP7 upgrade."
+      },
+      "title": "HOLD: hold.gt13_275kv_cable_replacement",
+      "refs": [
+        "system.power_plant"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:44-06:00",
+        "rationale": "Register HOLD hold.gt13_275kv_cable_replacement blocking system.power_plant",
+        "evidence": []
+      },
+      "event_id": "evt-0143"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "hold_kind": "HOLD",
+    "hold_status": "open",
+    "blocks": [
+      "system.power_plant"
+    ],
+    "owner": "SSE Power Plant Electrical Lead",
+    "closure_phase": "Detailed Design",
+    "reason": "P08 p.22 / P09 p.19: Complete GT13 275 kV export cable replacement/debottlenecking and update P18 BDEP Appendix 2 for CMF+/SP7 upgrade."
+  },
+  "title": "HOLD: hold.gt13_275kv_cable_replacement",
+  "refs": [
+    "system.power_plant"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:44-06:00",
+    "rationale": "Register HOLD hold.gt13_275kv_cable_replacement blocking system.power_plant",
+    "evidence": []
+  },
+  "materialized": true
+}

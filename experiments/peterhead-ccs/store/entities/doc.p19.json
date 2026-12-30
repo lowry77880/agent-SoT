@@ -1,0 +1,232 @@
+{
+  "id": "doc.p19",
+  "kind": "document",
+  "history": [
+    "evt-0042",
+    "evt-0043"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "doc_id": "P19",
+        "kkd": "11.066",
+        "file": "P19.pdf",
+        "revision": "K03",
+        "issue_date": "12/03/2015",
+        "page_count": 10,
+        "text_parsed_pages": 10,
+        "image_only_pages_count": 0,
+        "image_only_pages": [],
+        "sha256": "ae16db3dd6e2baba52e91f01ea29618fb9727acb3c843332f375f8a7b2e0e051",
+        "bytes": 354486,
+        "url": "https://assets.publishing.service.gov.uk/media/5a80da8ae5274a2e8ab52896/11.066_-_Site_Selection_Report.pdf"
+      },
+      "title": "P19: Peterhead CCS project - site selection report",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:26-06:00",
+        "rationale": "Register source document P19 (KKD 11.066, Rev K03, 10 pages)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P19.pdf@K03"
+          }
+        ]
+      },
+      "event_id": "evt-0042"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "doc_id": "P19",
+        "kkd": "11.066",
+        "file": "P19.pdf",
+        "revision": "K03",
+        "issue_date": "12/03/2015",
+        "page_count": 10,
+        "text_parsed_pages": 10,
+        "image_only_pages_count": 0,
+        "image_only_pages": [],
+        "sha256": "ae16db3dd6e2baba52e91f01ea29618fb9727acb3c843332f375f8a7b2e0e051",
+        "bytes": 354486,
+        "url": "https://assets.publishing.service.gov.uk/media/5a80da8ae5274a2e8ab52896/11.066_-_Site_Selection_Report.pdf",
+        "page_coverage": [
+          {
+            "page": 1,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 2,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 3,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 4,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 5,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "ra.st_fergus_compression_vapour"
+            ]
+          },
+          {
+            "page": 6,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "ra.onshore_dense_phase_pipeline"
+            ]
+          },
+          {
+            "page": 7,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 8,
+            "state": "text_parsed",
+            "confidence": 1.0
+          },
+          {
+            "page": 9,
+            "state": "text_parsed",
+            "confidence": 1.0,
+            "linked_entities": [
+              "decision.site_selection_peterhead"
+            ]
+          },
+          {
+            "page": 10,
+            "state": "text_parsed",
+            "confidence": 1.0
+          }
+        ]
+      },
+      "title": "P19: Peterhead CCS project - site selection report",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:26-06:00",
+        "rationale": "Record per-page poppler pdftotext extraction coverage for P19 (10 text_parsed, 0 unparsed_image_only)",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "artifact_coverage"
+          }
+        ]
+      },
+      "event_id": "evt-0043"
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "doc_id": "P19",
+    "kkd": "11.066",
+    "file": "P19.pdf",
+    "revision": "K03",
+    "issue_date": "12/03/2015",
+    "page_count": 10,
+    "text_parsed_pages": 10,
+    "image_only_pages_count": 0,
+    "image_only_pages": [],
+    "sha256": "ae16db3dd6e2baba52e91f01ea29618fb9727acb3c843332f375f8a7b2e0e051",
+    "bytes": 354486,
+    "url": "https://assets.publishing.service.gov.uk/media/5a80da8ae5274a2e8ab52896/11.066_-_Site_Selection_Report.pdf",
+    "page_coverage": [
+      {
+        "page": 1,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 2,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 3,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 4,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 5,
+        "state": "text_parsed",
+        "confidence": 1.0,
+        "linked_entities": [
+          "ra.st_fergus_compression_vapour"
+        ]
+      },
+      {
+        "page": 6,
+        "state": "text_parsed",
+        "confidence": 1.0,
+        "linked_entities": [
+          "ra.onshore_dense_phase_pipeline"
+        ]
+      },
+      {
+        "page": 7,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 8,
+        "state": "text_parsed",
+        "confidence": 1.0
+      },
+      {
+        "page": 9,
+        "state": "text_parsed",
+        "confidence": 1.0,
+        "linked_entities": [
+          "decision.site_selection_peterhead"
+        ]
+      },
+      {
+        "page": 10,
+        "state": "text_parsed",
+        "confidence": 1.0
+      }
+    ]
+  },
+  "title": "P19: Peterhead CCS project - site selection report",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:26-06:00",
+    "rationale": "Record per-page poppler pdftotext extraction coverage for P19 (10 text_parsed, 0 unparsed_image_only)",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "artifact_coverage"
+      }
+    ]
+  },
+  "materialized": true
+}

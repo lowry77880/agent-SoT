@@ -1,0 +1,83 @@
+{
+  "id": "ra.riser_spool_rerating",
+  "kind": "rejected_alternative",
+  "history": [
+    "evt-0103"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "option": "Re-Rating Goldeneye Riser Tie-In Spools Above 132 barg for Thermal Lock-In",
+        "reason": "Simultaneous ESDV+SSIV closure on a warm sunny day is rare enough that risk is ALARP; operator has sufficient time to vent manually via SSIV restriction orifice bypass.",
+        "evidence_refs": [
+          "P02.pdf p.122"
+        ],
+        "decider": "Shell Offshore Pipeline Team",
+        "phase": "FEED",
+        "reopen_conditions": [
+          "HAZOP/QRA revision finds manual venting response time insufficient for locked-in thermal expansion"
+        ],
+        "decision_ref": "decision.d08_defer_pigging",
+        "subsystem": "system.offshore_pipeline",
+        "topic": "riser_integrity"
+      },
+      "title": "Rejected: Re-Rating Goldeneye Riser Tie-In Spools Above 132 barg for Thermal Lock-In",
+      "refs": [
+        "decision.d08_defer_pigging",
+        "system.offshore_pipeline"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:36-06:00",
+        "rationale": "Record rejected alternative ra.riser_spool_rerating",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P02.pdf p.122"
+          }
+        ]
+      },
+      "event_id": "evt-0103"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "option": "Re-Rating Goldeneye Riser Tie-In Spools Above 132 barg for Thermal Lock-In",
+    "reason": "Simultaneous ESDV+SSIV closure on a warm sunny day is rare enough that risk is ALARP; operator has sufficient time to vent manually via SSIV restriction orifice bypass.",
+    "evidence_refs": [
+      "P02.pdf p.122"
+    ],
+    "decider": "Shell Offshore Pipeline Team",
+    "phase": "FEED",
+    "reopen_conditions": [
+      "HAZOP/QRA revision finds manual venting response time insufficient for locked-in thermal expansion"
+    ],
+    "decision_ref": "decision.d08_defer_pigging",
+    "subsystem": "system.offshore_pipeline",
+    "topic": "riser_integrity"
+  },
+  "title": "Rejected: Re-Rating Goldeneye Riser Tie-In Spools Above 132 barg for Thermal Lock-In",
+  "refs": [
+    "decision.d08_defer_pigging",
+    "system.offshore_pipeline"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:36-06:00",
+    "rationale": "Record rejected alternative ra.riser_spool_rerating",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P02.pdf p.122"
+      }
+    ]
+  },
+  "materialized": true
+}

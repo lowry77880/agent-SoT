@@ -1,0 +1,57 @@
+{
+  "id": "decision.d07_hdd_landfall",
+  "kind": "decision",
+  "history": [
+    "evt-0079"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "decision": "Retain HDD as primary landfall method, relocating initiation point to perimeter fence; retain open-cut as contingency in EPCI",
+        "phase": "FEED",
+        "caveat": "Weathered granite geological risk remains; pilot hole grouted for potential reuse"
+      },
+      "title": "FEED Decision 7: Horizontal Directional Drilling (HDD) Landfall from Perimeter Fence",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:32-06:00",
+        "rationale": "Record project decision decision.d07_hdd_landfall",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P09.pdf#p9-10"
+          }
+        ]
+      },
+      "event_id": "evt-0079"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "decision": "Retain HDD as primary landfall method, relocating initiation point to perimeter fence; retain open-cut as contingency in EPCI",
+    "phase": "FEED",
+    "caveat": "Weathered granite geological risk remains; pilot hole grouted for potential reuse"
+  },
+  "title": "FEED Decision 7: Horizontal Directional Drilling (HDD) Landfall from Perimeter Fence",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:32-06:00",
+    "rationale": "Record project decision decision.d07_hdd_landfall",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P09.pdf#p9-10"
+      }
+    ]
+  },
+  "materialized": true
+}

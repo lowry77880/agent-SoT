@@ -1,0 +1,59 @@
+{
+  "id": "decision.pre_feed_wwtp_onsite_acid_wash",
+  "kind": "decision",
+  "history": [
+    "evt-0070"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "status": "superseded",
+        "superseded_by": "decision.d06_wwtp_simplified",
+        "phase": "Engineering FEED",
+        "summary": "Onshore FEED contractor designed complex on-site bio-treater WWTP including amine acid wash effluent (still in P02 BDEP); superseded late in FEED by simplified WWTP + offsite incineration."
+      },
+      "title": "Superseded Early-FEED: Complex On-Site Bio-Treater WWTP for Acid Wash",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:30-06:00",
+        "rationale": "Record project decision decision.pre_feed_wwtp_onsite_acid_wash",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P09.pdf#p8-9"
+          }
+        ]
+      },
+      "event_id": "evt-0070"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "status": "superseded",
+    "superseded_by": "decision.d06_wwtp_simplified",
+    "phase": "Engineering FEED",
+    "summary": "Onshore FEED contractor designed complex on-site bio-treater WWTP including amine acid wash effluent (still in P02 BDEP); superseded late in FEED by simplified WWTP + offsite incineration."
+  },
+  "title": "Superseded Early-FEED: Complex On-Site Bio-Treater WWTP for Acid Wash",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:30-06:00",
+    "rationale": "Record project decision decision.pre_feed_wwtp_onsite_acid_wash",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P09.pdf#p8-9"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,61 @@
+{
+  "id": "decision.d01_contracting_epc",
+  "kind": "decision",
+  "history": [
+    "evt-0073"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "pcf": "n/a",
+        "decision": "Three separate EPC work packages managed by Shell (BOO rejected Jun 2014)",
+        "approved_date": "2014-06",
+        "phase": "FEED",
+        "capex_impact": "None"
+      },
+      "title": "FEED Decision 1: Three-Package EPC Contracting Strategy (BOO Not Approved)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:31-06:00",
+        "rationale": "Record project decision decision.d01_contracting_epc",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P09.pdf#p5-6"
+          }
+        ]
+      },
+      "event_id": "evt-0073"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "pcf": "n/a",
+    "decision": "Three separate EPC work packages managed by Shell (BOO rejected Jun 2014)",
+    "approved_date": "2014-06",
+    "phase": "FEED",
+    "capex_impact": "None"
+  },
+  "title": "FEED Decision 1: Three-Package EPC Contracting Strategy (BOO Not Approved)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:31-06:00",
+    "rationale": "Record project decision decision.d01_contracting_epc",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P09.pdf#p5-6"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,57 @@
+{
+  "id": "decision.o2_spec_relaxation_5ppmv",
+  "kind": "decision",
+  "history": [
+    "evt-0085"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "decision": "Relax export CO2 O2 design limit from <1 ppmv to <5 ppmv; assess impact on O2 removal reactor in Execute",
+        "supersedes": "decision.pre_feed_o2_1ppmv",
+        "phase": "Execution Preparation (late FEED)"
+      },
+      "title": "Late-FEED Relaxation of Export CO2 O2 Limit from <=1 ppmv to <=5 ppmv",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:33-06:00",
+        "rationale": "Record project decision decision.o2_spec_relaxation_5ppmv",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P02.pdf#p82"
+          }
+        ]
+      },
+      "event_id": "evt-0085"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "decision": "Relax export CO2 O2 design limit from <1 ppmv to <5 ppmv; assess impact on O2 removal reactor in Execute",
+    "supersedes": "decision.pre_feed_o2_1ppmv",
+    "phase": "Execution Preparation (late FEED)"
+  },
+  "title": "Late-FEED Relaxation of Export CO2 O2 Limit from <=1 ppmv to <=5 ppmv",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:33-06:00",
+    "rationale": "Record project decision decision.o2_spec_relaxation_5ppmv",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P02.pdf#p82"
+      }
+    ]
+  },
+  "materialized": true
+}

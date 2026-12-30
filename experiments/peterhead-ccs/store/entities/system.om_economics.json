@@ -1,0 +1,467 @@
+{
+  "id": "system.om_economics",
+  "kind": "system",
+  "history": [
+    "evt-0057"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "design_life": {
+          "v": 15,
+          "unit": "yr"
+        },
+        "availability_15yr_annualised_pct": {
+          "v": 83.3,
+          "unit": "%"
+        },
+        "availability_days_per_year": {
+          "v": 304,
+          "unit": "d"
+        },
+        "availability_losses_days_per_year": {
+          "v": 61,
+          "unit": "d"
+        },
+        "capex_total_base_gbp_k": 999310,
+        "capex_onshore_gbp_k": 639460,
+        "capex_owners_costs_gbp_k": 108990,
+        "capex_wells_subsurface_gbp_k": 88470,
+        "capex_landfall_pipeline_subsea_gbp_k": 72580,
+        "capex_goldeneye_mods_gbp_k": 60690,
+        "capex_commissioning_gbp_k": 18500,
+        "capex_spv_implementation_gbp_k": 10620,
+        "post_closure_monitoring_end_year": 2041
+      },
+      "title": "Full-Chain Operations, Availability & Base Case CAPEX Summary (End of FEED)",
+      "refs": [
+        "doc.p08",
+        "doc.p16"
+      ],
+      "tags": [
+        "operations",
+        "economics"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:28-06:00",
+        "rationale": "Ingest full-chain availability, Base Case CAPEX breakdown, and flag P16 Table 5-2 availability discrepancy",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P08.pdf#p22"
+          },
+          {
+            "kind": "document",
+            "ref": "P08.pdf#p75"
+          },
+          {
+            "kind": "document",
+            "ref": "P08.pdf#p107"
+          },
+          {
+            "kind": "document",
+            "ref": "P16.pdf#p29"
+          }
+        ]
+      },
+      "event_id": "evt-0057",
+      "field_provenance": {
+        "design_life": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P09",
+              "page": 19,
+              "table": "Table A-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "availability_15yr_annualised_pct": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P16",
+              "page": 29
+            },
+            {
+              "document": "P08",
+              "page": 75
+            }
+          ],
+          "competing": [
+            {
+              "value": "83.3% annualised average over 15-year life (304/365 days)",
+              "source": {
+                "document": "P16",
+                "page": 29
+              }
+            },
+            {
+              "value": "86% +/- 1% (listed above 304 days & 17% losses / 61 days)",
+              "source": {
+                "document": "P16",
+                "page": 29,
+                "table": "Table 5-2"
+              }
+            }
+          ],
+          "rationale": "P16 p.29 Table 5-2 lists 86% +/- 1% alongside 304 days (which is 83.3% of 365) and 17% losses (61 days), while the text below states 83.3% annualised average."
+        },
+        "availability_days_per_year": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P16",
+              "page": 29,
+              "table": "Table 5-2"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "availability_losses_days_per_year": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P16",
+              "page": 29,
+              "table": "Table 5-2"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "capex_total_base_gbp_k": {
+          "basis": "derived",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 107,
+              "table": "Table 12-1"
+            }
+          ],
+          "rationale": "Sum of all 7 Base Case P50 MOD CAPEX line items in P08 Table 12-1",
+          "kind": "derived"
+        },
+        "capex_onshore_gbp_k": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 107,
+              "table": "Table 12-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "capex_owners_costs_gbp_k": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 107,
+              "table": "Table 12-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "capex_wells_subsurface_gbp_k": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 107,
+              "table": "Table 12-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "capex_landfall_pipeline_subsea_gbp_k": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 107,
+              "table": "Table 12-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "capex_goldeneye_mods_gbp_k": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 107,
+              "table": "Table 12-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "capex_commissioning_gbp_k": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 107,
+              "table": "Table 12-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "capex_spv_implementation_gbp_k": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 107,
+              "table": "Table 12-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "post_closure_monitoring_end_year": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 22
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "design_life": {
+      "v": 15,
+      "unit": "yr"
+    },
+    "availability_15yr_annualised_pct": {
+      "v": 83.3,
+      "unit": "%"
+    },
+    "availability_days_per_year": {
+      "v": 304,
+      "unit": "d"
+    },
+    "availability_losses_days_per_year": {
+      "v": 61,
+      "unit": "d"
+    },
+    "capex_total_base_gbp_k": 999310,
+    "capex_onshore_gbp_k": 639460,
+    "capex_owners_costs_gbp_k": 108990,
+    "capex_wells_subsurface_gbp_k": 88470,
+    "capex_landfall_pipeline_subsea_gbp_k": 72580,
+    "capex_goldeneye_mods_gbp_k": 60690,
+    "capex_commissioning_gbp_k": 18500,
+    "capex_spv_implementation_gbp_k": 10620,
+    "post_closure_monitoring_end_year": 2041
+  },
+  "title": "Full-Chain Operations, Availability & Base Case CAPEX Summary (End of FEED)",
+  "refs": [
+    "doc.p08",
+    "doc.p16"
+  ],
+  "tags": [
+    "operations",
+    "economics"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:28-06:00",
+    "rationale": "Ingest full-chain availability, Base Case CAPEX breakdown, and flag P16 Table 5-2 availability discrepancy",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P08.pdf#p22"
+      },
+      {
+        "kind": "document",
+        "ref": "P08.pdf#p75"
+      },
+      {
+        "kind": "document",
+        "ref": "P08.pdf#p107"
+      },
+      {
+        "kind": "document",
+        "ref": "P16.pdf#p29"
+      }
+    ]
+  },
+  "field_provenance": {
+    "design_life": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P09",
+          "page": 19,
+          "table": "Table A-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "availability_15yr_annualised_pct": {
+      "kind": "conflicted",
+      "sources": [
+        {
+          "document": "P16",
+          "page": 29
+        },
+        {
+          "document": "P08",
+          "page": 75
+        }
+      ],
+      "competing": [
+        {
+          "value": "83.3% annualised average over 15-year life (304/365 days)",
+          "source": {
+            "document": "P16",
+            "page": 29
+          }
+        },
+        {
+          "value": "86% +/- 1% (listed above 304 days & 17% losses / 61 days)",
+          "source": {
+            "document": "P16",
+            "page": 29,
+            "table": "Table 5-2"
+          }
+        }
+      ],
+      "rationale": "P16 p.29 Table 5-2 lists 86% +/- 1% alongside 304 days (which is 83.3% of 365) and 17% losses (61 days), while the text below states 83.3% annualised average."
+    },
+    "availability_days_per_year": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P16",
+          "page": 29,
+          "table": "Table 5-2"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "availability_losses_days_per_year": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P16",
+          "page": 29,
+          "table": "Table 5-2"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "capex_total_base_gbp_k": {
+      "basis": "derived",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 107,
+          "table": "Table 12-1"
+        }
+      ],
+      "rationale": "Sum of all 7 Base Case P50 MOD CAPEX line items in P08 Table 12-1",
+      "kind": "derived"
+    },
+    "capex_onshore_gbp_k": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 107,
+          "table": "Table 12-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "capex_owners_costs_gbp_k": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 107,
+          "table": "Table 12-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "capex_wells_subsurface_gbp_k": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 107,
+          "table": "Table 12-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "capex_landfall_pipeline_subsea_gbp_k": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 107,
+          "table": "Table 12-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "capex_goldeneye_mods_gbp_k": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 107,
+          "table": "Table 12-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "capex_commissioning_gbp_k": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 107,
+          "table": "Table 12-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "capex_spv_implementation_gbp_k": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 107,
+          "table": "Table 12-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "post_closure_monitoring_end_year": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 22
+        }
+      ],
+      "kind": "sourced"
+    }
+  },
+  "materialized": true
+}

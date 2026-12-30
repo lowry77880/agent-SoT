@@ -1,0 +1,93 @@
+{
+  "id": "ra.wwtp_onsite_acid_wash",
+  "kind": "rejected_alternative",
+  "history": [
+    "evt-0091"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "option": "Complex On-Site Bio-Treater WWTP Treating Amine Acid Wash Effluent",
+        "reason": "Shell water treatment specialists concluded the FEED contractor design was too complex and expensive, required dedicated operators, and risked high downtime.",
+        "evidence_refs": [
+          "P09.pdf p.8-9",
+          "P08.pdf p.22"
+        ],
+        "decider": "Shell Water Treatment Specialists / MoC Panel",
+        "phase": "End of FEED",
+        "reopen_conditions": [
+          "Loss of UK licensed offsite incineration capacity or prohibitive transport/disposal tariffs"
+        ],
+        "decision_ref": "decision.d06_wwtp_simplified",
+        "subsystem": "system.capture_plant",
+        "topic": "wwtp"
+      },
+      "title": "Rejected: Complex On-Site Bio-Treater WWTP Treating Amine Acid Wash Effluent",
+      "refs": [
+        "decision.d06_wwtp_simplified",
+        "system.capture_plant"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:34-06:00",
+        "rationale": "Record rejected alternative ra.wwtp_onsite_acid_wash",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P09.pdf p.8-9"
+          },
+          {
+            "kind": "document",
+            "ref": "P08.pdf p.22"
+          }
+        ]
+      },
+      "event_id": "evt-0091"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "option": "Complex On-Site Bio-Treater WWTP Treating Amine Acid Wash Effluent",
+    "reason": "Shell water treatment specialists concluded the FEED contractor design was too complex and expensive, required dedicated operators, and risked high downtime.",
+    "evidence_refs": [
+      "P09.pdf p.8-9",
+      "P08.pdf p.22"
+    ],
+    "decider": "Shell Water Treatment Specialists / MoC Panel",
+    "phase": "End of FEED",
+    "reopen_conditions": [
+      "Loss of UK licensed offsite incineration capacity or prohibitive transport/disposal tariffs"
+    ],
+    "decision_ref": "decision.d06_wwtp_simplified",
+    "subsystem": "system.capture_plant",
+    "topic": "wwtp"
+  },
+  "title": "Rejected: Complex On-Site Bio-Treater WWTP Treating Amine Acid Wash Effluent",
+  "refs": [
+    "decision.d06_wwtp_simplified",
+    "system.capture_plant"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:34-06:00",
+    "rationale": "Record rejected alternative ra.wwtp_onsite_acid_wash",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P09.pdf p.8-9"
+      },
+      {
+        "kind": "document",
+        "ref": "P08.pdf p.22"
+      }
+    ]
+  },
+  "materialized": true
+}

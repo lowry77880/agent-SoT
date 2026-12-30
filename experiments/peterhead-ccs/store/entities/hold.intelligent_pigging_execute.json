@@ -1,0 +1,61 @@
+{
+  "id": "hold.intelligent_pigging_execute",
+  "kind": "hold_item",
+  "history": [
+    "evt-0140"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "hold_kind": "HOLD",
+        "hold_status": "open",
+        "blocks": [
+          "system.offshore_pipeline"
+        ],
+        "owner": "Pipeline EPCI Integrity Lead",
+        "closure_phase": "Execute (Pre-Start-Up)",
+        "reason": "P09 p.10 / P02 p.122: Execute deferred GBP 4M UT+MFL intelligent pigging of existing 20-inch Goldeneye pipeline to confirm wall thickness and baseline integrity."
+      },
+      "title": "HOLD: hold.intelligent_pigging_execute",
+      "refs": [
+        "system.offshore_pipeline"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:43-06:00",
+        "rationale": "Register HOLD hold.intelligent_pigging_execute blocking system.offshore_pipeline",
+        "evidence": []
+      },
+      "event_id": "evt-0140"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "hold_kind": "HOLD",
+    "hold_status": "open",
+    "blocks": [
+      "system.offshore_pipeline"
+    ],
+    "owner": "Pipeline EPCI Integrity Lead",
+    "closure_phase": "Execute (Pre-Start-Up)",
+    "reason": "P09 p.10 / P02 p.122: Execute deferred GBP 4M UT+MFL intelligent pigging of existing 20-inch Goldeneye pipeline to confirm wall thickness and baseline integrity."
+  },
+  "title": "HOLD: hold.intelligent_pigging_execute",
+  "refs": [
+    "system.offshore_pipeline"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:43-06:00",
+    "rationale": "Register HOLD hold.intelligent_pigging_execute blocking system.offshore_pipeline",
+    "evidence": []
+  },
+  "materialized": true
+}

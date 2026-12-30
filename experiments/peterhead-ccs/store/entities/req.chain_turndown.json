@@ -1,0 +1,75 @@
+{
+  "id": "req.chain_turndown",
+  "kind": "requirement",
+  "history": [
+    "evt-0066"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target": "system.power_plant",
+        "layer": "owner",
+        "constraints": [
+          {
+            "field": "chain_turndown_pct",
+            "op": "<=",
+            "value": {
+              "v": 65,
+              "unit": "%"
+            }
+          }
+        ]
+      },
+      "title": "Full CCS Chain Minimum Turndown Capability",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:30-06:00",
+        "rationale": "Full CCS chain must support 65% turndown operation",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P01.pdf#p46"
+          }
+        ]
+      },
+      "event_id": "evt-0066"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target": "system.power_plant",
+    "layer": "owner",
+    "constraints": [
+      {
+        "field": "chain_turndown_pct",
+        "op": "<=",
+        "value": {
+          "v": 65,
+          "unit": "%"
+        }
+      }
+    ]
+  },
+  "title": "Full CCS Chain Minimum Turndown Capability",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:30-06:00",
+    "rationale": "Full CCS chain must support 65% turndown operation",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P01.pdf#p46"
+      }
+    ]
+  },
+  "materialized": true
+}

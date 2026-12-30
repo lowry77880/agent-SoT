@@ -1,0 +1,61 @@
+{
+  "id": "hold.mol_sieve_vendor_selection",
+  "kind": "hold_item",
+  "history": [
+    "evt-0142"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "hold_kind": "TBC",
+        "hold_status": "open",
+        "blocks": [
+          "system.compression_conditioning"
+        ],
+        "owner": "Onshore CCCC EPC Process Lead",
+        "closure_phase": "Detailed Design",
+        "reason": "P02 p.82: Final selection of molecular sieve dehydration vendor bed type deferred to Detailed Design."
+      },
+      "title": "TBC: hold.mol_sieve_vendor_selection",
+      "refs": [
+        "system.compression_conditioning"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:44-06:00",
+        "rationale": "Register TBC hold.mol_sieve_vendor_selection blocking system.compression_conditioning",
+        "evidence": []
+      },
+      "event_id": "evt-0142"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "hold_kind": "TBC",
+    "hold_status": "open",
+    "blocks": [
+      "system.compression_conditioning"
+    ],
+    "owner": "Onshore CCCC EPC Process Lead",
+    "closure_phase": "Detailed Design",
+    "reason": "P02 p.82: Final selection of molecular sieve dehydration vendor bed type deferred to Detailed Design."
+  },
+  "title": "TBC: hold.mol_sieve_vendor_selection",
+  "refs": [
+    "system.compression_conditioning"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:44-06:00",
+    "rationale": "Register TBC hold.mol_sieve_vendor_selection blocking system.compression_conditioning",
+    "evidence": []
+  },
+  "materialized": true
+}

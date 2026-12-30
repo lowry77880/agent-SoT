@@ -1,0 +1,93 @@
+{
+  "id": "ra.well_concentric_completion",
+  "kind": "rejected_alternative",
+  "history": [
+    "evt-0098"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "option": "Well Completion: Concentric Completion",
+        "reason": "High wellhead and Xmas tree complexity/cost and intervention limitations compared to single tapered tubing.",
+        "evidence_refs": [
+          "P20.pdf p.116",
+          "P20.pdf p.121 (Section 6.2)"
+        ],
+        "decider": "Shell Wells Concept Select Team",
+        "phase": "Concept Select",
+        "reopen_conditions": [
+          "Single-well wide-range rate control becomes mandatory with fewer than 3 injectors"
+        ],
+        "decision_ref": "decision.well_completion_single_tapered",
+        "subsystem": "system.offshore_wells",
+        "topic": "well_completion"
+      },
+      "title": "Rejected: Well Completion: Concentric Completion",
+      "refs": [
+        "decision.well_completion_single_tapered",
+        "system.offshore_wells"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:35-06:00",
+        "rationale": "Record rejected alternative ra.well_concentric_completion",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P20.pdf p.116"
+          },
+          {
+            "kind": "document",
+            "ref": "P20.pdf p.121 (Section 6.2)"
+          }
+        ]
+      },
+      "event_id": "evt-0098"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "option": "Well Completion: Concentric Completion",
+    "reason": "High wellhead and Xmas tree complexity/cost and intervention limitations compared to single tapered tubing.",
+    "evidence_refs": [
+      "P20.pdf p.116",
+      "P20.pdf p.121 (Section 6.2)"
+    ],
+    "decider": "Shell Wells Concept Select Team",
+    "phase": "Concept Select",
+    "reopen_conditions": [
+      "Single-well wide-range rate control becomes mandatory with fewer than 3 injectors"
+    ],
+    "decision_ref": "decision.well_completion_single_tapered",
+    "subsystem": "system.offshore_wells",
+    "topic": "well_completion"
+  },
+  "title": "Rejected: Well Completion: Concentric Completion",
+  "refs": [
+    "decision.well_completion_single_tapered",
+    "system.offshore_wells"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:35-06:00",
+    "rationale": "Record rejected alternative ra.well_concentric_completion",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P20.pdf p.116"
+      },
+      {
+        "kind": "document",
+        "ref": "P20.pdf p.121 (Section 6.2)"
+      }
+    ]
+  },
+  "materialized": true
+}

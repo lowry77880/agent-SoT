@@ -1,0 +1,53 @@
+{
+  "id": "project.peterhead_ccs",
+  "kind": "project",
+  "history": [
+    "evt-0001"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "domain": "ccs-engineering"
+      },
+      "title": "Peterhead CCS Project (Shell / Goldeneye) Engineering Source of Truth",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:20-06:00",
+        "rationale": "Initialize event-sourced store 'peterhead-ccs'.",
+        "evidence": [
+          {
+            "kind": "note",
+            "ref": "sot.py init"
+          }
+        ]
+      },
+      "event_id": "evt-0001"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "domain": "ccs-engineering"
+  },
+  "title": "Peterhead CCS Project (Shell / Goldeneye) Engineering Source of Truth",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:20-06:00",
+    "rationale": "Initialize event-sourced store 'peterhead-ccs'.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "sot.py init"
+      }
+    ]
+  },
+  "materialized": true
+}

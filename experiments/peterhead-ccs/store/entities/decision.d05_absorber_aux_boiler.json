@@ -1,0 +1,57 @@
+{
+  "id": "decision.d05_absorber_aux_boiler",
+  "kind": "decision",
+  "history": [
+    "evt-0077"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "pcf": "C005/D",
+        "decision": "Relocate auxiliary boiler to optimise absorber layout at Peterhead Power Station",
+        "phase": "FEED"
+      },
+      "title": "FEED Decision 5: Absorber Location and Auxiliary Boiler Relocation",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:32-06:00",
+        "rationale": "Record project decision decision.d05_absorber_aux_boiler",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P09.pdf#p5"
+          }
+        ]
+      },
+      "event_id": "evt-0077"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "pcf": "C005/D",
+    "decision": "Relocate auxiliary boiler to optimise absorber layout at Peterhead Power Station",
+    "phase": "FEED"
+  },
+  "title": "FEED Decision 5: Absorber Location and Auxiliary Boiler Relocation",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:32-06:00",
+    "rationale": "Record project decision decision.d05_absorber_aux_boiler",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P09.pdf#p5"
+      }
+    ]
+  },
+  "materialized": true
+}

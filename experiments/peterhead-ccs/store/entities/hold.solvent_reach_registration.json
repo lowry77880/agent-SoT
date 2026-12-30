@@ -1,0 +1,61 @@
+{
+  "id": "hold.solvent_reach_registration",
+  "kind": "hold_item",
+  "history": [
+    "evt-0145"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "hold_kind": "HOLD",
+        "hold_status": "open",
+        "blocks": [
+          "system.capture_plant"
+        ],
+        "owner": "Shell Cansolv Regulatory Lead",
+        "closure_phase": "Execute (Pre-Commissioning)",
+        "reason": "P10 p.29: Align REACH chemical registration dossier and eMSDS for Cansolv DC201 solvent with PCCS Execute timeline."
+      },
+      "title": "HOLD: hold.solvent_reach_registration",
+      "refs": [
+        "system.capture_plant"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:44-06:00",
+        "rationale": "Register HOLD hold.solvent_reach_registration blocking system.capture_plant",
+        "evidence": []
+      },
+      "event_id": "evt-0145"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "hold_kind": "HOLD",
+    "hold_status": "open",
+    "blocks": [
+      "system.capture_plant"
+    ],
+    "owner": "Shell Cansolv Regulatory Lead",
+    "closure_phase": "Execute (Pre-Commissioning)",
+    "reason": "P10 p.29: Align REACH chemical registration dossier and eMSDS for Cansolv DC201 solvent with PCCS Execute timeline."
+  },
+  "title": "HOLD: hold.solvent_reach_registration",
+  "refs": [
+    "system.capture_plant"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "ingest.reviewer",
+    "timestamp": "2026-12-30T11:57:44-06:00",
+    "rationale": "Register HOLD hold.solvent_reach_registration blocking system.capture_plant",
+    "evidence": []
+  },
+  "materialized": true
+}

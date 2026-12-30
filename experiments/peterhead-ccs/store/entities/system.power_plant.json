@@ -1,0 +1,1302 @@
+{
+  "id": "system.power_plant",
+  "kind": "system",
+  "history": [
+    "evt-0046",
+    "evt-0111",
+    "evt-0121"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "gas_turbine_tag": "GT13",
+        "gas_turbine_model": "Siemens SGT-4000F (formerly V94.3A, F-Class)",
+        "gt13_upgrade_package": "CMF+ and SP7 (approved Oct 2015, PCF D026; not reflected in P18 BDEP App 2)",
+        "gross_electrical_power": {
+          "v": 397.4,
+          "unit": "MWe"
+        },
+        "net_exported_electrical_power": {
+          "v": 383.5,
+          "unit": "MWe"
+        },
+        "parasitic_load_block2": {
+          "v": 6.0,
+          "unit": "MWe"
+        },
+        "flue_gas_to_ccp_normal": {
+          "v": 2466,
+          "unit": "t/h"
+        },
+        "co2_in_flue_gas_normal": {
+          "v": 145.5,
+          "unit": "t/h"
+        },
+        "flue_gas_co2_vol_pct_normal": {
+          "v": 3.82,
+          "unit": "vol%"
+        },
+        "lp_steam_to_ccp_normal": {
+          "v": 181,
+          "unit": "t/h"
+        },
+        "lp_steam_to_ccp_max": {
+          "v": 219456,
+          "unit": "kg/h"
+        },
+        "lp_steam_pressure": {
+          "v": 3.22,
+          "unit": "bara"
+        },
+        "lp_steam_temperature": {
+          "v": 141,
+          "unit": "degC"
+        },
+        "mp_steam_to_ccp_normal": {
+          "v": 4.8,
+          "unit": "t/h"
+        },
+        "exhaust_stack_height": {
+          "v": 170,
+          "unit": "m"
+        },
+        "grid_export_voltage": {
+          "v": 275,
+          "unit": "kV"
+        },
+        "chain_turndown_pct": {
+          "v": 65,
+          "unit": "%"
+        },
+        "owner_operator": "SSE Generation Limited"
+      },
+      "title": "Peterhead Power Station Modifications (GT13 CCGT + New ST20)",
+      "refs": [
+        "doc.p01",
+        "doc.p08",
+        "doc.p09",
+        "doc.p18"
+      ],
+      "tags": [
+        "onshore",
+        "power-plant"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:26-06:00",
+        "rationale": "Ingest Peterhead Power Station GT13/ST20 design basis and flag GT13 upgrade discrepancy vs P18",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P01.pdf#p5-6"
+          },
+          {
+            "kind": "document",
+            "ref": "P01.pdf#p16-17"
+          },
+          {
+            "kind": "document",
+            "ref": "P01.pdf#p46-47"
+          },
+          {
+            "kind": "document",
+            "ref": "P08.pdf#p22"
+          }
+        ]
+      },
+      "event_id": "evt-0046",
+      "field_provenance": {
+        "gas_turbine_tag": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 16
+            }
+          ],
+          "kind": "sourced"
+        },
+        "gas_turbine_model": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 16
+            }
+          ],
+          "kind": "sourced"
+        },
+        "gt13_upgrade_package": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P09",
+              "page": 19,
+              "ref": "PCF D026"
+            },
+            {
+              "document": "P08",
+              "page": 22
+            }
+          ],
+          "competing": [
+            {
+              "value": "GT13 without CMF+/SP7 upgrade (Engineering FEED baseline)",
+              "source": {
+                "document": "P18",
+                "page": 1
+              }
+            },
+            {
+              "value": "GT13 with CMF+ & SP7 upgrade approved 08-Oct-2015",
+              "source": {
+                "document": "P09",
+                "page": 19
+              }
+            }
+          ],
+          "rationale": "P08 p.22 explicitly warns that Engineering FEED Appendix 2 (P18) does not reflect the Oct 2015 GT13 CMF+/SP7 upgrade."
+        },
+        "gross_electrical_power": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "net_exported_electrical_power": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "parasitic_load_block2": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "flue_gas_to_ccp_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 6,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "co2_in_flue_gas_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 6,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "flue_gas_co2_vol_pct_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-2"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "lp_steam_to_ccp_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "lp_steam_to_ccp_max": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 30,
+              "table": "Table 2-5"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "lp_steam_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 47,
+              "table": "Table 6-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "lp_steam_temperature": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 47,
+              "table": "Table 6-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "mp_steam_to_ccp_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "exhaust_stack_height": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 17
+            }
+          ],
+          "kind": "sourced"
+        },
+        "grid_export_voltage": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 16
+            }
+          ],
+          "kind": "sourced"
+        },
+        "chain_turndown_pct": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-2 Note 1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "owner_operator": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 16
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "gas_turbine_tag": "GT13",
+        "gas_turbine_model": "Siemens SGT-4000F (formerly V94.3A, F-Class)",
+        "gt13_upgrade_package": "CMF+ and SP7 (approved Oct 2015, PCF D026; not reflected in P18 BDEP App 2)",
+        "gross_electrical_power": {
+          "v": 397.4,
+          "unit": "MWe"
+        },
+        "net_exported_electrical_power": {
+          "v": 383.5,
+          "unit": "MWe"
+        },
+        "parasitic_load_block2": {
+          "v": 6.0,
+          "unit": "MWe"
+        },
+        "flue_gas_to_ccp_normal": {
+          "v": 2466,
+          "unit": "t/h"
+        },
+        "co2_in_flue_gas_normal": {
+          "v": 145.5,
+          "unit": "t/h"
+        },
+        "flue_gas_co2_vol_pct_normal": {
+          "v": 3.82,
+          "unit": "vol%"
+        },
+        "lp_steam_to_ccp_normal": {
+          "v": 181,
+          "unit": "t/h"
+        },
+        "lp_steam_to_ccp_max": {
+          "v": 219456,
+          "unit": "kg/h"
+        },
+        "lp_steam_pressure": {
+          "v": 3.22,
+          "unit": "bara"
+        },
+        "lp_steam_temperature": {
+          "v": 141,
+          "unit": "degC"
+        },
+        "mp_steam_to_ccp_normal": {
+          "v": 4.8,
+          "unit": "t/h"
+        },
+        "exhaust_stack_height": {
+          "v": 170,
+          "unit": "m"
+        },
+        "grid_export_voltage": {
+          "v": 275,
+          "unit": "kV"
+        },
+        "chain_turndown_pct": {
+          "v": 65,
+          "unit": "%"
+        },
+        "owner_operator": "SSE Generation Limited",
+        "maturity_level": "feed_complete_hazop",
+        "completed_gates": [
+          {
+            "gate": "HAZID",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "HAZOP_29_nodes_415_actions",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "Asset_Life_Extension_Survey",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          }
+        ]
+      },
+      "title": "Peterhead Power Station Modifications (GT13 CCGT + New ST20)",
+      "refs": [
+        "doc.p01",
+        "doc.p08",
+        "doc.p09",
+        "doc.p18"
+      ],
+      "tags": [
+        "onshore",
+        "power-plant"
+      ],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:38-06:00",
+        "rationale": "Record end-of-FEED maturity level (feed_complete_hazop) and completed gates for system.power_plant (P08 pp.79-80)",
+        "evidence": []
+      },
+      "event_id": "evt-0111",
+      "field_provenance": {
+        "gas_turbine_tag": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 16
+            }
+          ],
+          "kind": "sourced"
+        },
+        "gas_turbine_model": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 16
+            }
+          ],
+          "kind": "sourced"
+        },
+        "gt13_upgrade_package": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P09",
+              "page": 19,
+              "ref": "PCF D026"
+            },
+            {
+              "document": "P08",
+              "page": 22
+            }
+          ],
+          "competing": [
+            {
+              "value": "GT13 without CMF+/SP7 upgrade (Engineering FEED baseline)",
+              "source": {
+                "document": "P18",
+                "page": 1
+              }
+            },
+            {
+              "value": "GT13 with CMF+ & SP7 upgrade approved 08-Oct-2015",
+              "source": {
+                "document": "P09",
+                "page": 19
+              }
+            }
+          ],
+          "rationale": "P08 p.22 explicitly warns that Engineering FEED Appendix 2 (P18) does not reflect the Oct 2015 GT13 CMF+/SP7 upgrade."
+        },
+        "gross_electrical_power": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "net_exported_electrical_power": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "parasitic_load_block2": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "flue_gas_to_ccp_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 6,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "co2_in_flue_gas_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 6,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "flue_gas_co2_vol_pct_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-2"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "lp_steam_to_ccp_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "lp_steam_to_ccp_max": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 30,
+              "table": "Table 2-5"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "lp_steam_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 47,
+              "table": "Table 6-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "lp_steam_temperature": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 47,
+              "table": "Table 6-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "mp_steam_to_ccp_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "exhaust_stack_height": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 17
+            }
+          ],
+          "kind": "sourced"
+        },
+        "grid_export_voltage": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 16
+            }
+          ],
+          "kind": "sourced"
+        },
+        "chain_turndown_pct": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-2 Note 1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "owner_operator": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 16
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "gas_turbine_tag": "GT13",
+        "gas_turbine_model": "Siemens SGT-4000F (formerly V94.3A, F-Class)",
+        "gt13_upgrade_package": "CMF+ and SP7 (approved Oct 2015, PCF D026; not reflected in P18 BDEP App 2)",
+        "gross_electrical_power": {
+          "v": 397.4,
+          "unit": "MWe"
+        },
+        "net_exported_electrical_power": {
+          "v": 383.5,
+          "unit": "MWe"
+        },
+        "parasitic_load_block2": {
+          "v": 6.0,
+          "unit": "MWe"
+        },
+        "flue_gas_to_ccp_normal": {
+          "v": 2466,
+          "unit": "t/h"
+        },
+        "co2_in_flue_gas_normal": {
+          "v": 145.5,
+          "unit": "t/h"
+        },
+        "flue_gas_co2_vol_pct_normal": {
+          "v": 3.82,
+          "unit": "vol%"
+        },
+        "lp_steam_to_ccp_normal": {
+          "v": 181,
+          "unit": "t/h"
+        },
+        "lp_steam_to_ccp_max": {
+          "v": 219456,
+          "unit": "kg/h"
+        },
+        "lp_steam_pressure": {
+          "v": 3.22,
+          "unit": "bara"
+        },
+        "lp_steam_temperature": {
+          "v": 141,
+          "unit": "degC"
+        },
+        "mp_steam_to_ccp_normal": {
+          "v": 4.8,
+          "unit": "t/h"
+        },
+        "exhaust_stack_height": {
+          "v": 170,
+          "unit": "m"
+        },
+        "grid_export_voltage": {
+          "v": 275,
+          "unit": "kV"
+        },
+        "chain_turndown_pct": {
+          "v": 65,
+          "unit": "%"
+        },
+        "owner_operator": "SSE Generation Limited",
+        "maturity_level": "feed_complete_hazop",
+        "completed_gates": [
+          {
+            "gate": "HAZID",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "HAZOP_29_nodes_415_actions",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "Asset_Life_Extension_Survey",
+            "completed_at": "2026-12-30T11:57:38-06:00",
+            "by": "ingest.reviewer"
+          }
+        ],
+        "aliases": [
+          "GT13",
+          "PPS",
+          "ST20",
+          "Peterhead_Power_Station"
+        ]
+      },
+      "title": "Peterhead Power Station Modifications (GT13 CCGT + New ST20)",
+      "refs": [
+        "doc.p01",
+        "doc.p08",
+        "doc.p09",
+        "doc.p18"
+      ],
+      "tags": [
+        "onshore",
+        "power-plant"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:39-06:00",
+        "rationale": "Register common engineering aliases for system.power_plant",
+        "evidence": [
+          {
+            "kind": "statement",
+            "ref": "alias_registration"
+          }
+        ]
+      },
+      "event_id": "evt-0121",
+      "field_provenance": {
+        "gas_turbine_tag": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 16
+            }
+          ],
+          "kind": "sourced"
+        },
+        "gas_turbine_model": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 16
+            }
+          ],
+          "kind": "sourced"
+        },
+        "gt13_upgrade_package": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P09",
+              "page": 19,
+              "ref": "PCF D026"
+            },
+            {
+              "document": "P08",
+              "page": 22
+            }
+          ],
+          "competing": [
+            {
+              "value": "GT13 without CMF+/SP7 upgrade (Engineering FEED baseline)",
+              "source": {
+                "document": "P18",
+                "page": 1
+              }
+            },
+            {
+              "value": "GT13 with CMF+ & SP7 upgrade approved 08-Oct-2015",
+              "source": {
+                "document": "P09",
+                "page": 19
+              }
+            }
+          ],
+          "rationale": "P08 p.22 explicitly warns that Engineering FEED Appendix 2 (P18) does not reflect the Oct 2015 GT13 CMF+/SP7 upgrade."
+        },
+        "gross_electrical_power": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "net_exported_electrical_power": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "parasitic_load_block2": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "flue_gas_to_ccp_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 6,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "co2_in_flue_gas_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 6,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "flue_gas_co2_vol_pct_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-2"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "lp_steam_to_ccp_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "lp_steam_to_ccp_max": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 30,
+              "table": "Table 2-5"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "lp_steam_pressure": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 47,
+              "table": "Table 6-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "lp_steam_temperature": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 47,
+              "table": "Table 6-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "mp_steam_to_ccp_normal": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 5,
+              "table": "Table ES-1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "exhaust_stack_height": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 17
+            }
+          ],
+          "kind": "sourced"
+        },
+        "grid_export_voltage": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 16
+            }
+          ],
+          "kind": "sourced"
+        },
+        "chain_turndown_pct": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 46,
+              "table": "Table 5-2 Note 1"
+            }
+          ],
+          "kind": "sourced"
+        },
+        "owner_operator": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 16
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    }
+  },
+  "version": 3,
+  "status": "Preliminary",
+  "data": {
+    "gas_turbine_tag": "GT13",
+    "gas_turbine_model": "Siemens SGT-4000F (formerly V94.3A, F-Class)",
+    "gt13_upgrade_package": "CMF+ and SP7 (approved Oct 2015, PCF D026; not reflected in P18 BDEP App 2)",
+    "gross_electrical_power": {
+      "v": 397.4,
+      "unit": "MWe"
+    },
+    "net_exported_electrical_power": {
+      "v": 383.5,
+      "unit": "MWe"
+    },
+    "parasitic_load_block2": {
+      "v": 6.0,
+      "unit": "MWe"
+    },
+    "flue_gas_to_ccp_normal": {
+      "v": 2466,
+      "unit": "t/h"
+    },
+    "co2_in_flue_gas_normal": {
+      "v": 145.5,
+      "unit": "t/h"
+    },
+    "flue_gas_co2_vol_pct_normal": {
+      "v": 3.82,
+      "unit": "vol%"
+    },
+    "lp_steam_to_ccp_normal": {
+      "v": 181,
+      "unit": "t/h"
+    },
+    "lp_steam_to_ccp_max": {
+      "v": 219456,
+      "unit": "kg/h"
+    },
+    "lp_steam_pressure": {
+      "v": 3.22,
+      "unit": "bara"
+    },
+    "lp_steam_temperature": {
+      "v": 141,
+      "unit": "degC"
+    },
+    "mp_steam_to_ccp_normal": {
+      "v": 4.8,
+      "unit": "t/h"
+    },
+    "exhaust_stack_height": {
+      "v": 170,
+      "unit": "m"
+    },
+    "grid_export_voltage": {
+      "v": 275,
+      "unit": "kV"
+    },
+    "chain_turndown_pct": {
+      "v": 65,
+      "unit": "%"
+    },
+    "owner_operator": "SSE Generation Limited",
+    "maturity_level": "feed_complete_hazop",
+    "completed_gates": [
+      {
+        "gate": "HAZID",
+        "completed_at": "2026-12-30T11:57:38-06:00",
+        "by": "ingest.reviewer"
+      },
+      {
+        "gate": "HAZOP_29_nodes_415_actions",
+        "completed_at": "2026-12-30T11:57:38-06:00",
+        "by": "ingest.reviewer"
+      },
+      {
+        "gate": "Asset_Life_Extension_Survey",
+        "completed_at": "2026-12-30T11:57:38-06:00",
+        "by": "ingest.reviewer"
+      }
+    ],
+    "aliases": [
+      "GT13",
+      "PPS",
+      "ST20",
+      "Peterhead_Power_Station"
+    ]
+  },
+  "title": "Peterhead Power Station Modifications (GT13 CCGT + New ST20)",
+  "refs": [
+    "doc.p01",
+    "doc.p08",
+    "doc.p09",
+    "doc.p18"
+  ],
+  "tags": [
+    "onshore",
+    "power-plant"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:39-06:00",
+    "rationale": "Register common engineering aliases for system.power_plant",
+    "evidence": [
+      {
+        "kind": "statement",
+        "ref": "alias_registration"
+      }
+    ]
+  },
+  "field_provenance": {
+    "gas_turbine_tag": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 16
+        }
+      ],
+      "kind": "sourced"
+    },
+    "gas_turbine_model": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 16
+        }
+      ],
+      "kind": "sourced"
+    },
+    "gt13_upgrade_package": {
+      "kind": "conflicted",
+      "sources": [
+        {
+          "document": "P09",
+          "page": 19,
+          "ref": "PCF D026"
+        },
+        {
+          "document": "P08",
+          "page": 22
+        }
+      ],
+      "competing": [
+        {
+          "value": "GT13 without CMF+/SP7 upgrade (Engineering FEED baseline)",
+          "source": {
+            "document": "P18",
+            "page": 1
+          }
+        },
+        {
+          "value": "GT13 with CMF+ & SP7 upgrade approved 08-Oct-2015",
+          "source": {
+            "document": "P09",
+            "page": 19
+          }
+        }
+      ],
+      "rationale": "P08 p.22 explicitly warns that Engineering FEED Appendix 2 (P18) does not reflect the Oct 2015 GT13 CMF+/SP7 upgrade."
+    },
+    "gross_electrical_power": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 5,
+          "table": "Table ES-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "net_exported_electrical_power": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 5,
+          "table": "Table ES-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "parasitic_load_block2": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 5,
+          "table": "Table ES-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "flue_gas_to_ccp_normal": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 6,
+          "table": "Table ES-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "co2_in_flue_gas_normal": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 6,
+          "table": "Table ES-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "flue_gas_co2_vol_pct_normal": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 46,
+          "table": "Table 5-2"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "lp_steam_to_ccp_normal": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 5,
+          "table": "Table ES-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "lp_steam_to_ccp_max": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 30,
+          "table": "Table 2-5"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "lp_steam_pressure": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 47,
+          "table": "Table 6-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "lp_steam_temperature": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 47,
+          "table": "Table 6-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "mp_steam_to_ccp_normal": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 5,
+          "table": "Table ES-1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "exhaust_stack_height": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 17
+        }
+      ],
+      "kind": "sourced"
+    },
+    "grid_export_voltage": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 16
+        }
+      ],
+      "kind": "sourced"
+    },
+    "chain_turndown_pct": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 46,
+          "table": "Table 5-2 Note 1"
+        }
+      ],
+      "kind": "sourced"
+    },
+    "owner_operator": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 16
+        }
+      ],
+      "kind": "sourced"
+    }
+  },
+  "materialized": true
+}

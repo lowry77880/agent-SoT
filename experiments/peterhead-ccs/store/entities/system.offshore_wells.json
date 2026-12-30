@@ -1,0 +1,948 @@
+{
+  "id": "system.offshore_wells",
+  "kind": "system",
+  "history": [
+    "evt-0053",
+    "evt-0117",
+    "evt-0126"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "existing_well_ids": [
+          "GYA01",
+          "GYA02S1",
+          "GYA03",
+          "GYA04",
+          "GYA05"
+        ],
+        "wells_worked_over": 4,
+        "co2_injector_wells": 3,
+        "monitoring_well_id": "GYA03",
+        "completion_concept": "Single tapered small-bore friction-dominated tubing string",
+        "upper_tubing_od_above_sssv": {
+          "v": 4.5,
+          "unit": "in"
+        },
+        "tubing_metallurgy": "13Cr / Super 13Cr (S13Cr) CRA",
+        "xmas_tree_tubing_hanger": "Replaced with low-temperature rated units",
+        "lower_completion": "Existing 4-inch Baker sand screens and gravel pack retained",
+        "cithp_co2_filled_end_15yr": {
+          "v": 50,
+          "unit": "bara"
+        },
+        "cithp_methane_filled_max": {
+          "v": 200,
+          "unit": "bar"
+        },
+        "operating_wells_early_life": 1,
+        "operating_wells_late_life": 2
+      },
+      "title": "Goldeneye Offshore Wells (3 CO2 Injectors + 1 Monitoring Well GYA03 + 1 Abandoned)",
+      "refs": [
+        "doc.p01",
+        "doc.p08",
+        "doc.p09",
+        "doc.p13",
+        "doc.p20"
+      ],
+      "tags": [
+        "offshore",
+        "wells"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:27-06:00",
+        "rationale": "Ingest Goldeneye well completion design and flag P09 vs P01/P08/P13 well-role terminology discrepancy",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P01.pdf#p21"
+          },
+          {
+            "kind": "document",
+            "ref": "P08.pdf#p42"
+          },
+          {
+            "kind": "document",
+            "ref": "P09.pdf#p19"
+          },
+          {
+            "kind": "document",
+            "ref": "P13.pdf#p8-28"
+          },
+          {
+            "kind": "document",
+            "ref": "P20.pdf#p11-122"
+          }
+        ]
+      },
+      "event_id": "evt-0053",
+      "field_provenance": {
+        "existing_well_ids": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P13",
+              "page": 14
+            }
+          ],
+          "kind": "sourced"
+        },
+        "wells_worked_over": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 21
+            },
+            {
+              "document": "P08",
+              "page": 42
+            },
+            {
+              "document": "P13",
+              "page": 8
+            }
+          ],
+          "competing": [
+            {
+              "value": "4 injection wells ('Reduce from five injection wells to four')",
+              "source": {
+                "document": "P09",
+                "page": 19,
+                "table": "Table A-1"
+              }
+            },
+            {
+              "value": "4 wells worked over = 3 CO2 injectors + 1 monitoring well (GYA03); 5th well abandoned",
+              "source": {
+                "document": "P08",
+                "page": 42
+              }
+            }
+          ],
+          "rationale": "P09 Appendix 1 labels PCF C004 'Reduce from five injection wells to four', whereas P01/P02/P08/P13/P20 specify 4 worked-over wells consisting of 3 injectors + 1 monitoring well (GYA03)."
+        },
+        "co2_injector_wells": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 42
+            }
+          ],
+          "kind": "sourced"
+        },
+        "monitoring_well_id": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P20",
+              "page": 11
+            }
+          ],
+          "kind": "sourced"
+        },
+        "completion_concept": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P20",
+              "page": 121
+            }
+          ],
+          "kind": "sourced"
+        },
+        "upper_tubing_od_above_sssv": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P13",
+              "page": 13
+            }
+          ],
+          "kind": "sourced"
+        },
+        "tubing_metallurgy": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P20",
+              "page": 122
+            }
+          ],
+          "kind": "sourced"
+        },
+        "xmas_tree_tubing_hanger": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P20",
+              "page": 11
+            }
+          ],
+          "kind": "sourced"
+        },
+        "lower_completion": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P20",
+              "page": 11
+            }
+          ],
+          "kind": "sourced"
+        },
+        "cithp_co2_filled_end_15yr": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P13",
+              "page": 28
+            }
+          ],
+          "kind": "sourced"
+        },
+        "cithp_methane_filled_max": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 150
+            }
+          ],
+          "kind": "sourced"
+        },
+        "operating_wells_early_life": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 153
+            }
+          ],
+          "kind": "sourced"
+        },
+        "operating_wells_late_life": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 153
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "existing_well_ids": [
+          "GYA01",
+          "GYA02S1",
+          "GYA03",
+          "GYA04",
+          "GYA05"
+        ],
+        "wells_worked_over": 4,
+        "co2_injector_wells": 3,
+        "monitoring_well_id": "GYA03",
+        "completion_concept": "Single tapered small-bore friction-dominated tubing string",
+        "upper_tubing_od_above_sssv": {
+          "v": 4.5,
+          "unit": "in"
+        },
+        "tubing_metallurgy": "13Cr / Super 13Cr (S13Cr) CRA",
+        "xmas_tree_tubing_hanger": "Replaced with low-temperature rated units",
+        "lower_completion": "Existing 4-inch Baker sand screens and gravel pack retained",
+        "cithp_co2_filled_end_15yr": {
+          "v": 50,
+          "unit": "bara"
+        },
+        "cithp_methane_filled_max": {
+          "v": 200,
+          "unit": "bar"
+        },
+        "operating_wells_early_life": 1,
+        "operating_wells_late_life": 2,
+        "maturity_level": "feed_complete_hazop",
+        "completed_gates": [
+          {
+            "gate": "Well_Concept_Select_K02",
+            "completed_at": "2026-12-30T11:57:39-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "WFS_K02",
+            "completed_at": "2026-12-30T11:57:39-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "WTS_K03",
+            "completed_at": "2026-12-30T11:57:39-06:00",
+            "by": "ingest.reviewer"
+          }
+        ]
+      },
+      "title": "Goldeneye Offshore Wells (3 CO2 Injectors + 1 Monitoring Well GYA03 + 1 Abandoned)",
+      "refs": [
+        "doc.p01",
+        "doc.p08",
+        "doc.p09",
+        "doc.p13",
+        "doc.p20"
+      ],
+      "tags": [
+        "offshore",
+        "wells"
+      ],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "ingest.reviewer",
+        "timestamp": "2026-12-30T11:57:39-06:00",
+        "rationale": "Record end-of-FEED maturity level (feed_complete_hazop) and completed gates for system.offshore_wells (P08 pp.79-80)",
+        "evidence": []
+      },
+      "event_id": "evt-0117",
+      "field_provenance": {
+        "existing_well_ids": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P13",
+              "page": 14
+            }
+          ],
+          "kind": "sourced"
+        },
+        "wells_worked_over": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 21
+            },
+            {
+              "document": "P08",
+              "page": 42
+            },
+            {
+              "document": "P13",
+              "page": 8
+            }
+          ],
+          "competing": [
+            {
+              "value": "4 injection wells ('Reduce from five injection wells to four')",
+              "source": {
+                "document": "P09",
+                "page": 19,
+                "table": "Table A-1"
+              }
+            },
+            {
+              "value": "4 wells worked over = 3 CO2 injectors + 1 monitoring well (GYA03); 5th well abandoned",
+              "source": {
+                "document": "P08",
+                "page": 42
+              }
+            }
+          ],
+          "rationale": "P09 Appendix 1 labels PCF C004 'Reduce from five injection wells to four', whereas P01/P02/P08/P13/P20 specify 4 worked-over wells consisting of 3 injectors + 1 monitoring well (GYA03)."
+        },
+        "co2_injector_wells": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 42
+            }
+          ],
+          "kind": "sourced"
+        },
+        "monitoring_well_id": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P20",
+              "page": 11
+            }
+          ],
+          "kind": "sourced"
+        },
+        "completion_concept": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P20",
+              "page": 121
+            }
+          ],
+          "kind": "sourced"
+        },
+        "upper_tubing_od_above_sssv": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P13",
+              "page": 13
+            }
+          ],
+          "kind": "sourced"
+        },
+        "tubing_metallurgy": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P20",
+              "page": 122
+            }
+          ],
+          "kind": "sourced"
+        },
+        "xmas_tree_tubing_hanger": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P20",
+              "page": 11
+            }
+          ],
+          "kind": "sourced"
+        },
+        "lower_completion": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P20",
+              "page": 11
+            }
+          ],
+          "kind": "sourced"
+        },
+        "cithp_co2_filled_end_15yr": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P13",
+              "page": 28
+            }
+          ],
+          "kind": "sourced"
+        },
+        "cithp_methane_filled_max": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 150
+            }
+          ],
+          "kind": "sourced"
+        },
+        "operating_wells_early_life": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 153
+            }
+          ],
+          "kind": "sourced"
+        },
+        "operating_wells_late_life": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 153
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    },
+    "3": {
+      "version": 3,
+      "status": "Preliminary",
+      "data": {
+        "existing_well_ids": [
+          "GYA01",
+          "GYA02S1",
+          "GYA03",
+          "GYA04",
+          "GYA05"
+        ],
+        "wells_worked_over": 4,
+        "co2_injector_wells": 3,
+        "monitoring_well_id": "GYA03",
+        "completion_concept": "Single tapered small-bore friction-dominated tubing string",
+        "upper_tubing_od_above_sssv": {
+          "v": 4.5,
+          "unit": "in"
+        },
+        "tubing_metallurgy": "13Cr / Super 13Cr (S13Cr) CRA",
+        "xmas_tree_tubing_hanger": "Replaced with low-temperature rated units",
+        "lower_completion": "Existing 4-inch Baker sand screens and gravel pack retained",
+        "cithp_co2_filled_end_15yr": {
+          "v": 50,
+          "unit": "bara"
+        },
+        "cithp_methane_filled_max": {
+          "v": 200,
+          "unit": "bar"
+        },
+        "operating_wells_early_life": 1,
+        "operating_wells_late_life": 2,
+        "maturity_level": "feed_complete_hazop",
+        "completed_gates": [
+          {
+            "gate": "Well_Concept_Select_K02",
+            "completed_at": "2026-12-30T11:57:39-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "WFS_K02",
+            "completed_at": "2026-12-30T11:57:39-06:00",
+            "by": "ingest.reviewer"
+          },
+          {
+            "gate": "WTS_K03",
+            "completed_at": "2026-12-30T11:57:39-06:00",
+            "by": "ingest.reviewer"
+          }
+        ],
+        "aliases": [
+          "GYA01",
+          "GYA03",
+          "Goldeneye_Wells"
+        ]
+      },
+      "title": "Goldeneye Offshore Wells (3 CO2 Injectors + 1 Monitoring Well GYA03 + 1 Abandoned)",
+      "refs": [
+        "doc.p01",
+        "doc.p08",
+        "doc.p09",
+        "doc.p13",
+        "doc.p20"
+      ],
+      "tags": [
+        "offshore",
+        "wells"
+      ],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:40-06:00",
+        "rationale": "Register common engineering aliases for system.offshore_wells",
+        "evidence": [
+          {
+            "kind": "statement",
+            "ref": "alias_registration"
+          }
+        ]
+      },
+      "event_id": "evt-0126",
+      "field_provenance": {
+        "existing_well_ids": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P13",
+              "page": 14
+            }
+          ],
+          "kind": "sourced"
+        },
+        "wells_worked_over": {
+          "kind": "conflicted",
+          "sources": [
+            {
+              "document": "P01",
+              "page": 21
+            },
+            {
+              "document": "P08",
+              "page": 42
+            },
+            {
+              "document": "P13",
+              "page": 8
+            }
+          ],
+          "competing": [
+            {
+              "value": "4 injection wells ('Reduce from five injection wells to four')",
+              "source": {
+                "document": "P09",
+                "page": 19,
+                "table": "Table A-1"
+              }
+            },
+            {
+              "value": "4 wells worked over = 3 CO2 injectors + 1 monitoring well (GYA03); 5th well abandoned",
+              "source": {
+                "document": "P08",
+                "page": 42
+              }
+            }
+          ],
+          "rationale": "P09 Appendix 1 labels PCF C004 'Reduce from five injection wells to four', whereas P01/P02/P08/P13/P20 specify 4 worked-over wells consisting of 3 injectors + 1 monitoring well (GYA03)."
+        },
+        "co2_injector_wells": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P08",
+              "page": 42
+            }
+          ],
+          "kind": "sourced"
+        },
+        "monitoring_well_id": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P20",
+              "page": 11
+            }
+          ],
+          "kind": "sourced"
+        },
+        "completion_concept": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P20",
+              "page": 121
+            }
+          ],
+          "kind": "sourced"
+        },
+        "upper_tubing_od_above_sssv": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P13",
+              "page": 13
+            }
+          ],
+          "kind": "sourced"
+        },
+        "tubing_metallurgy": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P20",
+              "page": 122
+            }
+          ],
+          "kind": "sourced"
+        },
+        "xmas_tree_tubing_hanger": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P20",
+              "page": 11
+            }
+          ],
+          "kind": "sourced"
+        },
+        "lower_completion": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P20",
+              "page": 11
+            }
+          ],
+          "kind": "sourced"
+        },
+        "cithp_co2_filled_end_15yr": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P13",
+              "page": 28
+            }
+          ],
+          "kind": "sourced"
+        },
+        "cithp_methane_filled_max": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 150
+            }
+          ],
+          "kind": "sourced"
+        },
+        "operating_wells_early_life": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 153
+            }
+          ],
+          "kind": "sourced"
+        },
+        "operating_wells_late_life": {
+          "basis": "cited",
+          "sources": [
+            {
+              "document": "P02",
+              "page": 153
+            }
+          ],
+          "kind": "sourced"
+        }
+      }
+    }
+  },
+  "version": 3,
+  "status": "Preliminary",
+  "data": {
+    "existing_well_ids": [
+      "GYA01",
+      "GYA02S1",
+      "GYA03",
+      "GYA04",
+      "GYA05"
+    ],
+    "wells_worked_over": 4,
+    "co2_injector_wells": 3,
+    "monitoring_well_id": "GYA03",
+    "completion_concept": "Single tapered small-bore friction-dominated tubing string",
+    "upper_tubing_od_above_sssv": {
+      "v": 4.5,
+      "unit": "in"
+    },
+    "tubing_metallurgy": "13Cr / Super 13Cr (S13Cr) CRA",
+    "xmas_tree_tubing_hanger": "Replaced with low-temperature rated units",
+    "lower_completion": "Existing 4-inch Baker sand screens and gravel pack retained",
+    "cithp_co2_filled_end_15yr": {
+      "v": 50,
+      "unit": "bara"
+    },
+    "cithp_methane_filled_max": {
+      "v": 200,
+      "unit": "bar"
+    },
+    "operating_wells_early_life": 1,
+    "operating_wells_late_life": 2,
+    "maturity_level": "feed_complete_hazop",
+    "completed_gates": [
+      {
+        "gate": "Well_Concept_Select_K02",
+        "completed_at": "2026-12-30T11:57:39-06:00",
+        "by": "ingest.reviewer"
+      },
+      {
+        "gate": "WFS_K02",
+        "completed_at": "2026-12-30T11:57:39-06:00",
+        "by": "ingest.reviewer"
+      },
+      {
+        "gate": "WTS_K03",
+        "completed_at": "2026-12-30T11:57:39-06:00",
+        "by": "ingest.reviewer"
+      }
+    ],
+    "aliases": [
+      "GYA01",
+      "GYA03",
+      "Goldeneye_Wells"
+    ]
+  },
+  "title": "Goldeneye Offshore Wells (3 CO2 Injectors + 1 Monitoring Well GYA03 + 1 Abandoned)",
+  "refs": [
+    "doc.p01",
+    "doc.p08",
+    "doc.p09",
+    "doc.p13",
+    "doc.p20"
+  ],
+  "tags": [
+    "offshore",
+    "wells"
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:40-06:00",
+    "rationale": "Register common engineering aliases for system.offshore_wells",
+    "evidence": [
+      {
+        "kind": "statement",
+        "ref": "alias_registration"
+      }
+    ]
+  },
+  "field_provenance": {
+    "existing_well_ids": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P13",
+          "page": 14
+        }
+      ],
+      "kind": "sourced"
+    },
+    "wells_worked_over": {
+      "kind": "conflicted",
+      "sources": [
+        {
+          "document": "P01",
+          "page": 21
+        },
+        {
+          "document": "P08",
+          "page": 42
+        },
+        {
+          "document": "P13",
+          "page": 8
+        }
+      ],
+      "competing": [
+        {
+          "value": "4 injection wells ('Reduce from five injection wells to four')",
+          "source": {
+            "document": "P09",
+            "page": 19,
+            "table": "Table A-1"
+          }
+        },
+        {
+          "value": "4 wells worked over = 3 CO2 injectors + 1 monitoring well (GYA03); 5th well abandoned",
+          "source": {
+            "document": "P08",
+            "page": 42
+          }
+        }
+      ],
+      "rationale": "P09 Appendix 1 labels PCF C004 'Reduce from five injection wells to four', whereas P01/P02/P08/P13/P20 specify 4 worked-over wells consisting of 3 injectors + 1 monitoring well (GYA03)."
+    },
+    "co2_injector_wells": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P08",
+          "page": 42
+        }
+      ],
+      "kind": "sourced"
+    },
+    "monitoring_well_id": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P20",
+          "page": 11
+        }
+      ],
+      "kind": "sourced"
+    },
+    "completion_concept": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P20",
+          "page": 121
+        }
+      ],
+      "kind": "sourced"
+    },
+    "upper_tubing_od_above_sssv": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P13",
+          "page": 13
+        }
+      ],
+      "kind": "sourced"
+    },
+    "tubing_metallurgy": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P20",
+          "page": 122
+        }
+      ],
+      "kind": "sourced"
+    },
+    "xmas_tree_tubing_hanger": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P20",
+          "page": 11
+        }
+      ],
+      "kind": "sourced"
+    },
+    "lower_completion": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P20",
+          "page": 11
+        }
+      ],
+      "kind": "sourced"
+    },
+    "cithp_co2_filled_end_15yr": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P13",
+          "page": 28
+        }
+      ],
+      "kind": "sourced"
+    },
+    "cithp_methane_filled_max": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 150
+        }
+      ],
+      "kind": "sourced"
+    },
+    "operating_wells_early_life": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 153
+        }
+      ],
+      "kind": "sourced"
+    },
+    "operating_wells_late_life": {
+      "basis": "cited",
+      "sources": [
+        {
+          "document": "P02",
+          "page": 153
+        }
+      ],
+      "kind": "sourced"
+    }
+  },
+  "materialized": true
+}

@@ -1,0 +1,59 @@
+{
+  "id": "decision.pre_feed_o2_1ppmv",
+  "kind": "decision",
+  "history": [
+    "evt-0071"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "status": "superseded",
+        "superseded_by": "decision.o2_spec_relaxation_5ppmv",
+        "phase": "Select / Early FEED",
+        "summary": "P12/P13/P15 specified O2 <= 1 ppmv to prevent 13Cr well tubular corrosion; relaxed late in FEED to <= 5 ppmv in P01/P02/P08."
+      },
+      "title": "Superseded Early-FEED: Export CO2 O2 Limit <= 1 ppmv",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:30-06:00",
+        "rationale": "Record project decision decision.pre_feed_o2_1ppmv",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P12.pdf#p17"
+          }
+        ]
+      },
+      "event_id": "evt-0071"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "status": "superseded",
+    "superseded_by": "decision.o2_spec_relaxation_5ppmv",
+    "phase": "Select / Early FEED",
+    "summary": "P12/P13/P15 specified O2 <= 1 ppmv to prevent 13Cr well tubular corrosion; relaxed late in FEED to <= 5 ppmv in P01/P02/P08."
+  },
+  "title": "Superseded Early-FEED: Export CO2 O2 Limit <= 1 ppmv",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:30-06:00",
+    "rationale": "Record project decision decision.pre_feed_o2_1ppmv",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P12.pdf#p17"
+      }
+    ]
+  },
+  "materialized": true
+}

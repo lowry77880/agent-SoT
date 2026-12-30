@@ -1,0 +1,91 @@
+{
+  "id": "req.pipeline_maop",
+  "kind": "requirement",
+  "history": [
+    "evt-0063"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target": "system.offshore_pipeline",
+        "layer": "regulatory",
+        "constraints": [
+          {
+            "field": "pipeline_maop",
+            "op": "<=",
+            "value": {
+              "v": 133,
+              "unit": "bara"
+            }
+          },
+          {
+            "field": "riser_spool_design_pressure",
+            "op": "<=",
+            "value": {
+              "v": 132,
+              "unit": "barg"
+            }
+          }
+        ]
+      },
+      "title": "Offshore CO2 Pipeline MAOP & Riser Spool Envelope",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "ingest.lead",
+        "timestamp": "2026-12-30T11:57:29-06:00",
+        "rationale": "Enforce ISO 13623 / DNV RP J202 pipeline MAOP and existing Goldeneye riser spool pressure limits",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "P02.pdf#p122-127"
+          }
+        ]
+      },
+      "event_id": "evt-0063"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target": "system.offshore_pipeline",
+    "layer": "regulatory",
+    "constraints": [
+      {
+        "field": "pipeline_maop",
+        "op": "<=",
+        "value": {
+          "v": 133,
+          "unit": "bara"
+        }
+      },
+      {
+        "field": "riser_spool_design_pressure",
+        "op": "<=",
+        "value": {
+          "v": 132,
+          "unit": "barg"
+        }
+      }
+    ]
+  },
+  "title": "Offshore CO2 Pipeline MAOP & Riser Spool Envelope",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "ingest.lead",
+    "timestamp": "2026-12-30T11:57:29-06:00",
+    "rationale": "Enforce ISO 13623 / DNV RP J202 pipeline MAOP and existing Goldeneye riser spool pressure limits",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "P02.pdf#p122-127"
+      }
+    ]
+  },
+  "materialized": true
+}
