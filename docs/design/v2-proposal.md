@@ -1,8 +1,8 @@
 # agent-SoT v2 Design Proposal (RFC)
 
-> **Status:** Request for Comments (proposal only — no implementation yet).
+> **Status:** Active RFC — `v2.0-alpha` increment 1 (Typed Quantities) in implementation.
 > **Baseline:** `v1.8.1` (113 passing tests, Python 3.10–3.13 stdlib only, zero external dependencies).
-> **Driven by:** [`docs/known-gaps.md`](../known-gaps.md) (69 real-world edge cases, 39 remaining partial/gap after v1.8) and empirical findings from **White Rose CCS Cycle 3** (`F-20`–`F-29`).
+> **Driven by:** [`docs/known-gaps.md`](../known-gaps.md) (85 real-world edge cases including storyboard gaps `S1`–`S16` from [`docs/workflow-storyboards.md`](../workflow-storyboards.md)) and empirical findings from **White Rose CCS Cycle 3** (`F-20`–`F-29`).
 
 ---
 
@@ -41,11 +41,11 @@ Every v2 change must preserve six non-negotiable invariants from v1:
 ### Pivot 1: Typed Quantities (Units, Tolerances, Operating Cases, and Affine vs Delta)
 
 - **Problem:** Bare floats encode units only in field names (`maop_barg`, `selected_crossing_id_mm`). Requirements cannot compare `2 in` against `50.8 mm`, gauge vs absolute pressure mismatches pass silently, tolerance bands are ignored, and absolute temperature readings cannot be distinguished from temperature differences.
-- **Evidence:** `known-gaps.md` **V7** (tolerances/ranges), **V8** (units and pressure bases, P0); White Rose Cycle 3 **F-25** (`140 bar` in K39/K41/K43 vs `barg` on `station.plat`; bare-float pipe ID checks); HSE 240 vs >330 barg pressure-envelope catch.
+- **Evidence:** `known-gaps.md` **V7** (tolerances/ranges), **V8** (units and pressure bases, P0), **S1** (measurement uncertainty vs engineering tolerance, P0); White Rose Cycle 3 **F-25** (`140 bar` in K39/K41/K43 vs `barg` on `station.plat`; bare-float pipe ID checks); HSE 240 vs >330 barg pressure-envelope catch.
 - **Proposed Design:**
-  1. **Value shape:** A numeric value becomes `{"v": 150, "unit": "barg", "tol"?: {"abs"?: 2, "rel"?: 0.01, "min"?: 148, "max"?: 152}, "case"?: "max"}`. Scalar non-dimensional fields (counts, strings, booleans) stay plain JSON primitives.
+  1. **Value shape:** A numeric value becomes `{"v": 150, "unit": "barg", "tol"?: {"abs"?: 2, "rel"?: 0.01, "plus"?: 2, "minus"?: 1, "min"?: 148, "max"?: 152}, "unc"?: {"u_std"?: 0.55, "abs"?: 1.1, "k"?: 2, "type"?: "B"}, "case"?: "max", "atm_ref"?: {"v": 1.01325, "unit": "bara"}}`. Scalar non-dimensional fields (counts, strings, booleans) stay plain JSON primitives. Measurement uncertainty (`unc`, S1) is kept strictly distinct from engineering tolerance (`tol`).
   2. **Dimension-typed schemas:** Schema fields declare a **dimension** (e.g., `pressure`, `length`, `temperature`, `mass_flow`), not a single fixed unit. A write in any compatible unit is accepted; a wrong dimension (e.g., writing `mm` into a `pressure` field) is hard-rejected before commit.
-  3. **Dual storage (source fidelity + SI):** Each quantity stores the value *as written* (preserving exact document provenance) alongside a normalized canonical SI value computed at write/materialize time for requirement checks and calculations.
+  3. **Source fidelity + on-read SI normalization:** Events in `events.jsonl` store only the quantity *as written* (preserving exact document provenance and keeping the append-only log compact). Normalized canonical SI values are computed deterministically on read/validate/materialize against the store's governed unit table (so custom `unit.defined` entries and `atm_ref` apply cleanly without rewriting history).
   4. **Governed unit table:** A small stdlib built-in unit table covers standard SI + common engineering units (`mm`, `in`, `bar`, `barg`, `bara`, `psi`, `psig`, `psia`, `K`, `degC`, `degF`, `dK`, `ddegC`, `ddegF`, etc.). Projects can extend it via a governed `unit.defined` event (subject to authority rules), keeping the unit table inside the store as auditable data.
   5. **Affine vs delta quantities (temperature & gauge pressure):**
      - **Offset vs scale:** Absolute `°C`, `°F`, and `K` readings convert with an offset; a temperature difference (`ΔT`, e.g. `ddegC`, `ddegF`, `dK`) scales only (`1 K = 1 Δ°C`). Example: **`10 °C = 50 °F`, but a `10 °C` rise = an `18 °F` rise.**
@@ -56,7 +56,8 @@ Every v2 change must preserve six non-negotiable invariants from v1:
        - `abs + abs → error` (refused loudly)
        - Any multiplication or division involving a temperature converts to kelvin (`K`) first (e.g. ideal gas law `PV = nRT`).
      - **Calculation input contracts:** Calculations declare each input's **dimension** and **kind** (`absolute` or `delta`). For example, heat duty `Q = m · cp · ΔT` declares `ΔT` as `temperature / delta`; passing an absolute `20 °C` is refused. The engine converts valid inputs to the calc's declared units and tags the calc output with its declared unit and kind.
-  6. **Tolerance-aware checks:** Requirement predicates compare the **worst-case band edge** of a quantity against the constraint (e.g. `pipe.id >= req.min_id` checks `id.min >= req.min_id`; `pressure <= maop` checks `pressure.max <= maop.min`).
+  6. **Tolerance & uncertainty-aware checks (ISO 14253-1 guard bands):** Requirement predicates compare the **worst-case tolerance edge** of a quantity against the constraint (e.g. `pipe.id >= req.min_id` checks `id.min >= req.min_id`; `pressure <= maop` checks `pressure.max <= maop.min`). When measurement uncertainty (`unc`, S1) is present, combined guard-band width `U = hypot(Ua, Ub)` is applied: values strictly inside the guard band **pass**, values strictly outside **fail**, and values whose uncertainty band straddles the limit report **`indeterminate`** (surfaced as a warning rather than a false pass or fail).
+  7. **Explicit number-locale parsing:** Stored quantity `v` must be a JSON number. String-to-quantity parsing refuses ambiguous decimal-comma strings such as `"1,005"` unless an explicit locale (`"comma"` or `"dot"`) is declared.
 - **Migration from v1:** Legacy bare numbers remain readable and emit a `unitless` advisory warning in `validate`. A schema may declare a `default_unit` for legacy fields so `sot.py migrate-units` upgrades them via an explicit event with provenance `origin: "inferred"`.
 - **Open Questions:** Should `case` be an enum per store (e.g. `normal`, `max`, `min`, `upset`) or free-form strings validated against manifest `operating_cases`?
 
@@ -222,10 +223,12 @@ Beyond answering point queries, a multi-agent project store contains structural 
 
 v2 will ship in three incremental phases, each validated against **White Rose CCS Cycle 4+** (real multi-agent runs on authentic engineering data) before moving to the next:
 
+Re-phased after the 13-workflow hard-science & physical-engineering storyboard audit ([`docs/workflow-storyboards.md`](../workflow-storyboards.md), gaps `S1`–`S16` in [`docs/known-gaps.md`](../known-gaps.md)):
+
 | Phase | Scope | Primary Validation |
 |---|---|---|
-| **`v2.0-alpha`** | Pivot 1 (Quantities + affine/delta), Pivot 2 (Coexisting lifecycle stages), Pivot 3 (Bi-temporal facts) | Unit + integration suite + **White Rose Cycle 4a**: multi-unit pressure/ID checks, pre/post-D-19 multi-stage pipe IDs, 2015 vs 2026 bi-temporal replay. |
-| **`v2.0-beta`** | Pivot 5 (Books & federation + project ledger), Pivot 6 (Phase-gate handover + register), Pivot 4 (Entity identity lifecycle) | **White Rose Cycle 4b**: split into OPP / NGC / Standards books, FEED → Detailed Design sealed handover with mandatory register, `land_plat` subsea/riser split and `03-EX33002` retirement. |
+| **`v2.0-alpha`** | Pivot 1 (Quantities: unit, tolerance, case, affine/delta + optional measurement uncertainty `unc` / guard-band `indeterminate` [**S1**]), Pivot 2 (Coexisting lifecycle stages), Pivot 3 (Bi-temporal facts), content-addressed `artifact_ref` + `validate --verify-artifacts` [**S5**], set-query calc bindings (adding a member marks aggregate calcs stale) + cross-field ordering predicates [**S9**] | Unit + integration suite + **White Rose Cycle 4a**: multi-unit pressure/ID checks, affine/delta temperature trap, guard-band indeterminate checks, multi-stage pipe IDs, bi-temporal replay, hashed artifact refs, and dynamic aggregate-set staleness. |
+| **`v2.0-beta`** | Pivot 5 (Books & federation + project ledger), Pivot 6 (Phase-gate handover + register), Pivot 4 (Entity identity lifecycle), gate-scoped hold points [**S7**], verifiable interface exports between company books with bilateral ICD sign-off [**S11**], and non-mutating `feedback.challenge` links against sealed phase books [**S12**] | **White Rose Cycle 4b**: split into OPP / NGC / Standards books with bilateral ICD sign-off, FEED → Detailed Design sealed handover with hold points and mandatory register, ops `feedback.challenge` against sealed design book, `land_plat` subsea/riser split and `03-EX33002` retirement. |
 | **`v2.0`** | Pivot 7 (CR rollback), Pivot 8 (Document control + `migrate-provenance`), Derived observations (`view observations`), Pivot 9 (optional SQLite index) | **White Rose Cycle 4c**: partial CR rejection + compensating rollback, K29 clause hold + legacy citation migration, deterministic root-blocker observation verification, and 10k-event SQLite benchmark. |
 
 ### Dedicated Quantities & Affine/Delta Test Plan (Design)
@@ -239,6 +242,30 @@ v2 will ship in three incremental phases, each validated against **White Rose CC
 - **Gauge vs absolute pressure (`barg`/`bara`):** comparing `240 barg` vs `330 bara` fails loudly without a declared `atm_ref`; with `atm_ref = 1.01325 bara`, converts accurately using the same offset mechanism.
 - **Tolerance worst-case edge checks:** `{v: 2.00, unit: "in", tol: {abs: 0.05}}` against `>= 1.98 in` fails because worst-case low edge `1.95 in < 1.98 in`.
 - **Legacy migration:** bare float emits `unitless` warning; `migrate-units` using schema `default_unit` records `origin: "inferred"`.
+
+---
+
+---
+
+## Future Domain Plugins (Post-Core Extensions)
+
+To keep the core data architecture domain-neutral, discipline-specific ingestion and connectivity models live in optional plugins rather than core schemas. The planned testbed for these plugins is documented in `/workspace/house-sot-x/pid-test-plan.md` (built on public UK Government White Rose CCS KKDs under Open Government Licence v3.0; source PDFs are kept out of git):
+
+1. **Process connectivity & P&ID ingestion plugin**
+   - Minimal typed model: `process.equipment`, `process.line`, `process.instrument` (with valve/control subtypes), and `process.port` (nozzles, line ends, tees, off-sheet connectors) linked by `has_port`, `connects_to`, `depicts`/`sourced_from`, and `same_as`/`member_of`. Stable internal IDs remain independent of printed tags.
+   - **Evidence-first ingestion:** Every extracted item carries `origin: "extracted"`, method (`text`, `vector`, `raster-trace`, `visual-transcription`), drawing number, PDF page, edition SHA-256, bounding box, raw label, and `unconfirmed` status. Unconfirmed readings never overwrite governing values (e.g., K31 drawing 200 barg vs K05 decision 235 barg on offshore filters `03-FIL32003`); ambiguous bubbles (e.g., `35-HCV-012` vs `35-HCV-D12`) are preserved as uncertain rather than silently normalized.
+   - **Three-layer off-sheet connector direction verification** (guarding against flipped connectors across sheet boundaries):
+     1. *Three on-sheet signals:* connector symbol/arrow orientation relative to the line, printed `TO`/`FROM` wording or target drawing reference, and adjacent line flow arrows. Disagreement marks direction `uncertain`.
+     2. *Cross-sheet pair check:* every connector must match a mate on the target sheet carrying the same line number, with exactly one outgoing and one incoming end; two outgoing or two incoming ends raise a hard `connector_direction_conflict`.
+     3. *Process flow-sense check:* direction must agree with equipment physics (pump suction → discharge, check-valve orientation, PIG launcher outlet → receiver inlet), flow direction elsewhere on the line, and the PFD (catches double-flipped pairs). Tested on the Camblesforth receiver-to-launcher pair (`300-PD-34-016-9B0-N-D110`, K31 pages 23–24).
+   - **Overlay human-validation workflow:** Reviewers validate against the original drawing image with bounding-box overlays color-coded by status (`confirmed`, `unconfirmed`, `uncertain`, `conflict`), risk-ordered review queues, one-click connector-mate jump, and separation of duties (transcribing agent cannot confirm its own readings).
+
+2. **DEXPI import/export plugin**
+   - Stdlib XML mapping for public DEXPI 1.3 (Proteus XML) and DEXPI 2.0 reference test cases (e.g., `E06V01-VER.EX01.xml`, `C01V04-VER.EX01.xml`) into the process-connectivity plugin without external dependencies.
+
+3. **Scanned-table ingestion plugin (per-table number-locale declaration)**
+   - Validated against White Rose **K23 Full Chain Heat & Material Balances** (14 tables, 97 stream columns): renders selectable-text pages to image-only inputs so vision transcription can be scored cell-by-cell against the ground-truth text layer.
+   - **Locale & physics guards:** Number format (decimal comma vs decimal point, space thousands separators) is declared per document/table (e.g., K23 Table 2.12 uses decimal commas like `"1,005 bar g"` = `1.005 barg` while its composition cells use decimal points and the other 13 tables use decimal points)—never guessed cell by cell. Ambiguous strings without locale context are rejected or stored as uncertain; physics checks verify split/mixer mass balance, phase-plausible density, and cross-document P/T agreement.
 
 ---
 
