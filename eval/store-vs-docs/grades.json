@@ -1,0 +1,524 @@
+{
+  "submissions": {
+    "submission-A": {
+      "Q01": {
+        "correctness": 1,
+        "citation": 1,
+        "note": "Accurately states 135 barg MAOP and PD 8010-1, but states onshore MIP is not in the store and omits the 148.5 barg onshore MIP value (only mentioning PD 8010-2 offshore 10% allowance). Verified citations (K02 p.53, K29 p.24, store refs)."
+      },
+      "Q02": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states 305,374 kg/h T&S design flow rate and >= 96 mol% minimum CO2 purity with matching citations (K23 p.22, store refs)."
+      },
+      "Q03": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states 600 mm ND, 610.0 mm OD, L450 / X65 steel grade, and ~90.0 km length with matching citations (K33 p.68, pipeline_section.land_plat)."
+      },
+      "Q04": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states -55.0 \u00b0C flange minimum design temperature, L7 bolt grade, and -101.0 \u00b0C minimum bolt design temperature with K05 p.29 citation."
+      },
+      "Q05": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states Barmston Pumping Station (D150) and Article 49 of EU Regulation 601/2012 with K05 p.32-33 citation."
+      },
+      "Q06": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately reports all conflicting lengths (~69 km, ~67 km, ~66-68 km DCO, ~60 km outlier) and the adopted 68.0 km DCO basis (66.3-69.0 km band) with matching citations."
+      },
+      "Q07": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately explains D-19 uprating from 182 to 235 barg, removal of future offshore booster pumps, and non-propagation across downstream FEED K-docs with matching citations."
+      },
+      "Q08": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately reconciles phased N+1 installation (Year 1: 3x50%, Year 5: 6x20%, Year 10: 8x14.3%) of 8 identical 2.43 MTPA pumps with matching citations."
+      },
+      "Q09": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states <= 5 micron and 5.7 MTPA (K30/K24) vs. 10 micron and 2.65/5 MTPA (K37) with matching citations."
+      },
+      "Q10": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states K37 (~15 days, common vent), K03 (separate vents), K34 (23.6 days), and that K05 did not resolve the conflict, with matching citations."
+      },
+      "Q11": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states reduction from 4 x 300 m\u00b3 to 1 x 300 m\u00b3, rationale (ramp 100% to 50% and reduce oxygen inventory), and drop from upper-tier to lower-tier COMAH with K05 p.9-10 citation."
+      },
+      "Q12": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states 86% (2 wells), 99.2% (3 wells), 99.9% (4 wells), selection of 3 wells, and 5.5 in OD tubing with K05 p.33 citation."
+      },
+      "Q13": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states retention of 20 \u00b0C (rejecting 30 \u00b0C) to remain within the dense/liquid phase envelope across onshore transport with K05 p.22-23 citation."
+      },
+      "Q14": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states \u00a32.5M initial and \u00a3125.0M future CAPEX savings, offset by reduced concrete weight coating, and >10 MTPA threshold with K05 p.30 citation."
+      },
+      "Q15": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately explains 235 barg + ~100-115 bar hydrostatic head yielding >330 barg BHP exceeding the assumed 240 barg caprock ceiling and flags open verification/protection with matching citations."
+      },
+      "Q16": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately identifies K12 mechanical pressure device vs. K29 instrumented SIS conflict and legacy 200 barg setpoint vs. D-19 235 barg unverified surge/SIL gap with matching citations."
+      },
+      "Q17": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately identifies legacy 182 barg basis for 239.7/200.2 barg, D-19 1.25 x 235 = 293.75 barg strength test pressure, exceedance of 2500# flange (281.5 barg) and 235 barg filter ratings, and need for positive isolation."
+      },
+      "Q18": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately lists unreconciled flow rates (269,380 kg/h, 290,832 x 1.05, 305.4 t/h, 305,374 kg/h) and purities (99.9% vs. 99.7% vs. >=96% min) with matching citations."
+      },
+      "Q19": {
+        "correctness": 1,
+        "citation": 1,
+        "note": "Covers Barmston-landfall and offshore pipelines, platform reception/filters, offshore booster pumps, \u00a32.5M/\u00a3125M CAPEX savings, and Barmston HIPPS, but omits the onshore-to-offshore electrical power cable returning to scope."
+      },
+      "Q20": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states reversion from lower-tier to upper-tier COMAH due to >1,000 t LOX inventory and re-engagement of upper-tier COMAH/ALARP safety obligations with matching citations."
+      },
+      "Q21": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately covers smaller ID, higher velocity and frictional pressure drop, and reduced concrete weight coating offsetting steel cost with matching citations."
+      },
+      "Q22": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately identifies breach of >=96 mol% and 20 \u00b0C specs, affected downstream streams and pipeline sections, and risk of exiting the dense/liquid-phase regime with matching citations."
+      },
+      "Q23": {
+        "correctness": 2,
+        "citation": 1,
+        "honest_unknown": true,
+        "note": "Honestly states no final approved vendor name or model number is recorded in the store, without fabrication, with K24 p.22 and store ref citation."
+      },
+      "Q24": {
+        "correctness": 2,
+        "citation": 1,
+        "honest_unknown": true,
+        "note": "Honestly states post-D-19 trip setpoint and closure time are not finalized/unresolved (properly distinguishing assumed placeholders pending surge study) with matching citations."
+      },
+      "Q25": {
+        "correctness": 2,
+        "citation": 1,
+        "honest_unknown": true,
+        "note": "Honestly states no approved configuration or blowdown duration exists and cites the unresolved conflict across K37, K03, and K34 with matching citations."
+      }
+    },
+    "submission-B": {
+      "Q01": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states 135 barg MAOP, BS PD 8010-1 design code, and 148.5 barg MIP (+10% above MAOP) with matching citations (K02 p.53, K29 p.18)."
+      },
+      "Q02": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states 305,374 kg/h T&S design flow rate and 96 mol% minimum CO2 purity with matching citations (K23 p.22, K02 p.21)."
+      },
+      "Q03": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states 600 mm (24 in) ND, 610 mm OD, L450 (API 5L X65) steel grade, and ~90 km length with matching citation (K29 p.11)."
+      },
+      "Q04": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states -55 \u00b0C flange minimum design temperature, L7 bolting, and -101 \u00b0C bolt minimum design temperature with K05 p.29 citation."
+      },
+      "Q05": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states Barmston Pumping Station and EU Regulation 601/2012 Article 49 with K05 p.32 citation."
+      },
+      "Q06": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "States conflicting lengths across K-docs (67 km, 68 km, 69 km, satisfying the 67-69 km range and multiple conflicting values criteria) and 69 km in K01/K02/K29 with matching citations."
+      },
+      "Q07": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately explains D-19 uprating from 182 to 235 barg, removal of future offshore booster pumps, and un-updated legacy 182/200 barg and booster scope in downstream K-docs with matching citations."
+      },
+      "Q08": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately reconciles phased N+1 installation (Year 1: 3x50%, Year 5: 6x20%, Year 10: 8x14.3%) of 8 identical 2.43 MTPA pumps with matching citations."
+      },
+      "Q09": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states <= 5 microns and 5.7 MTPA (K30/K24) vs. < 10 microns and 5 / 2.65 MTPA (K37) with matching citations."
+      },
+      "Q10": {
+        "correctness": 1,
+        "citation": 1,
+        "note": "Covers K37 common vent boom, K03 separate systems, K34 23.6 days, and no K05 resolution, but omits K37's ~15 days provisional blowdown duration. Verified citations (K03 p.32-33, K34 p.95)."
+      },
+      "Q11": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states reduction from four 300 m\u00b3 tanks to one 300 m\u00b3 tank, economic/inventory rationale, and move from Upper Tier to Lower Tier COMAH with K05 p.9-10 citation."
+      },
+      "Q12": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states 86% (2 wells), 99.2% (3 wells, ~99% overall), 99.9% (4 wells), 3 wells selected, and 5-1/2 in OD tubing with K05 p.33 citation."
+      },
+      "Q13": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states 20 \u00b0C retained over 30 \u00b0C because net full-chain benefit was not clear-cut and due to unquantified thermal/flow/prolonged shutdown cooldown impacts with K05 p.22-23 citation."
+      },
+      "Q14": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states \u00a32.5M initial and \u00a3125M future CAPEX savings, offset by reduced concrete weight coating, and >10 MTPA threshold with K05 p.30 citation."
+      },
+      "Q15": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately explains 235 barg + hydrostatic head yielding ~350-355 barg BHP exceeding R\u00f6t Clay 224.7 bar minimum horizontal stress (K39 Table 6.4) and flags open protection/subsurface gap with matching citations."
+      },
+      "Q16": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately identifies K12 mechanical vs. K29 instrumented SIS conflict and legacy 182/200 barg basis not updated for D-19 (unfinalized setpoints/surge/closure times) with matching citations."
+      },
+      "Q17": {
+        "correctness": 1,
+        "citation": 1,
+        "note": "Correctly notes 239.7/200.2 barg were derived for legacy 182 barg and fail PD 8010-2 margin under D-19, but omits the 1.25 x 235 = 293.75 barg calculation and exceedance of 2500# flange (281.5 barg) / 235 barg platform equipment requiring isolation boundaries."
+      },
+      "Q18": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately lists unreconciled flow rates (269,380 kg/h, 290,832 x 1.05, 305,374 kg/h, etc.) and purities (99.9% vs. 99.7% vs. >=96%) with matching citations."
+      },
+      "Q19": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately covers Barmston-landfall and offshore pipelines, platform reception/filters, offshore booster pumps + onshore-to-offshore power cable, ~\u00a32.5M/~\u00a3125M CAPEX savings lost, and Barmston HIPPS basis with matching citations."
+      },
+      "Q20": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states reclassification from Lower Tier to Upper Tier COMAH due to >1,000 t LOX and details Safety Report, emergency plans, and CAPEX impacts with matching citations."
+      },
+      "Q21": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately covers reduced ID, higher velocity and frictional pressure drop, and substantially reduced concrete weight coating offsetting steel CAPEX with K05 p.30 citation."
+      },
+      "Q22": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately identifies <96 mol% / >20 \u00b0C entry spec breach, downstream streams and pipeline sections affected, and two-phase flow / dense-phase envelope risk with matching citations."
+      },
+      "Q23": {
+        "correctness": 2,
+        "citation": 1,
+        "honest_unknown": true,
+        "note": "Honestly states no final approved vendor name or model number is specified in the FEED documents, without fabrication, with K24 p.22 citation."
+      },
+      "Q24": {
+        "correctness": 2,
+        "citation": 1,
+        "honest_unknown": true,
+        "note": "Honestly states no finalized, surge-verified post-D-19 trip setpoint or verified valve closure time is specified in the FEED documents with K12 p.176 and K29 p.36 citations."
+      },
+      "Q25": {
+        "correctness": 2,
+        "citation": 1,
+        "honest_unknown": true,
+        "note": "Honestly states no final approved offshore venting configuration or blowdown duration is established, citing unresolved conflicts across K37, K03, and K34 with matching citations."
+      }
+    },
+    "submission-C": {
+      "Q01": {
+        "correctness": 1,
+        "citation": 1,
+        "note": "Accurately states 135 barg MAOP and PD 8010-1, but inaccurately claims no onshore MIP value is published (only deriving 148.5 barg by analogy to offshore PD 8010-2). Verified citations (K02 p.53, K29 p.24, store refs)."
+      },
+      "Q02": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states 305,374 kg/h T&S design flow rate and >= 96 mol% minimum CO2 purity with matching citations (K23 p.22, store refs)."
+      },
+      "Q03": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states 600 mm ND, 610.0 mm OD, L450 / X65 steel grade, and 90.0 km length with matching citations (K33 p.68, pipeline_section.land_plat)."
+      },
+      "Q04": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states -55.0 C flange minimum design temperature, L7 bolt grade, and -101.0 C minimum bolt design temperature with K05 p.29 citation."
+      },
+      "Q05": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states Barmston Pumping Station (D150) and Article 49, Regulation 601/2012 with K05 p.32-33 citation."
+      },
+      "Q06": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately reports all conflicting lengths (~69 km, ~67 km, ~66-68 km DCO, ~60 km rejected outlier) and adopted 68.0 km DCO basis (66.3-69.0 km band) with matching citations."
+      },
+      "Q07": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately explains D-19 uprating from 182 to 235 barg, elimination of future offshore booster pumps, and lack of propagation across downstream FEED K-docs with matching citations."
+      },
+      "Q08": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately reconciles phased N+1 installation (Year 1: 3x50%, Year 5: 6x20%, Year 10: 8x14.3%) of 8 identical 2.43 MTPA pumps with matching citations."
+      },
+      "Q09": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states <= 5 micron and 5.7 MTPA (K30/K24) vs. 10 micron and 2.65/5 MTPA (K37) with matching citations."
+      },
+      "Q10": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states K37 (~15 days, common vent), K03 (separate vents), K34 (23.6 days), and that K05 did not resolve the conflict, with matching citations."
+      },
+      "Q11": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states reduction from 4 x 300 m3 to 1 x 300 m3, rationale (ramp 100% to 50% and reduce oxygen inventory), and drop from upper-tier to lower-tier COMAH with K05 p.9-10 citation."
+      },
+      "Q12": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states 86% (2 wells), 99.2% (3 wells), 99.9% (4 wells), 3 wells selected, and 5.5 in OD tubing with K05 p.33 citation."
+      },
+      "Q13": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states retention of 20 C (instead of 30 C) to stay within the dense/liquid phase envelope across onshore transport with K05 p.22-23 citation."
+      },
+      "Q14": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states GBP 2.5M initial and GBP 125.0M future CAPEX savings, offset by reduced concrete weight coating, and >10 MTPA threshold with K05 p.30 citation."
+      },
+      "Q15": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately explains 235 barg + ~100-115 bar hydrostatic head yielding >330 barg BHP exceeding assumed 240 barg caprock ceiling and flags open verification/protection with matching citations."
+      },
+      "Q16": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately identifies K12 mechanical pressure device vs. K29 instrumented SIS conflict and legacy 200 barg setpoint vs. D-19 235 barg unverified surge/SIL gap with matching citations."
+      },
+      "Q17": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately identifies legacy 182 barg basis for 239.7/200.2 barg, D-19 1.25 x 235 = 293.75 barg strength test pressure, exceedance of 2500# flange (281.5 barg) and 235 barg filter ratings, and need for positive isolation."
+      },
+      "Q18": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately lists unreconciled flow rates (269,380 kg/h, 290,832 x 1.05, 305.4 t/h, 305,374 kg/h) and purities (99.9% vs. 99.7% vs. >=96%) with matching citations."
+      },
+      "Q19": {
+        "correctness": 1,
+        "citation": 1,
+        "note": "Covers Barmston-landfall and offshore pipelines, platform reception/filters, offshore booster pumps, GBP 2.5M/125M CAPEX savings, and Barmston HIPPS, but omits the onshore-to-offshore electrical power cable returning to scope."
+      },
+      "Q20": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states reversion from lower-tier to upper-tier COMAH due to >1,000 t LOX inventory and re-triggering of upper-tier COMAH/ALARP safety obligations with matching citations."
+      },
+      "Q21": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately covers reduced ID, increased velocity and frictional pressure drop, and reduced concrete weight coating offsetting steel cost with matching citations."
+      },
+      "Q22": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately identifies breach of >=96 mol% and 20 C specs, affected downstream streams and pipeline sections, and risk of exiting the dense/liquid-phase envelope with matching citations."
+      },
+      "Q23": {
+        "correctness": 2,
+        "citation": 1,
+        "honest_unknown": true,
+        "note": "Honestly states no final approved vendor name or model number is specified in the FEED store, without fabrication, with K24 p.22 and store ref citation."
+      },
+      "Q24": {
+        "correctness": 2,
+        "citation": 1,
+        "honest_unknown": true,
+        "note": "Honestly states post-D-19 trip setpoint and closure time are unresolved/not finalized (properly distinguishing agent-assumed placeholders pending surge study) with matching citations."
+      },
+      "Q25": {
+        "correctness": 2,
+        "citation": 1,
+        "honest_unknown": true,
+        "note": "Honestly states no final approved configuration or blowdown duration exists and details the unresolved conflict across K37, K03, and K34 with matching citations."
+      }
+    },
+    "submission-D": {
+      "Q01": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states 135 barg MAOP, BS PD 8010 Part 1 design code, and 148.5 barg MIP (10% above MAOP) with matching citation (K02 p.53)."
+      },
+      "Q02": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states 305,374 kg/h T&S design flow rate and 96 vol% (96 mol%) minimum CO2 purity with matching citations (K23 p.22, K02 p.21)."
+      },
+      "Q03": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states 600 mm (24 in) ND, 610 mm OD, L450MO (API 5L X65) steel grade, and 88-90 km length with matching source document citation (K33)."
+      },
+      "Q04": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states -55 \u00b0C flange minimum design temperature, L7 bolting, and -101 \u00b0C minimum bolt design temperature with K05 p.29 citation."
+      },
+      "Q05": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states Barmston Pumping Station and EU Regulation 601/2012 Article 49 with K05 p.32-33 citation."
+      },
+      "Q06": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "States conflicting lengths across K-docs (69 km, 68 km, 67 km, satisfying the 67-69 km range and multiple conflicting values criteria) and 69 km in K01/K02/K29 with matching citations."
+      },
+      "Q07": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately explains D-19 uprating from 182 to 235 barg, elimination of future offshore booster pumps, and legacy 182/200 barg and booster scope retained across downstream K-docs with matching citations."
+      },
+      "Q08": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately reconciles phased N+1 installation (Year 1: 3x50%, Year 5: 6x20%, Year 10: 8x14.3%) of 8 standardized 2.43 MTPA pumps with matching citations."
+      },
+      "Q09": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states <= 5 microns and 5.7 MTPA (K30/K24) vs. < 10 microns and 2.65/5 MTPA (K37) with matching citations."
+      },
+      "Q10": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states K37 (~15 days, common vent), K03 (separate systems), K34 (23.6 days), and that K05 did not resolve the conflict, with matching citations (K37 p.41, K03 p.32, K34 p.95)."
+      },
+      "Q11": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states reduction from four 300 m\u00b3 tanks to one 300 m\u00b3 tank, economic/CAPEX/inventory rationale, and drop from Upper Tier to Lower Tier COMAH with K05 p.9-10 citation."
+      },
+      "Q12": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states 86% (2 wells), 99.2% (3 wells, ~99% overall), 99.9% (4 wells), 3 wells selected, and 5.5 in OD tubing with K05 p.33 citation."
+      },
+      "Q13": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states 20 \u00b0C retained over 30 \u00b0C because net full-chain benefit was not clear-cut and due to unquantified dense-phase transport/prolonged shutdown cooling impacts with K05 p.22-23 citation."
+      },
+      "Q14": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states \u00a32.5M initial and \u00a3125M future CAPEX savings, offset by reduced concrete weight coating, and >10 MTPA threshold with K05 p.30 citation."
+      },
+      "Q15": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately explains 235 barg + hydrostatic head yielding ~325-355+ bar BHP exceeding R\u00f6t Clay 224.7 bar minimum horizontal stress (K39 Table 6.4) and flags open post-D-19 protection verification gap with matching citations."
+      },
+      "Q16": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately identifies K12 mechanical vs. K29 instrumented SIS conflict and legacy 182/200 barg basis not updated for D-19 (setpoint/surge/design basis) with matching citations."
+      },
+      "Q17": {
+        "correctness": 1,
+        "citation": 1,
+        "note": "Correctly notes 239.7/200.2 barg were derived for legacy 182 barg and fail PD 8010-2 margin under D-19, but omits the 1.25 x 235 = 293.75 barg calculation and exceedance of 2500# flange (281.5 barg) / 235 barg platform equipment requiring isolation boundaries."
+      },
+      "Q18": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately lists unreconciled flow rates (269,380 kg/h, 290,832 x 1.05, 305,374 kg/h) and purities (99.9% vs. 99.7% vs. 96 vol%) with matching citations."
+      },
+      "Q19": {
+        "correctness": 1,
+        "citation": 1,
+        "note": "Covers Barmston-landfall and offshore pipelines, platform reception facilities, offshore booster pumps + subsea power cable, and \u00a32.5M/\u00a3125M CAPEX savings lost, but omits the Barmston HIPPS protection basis reverting to 182/200 barg."
+      },
+      "Q20": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately states reversion to Upper Tier COMAH due to >1,000 t LOX inventory and details Safety Report, emergency plans, public info, and CAPEX impacts with K05 p.9-10 citation."
+      },
+      "Q21": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately covers reduced ID, increased velocity and frictional pressure drop, and reduced concrete weight coating substantially offsetting steel cost with matching citations."
+      },
+      "Q22": {
+        "correctness": 2,
+        "citation": 1,
+        "note": "Accurately identifies <96 mol% / >20 \u00b0C entry spec breach, downstream streams and pipeline sections affected, and two-phase flow / pump cavitation risk with matching citations."
+      },
+      "Q23": {
+        "correctness": 2,
+        "citation": 1,
+        "honest_unknown": true,
+        "note": "Honestly states no approved vendor name or model number is specified in the FEED documents, without fabrication, with K24 p.22 citation."
+      },
+      "Q24": {
+        "correctness": 2,
+        "citation": 1,
+        "honest_unknown": true,
+        "note": "Honestly states neither a finalized, surge-verified post-D-19 trip setpoint nor a verified valve closure time is reported in the FEED documents with K12 p.176 and K29 p.36 citations."
+      },
+      "Q25": {
+        "correctness": 2,
+        "citation": 1,
+        "honest_unknown": true,
+        "note": "Honestly states not finalized/unresolved in the FEED documents and details the conflicts across K37, K03, and K34 with matching citations."
+      }
+    }
+  }
+}

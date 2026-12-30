@@ -2,6 +2,8 @@
 
 **Question:** Does a fresh AI agent answer real engineering questions better from an `agent-SoT` governed store than from the raw source PDFs?
 
+**Round 1 result:** Tie. All four runs scored 48/50 (96.0%). The store arm used more commands (57.0 vs. 34.5 on average). See [results](results.md), [analysis](analysis.md), and the [round 2 design](round2-design.md) (not run).
+
 This evaluation implements the outside-reviewer protocol:
 - **25 known-answer engineering questions** (`questions.json`, no answers committed) spanning 6 categories:
   - Simple lookups (`Q01`–`Q05`, 5)
@@ -17,10 +19,10 @@ This evaluation implements the outside-reviewer protocol:
   - **Arm A (`--arm store`):** only the Cycle 3 store + `sot.py`/`sot_pkg/` + `questions.json` + `run_cmd.py`.
   - **Arm B (`--arm docs`):** only the 17 raw K-document PDFs + `pdftotext`/`pdfinfo` + `questions.json` + `run_cmd.py`.
 - **Command & escape auditing:** `run_cmd.py` logs every command, wall time, stdout/stderr bytes, and flags any path reference outside the sandbox to `audit.jsonl`.
-- **Blind grading:** `blind_package.py` strips arm labels and shuffles submissions into opaque IDs; an independent grader scores against the key without knowing which arm produced which submission; `score_results.py` unblinds and combines grades with audit logs.
+- **Blind grading:** `blind_package.py` strips arm labels and shuffles submissions into opaque IDs; a separate grader scores against the key with arm labels removed (in practice, citation style revealed the arm; see [analysis](analysis.md)); `score_results.py` unblinds and combines grades with audit logs.
 
 ## Reuse by Blind Clean-Room Redesign
-`eval/store-vs-docs/questions.json` is intentionally answer-free and store-agnostic so it can be reused directly by the blind clean-room redesign exercise.
+`eval/store-vs-docs/questions.json` is intentionally answer-free and store-agnostic so it can be reused directly by the blind clean-room redesign exercise. The published round 1 answers and grades reveal much of the expected content, so a blind reuse must keep those participants away from the published results or use a new question set.
 
 ## Reproduction Workflow
 ```bash

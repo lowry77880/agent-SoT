@@ -1,0 +1,244 @@
+{
+  "answers": [
+    {
+      "id": "Q01",
+      "answer": "The adopted onshore CO2 pipeline MAOP for both the Drax–Camblesforth and Camblesforth–Barmston sections is 135 barg (rejecting the K43 p.9 150 barg outlier under WR-17). The applicable design code is PD 8010-1. An explicit onshore Maximum Incidental Pressure (MIP) is not stated in the governed store (by comparison, offshore MIP is derived in the store as 1.10 x MAOP under PD 8010-2's 10% incidental overpressure allowance, which for 135 barg would equate to 148.5 barg, but no onshore MIP value is published or recorded in the store).",
+      "citations": [
+        "pipeline_section.drax_camb (K29 p.23 Sec 4.3.6 Table 4.11)",
+        "pipeline_section.camb_barm (K29 p.24 Sec 4.3.7 Table 4.12; K02 p.53; PL-ExA p.75)",
+        "requirement.onshore_maop (K29 Table 4.12; K02 p.53; PL-ExA p.75)",
+        "decision.wr17_maop_resolution (K02 p.53; K29 p.24 Table 4.12; PL-ExA p.75; K43 p.9)"
+      ]
+    },
+    {
+      "id": "Q02",
+      "answer": "The T&S design CO2 mass flow rate at the Drax export interface (Stream 1) is 305,374 kg/h. The minimum required CO2 purity for pipeline entry is >= 96 mol% (while the T&S H&MB basis uses 99.7 mol% and OPP FEED confirmed 99.9 mol% export).",
+      "citations": [
+        "stream.s01_drax_out (K23 p.22 Table 2.14 Stream 1 & Notes 1-2; K02 p.22 R-CO2-025; K23 p.19 Table 2.11 Stream 21-D)",
+        "requirement.ts_design_flow (K02 p.22; K23 p.22 Table 2.14 Note 1)",
+        "requirement.co2_entry_purity (K23 p.22 Table 2.14 Note 2; K41 p.7)",
+        "kpi.white_rose_feed (K23 p.22 Table 2.14 Notes 1-2)"
+      ]
+    },
+    {
+      "id": "Q03",
+      "answer": "For the offshore CO2 pipeline from Barmston Landfall to the Endurance platform: nominal diameter (ND) is 600 mm, outside diameter (OD) is 610.0 mm, steel grade is L450 / X65 (SAW, concrete weight coat), and approximate length is 90.0 km (note: K33 p.68 also cites 88.35 km for the subsea-only section).",
+      "citations": [
+        "pipeline_section.land_plat (K29 p.28 Sec 4.3.9)",
+        "conflict.wr27_offshore_venting (K33 p.68)"
+      ]
+    },
+    {
+      "id": "Q04",
+      "answer": "Under FEED Decision D-18 (3.18), the selected minimum design temperature for Transport pipeline flanges is -55.0 C, the specified bolt grade is L7, and the minimum bolt design temperature is -101.0 C.",
+      "citations": [
+        "decision.d18_colder_flanges (K05 p.29, D-18)"
+      ]
+    },
+    {
+      "id": "Q05",
+      "answer": "Under FEED Decision D-22 (3.22), the EU ETS fiscal CO2 flow metering (package 10-AA31001-A/B-D150) is located at Barmston Pumping Station (D150). The transfer is governed by Article 49, Regulation 601/2012.",
+      "citations": [
+        "decision.d22_eu_ets_metering (K05 p.32-33, D-22)",
+        "station.barm (K05 p.32-33, D-22)",
+        "equipment.barm_metering_aa31001 (K24 p.22 Table 2.15; K05 p.32-33)"
+      ]
+    },
+    {
+      "id": "Q06",
+      "answer": "Conflicting lengths for the onshore Camblesforth-to-Barmston trunk pipeline are: ~69 km (K29 p.24, K01 p.105), ~67 km (K35 p.9), ~66-68 km / ~68 km in DCO statutory papers (PL-ExA p.75, PL-DL p.2; PL-DCO p.47 chainages imply 66.3-67.5 km), and ~60 km (K43 p.9, K44 p.5 — rejected outlier inconsistent with station chainages). The adopted design basis is 68.0 km (DCO basis), with a hydraulic sensitivity band of 66.3-69.0 km.",
+      "citations": [
+        "conflict.wr02_wr50_trunk_length (K29 p.24; K01 p.105; K35 p.9; PL-ExA p.75; PL-DL p.2; PL-DCO p.47; K43 p.9; K44 p.5)",
+        "decision.wr02_wr50_trunk_length (PL-ExA p.75; PL-DL p.2; PL-DCO p.47; K29 p.24; K35; K43; K44)",
+        "pipeline_section.camb_barm (PL-ExA p.75; PL-DL p.2; K29 p.24)"
+      ]
+    },
+    {
+      "id": "Q07",
+      "answer": "FEED Decision D-19 (K05 p.30, echoed in K01 p.28 and K02 p.55) uprates the design pressure of the pipeline leaving Barmston, the offshore pipeline, and the Endurance platform reception facilities from 182 barg to 235 barg and eliminates the future offshore booster pump scope (03-EX33002-D200 / 10-AA34002-A/B-D200). However, D-19 was not propagated to the rest of the published FEED documents: K12, K29 (p.28), K30 (p.19), K31 (p.51), K33, K34, K37 (p.42), K38 (p.117), K39 (p.47), and K41 (p.14) (as well as K24 p.23 and K36 p.24) still reflect the legacy 182 barg operating / 200 barg design pressure basis and retain the offshore booster pumps (and associated cases such as the K12 p.77 booster pump vent case).",
+      "citations": [
+        "decision.d19_235barg_uprating (K05 p.30; K01 p.28; K02 p.55)",
+        "conflict.wr38_d19_propagation (K05 p.30; K29 p.28; K30 p.19; K31 p.51; K37 p.42; K38 p.117; K39 p.47; K41 p.14)",
+        "equipment.endurance_future_boosters_ex33002 (K05 p.30; K24 p.23; K30 p.19; K37 p.42)",
+        "pipeline_section.land_plat (K05 p.30; K29 p.28; K33)"
+      ]
+    },
+    {
+      "id": "Q08",
+      "answer": "K02 p.45 reconciles K29 p.21 (8 pumps at 2.43 MTPA each) and the K31 p.31/32/38 P&ID data boxes (3x50%, 3x20%, 2x14.3%) as phased installations of 8 identical 2.43 MTPA (277,234 kg/h, 1,182 m head, 1,200 kW) pumps with N+1 sparing at each phase: Year 1 installs 3x50% (04-PU33001-A/B/C, 2 duty + 1 standby = 4.86 MTPA); Year 5 adds 3 pumps (04-PU33002-A/B/C) to give 6x20% (5 duty + 1 standby = 12.15 MTPA); Year 10 adds 2 pumps (04-PU33002-D/E) to give 8x14.3% (7 duty + 1 standby = 17.01 MTPA). There is no physical contradiction, though a minor equipment-list typo remains in K24 Table 2.15 p.22 (WR-74: qty=3 instead of 5 for 04-PU33002-A to E).",
+      "citations": [
+        "decision.wr28_barmston_pump_phasing (K02 p.45; K29 p.21; K31 p.31, p.32, p.38; K24 p.22 Table 2.15)",
+        "conflict.wr28_barmston_pump_split (K02 p.45; K29 p.21; K31 p.31, p.32, p.38)",
+        "equipment.barm_pumps_pu33001 (K24 p.22 Table 2.15; K02 p.45; K29 p.21; K31 p.31, p.32, p.38)"
+      ]
+    },
+    {
+      "id": "Q09",
+      "answer": "For the Endurance platform CO2 reception fine filters (03-FIL32003-A/B/C), K30 p.19 and K24 p.23 (Table 2.16) specify a particle filtration limit of <= 5 micron and a capacity of 5.7 MTPA (650,685 kg/h), whereas K37 p.36 specifies 10 micron and 2.65/5 MTPA. This conflict (WR-25) remains open and requires reconciliation to protect Bunter Sandstone well injectivity.",
+      "citations": [
+        "equipment.endurance_filters_fil32003 (K30 p.19; K24 p.23 Table 2.16; K37 p.36)",
+        "issue.wr25_offshore_filter_spec_conflict (K30 p.19; K24 p.23 Table 2.16; K37 p.36)"
+      ]
+    },
+    {
+      "id": "Q10",
+      "answer": "Three incompatible offshore CO2 venting/depressurisation philosophies appear across the FEED documents: K37 p.40 specifies a single common vent for topsides and both offshore pipelines (~15 days blowdown); K03 p.32 specifies separate topsides and pipeline vent systems (blowdown duration not stated); and K34 p.95 assumes no single-point venting (distributed/staged depressurisation taking 23.6 days). K05 did NOT resolve this conflict — it remains open under an HSE/QRA governance hold (WR-27), further compounded by D-19's 235 barg uprating increasing offshore CO2 inventory and blowdown energy.",
+      "citations": [
+        "conflict.wr27_offshore_venting (K37 p.40; K03 p.32; K34 p.95; K05 p.30)",
+        "issue.wr27_venting_qra_hold (K37 p.40; K03 p.32; K34 p.95)",
+        "station.plat (K37 p.40; K03 p.32; K34 p.95)"
+      ]
+    },
+    {
+      "id": "Q11",
+      "answer": "Under FEED Decision D-01 (3.1), OPP back-up LOX storage (Tag 7132) was reduced from 4 x 300 m3 (>1,000 t) to 1 x 300 m3 (leaving 3 blanked tie-ins). It was changed so the storage is sized to ramp the boiler from 100% down to 50% load and to reduce the site's oxygen inventory enough to drop the OPP to lower-tier COMAH. The UK COMAH regulatory classification (COMAH 2015 Regulations) depended on it — dropping OPP from upper-tier COMAH (pre-cut K03/K12 p.27, p.43 ALARP basis) to lower-tier COMAH, strictly conditional on maintaining the 1 x 300 m3 limit.",
+      "citations": [
+        "decision.d01_lox_reduction (K05 p.9-10, D-01; K12 p.22; K24 p.21 Table 2.14 Tag 7132)",
+        "equipment.opp_lox_storage (K05 p.9-10; K12 p.22, p.27, p.43; K24 p.21 Table 2.14)",
+        "conflict.wr54_comah_tier (K05 p.10; K12 p.22, p.27, p.43; K11 p.11-12)"
+      ]
+    },
+    {
+      "id": "Q12",
+      "answer": "Under FEED Decision D-23 (3.23), 3 injection wells were selected instead of 2 based on a RAM availability study showing 2 wells achieved only 86% availability, whereas 3 wells achieved 99.2% availability (with 4 wells yielding 99.9%). All 3 wells adopt 5.5 in OD tubing (with no downhole choking and two-phase flow accepted).",
+      "citations": [
+        "decision.d23_three_wells (K05 p.33, D-23)",
+        "conflict.wr51_well_count (K05 p.33; K37 p.13; K39 p.12; K44 p.6)",
+        "equipment.endurance_wellheads (K05 p.33; K02 p.47)"
+      ]
+    },
+    {
+      "id": "Q13",
+      "answer": "Under FEED Decision D-11 (3.11), the CO2 delivery temperature specification from Drax OPP was kept at 20 C (instead of increasing to 30 C) to stay within the dense/liquid phase envelope across onshore transport (consistent with the 0 to 25 C design temperature of the onshore pipeline sections). No further quantitative trade-off details for the 30 C option are recorded in the governed store.",
+      "citations": [
+        "decision.d11_co2_delivery_temp (K05 p.22-23, D-11; K23 p.22 Table 2.14 Stream 1)",
+        "stream.s01_drax_out (K05 p.22-23; K23 p.22)",
+        "pipeline_section.drax_camb (K29 p.23 Table 4.11)",
+        "pipeline_section.camb_barm (K29 p.24 Table 4.12)"
+      ]
+    },
+    {
+      "id": "Q14",
+      "answer": "FEED Decision D-19 (3.19) was justified by an estimated GBP 2.5 million initial CAPEX saving and GBP 125.0 million future CAPEX saving. The higher cost of the thicker offshore pipeline wall was largely offset by reduced concrete weight coating. Offshore booster pumps would otherwise have been needed above a flow rate of >10 MTPA.",
+      "citations": [
+        "decision.d19_235barg_uprating (K05 p.30, D-19; K01 p.28; K02 p.55)",
+        "pipeline_section.land_plat (K05 p.30, D-19; K29 p.28 Sec 4.3.9)"
+      ]
+    },
+    {
+      "id": "Q15",
+      "answer": "With no downhole choking in the ~1,300 m Endurance injector wells, combining D-19's 235 barg offshore surface design pressure with a ~1,300 m dense-phase CO2 hydrostatic column (~100-115 bar) could generate >330 barg bottom-hole pressure (BHP) if transmitted to the wellheads. This exceeds the currently assumed 240 barg caprock fracture ceiling at 1,300 m TVDSS (~0.185 bar/m, ~80% of a typical North Sea Bunter leak-off gradient of ~0.23 bar/m) by >90 bar. The actual geomechanical fracture / minimum horizontal stress ceiling is not yet verified in the store and remains an open safety issue requiring K39/K41 geomechanical verification and confirmation of wellhead/platform overpressure protection (noting platform HIPPS 10-AA34002-A/B-D200 was marked future in K24 p.23 and eliminated with the future booster scope under D-19).",
+      "citations": [
+        "issue.hse_endurance_bhp_caprock_protection (K05 p.30; K24 p.23; K02 p.47)",
+        "requirement.endurance_bhp_caprock_limit (K41 p.14; K39 p.10; K05)",
+        "station.plat (K02 p.47; K39 p.10; K41 p.7)",
+        "equipment.endurance_wellheads (K05 p.33)"
+      ]
+    },
+    {
+      "id": "Q16",
+      "answer": "Two unresolved discrepancies affect the Barmston HIPPS (10-AA34001-A/B-D150): (1) Architecture conflict (WR-81): K12 p.176 describes a mechanical pressure device on each valve, whereas K29 p.36 and K02 p.45 describe an instrumented SIS with pressure sensors, safety logic solver, and actuated valves. (2) Post-D-19 overpressure protection basis (WR-79): although the 2500# piping/flange rating (281.5 barg) accommodates D-19's 235 barg MAOP (and derived 258.5 barg MIP = 1.10 x 235 barg), P&ID 5.19 (K31 p.34; also K02 p.54, K29 p.36) still specifies the pre-D-19 200 barg trip setpoint with no valve-closure-time surge margin and no published SIL determination. Detailed-design SIL 3 verification and a surge study are required.",
+      "citations": [
+        "equipment.barm_hipps_aa34001 (K12 p.176; K29 p.22, p.36; K02 p.45, p.54; K31 p.34 P&ID 5.19; K05 p.30; K24 p.22-23)",
+        "issue.wr79_wr81_hipps_d19_discrepancy (K31 p.34; K05 p.30; K12 p.176; K29 p.36)"
+      ]
+    },
+    {
+      "id": "Q17",
+      "answer": "K33's offshore hydrostatic test pressure (239.7 barg) and leak test pressure (200.2 barg) were sized for the legacy 182 barg design pressure. Under Decision D-19 (235 barg, K05 p.30), PD 8010-2 requires a minimum strength test pressure of 1.25 x 235 = 293.75 barg — making K33's 239.7 barg hydrotest (and 200.2 barg leak test, which is below the 235 barg DP) undersized (WR-80). Moreover, 293.75 barg exceeds the 2500# flange rating (281.5 barg) at both Barmston boundary valves and Endurance topsides, as well as the 235 barg platform reception filter rating (03-FIL32003-A/B/C), requiring detailed-design hydrotest revision and positive isolation (spade/blind or dedicated subsea/riser test head).",
+      "citations": [
+        "issue.wr80_offshore_hydrotest_d19_gap (K05 p.30; K33; PD 8010-2)",
+        "issue.wr80_endurance_riser_hydrotest_boundary (K05 p.30; K24 p.23)",
+        "pipeline_section.land_plat (K05 p.30; K33)",
+        "requirement.offshore_pressure_regime (K05 p.30; K33 p.34, p.52)"
+      ]
+    },
+    {
+      "id": "Q18",
+      "answer": "Unreconciled Drax OPP CO2 export mass flow rates (WR-33) across K02 and K23 (plus EP-Info) are: K02 p.18 = 306 t/h; K02 p.21 = 290,832 kg/h x 1.05 = 305,374 kg/h (and 305,374 kg/h in K02 p.22 R-CO2-025); K02 p.39 = 291 t/h (no margin); K02 p.57 = 305.4 t/h; K23 p.22 Table 2.14 Stream 1 & Note 1 = 305,374 kg/h (T&S design basis); and K23 p.19 Table 2.11 Stream 21-D = 269,380 kg/h (expected Kellingley coal OPP export; also 269 t/h in EP-Info p.51 and 269,380 kg/h in K22 p.8). Unreconciled CO2 purity values (WR-99) are: 99.9 mol% confirmed ex-OPP (K23 p.19 Table 2.11 Stream 21-D, K23 p.22 Note 2, K23 p.10 Table 2.2 Stream 12-L), 99.7 mol% initial T&S H&MB basis (K23 p.22 Table 2.14 Stream 1), >= 96 mol% regulatory pipeline entry minimum (K23 p.22 Table 2.14 Note 2, K02, K41 p.7), and 95 mol% typical in permit answers (EP-Info p.51, below the >= 96 mol% entry floor).",
+      "citations": [
+        "stream.s01_drax_out (K02 p.18, p.21, p.22, p.39, p.57; K23 p.19 Table 2.11 Stream 21-D; K23 p.22 Table 2.14 Stream 1 & Notes 1-2; EP-Info p.51)",
+        "issue.wr33_wr99_drax_export_basis_and_permit_purity (K02 p.18-57; K23 p.19, p.22; EP-Info p.51)",
+        "requirement.co2_entry_purity (K23 p.22 Table 2.14 Note 2; K41 p.7; EP-Info p.51)",
+        "kpi.white_rose_feed (K22 p.8; K23 p.10, p.22)"
+      ]
+    },
+    {
+      "id": "Q19",
+      "answer": "Reversing Decision D-19 from 235 barg back to the legacy 182 barg basis would directly affect: (1) Pipeline sections: pipeline_section.barm_land (Barmston–Landfall 1.5 km tie-in) and pipeline_section.land_plat (Landfall–Endurance ~90 km offshore pipeline) would revert to 182 barg operating / 200 barg design, restoring the thinner 24.0 mm wall thickness (K29 p.28), heavier concrete weight coating, and legacy K33 hydrotest basis (239.7 barg). (2) Equipment packages & platform: equipment.endurance_future_boosters_ex33002 (03-EX33002-D200 offshore booster pumps / 3,820 kW recycle cooler and 10-AA34002-A/B-D200 platform HIPPS) would re-enter future scope (needed >10 MTPA, along with the K12 p.77 booster vent case); equipment.endurance_filters_fil32003 (03-FIL32003-A/B/C) and station.plat reception facilities would revert from 235 barg to 200 barg initial (250.5 barg future post-Year-10); and equipment.barm_hipps_aa34001 (10-AA34001-A/B-D150) would protect a 182 barg pipeline (matching P&ID 5.19's 200 barg setpoint). (3) CAPEX items: the GBP 2.5M initial CAPEX saving and GBP 125.0M future CAPEX saving (K05 p.30) would be forfeited, reintroducing future offshore booster pump/platform modification CAPEX while trading reduced steel wall thickness for increased concrete weight coating.",
+      "citations": [
+        "decision.d19_235barg_uprating (K05 p.30; K01 p.28; K02 p.55)",
+        "conflict.wr38_d19_propagation (K05 p.30; K29 p.28; K30 p.19; K37 p.42; K41 p.14)",
+        "requirement.offshore_pressure_regime (K05 p.30)",
+        "pipeline_section.barm_land (K29 p.27-28; K05 p.30)",
+        "pipeline_section.land_plat (K29 p.28; K05 p.30; K33)",
+        "equipment.endurance_future_boosters_ex33002 (K24 p.23; K30 p.19; K37 p.42)",
+        "equipment.endurance_filters_fil32003 (K24 p.23; K36 p.24; K05 p.30)",
+        "equipment.barm_hipps_aa34001 (K29 p.22; K31 p.34; K05 p.30)",
+        "station.plat (K02 p.56; K05 p.30)"
+      ]
+    },
+    {
+      "id": "Q20",
+      "answer": "Restoring Drax OPP back-up LOX storage from 1 x 300 m3 back to 4 x 300 m3 (>1,000 t; or commissioning any of the 3 blanked tie-ins) would reverse Decision D-01 and revert the OPP from lower-tier COMAH back toward upper-tier COMAH under the UK COMAH 2015 Regulations. This would re-trigger upper-tier COMAH plant safety obligations, returning the site to the pre-LOX-cut upper-tier ALARP and major-accident safety-case basis reflected in K03 and K12 (p.27, p.43).",
+      "citations": [
+        "decision.d01_lox_reduction (K05 p.9-10, D-01)",
+        "equipment.opp_lox_storage (K05 p.9-10; K12 p.22, p.27, p.43; K24 p.21 Table 2.14 Tag 7132)",
+        "conflict.wr54_comah_tier (K05 p.10; K12 p.22, p.27, p.43; K11 p.11-12; K03)"
+      ]
+    },
+    {
+      "id": "Q21",
+      "answer": "Increasing offshore wall thickness for 235 barg while holding OD fixed at 610.0 mm affects: (1) Mechanical parameters: wall thickness increases above the pre-D-19 24.0 mm basis (exact revised wt_mm is unpublished in the KKDs; WR-93 flags wall-thickness re-check against K33, and illustrative store CRs note potential X70 grade optimization vs L450/X65); internal diameter (ID = OD - 2*wt) shrinks below the pre-D-19 562.0 mm; and PD 8010-2 minimum strength hydrotest pressure rises to 293.75 barg (exceeding 2500# flange rating of 281.5 barg). (2) Coating parameters: concrete weight coating is reduced, largely offsetting the higher steel wall-thickness cost and added steel mass (K05 p.30). (3) Hydraulic parameters: the reduced ID increases flow velocity and frictional pressure drop (increasing sensitivity to internal roughness, as tracked in requirement.land_plat_sizing) and slightly reduces geometric internal volume per km, while the higher 235 barg operating/design pressure increases dense-phase CO2 inventory and blowdown energy (WR-27).",
+      "citations": [
+        "pipeline_section.land_plat (K29 p.28 Sec 4.3.9; K05 p.30 D-19; K33)",
+        "requirement.offshore_pressure_regime (K05 p.30; K33 p.34, p.52)",
+        "requirement.land_plat_sizing (K29 Sec 4.3.9)",
+        "cr.land_plat_d19_id (K05 p.30)",
+        "cr.land_plat_x70_upsize",
+        "issue.wr80_offshore_hydrotest_d19_gap (K05 p.30; K33; PD 8010-2)",
+        "conflict.wr27_offshore_venting (K05 p.30; K33 p.68)"
+      ]
+    },
+    {
+      "id": "Q22",
+      "answer": "If CO2 exiting Drax OPP dropped below 96 mol% purity or rose well above 20 C: (1) Affected downstream transport streams: all five main T&S streams — Stream 1 (stream.s01_drax_out), Stream 3 (stream.s03_camb_combined), Stream 11 (stream.s11_barm_suction), Stream 12 (stream.s12_barm_discharge), and Stream 14 (stream.s14_endurance_rx). (2) Affected pipeline sections: primarily the onshore feeder pipeline_section.drax_camb (300 mm ND, design temp 0 to 25 C) and onshore trunk pipeline_section.camb_barm (600 mm ND, design temp 0 to 25 C), with downstream impacts to pipeline_section.barm_land and pipeline_section.land_plat. (3) Affected operational regimes: purity < 96 mol% breaches the verified regulatory pipeline entry requirement (requirement.co2_entry_purity, K23 Table 2.14 Note 2, K41 p.7); temperature well above 20 C breaches Decision D-11 (K05 p.22-23), risking exiting the dense/liquid phase envelope across onshore transport, exceeding the 25 C onshore pipeline upper design temperature (K29 p.23-24), and potentially undermining the initial 5-year free-flow regime at Barmston where OPP pressure drives flow without booster pumps (stream.s12_barm_discharge, K23 p.22 Note 3).",
+      "citations": [
+        "requirement.co2_entry_purity (K23 p.22 Table 2.14 Note 2; K41 p.7)",
+        "decision.d11_co2_delivery_temp (K05 p.22-23, D-11)",
+        "stream.s01_drax_out (K23 p.22 Table 2.14 Stream 1)",
+        "stream.s03_camb_combined (K23 p.22 Table 2.14 Stream 3)",
+        "stream.s11_barm_suction (K23 p.22 Table 2.14 Stream 11)",
+        "stream.s12_barm_discharge (K23 p.22 Table 2.14 Stream 12 & Note 3)",
+        "stream.s14_endurance_rx (K23 p.22 Table 2.14 Stream 14)",
+        "pipeline_section.drax_camb (K29 p.23 Table 4.11)",
+        "pipeline_section.camb_barm (K29 p.24 Table 4.12)",
+        "issue.wr33_wr99_drax_export_basis_and_permit_purity (EP-Info p.51)"
+      ]
+    },
+    {
+      "id": "Q23",
+      "answer": "Not stated in the governed store. While equipment.barm_pumps_pu33001 records process and mechanical specifications for 04-PU33001A/B/C-D150 (2.43 MTPA / 277,234 kg/h, 1,182 m head, 1,200 kW, 281.5 barg design pressure, -46/50 C), no final, approved vendor name or model number is specified in the FEED store.",
+      "citations": [
+        "equipment.barm_pumps_pu33001 (K24 p.22 Table 2.15; K29 p.21; K02 p.45; K31 p.31, p.32, p.38)"
+      ]
+    },
+    {
+      "id": "Q24",
+      "answer": "Unresolved / not finalized in the published FEED materials. P&ID 5.19 (K31 p.34; also K02 p.54, K29 p.36) still specifies only the pre-D-19 200 barg trip setpoint with no valve-closure-time surge margin (WR-79). The governed store contains only unverified agent-assumed placeholder values (242 barg trip setpoint and <= 2.0 s full-stroke closure time, both tagged kind='assumed' with no KKD source) and explicitly states that a detailed-design surge study and SIL 3 verification are still required to establish finalized values.",
+      "citations": [
+        "equipment.barm_hipps_aa34001 (K31 p.34 P&ID 5.19; K05 p.30 D-19; K02 p.54; K29 p.36)",
+        "issue.wr79_wr81_hipps_d19_discrepancy (K31 p.34; K05 p.30)"
+      ]
+    },
+    {
+      "id": "Q25",
+      "answer": "Unresolved / no final approved configuration or blowdown duration exists in the published FEED materials. Three conflicting options remain open with no K05 decision: single common vent (~15 days, K37 p.40), separate topsides and pipeline vent systems (duration unstated, K03 p.32), and no single-point venting (23.6 days, K34 p.95). The conflict (WR-27) is held under an open HSE/QRA governance hold pending a post-D-19 (235 barg) offshore QRA/CFD dispersion update, transient dense-phase blowdown thermal/dry-ice simulation, and a formal project decision.",
+      "citations": [
+        "conflict.wr27_offshore_venting (K37 p.40; K03 p.32; K34 p.95; K12 p.188; K05 p.30)",
+        "issue.wr27_venting_qra_hold (K37 p.40; K03 p.32; K34 p.95)",
+        "station.plat (K37 p.40; K03 p.32; K34 p.95)"
+      ]
+    }
+  ]
+}

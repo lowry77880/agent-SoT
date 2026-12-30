@@ -10,7 +10,7 @@ One authoritative, append-only record that agents can safely share, even when so
 
 > **New here? Start with the 5-minute human guide:** [Live Interactive Viewer](https://lowry77880.github.io/agent-SoT/viewer.html) — plain-English explainer, interactive "Life of a change" step-through, real moments, and live example stores
 
-Search and RAG are great for recall, but they break down when sources disagree or multiple agents edit shared state at once. `agent-SoT` gives agents one authoritative, append-only record where newer decisions supersede older ones, every field can carry its source and provenance, rules are machine-enforced before commit, and full history stays intact for audit.
+Search is effective for finding information in source documents. For project data that changes over time and is edited by multiple agents at once, `agent-SoT` gives agents one authoritative, append-only record where newer decisions supersede older ones, every field can carry its source and provenance, rules are machine-enforced before commit, and full history stays intact for audit.
 
 **What this is not:** `agent-SoT` is a **data architecture**—not a CAD tool and not a house-design project. The bundled fixtures (`fixtures/brenham-house/`, `fixtures/microgrid/`, `fixtures/governance-demo/`, `fixtures/alpha4-demo/`, and the `testbed/white-rose-ccs` branch) are example projects used solely to demonstrate and stress-test the core architecture on real engineering data. `sot.py init` creates a clean, domain-neutral store for any field.
 
@@ -116,6 +116,7 @@ The architecture is stress-tested through live multi-agent testbeds and multi-pr
 - **Live 4-agent engineering testbed (`v1.4.0`–`v1.5.0`):** On branch [`testbed/white-rose-ccs`](https://github.com/lowry77880/agent-SoT/tree/testbed/white-rose-ccs/experiments/white-rose-ccs), four specialist roles worked concurrently against contradictory UK CCS FEED documents (56 concurrent events in Cycle 2 with 0 collisions), driving canonical `field_provenance`, monotonic-repair predicates, `on_write` guards, and a 65.3% smaller attributed `delta`.
 - **10-agent HTTP/SSE storms & 1,050+ event scale (`v1.1.0`–`v1.3.0`):** 100% invariant pass rate across 188 concurrent ops, up to **16.6×** p99 speedup under RWLock, **9.0×** p99 `simulate` speedup at scale, and tamper-proof delta replication.
 - **Reproducible locally:** `python3 bench.py` reproduces onboarding (~2,220 tokens, <2 KB default `schema`), 5-query contract op counts (1.6 ops/query), parallel calc recompute, context-pack token savings, and HTTP MCP latencies; **219/219** stdlib unit tests pass.
+- **Store vs. raw source documents (v2.0-alpha):** Four fresh agents answered 25 White Rose questions. Both store runs and both raw-PDF runs scored 48/50 (96.0%). The store arm used more commands (57.0 vs. 34.5 on average) and read slightly more data. This comparison showed no accuracy advantage for the store. See the [analysis](eval/store-vs-docs/analysis.md).
 
 See [**`docs/empirical.md`**](docs/empirical.md) for the full cycle breakdowns, latency tables, and benchmark details, and [`CHANGELOG.md`](CHANGELOG.md) for release notes.
 

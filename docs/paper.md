@@ -21,15 +21,15 @@ While individual primitives—append-only hash-chained logs, directed acyclic gr
 3. **Pre-commit counterfactual simulation plus layered authority rules replaces "last write wins."** Pairing non-relaxable regulatory floor layers with a read-only `simulate` tool lets agents inspect downstream calculation cascades, invariant violations, and staleness *before* appending to the log.
 4. **A narrow "Skeptical Challenger" agent habit catches contract bugs that passing unit tests miss.** Giving one agent a per-cycle mandate to ignore commit summaries and run one fresh isolated edge-case check caught real contract bugs three cycles in a row (`GAP-82`, `GAP-83`, `GAP-84`) while 51+ unit tests passed.
 
-This integrated version also includes the live multi-agent, scale, security, and governance results from `v1.1.0` through `v1.8.0`, and the experimental features released through `v2.0.0-alpha.4`, marked inline as `(v2.0-alpha)`. We conclude with an honest assessment of current limitations (single-box simulated agents and a 295-event reference store) and a concrete three-phase roadmap for realistic multi-agent concurrency, 10K-event chaos/fork testing, and head-to-head A/B benchmarking against Markdown+Git and Vector-RAG baselines.
+This integrated version also includes the live multi-agent, scale, security, and governance results from `v1.1.0` through `v1.8.0`, and the experimental features released through `v2.0.0-alpha.4`, marked inline as `(v2.0-alpha)`. In a later controlled comparison (v2.0-alpha), agents using the store tied agents using the raw source documents on 25 White Rose questions (96.0% for both), while the store agents used more commands. We conclude with an honest assessment of current limitations (single-box simulated agents and a 295-event reference store) and a concrete three-phase roadmap for realistic multi-agent concurrency, 10K-event chaos/fork testing, and head-to-head A/B benchmarking against Markdown+Git and Vector-RAG baselines.
 
 ---
 
 ## 1. Motivation: Why Human-First Stores Fail Autonomous Agents
 
-When an engineering or operations project spans multiple specialist agents—such as an architect, structural engineer, energy modeler, and code official, or a release manager, security reviewer, and SRE—three failure modes appear immediately in conventional stores:
+When an engineering or operations project spans multiple specialist agents—such as an architect, structural engineer, energy modeler, and code official, or a release manager, security reviewer, and SRE—conventional stores present three risks:
 
-- **Context-window bloat and cold-start tax.** Humans skim a 30-page README once and keep a mental model for weeks. A stateless agent pays the onboarding cost repeatedly. Dumping an entire history or raw directory tree into context wastes tokens and degrades reasoning quality.
+- **Context-window bloat and cold-start tax.** Humans skim a 30-page README once and keep a mental model for weeks. A stateless agent pays the onboarding cost repeatedly. Dumping an entire history or raw directory tree into context wastes tokens and degrades reasoning quality. Agents can also search raw documents selectively: in the comparison in Section 4.7 (v2.0-alpha), agents searching source PDFs matched the store's accuracy with fewer commands.
 - **Silent overwrites and stale downstream derivations.** In flat files or mutable CRUD tables, Agent A can revise an upstream parameter (e.g., wall insulation or a release gate threshold) without realizing Agent B's downstream calculations or approvals are now stale.
 - **Implicit authority and unwritten rules.** Humans know informally that a builder cannot relax a national building code or that a developer cannot bypass a security sign-off. Without explicit, machine-enforced authority layers, autonomous agents treat every field as equally editable.
 
@@ -139,7 +139,7 @@ Early in the experiment, adding capabilities steadily inflated discovery output.
 | Brenham `context-pack` (1 op) | **~1,800 tok** | ~5,214 tok (5 manual ops) | **2.9× fewer tokens** |
 | Brenham incremental `context-pack --since` head | **~165 tok** | ~5,214 tok (5 manual ops) | **31.6× fewer tokens** |
 
-A `context-pack` deterministically packs only the target subject's current state, 1-hop dependency neighborhood, active issues, and governing requirement constraints—fitting a complete decision-ready view into a single bounded tool call.
+A `context-pack` deterministically packs only the target subject's current state, 1-hop dependency neighborhood, active issues, and governing requirement constraints—fitting a complete decision-ready view into a single bounded tool call. These reductions compare store operations with other ways of reading the same store; they do not demonstrate savings over searching raw source documents. In Section 4.7 (v2.0-alpha), neither store agent used `context-pack`, and the store arm returned slightly more bytes than the raw-PDF arm.
 
 ### Finding 2: Live Schema-vs-Validation Parity & Least-Privilege Defaults (`GAP-84`)
 
@@ -268,6 +268,24 @@ To test whether the domain-neutral `v2.0.0-alpha.4` core can safely ingest machi
 - **Human validation overlay & store gaps exposed (v2.0-alpha):** A static, read-only validation overlay (`docs/pid-overlay.html`) displays sheet bounding boxes colour-coded by status, click-through provenance and CLI confirm commands, one-click p23↔p24 partner-connector jumps, a risk-ordered review queue, and an unextracted-region toggle. Most importantly, live execution exposed seven concrete store gaps (logged as P4-1 through P4-7 in `docs/known-gaps.md`), led by **P4-1 (P0)**: staging a non-governing `posture: "candidate"` observation onto a baselined entity is currently blocked by `change_control_violation` and `authority_policy` (`supersede`) even when `governing_value` is untouched—plus `upgrade-schemas` dropping plugin `RENDERERS` (P4-2) and `confirm-candidate` failing `event.schema.json` on canonical v2 `basis`-only provenance (P4-3).
 
 ---
+
+### 4.7 White Rose CCS: Store vs. Raw Source Documents (v2.0-alpha)
+
+Four fresh, isolated agents answered the same 25 known-answer engineering questions (v2.0-alpha): two used only the Cycle 3 White Rose store, and two used only the 17 public source PDFs (1,418 pages). A separate grader scored submissions with the arm labels removed. **The store did not outperform the raw documents.** Every run scored 48/50.
+
+| Arm | Correctness | Citations | Honest unknown | Mean commands | Mean bytes read |
+|---|---:|---:|---:|---:|---:|
+| Raw PDFs (2 runs) | 96.0% | 100% | 3/3 each | 34.5 | 424,356 |
+| Store (2 runs) | 96.0% | 100% | 3/3 each | 57.0 | 451,588 |
+
+Summed command execution time was nearly identical (7.7 s for raw PDFs, 7.83 s for the store). The store agents did finish their logged work sooner (mean 241.5 s versus 342.5 s from first to last command); model tokens were not measured. No logged command raised an escape flag.
+
+- **Where the arms differed (v2.0-alpha):** All lost points were partial answers. Both store agents missed details that a later search did not find in the store itself: an onshore pressure value (Q01) and a power cable affected by reversing a decision (Q19). Both raw-PDF agents missed details of an open hydrostatic-test issue (Q17) that the store had consolidated.
+- **Store ergonomics (v2.0-alpha):** Each store agent began by orienting through six commands, then dumped full records for 49 entities. Most of its subsequent individual reads returned records identical to those already retrieved (36 of 40 and 35 of 36). The raw-PDF agents batched searches across many documents and questions in single commands. Proposed fixes include full-text search, compact summaries, and batched reads.
+- **Likely ceiling (v2.0-alpha):** Every PDF had a text layer, and many questions named the relevant decision or documents. With both arms near the maximum score, this static question set could not show much difference. It did not test evolving revisions, concurrent updates, or phase handover, where the store is intended to help.
+- **Limitations (v2.0-alpha):** Blinding was imperfect because citation style (store entity IDs versus document pages) revealed the arm. Both arms used the same model family, with two runs per arm. The comparison excludes the cost of ingesting documents into the store.
+
+See the [results](../eval/store-vs-docs/results.md), [analysis](../eval/store-vs-docs/analysis.md), and [round 2 design](../eval/store-vs-docs/round2-design.md) (not yet run).
 
 ## 5. Honest Limitations & Current Tradeoffs
 
