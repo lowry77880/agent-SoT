@@ -119,6 +119,10 @@ def clone_state_shallow(base_st):
         "checkpoints": list(base_st.get("checkpoints") or []),
         "baselines": dict(base_st.get("baselines") or {}),
         "approvals": list(base_st.get("approvals") or []),
+        "revoked_principals": list(base_st.get("revoked_principals") or []),
+        "conflict_resolutions": list(base_st.get("conflict_resolutions") or []),
+        "policies": copy.deepcopy(base_st.get("policies") or {}),
+        "vv_records": list(base_st.get("vv_records") or []),
         "confirmations": dict(base_st.get("confirmations") or {}),
         "cr_links": {k: list(v) for k, v in (base_st.get("cr_links") or {}).items()},
         "waivers": {k: copy.deepcopy(v) for k, v in (base_st.get("waivers") or {}).items()},
@@ -480,7 +484,8 @@ def seal_checkpoint(role="system", actor="checkpoint", rationale="Seal verifiabl
         key_bytes = resolve_signing_key(signing_key=signing_key, signing_key_file=signing_key_file)
         if key_bytes is not None:
             payload = sign_checkpoint_payload(payload, key_bytes)
-        cp_ev = _core.seal({
+        from .commit_gate import commit_checkpoint_locked
+        cp_ev = commit_checkpoint_locked({
             "type": "checkpoint.sealed",
             "subject": f"checkpoint.{last_ev['seq']:04d}",
             "role": role,
@@ -490,19 +495,7 @@ def seal_checkpoint(role="system", actor="checkpoint", rationale="Seal verifiabl
             "evidence": [{"kind": "event", "ref": last_ev["event_id"]}],
             "parents": [last_ev["event_id"]],
             "payload": payload,
-        }, last_ev)
-        if rotate:
-            tmp_log = lp + f".tmp.{os.getpid()}"
-            with open(tmp_log, "w", encoding="utf-8") as lf:
-                lf.write(json.dumps(cp_ev, ensure_ascii=False) + "\n")
-                lf.flush()
-                os.fsync(lf.fileno())
-            os.replace(tmp_log, lp)
-        else:
-            with open(lp, "a", encoding="utf-8") as lf:
-                lf.write(json.dumps(cp_ev, ensure_ascii=False) + "\n")
-                lf.flush()
-                os.fsync(lf.fileno())
+        }, last_ev, st, lp, rotate=rotate)
         _core.apply_event(st, cp_ev)
         if st.get("events") is not None:
             st["events"].append(cp_ev)

@@ -251,8 +251,9 @@ class TestV2Beta2GovernanceAndContracts(unittest.TestCase):
                 "approve", "if.tp13", "--role", "reviewer", "--decision", "approved", "--rationale", "Approve boundary update",
             ).returncode, 0)
         r_3d_ok = run_cli(
-            self.store, "propose", "--type", "entity.revised", "--subject", "if.tp13",
-            "--role", "reviewer", "--rationale", "Jointly approved target update",
+            self.store, *self._tok("tok-human-cpl"),
+            "propose", "--type", "entity.revised", "--subject", "if.tp13",
+            "--role", "reviewer", "--actor", "alice-cpl", "--rationale", "Jointly approved target update",
             "--data", json.dumps({"controlled_targets": ["spec.tp13_export", "spec.tp13_meter"]}),
         )
         self.assertEqual(r_3d_ok.returncode, 0, r_3d_ok.stdout + r_3d_ok.stderr)

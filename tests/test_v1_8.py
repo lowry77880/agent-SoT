@@ -113,11 +113,9 @@ class TestV18GovernanceHardening(unittest.TestCase):
             with open(pfile_18, "w", encoding="utf-8") as _pf: json.dump({"tokens": {"tok-lead-b": {"actor": "lead.b", "role": "lead_eng", "principal_type": "human"}}}, _pf)
             run_sot(
                 root, "--principals-file", str(pfile_18), "--principal-token", "tok-lead-b",
-                "propose", "--type", "entity.revised", "--subject", "system.loop",
+                "propose", "--type", "conflict.resolved", "--subject", "system.loop",
                 "--role", "lead_eng", "--actor", "lead.b",
-                "--data", json.dumps({"max_pressure_bar": 16}),
-                "--field-provenance", json.dumps({"max_pressure_bar": {"kind": "sourced", "sources": [{"document": "docA"}]}}),
-                "--conflict-resolution", json.dumps({"resolved_by": "lead.b", "basis": "Independent resolution", "source": "docA"}),
+                "--payload", json.dumps({"field": "max_pressure_bar", "value": 16, "resolved_by": "lead.b", "basis": "Independent resolution", "source": "docA"}),
                 "--rationale", "Independent resolution", "--evidence", "document:docA",
             )
 

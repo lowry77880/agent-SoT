@@ -54,7 +54,9 @@
         "unit.defined",
         "calibration.drift_discovered",
         "policy.updated",
-        "vv.recorded"
+        "vv.recorded",
+        "principal.revoked",
+        "conflict.resolved"
       ]
     },
     "subject": {

@@ -124,6 +124,9 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
 
     def _stage(ev_body):
         nonlocal last_sealed
+        if commit:
+            from .commit_gate import enforce_principal_identity
+            ev_body, _ = enforce_principal_identity(ev_body, base_st, is_import=False)
         s = seal(ev_body, last_sealed)
         try:
             validate_event_schema(s)

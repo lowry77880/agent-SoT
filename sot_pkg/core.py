@@ -65,7 +65,7 @@ EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requireme
                "input_set.defined", "input_set.promoted", "calc.bound", "calc.run_recorded", "calc.retired",
                "view.defined", "view.updated", "status.changed", "decision.recorded",
                "issue.raised", "issue.resolved", "checkpoint.sealed",
-               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined", "calibration.drift_discovered", "policy.updated", "vv.recorded", "principal.revoked"]
+               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined", "calibration.drift_discovered", "policy.updated", "vv.recorded", "principal.revoked", "conflict.resolved"]
 BUILTIN_RENDERERS = ["agent_brief", "requirements", "status_board",
                      "assumptions", "schedule", "staleness",
                      "traceability", "suspect", "changes", "baselines", "authority", "waivers"]
@@ -601,7 +601,7 @@ def apply_event(st, ev):
             "scope": p.get("scope"),
             "conditions": p.get("conditions"),
             "target_version": p.get("target_version"), "change_request": p.get("change_request") or ev.get("change_request"), "payload_hash": p.get("payload_hash"), "seq": ev.get("seq"),
-            "actor": ev.get("actor"), "party": p.get("party") or ev.get("party"), "principal_type": ev.get("principal_type"),
+            "actor": ev.get("actor"), "party": p.get("party") or ev.get("party"), "principal_type": ev.get("principal_type"), "actor_assurance": ev.get("actor_assurance"), "approved_targets": list((st["entities"].get(sid) or {}).get("data", {}).get("affected_targets") or (st["entities"].get(sid) or {}).get("data", {}).get("targets") or []) if (st["entities"].get(sid) or {}).get("kind") == "change_request" else ([sid] if sid in st["entities"] else []),
             "role": ev.get("role"),
             "timestamp": ev.get("timestamp"),
             "rationale": ev.get("rationale"),
@@ -699,6 +699,7 @@ def apply_event(st, ev):
     elif t == "vv.recorded": from .vv import apply_vv_event; apply_vv_event(st, ev)
     elif t == "policy.updated": from .policy import apply_policy_event; apply_policy_event(st, ev)
     elif t == "principal.revoked": from .gov_principals import apply_revocation_event; apply_revocation_event(st, ev)
+    elif t == "conflict.resolved": from .gov_conflicts import apply_conflict_resolved_event; apply_conflict_resolved_event(st, ev)
     else:
         st["errors"].append(f"{ev.get('event_id')}: unknown event type {t}")
     st["event_count"] = st.get("event_count", 0) + 1

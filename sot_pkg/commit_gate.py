@@ -38,6 +38,7 @@ __all__ = [
     "commit_already_locked",
     "replace_log_after_gate_locked",
     "write_sealed_events_to_log",
+    "commit_checkpoint_locked",
 ]
 
 _GATE_TOKEN = object()
@@ -107,12 +108,22 @@ def enforce_principal_identity(ev, base_st, *, is_import=False):
                     f"[FR-22.identity_binding] import-delta event principal_type '{ev_out['principal_type']}' "
                     f"does not match token-bound principal_type '{ctx.get('principal_type', 'agent')}' (fail-closed)",
                 )
-        # For governance evaluation, untrusted imported events cannot claim token_bound human assurance
-        # unless imported by an authenticated human admin.
+        if not is_human_admin_importer:
+            if ev_out.get("actor_assurance") == "token_bound":
+                _deny(
+                    "FR-22.identity_binding", ev_out,
+                    "[FR-22.identity_binding] untrusted import-delta cannot import event claiming actor_assurance='token_bound' (fail-closed)",
+                )
+            if ev_out.get("principal_type") == "human":
+                _deny(
+                    "FR-22.identity_binding", ev_out,
+                    "[FR-22.identity_binding] untrusted import-delta cannot import event claiming principal_type='human' (fail-closed)",
+                )
         gov_ev = copy.deepcopy(ev_out)
         if not is_human_admin_importer:
             gov_ev["actor_assurance"] = "self_asserted"
-            gov_ev["principal_type"] = "agent"
+            gov_ev["principal_type"] = ctx.get("principal_type", "agent") if has_token else "agent"
+            gov_ev.pop("auth_method", None)
         return ev_out, gov_ev
 
     # Normal write path (propose, append, simulate --commit, hold, interface, cr, approve, etc.)
@@ -337,3 +348,34 @@ def commit_events_locked(event_list, *, expected_head=None, expected_subject_ver
             preserve_sealed=preserve_sealed,
         )
         return sealed_list
+
+
+def commit_checkpoint_locked(cp_body, last_ev, base_st, lp, rotate=False):
+    """Seal and write a checkpoint.sealed event through the mandatory commit gate (caller holds log_write_lock)."""
+    from .gov_conflicts import store_has_governance
+    from .preflight import can_control_holds
+
+    ev_to_seal, gov_ev = enforce_principal_identity(cp_body, base_st, is_import=False)
+    if store_has_governance(base_st):
+        assurance = gov_ev.get("actor_assurance")
+        role = gov_ev.get("role")
+        if assurance != "token_bound" or not can_control_holds(role):
+            _deny(
+                "FR-22.checkpoint_requires_token", gov_ev,
+                f"[FR-22.checkpoint_requires_token] checkpoint on governed store requires a token-bound reviewer/admin principal "
+                f"(got actor={gov_ev.get('actor')!r}, role={role!r}, assurance={assurance!r})",
+            )
+    cp_ev = seal(ev_to_seal, last_ev)
+    if rotate:
+        tmp_log = lp + f".tmp.{os.getpid()}"
+        with open(tmp_log, "w", encoding="utf-8") as lf:
+            lf.write(json.dumps(cp_ev, ensure_ascii=False) + "\n")
+            lf.flush()
+            os.fsync(lf.fileno())
+        os.replace(tmp_log, lp)
+    else:
+        with open(lp, "a", encoding="utf-8") as lf:
+            lf.write(json.dumps(cp_ev, ensure_ascii=False) + "\n")
+            lf.flush()
+            os.fsync(lf.fileno())
+    return cp_ev

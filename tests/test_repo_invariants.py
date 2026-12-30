@@ -175,6 +175,29 @@ class TestRepoInvariants(unittest.TestCase):
                 self.assertTrue(ok, fixture_error(rel, details))
 
 
+
+    def test_no_event_log_writes_outside_commit_gate(self):
+        """Every write or replace targeting events/events.jsonl must live inside sot_pkg/commit_gate.py."""
+        import re
+        offenders = []
+        write_patterns = [
+            re.compile(r'open\([^)]*\b(core\.LOG|_core\.LOG|LOG|lp|log_path)\b[^)]*,\s*["\'][wa]'),
+            re.compile(r'os\.replace\([^,]+,\s*(core\.LOG|_core\.LOG|LOG|lp|log_path)\b'),
+            re.compile(r'events\.jsonl["\'][^)]*,\s*["\'][wa]'),
+        ]
+        for p in sorted((Path(__file__).resolve().parent.parent / "sot_pkg").glob("*.py")):
+            if p.name == "commit_gate.py":
+                continue
+            text = p.read_text(encoding="utf-8")
+            for idx, line in enumerate(text.splitlines(), 1):
+                stripped = line.strip()
+                if stripped.startswith("#"):
+                    continue
+                for pat in write_patterns:
+                    if pat.search(line):
+                        offenders.append(f"{p.name}:{idx}: {stripped}")
+        self.assertEqual(offenders, [], "Direct event log write/replace outside commit_gate.py:\n" + "\n".join(offenders))
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["--update-goldens"]:
         data = capture_goldens()

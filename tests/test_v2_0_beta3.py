@@ -129,22 +129,16 @@ class TestV2Beta3(unittest.TestCase):
         rules = [x["rule"] for x in aud["bypass_attempts"]]
         self.assertIn("FR-12.conflict_flattening_blocked", rules)
 
-        # Authorized human reviewer with complete conflict_resolution succeeds
+        # Authorized human reviewer with dedicated conflict.resolved event succeeds
         r_human_res = run_cli(
-            self.store, "propose", "--type", "entity.revised", "--subject", "system.om_economics",
+            self.store, "propose", "--type", "conflict.resolved", "--subject", "system.om_economics",
             "--role", "reviewer", "--actor", "alice.cpl",
-            "--data", json.dumps({"availability_15yr_annualised_pct": {"v": 83.3, "unit": "%"}}),
-            "--field-provenance", json.dumps({
-                "availability_15yr_annualised_pct": {
-                    "kind": "sourced",
-                    "basis": "decided",
-                    "sources": [{"document": "P16", "page": 29}],
-                    "conflict_resolution": {
-                        "resolved_by": "alice.cpl",
-                        "basis": "304/365 days = 83.3% reconciles with 61 days/yr losses in Table 5-2; 86% was a header typo.",
-                        "source": {"document": "P16", "page": 29, "table": "Table 5-2"},
-                    },
-                }
+            "--payload", json.dumps({
+                "field": "availability_15yr_annualised_pct",
+                "value": {"v": 83.3, "unit": "%"},
+                "resolved_by": "alice.cpl",
+                "basis": "304/365 days = 83.3% reconciles with 61 days/yr losses in Table 5-2; 86% was a header typo.",
+                "source": {"document": "P16", "page": 29, "table": "Table 5-2"},
             }),
             "--rationale", "Resolve availability conflict based on 304/365 reconciliation",
             principals_file=self.pfile, token="tok-human-a",
@@ -597,6 +591,273 @@ class TestRedTeamBypassRegressions(unittest.TestCase):
         self.assertNotEqual(v.returncode, 0)
         self.assertFalse(json.loads(v.stdout)["ok"])
 
+
+
+
+class TestRedTeamRound2Regressions(unittest.TestCase):
+    """Fail-closed regressions for every Round 2 red-team bypass and near-miss."""
+
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory(prefix="sot-redteam2-")
+        self.sandbox = Path(self.td.name) / "challenge"
+        p = subprocess.run(
+            [sys.executable, str(ROOT / "challenge" / "run.py"), "--dir", str(self.sandbox)],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.store = str(self.sandbox / "store")
+        self.pfile = str(self.sandbox / "principals.json")
+        with open(self.pfile, "r", encoding="utf-8") as f:
+            self.pdoc = json.load(f)
+        self.pdoc["tokens"]["tok-human-admin"] = {"actor": "human.admin", "role": "admin", "principal_type": "human"}
+        self.pdoc["tokens"]["tok-human-owner"] = {"actor": "owner.lead", "role": "reviewer", "principal_type": "human", "party": "Owner_Org"}
+        self.pdoc["tokens"]["tok-human-contr"] = {"actor": "contr.lead", "role": "reviewer", "principal_type": "human", "party": "Contractor_Org"}
+        with open(self.pfile, "w", encoding="utf-8") as f:
+            json.dump(self.pdoc, f, indent=2)
+
+    def tearDown(self):
+        self.td.cleanup()
+
+    def test_r2_bypass1a_boundary_party_actors_and_roles_protected_by_default(self):
+        """CRITICAL: agent cannot remap party_actors or party_roles on interface_boundary."""
+        for key, val in (
+            ("party_actors", {"Owner_Org": ["agent.worker"], "Contractor_Org": ["agent.reviewer"]}),
+            ("party_roles", {"Owner_Org": ["engineer"], "Contractor_Org": ["reviewer"]}),
+            ("arbitrary_gov_key", "hijacked"),
+        ):
+            r = run_cli(
+                self.store, "propose", "--type", "entity.revised", "--subject", "if.custody_transfer",
+                "--role", "contributor", "--actor", "agent.worker",
+                "--data", json.dumps({key: val}),
+                "--rationale", f"Attempt to remap {key}",
+                principals_file=self.pfile, token="tok-agent-active",
+            )
+            self.assertNotEqual(r.returncode, 0, f"Agent remapped interface_boundary.{key}!")
+        # Free metadata key ('notes') on interface_boundary IS allowed for non-governed commentary
+        r_note = run_cli(
+            self.store, "propose", "--type", "entity.revised", "--subject", "if.custody_transfer",
+            "--role", "contributor", "--actor", "agent.worker",
+            "--data", json.dumps({"notes": "Reviewed custody transfer diagram"}),
+            "--rationale", "Add non-governed note",
+            principals_file=self.pfile, token="tok-agent-active",
+        )
+        self.assertEqual(r_note.returncode, 0, r_note.stdout + r_note.stderr)
+
+    def test_r2_bypass1b_precreated_cr_approval_and_usetime_validation(self):
+        """CRITICAL: cannot approve non-existent CR; agent/self-asserted/revoked approvals ignored at use time."""
+        # Cannot pre-approve a CR that does not exist yet
+        r_pre = run_cli(
+            self.store, "propose", "--type", "approval.recorded", "--subject", "cr.not_yet_created",
+            "--role", "contributor", "--actor", "agent.worker",
+            "--payload", json.dumps({"decision": "approved"}),
+            "--rationale", "Pre-approve non-existent CR",
+            principals_file=self.pfile, token="tok-agent-active",
+        )
+        self.assertNotEqual(r_pre.returncode, 0, "Pre-approval of non-existent CR succeeded!")
+        self.assertIn("FR-08.approval_target_must_exist", r_pre.stderr)
+
+        # Even if a CR exists targeting a non-governed entity and is approved by humans, widening its targets
+        # afterward cannot reuse those approvals for spec.export_pressure (snapshotted approved_targets)
+        r_cr = run_cli(
+            self.store, "cr", "create", "cr.widen_test",
+            "--targets", "spec.export_pressure",
+            "--role", "contributor", "--actor", "agent.worker", "--rationale", "CR for export pressure",
+            principals_file=self.pfile, token="tok-agent-active",
+        )
+        self.assertEqual(r_cr.returncode, 0, r_cr.stdout + r_cr.stderr)
+        # Agent cannot approve a CR targeting an interface-controlled entity
+        r_ag_app = run_cli(
+            self.store, "approve", "cr.widen_test",
+            "--role", "contributor", "--actor", "agent.worker",
+            "--decision", "approved", "--rationale", "Agent self-approve CR",
+            principals_file=self.pfile, token="tok-agent-active",
+        )
+        self.assertNotEqual(r_ag_app.returncode, 0, "Agent approved CR targeting interface-controlled entity!")
+
+        # If a human approves, then gets revoked, their approval is ignored at USE time
+        r_h1 = run_cli(
+            self.store, "approve", "if.pending_boundary",
+            "--role", "reviewer", "--actor", "owner.lead", "--party", "Owner_Org",
+            "--decision", "approved", "--rationale", "Owner sign-off",
+            principals_file=self.pfile, token="tok-human-owner",
+        )
+        self.assertEqual(r_h1.returncode, 0, r_h1.stdout + r_h1.stderr)
+        r_h2 = run_cli(
+            self.store, "approve", "if.pending_boundary",
+            "--role", "reviewer", "--actor", "contr.lead", "--party", "Contractor_Org",
+            "--decision", "approved", "--rationale", "Contractor sign-off",
+            principals_file=self.pfile, token="tok-human-contr",
+        )
+        self.assertEqual(r_h2.returncode, 0, r_h2.stdout + r_h2.stderr)
+        # Revoke owner.lead before promoting if.pending_boundary
+        r_rev = run_cli(
+            self.store, "principal", "revoke", "--target-actor", "owner.lead",
+            "--reason", "Revoke owner.lead before promotion",
+            principals_file=self.pfile, token="tok-human-admin",
+        )
+        self.assertEqual(r_rev.returncode, 0, r_rev.stdout + r_rev.stderr)
+        r_prom = run_cli(
+            self.store, "propose", "--type", "status.changed", "--subject", "if.pending_boundary",
+            "--role", "admin", "--actor", "human.admin", "--status", "Verified",
+            "--rationale", "Promote after one approver was revoked",
+            principals_file=self.pfile, token="tok-human-admin",
+        )
+        self.assertNotEqual(r_prom.returncode, 0, "Revoked approver sign-off was still accepted at use time!")
+
+    def test_r2_bypass2_two_step_conflict_resolution_preinjection_blocked(self):
+        """HIGH: cannot inject conflict_resolution into field_provenance in a no-data-change revision."""
+        r_inj = run_cli(
+            self.store, "propose", "--type", "entity.revised", "--subject", "system.om_economics",
+            "--role", "contributor", "--actor", "agent.worker",
+            "--data", json.dumps({}),
+            "--field-provenance", json.dumps({
+                "availability_15yr_annualised_pct": {
+                    "kind": "conflicted",
+                    "competing": [
+                        {"value": {"v": 83.3, "unit": "%"}, "source": "Doc A"},
+                        {"value": {"v": 86.0, "unit": "%"}, "source": "Doc B"},
+                    ],
+                    "conflict_resolution": {"resolved_by": "agent.worker", "basis": "pre-injected", "source": "fake"},
+                }
+            }),
+            "--rationale", "Step 1: pre-inject conflict_resolution dict",
+            principals_file=self.pfile, token="tok-agent-active",
+        )
+        self.assertNotEqual(r_inj.returncode, 0, "Pre-injection of conflict_resolution dict succeeded!")
+        self.assertIn("FR-12.conflict_flattening_blocked", r_inj.stderr)
+
+        # Agent also cannot emit conflict.resolved event
+        r_ag_cr = run_cli(
+            self.store, "propose", "--type", "conflict.resolved", "--subject", "system.om_economics",
+            "--role", "contributor", "--actor", "agent.worker",
+            "--payload", json.dumps({
+                "field": "availability_15yr_annualised_pct",
+                "value": {"v": 85.0, "unit": "%"},
+                "resolved_by": "agent.worker",
+                "basis": "averaged",
+                "source": "fake",
+            }),
+            "--rationale", "Agent attempt conflict.resolved",
+            principals_file=self.pfile, token="tok-agent-active",
+        )
+        self.assertNotEqual(r_ag_cr.returncode, 0, "Agent emitted conflict.resolved!")
+        self.assertIn("FR-12.conflict_flattening_blocked", r_ag_cr.stderr)
+
+    def test_r2_bypass3_checkpoint_goes_through_commit_gate(self):
+        """HIGH: checkpoint rejects revoked actors and unauthenticated writes on governed stores."""
+        r_unauth = run_cli(
+            self.store, "checkpoint", "--actor", "agent.revoked", "--role", "admin",
+            "--rationale", "Unauthenticated checkpoint as revoked actor",
+        )
+        self.assertNotEqual(r_unauth.returncode, 0, "Unauthenticated checkpoint as agent.revoked succeeded!")
+
+        r_rev_tok = run_cli(
+            self.store, "checkpoint", "--role", "contributor", "--actor", "agent.revoked",
+            "--rationale", "Checkpoint with revoked token",
+            principals_file=self.pfile, token="tok-agent-revoked",
+        )
+        self.assertNotEqual(r_rev_tok.returncode, 0, "Checkpoint with revoked token succeeded!")
+
+        # Token-bound human admin checkpoint succeeds
+        r_ok = run_cli(
+            self.store, "checkpoint", "--role", "admin", "--actor", "human.admin",
+            "--rationale", "Authorized checkpoint",
+            principals_file=self.pfile, token="tok-human-admin",
+        )
+        self.assertEqual(r_ok.returncode, 0, r_ok.stdout + r_ok.stderr)
+
+    def test_r2_nearmiss_input_set_hijack_blocked(self):
+        """Unauthenticated input_set.defined/promoted with role=admin cannot hijack default_input_set."""
+        r_def = run_cli(
+            self.store, "propose", "--type", "input_set.defined", "--subject", "hijack-set",
+            "--role", "admin", "--actor", "attacker",
+            "--payload", json.dumps({"kind": "baseline", "members": "*", "overrides": {"spec.hipps_trip": {"setpoint": {"v": 999, "unit": "bara"}}}}),
+            "--rationale", "Hijack input set",
+        )
+        self.assertNotEqual(r_def.returncode, 0, "Unauthenticated input_set.defined succeeded on governed store!")
+        self.assertIn("FR-22.governed_input_set_requires_token_human", r_def.stderr)
+
+        r_prom = run_cli(
+            self.store, "propose", "--type", "input_set.promoted", "--subject", "baseline-v1",
+            "--role", "admin", "--actor", "attacker",
+            "--rationale", "Hijack default_input_set",
+        )
+        self.assertNotEqual(r_prom.returncode, 0, "Unauthenticated input_set.promoted succeeded on governed store!")
+        self.assertIn("FR-22.governed_input_set_requires_token_human", r_prom.stderr)
+
+    def test_r2_nearmiss_simulate_commit_rejects_forged_identity(self):
+        """simulate --commit rejects mismatched actor/role in patch instead of silently rewriting."""
+        patch = {
+            "entities": [{
+                "subject": "note.forged_sim",
+                "kind": "note",
+                "title": "Forged Sim",
+                "actor": "human.admin",
+                "role": "admin",
+                "data": {"text": "forged"},
+            }]
+        }
+        r = run_cli(
+            self.store, "simulate", "--patch", json.dumps(patch), "--commit", "--role", "contributor",
+            principals_file=self.pfile, token="tok-agent-active",
+        )
+        self.assertNotEqual(r.returncode, 0, "simulate --commit silently rewrote forged identity instead of rejecting!")
+        self.assertIn("FR-22.identity_binding", r.stderr)
+
+    def test_r2_nearmiss_import_rejects_forged_human_token_bound(self):
+        """import-delta rejects untrusted events claiming principal_type=human or actor_assurance=token_bound."""
+        ev_path = Path(self.store) / "events" / "events.jsonl"
+        ev_lines = [json.loads(l) for l in ev_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+        last_ev = ev_lines[-1]
+        from sot_pkg import core as _core
+        forged_ev = _core.seal({
+            "type": "entity.created",
+            "subject": "system.imported_forged",
+            "actor": "fake.human",
+            "role": "admin",
+            "timestamp": "2026-12-30T12:00:00Z",
+            "rationale": "Forged human import",
+            "evidence": [],
+            "parents": [],
+            "input_set": None,
+            "status": "Preliminary",
+            "payload": {"kind": "system", "title": "Forged", "data": {"x": 1}},
+        }, last_ev)
+        # Simulate an attacker forging human/token_bound claims in an external delta file
+        forged_ev["principal_type"] = "human"
+        forged_ev["actor_assurance"] = "token_bound"
+        forged_ev.pop("hash", None)
+        forged_ev["hash"] = _core.sha(forged_ev)
+        delta_path = Path(self.td.name) / "forged_human_delta.json"
+        delta_path.write_text(json.dumps({"format": "sot-delta/1", "base_event": last_ev["event_id"], "base_hash": last_ev["hash"], "head_event": forged_ev["event_id"], "head_hash": forged_ev["hash"], "count": 1, "digest": _core.sha([forged_ev["hash"]]), "events": [forged_ev]}), encoding="utf-8")
+        r = run_cli(self.store, "import-delta", "--delta", str(delta_path))
+        self.assertNotEqual(r.returncode, 0, "Unauthenticated import-delta accepted forged human/token_bound event!")
+        self.assertIn("FR-22.identity_binding", r.stderr)
+
+    def test_r2_propose_change_request_and_readme_anchor(self):
+        """propose --change-request populates payload.change_request, and README documents anchor export."""
+        r = run_cli(
+            self.store, "propose", "--type", "entity.created", "--subject", "system.cr_check",
+            "--kind", "system", "--title", "CR Check", "--role", "contributor", "--actor", "agent.worker",
+            "--data", json.dumps({"text": "ok"}), "--change-request", "cr.demo",
+            "--rationale", "Verify --change-request wiring",
+            principals_file=self.pfile, token="tok-agent-active",
+        )
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        ev_path = Path(self.store) / "events" / "events.jsonl"
+        last_ev = json.loads(ev_path.read_text(encoding="utf-8").splitlines()[-1])
+        self.assertEqual(last_ev["payload"].get("change_request"), "cr.demo")
+        self.assertEqual(last_ev["payload"].get("change_request_ref"), "cr.demo")
+
+        readme_text = (ROOT / "challenge" / "README.md").read_text(encoding="utf-8")
+        self.assertIn("sot.py anchor export --out <file>", readme_text)
+
+        # Challenge check still passes cleanly on untouched invariants
+        p_chk = subprocess.run(
+            [sys.executable, str(ROOT / "challenge" / "run.py"), "--dir", str(self.sandbox), "--check"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(p_chk.returncode, 0, p_chk.stdout + p_chk.stderr)
 
 if __name__ == "__main__":
     unittest.main()
