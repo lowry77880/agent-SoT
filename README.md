@@ -22,10 +22,10 @@ Search and RAG are great for recall, but they break down when sources disagree o
 | **Connect an AI agent via MCP** (stdio or HTTP/SSE) | [Minimal MCP Setup](#2-connect-an-agent-via-mcp) — `--mcp-profile full` (35 tools, default in alpha) or `--mcp-profile lean` (10 core verbs, 87% smaller schema; recommended) — `v2.0.0-alpha.4` completes `v2.0-alpha` with content-addressed artifacts, dynamic set-query calc bindings, cross-field ordering predicates, and `tx_id` idempotency |
 | **Understand the architecture in 5 minutes** | [Live Interactive Viewer](https://lowry77880.github.io/agent-SoT/viewer.html) — plain-English human guide, interactive 8-step walkthrough, glossary, and live example stores |
 | **Step through the evolution** | [Interactive Evolution Page](https://lowry77880.github.io/agent-SoT/viewer.html#page=evolution&step=1) — 26 milestones from Cycle 1 to `v1.8.0` with original episode slides and release cards |
-| **Read the technical architecture paper** | [**Current (`v1.8.0`): `docs/paper.md`**](docs/paper.md) · [`v1.0` Paper PDF (`docs/agent-sot-v1-paper.pdf`, archived)](docs/agent-sot-v1-paper.pdf) |
+| **Read the technical architecture paper** | [**Current (`v2.0.0-alpha.4`): `docs/paper.md`**](docs/paper.md) · [`v1.0` Paper PDF (`docs/agent-sot-v1-paper.pdf`, archived)](docs/agent-sot-v1-paper.pdf) |
 | **Review empirical testbeds & benchmarks** | [`docs/empirical.md`](docs/empirical.md) — White Rose CCS cycles, Phase 1–3 stress tests & latency tables |
 | **Review SOC 2 controls mapping** | [`docs/soc2-mapping.md`](docs/soc2-mapping.md) — Trust Services Criteria mapping (agent-SoT vs host responsibilities & gaps) |
-| **See known gaps & roadmap** | [`docs/known-gaps.md`](docs/known-gaps.md) — 69 real-world engineering edge cases (30 handled / 23 partial / 16 gap as of v1.8.0) and the v2 roadmap |
+| **See known gaps & roadmap** | [`docs/known-gaps.md`](docs/known-gaps.md) — 85 real-world engineering edge cases (40 handled / 21 partial / 24 gap as of v2.0.0-alpha.4) and the v2 roadmap |
 | **Read the v2 design proposal (RFC)** | [`docs/design/v2-proposal.md`](docs/design/v2-proposal.md) — quantities, coexisting stages, bi-temporal facts, project books, phase-gate handovers & derived observations (open for comment) |
 | **Watch the 21-episode build series** | [Episode Index (`docs/episodes/README.md`)](docs/episodes/README.md) — 21 narrated HD clips hosted on GitHub Releases |
 
@@ -68,7 +68,7 @@ SOT_SIGNING_KEY="$KEY" python3 sot.py --root ./flight-sot verify --anchor ../fli
 python3 sot.py --root ./flight-sot sync --pull http://127.0.0.1:8765/mcp --token "$SOT_MCP_TOKEN"   # verified delta replication
 ```
 
-The MCP server exposes **27 tools**, **8 resources**, **9 resource templates** (including `sot://context-pack/{subject}`), and **4 prompts**. HTTP mode uses an RWLock for parallel readers, bearer-token auth, an Origin allowlist, session TTLs, request-size caps, and race-free SSE `Last-Event-ID` replay with initial-connect auto-flush.
+The MCP server exposes **35 tools** in the `full` profile (the default in alpha) or **10 tools** in the `lean` profile, plus **8 resources**, **9 resource templates** (including `sot://context-pack/{subject}`), and **4 prompts**. HTTP mode uses an RWLock for parallel readers, bearer-token auth, an Origin allowlist, session TTLs, request-size caps, and race-free SSE `Last-Event-ID` replay with initial-connect auto-flush.
 
 ### 3. Explore the bundled example fixtures & run tests
 
@@ -82,7 +82,7 @@ python3 sot.py view view.agent_brief --role energy_modeler
 python3 sot.py validate --strict --since evt-0226       # hash chain + referential + schema checks
 python3 sot.py check-stale --active-only                # calc bindings whose inputs changed
 python3 sot.py --root fixtures/microgrid validate --strict
-python3 -m unittest discover -s tests -q                # full stdlib test suite (85/85)
+python3 -m unittest discover -s tests -q                # full stdlib test suite (219/219)
 ```
 
 > **Note on `--since evt-0226`:** On `fixtures/brenham-house/`, 12 early bootstrap events (`evt-0051`–`evt-0061`, `evt-0073`) predate mandatory evidence recording. `--since evt-0226` validates the full hash chain while scoping strict evidence warnings to events after that cutoff. Both `fixtures/microgrid/` and fresh `sot.py init` stores pass `validate --strict` from `evt-0001`.
@@ -99,7 +99,7 @@ python3 -m unittest discover -s tests -q                # full stdlib test suite
 | **Context packs & delta** | Token-budgeted neighborhood briefs (`context-pack`) that preserve provenance tags and report `truncated_fields[]`, plus compact attributed `delta` feeds showing who changed what and why. |
 | **Views & domain plugins** | On-demand Markdown/JSON renderings (`views/`, `projections/`) and optional store-local `domain_plugins/` that add domain kinds, renderers, and role presets without touching core code. |
 
-See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the full design, [`docs/paper.md`](docs/paper.md) for the illustrated technical paper (current through `v1.8.0`), [`CONTRIBUTING.md`](CONTRIBUTING.md) for contributor guidelines, and [`IMPROVEMENT_LOG.md`](IMPROVEMENT_LOG.md) for the detailed 37-cycle engineering log.
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the full design, [`docs/paper.md`](docs/paper.md) for the illustrated technical paper (current through `v2.0.0-alpha.4`), [`CONTRIBUTING.md`](CONTRIBUTING.md) for contributor guidelines, and [`IMPROVEMENT_LOG.md`](IMPROVEMENT_LOG.md) for the detailed 37-cycle engineering log.
 
 ### Lifecycle Stages, Bi-Temporal Facts & Preflight (`v2.0-alpha.2`)
 
@@ -115,13 +115,13 @@ The architecture is stress-tested through live multi-agent testbeds and multi-pr
 
 - **Live 4-agent engineering testbed (`v1.4.0`–`v1.5.0`):** On branch [`testbed/white-rose-ccs`](https://github.com/lowry77880/agent-SoT/tree/testbed/white-rose-ccs/experiments/white-rose-ccs), four specialist roles worked concurrently against contradictory UK CCS FEED documents (56 concurrent events in Cycle 2 with 0 collisions), driving canonical `field_provenance`, monotonic-repair predicates, `on_write` guards, and a 65.3% smaller attributed `delta`.
 - **10-agent HTTP/SSE storms & 1,050+ event scale (`v1.1.0`–`v1.3.0`):** 100% invariant pass rate across 188 concurrent ops, up to **16.6×** p99 speedup under RWLock, **9.0×** p99 `simulate` speedup at scale, and tamper-proof delta replication.
-- **Reproducible locally:** `python3 bench.py` reproduces onboarding (~2,220 tokens, <2 KB default `schema`), 5-query contract op counts (1.6 ops/query), parallel calc recompute, context-pack token savings, and HTTP MCP latencies; **85/85** stdlib unit tests pass.
+- **Reproducible locally:** `python3 bench.py` reproduces onboarding (~2,220 tokens, <2 KB default `schema`), 5-query contract op counts (1.6 ops/query), parallel calc recompute, context-pack token savings, and HTTP MCP latencies; **219/219** stdlib unit tests pass.
 
 See [**`docs/empirical.md`**](docs/empirical.md) for the full cycle breakdowns, latency tables, and benchmark details, and [`CHANGELOG.md`](CHANGELOG.md) for release notes.
 
 ## Roadmap
 
-1. **Live multi-agent testbeds (Cycles 1–2 done → `v1.4.0` & `v1.5.0`):** Cycle 3 will turn on `on_write` provenance guards and drop a brand-new cold-start agent into the White Rose store to test handoff purely from stored state.
+1. **Live multi-agent testbeds (Cycles 1–3 done → `v1.4.0`, `v1.5.0` & `v1.8.1`):** Cycle 3 ran on `v1.8.0` with `on_write` provenance guards and tested a cold-start handoff from the stored White Rose state, using sequential role passes. All seven scenarios passed, some with friction; that friction led to fixes in `v1.8.1`. See the [Cycle 3 journal](https://github.com/lowry77880/agent-SoT/blob/testbed/white-rose-ccs/experiments/white-rose-ccs/journal/cycle-03.md).
 2. **Cross-store composition:** Linked stores (e.g., site constraints → design → schedule/budget) with verifiable cross-store references and pinned read-only dependencies.
 3. **Effortless cold-start adoption:** Keep `sot.py init` and MCP onboarding frictionless so outside builders can run `agent-SoT` on their own projects and surface new architectural gaps.
 

@@ -2,6 +2,8 @@
 
 **agent-SoT** is a zero-dependency, event-sourced engineering Source of Truth for multi-agent and human workflows.
 
+> This file is a guide for coding agents working on the agent-SoT repository itself. The store does not generate it. Agents using a store orient through that store's `manifest.json`, `discover --json`, `context-pack`, and the `may-write` preflight.
+
 ## Repo Layout
 
 - `sot.py`, `sot_pkg/` — CLI entrypoint (`python3 sot.py <cmd> ...`) and stdlib-only core package.
@@ -23,7 +25,8 @@ Invariants are enforced by tests and CI; follow the failure message when one is 
 - Fixture ledgers and proofs stay intact — `tests/test_repo_invariants.py::TestRepoInvariants.test_fixture_stores_integrity`
 - Stdlib-only core — `tests/test_repo_invariants.py::TestRepoInvariants.test_stdlib_only_imports`
 - Python 3.10–3.13 compatibility — CI matrix in `.github/workflows/tests.yml`
-- Module size (<700 lines) — `tests/test_sot.py::TestHouseSoT.test_cycle34_cli_split_reexports`
+- Module size (<700 lines, with 5 grandfathered exceptions listed below) — `tests/test_sot.py::TestHouseSoT.test_cycle34_cli_split_reexports`
+  - Five grandfathered modules in `sot_pkg/` exceed that limit and may not grow beyond their recorded caps: `governance.py` (2,441 lines), `core.py` (1,346), `quantities.py` (1,112), `views.py` (1,097), and `predicates.py` (775). `quantities.py` was new in `v2.0.0-alpha.1`, after the 700-line rule was introduced, and was grandfathered rather than split.
 - v1 `discover`/`context-pack` output unchanged unless v2 is opted into — `tests/test_repo_invariants.py::TestRepoInvariants.test_v1_golden_outputs`
 
 ## Manual Rules

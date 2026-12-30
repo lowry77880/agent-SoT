@@ -1,5 +1,7 @@
 # Empirical Verification & Benchmarks (`v1.0.0` → `v1.5.0`)
 
+> **Version note:** This page preserves historical results through `v1.5.0`. The current release is `v2.0.0-alpha.4` (35 MCP tools in the full profile, 10 in lean; 219 passing tests). See the [changelog](../CHANGELOG.md) and the [integrated technical paper](paper.md) for later results.
+
 `agent-SoT` evolves strictly through empirical multi-agent testing rather than speculation. This page collects the live testbed findings, multi-process concurrency benchmarks, scale benchmarks, and local reproduction commands referenced from the [README](../README.md).
 
 - **Releases:** [`v1.5.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.5.0) · [`v1.4.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.4.0) · [`v1.3.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.3.0) · [`v1.2.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.2.0) · [`v1.1.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.1.0) · [`v1.0.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.0.0) (see [`CHANGELOG.md`](../CHANGELOG.md) for full details)

@@ -651,7 +651,7 @@
         const intact = snap && snap.validation && snap.validation.hash_chain_intact;
         pill.textContent = (intact ? "Hash chain intact · " : "Chain warning · ") + (snap ? snap.counts.events + " events" : "");
       } else {
-        pill.textContent = "agent-SoT v" + (ENGINE.engine_version || "1.8.0");
+        pill.textContent = "agent-SoT v2.0.0-alpha.4";
       }
     }
 
@@ -1164,7 +1164,7 @@
         html += '<div class="nav-group-label">Technical Reference</div>';
         html += '<button type="button" class="nav-item' + (STATE.tab === "contract" ? " active" : "") + '" data-tab="contract"><span>Agent Contract &amp; Schemas</span><span class="nav-count">' + esc((ENGINE.schemas || []).length) + "</span></button>";
         nav.innerHTML = html;
-        footer.innerHTML = "<strong>agent-SoT v" + esc(ENGINE.engine_version || "1.7.1") + "</strong><br>Zero-dependency Python stdlib<br>Built: " + esc(PAYLOAD.generated_at_label);
+        footer.innerHTML = "<strong>agent-SoT v2.0.0-alpha.4</strong><br>Zero-dependency Python stdlib<br>Viewer content: v" + esc(ENGINE.engine_version || "1.7.1") + "<br>Built: " + esc(PAYLOAD.generated_at_label);
         return;
       }
 
@@ -1303,7 +1303,7 @@
       return (
         // HERO
         '<section class="hero-explainer">' +
-          '<div class="hero-eyebrow">Human Guide · agent-SoT v' + esc(ENGINE.engine_version || "1.7.1") + "</div>" +
+          '<div class="hero-eyebrow">Human Guide · agent-SoT v2.0.0-alpha.4</div>' +
           "<h1>One shared record that AI agents can safely edit—even when sources disagree</h1>" +
           '<p class="hero-lead">The code in this repository is built for AI agents. This page explains the <strong>data architecture</strong> for humans in about five minutes: what problem it solves, how a change moves through the system, and real moments where it caught conflicts and safety risks.</p>' +
           '<div class="hero-actions">' +
@@ -1420,7 +1420,7 @@
           '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px">' +
             '<button type="button" class="btn-primary" data-open-evolution="1">Step through the evolution (' + esc(EVOLUTION.length) + ' milestones) →</button>' +
             '<a class="walk-btn" href="https://github.com/lowry77880/agent-SoT/blob/main/docs/episodes/README.md" target="_blank" rel="noopener">Watch the 21-episode build series</a>' +
-            '<a class="walk-btn" href="https://github.com/lowry77880/agent-SoT/blob/main/docs/paper.md" target="_blank" rel="noopener">Read the technical paper (v1.8)</a>' +
+            '<a class="walk-btn" href="https://github.com/lowry77880/agent-SoT/blob/main/docs/paper.md" target="_blank" rel="noopener">Read the technical paper (v2.0.0-alpha.4)</a>' +
             '<a class="walk-btn" href="https://github.com/lowry77880/agent-SoT/blob/main/docs/empirical.md" target="_blank" rel="noopener">View empirical benchmarks</a>' +
           "</div>" +
           '<div class="timeline">' +

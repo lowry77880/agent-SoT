@@ -1,10 +1,10 @@
-# House Source of Truth — v0 Architecture
+# agent-SoT Architecture (`v2.0.0-alpha.4`)
 
 ## Purpose
 
-A central, agent-optimized source of truth (SoT) for house design and construction. The case study is a high-performance single-family house of about 3,500 sq ft, single-story, in a hot-humid climate: Washington County, TX, IECC Climate Zone 2A. The patterns are meant to carry over to other hard-science and engineering work.
+A central, agent-optimized, domain-neutral source of truth (SoT) data architecture for hard-science and engineering work. The house design and construction store (`fixtures/brenham-house/`) is only one test case and supplies most of the examples below: a high-performance single-family house of about 3,500 sq ft, single-story, in a hot-humid climate (Washington County, TX, IECC Climate Zone 2A). `python3 sot.py init` creates a clean store for any domain.
 
-The design goal is that an agent (architect, structural engineer, energy modeler, homeowner, general contractor, inspector) can join with no prior context and, in one or two reads, learn what exists, what is settled, what is stale, and what it is allowed to do. It should be able to do this without parsing a monolith or an opaque CAD binary.
+The design goal is that an agent in any role (in the house test case: architect, structural engineer, energy modeler, homeowner, general contractor, inspector) can join with no prior context and, in one or two reads, learn what exists, what is settled, what is stale, and what it is allowed to do. It should be able to do this without parsing a monolith or an opaque CAD binary.
 
 ## 1. Event sourcing: the log is the only primary record
 
@@ -41,7 +41,7 @@ The status vocabulary is **`Preliminary` → `Calculated` → `Verified`**. Prov
 
 - **Preliminary**: proposed, assumed or awaiting analysis. This is the default for `propose`.
 - **Calculated**: produced or confirmed by an external deterministic calculation. `bind-calc --result ...` and `--record-run` set this status.
-- **Verified**: checked by a role that holds the `verify` permission (architect, structural engineer, inspector, code official). The CLI refuses `Verified` from other roles.
+- **Verified**: checked by a role that holds the `verify` permission (in the house test case: architect, structural engineer, inspector, code official). The CLI refuses `Verified` from other roles.
 
 Every status is carried by the event that set it, so the status history can be reconstructed from the log. Code-derived requirement layers stay `Preliminary` until the governing code edition and the cited text have been checked against primary sources.
 
@@ -55,7 +55,7 @@ Every status is carried by the event that set it, so the status history can be r
 
 ## 5. Layered requirements with explicit overrides
 
-Requirement entities hold a chain of layers, ordered from lowest to highest precedence:
+Requirement entities hold a chain of layers, ordered from lowest to highest precedence. A fresh store uses the generic layers `regulatory` → `policy` → `owner` → `delivery`, configurable in `manifest.json`. The house test case uses:
 
 `national_code` (IRC/IECC) → `state_local` (Texas / Washington County / county-seat amendments) → `owner` (homeowner requirements) → `builder` (builder practices)
 
@@ -79,7 +79,7 @@ See `sot.py view requirements --input-set permit-basis-v0`.
 
 ## 6. External deterministic calculations and staleness
 
-Engines stay outside the store. Examples are structural sizing, envelope UA, Manual J-equivalent loads, HVAC capacity, electrical loads, cost estimates and code checks. The store records a **binding**:
+Engines stay outside the store. Examples from the house test case are structural sizing, envelope UA, Manual J-equivalent loads, HVAC capacity, electrical loads, cost estimates and code checks. The store records a **binding**:
 
 `input_set` + `engine{name, version}` + `inputs` (selectors such as `kind:assembly`, `id:...`, `tag:...`, `requirements`) + `input_set_hash` + `input_hash` + `result` (inline, pointer, or `null` placeholder) + `run_state` (`pending_run` | `complete` | `failed`) + `status`, plus the full run history.
 
@@ -127,7 +127,7 @@ Supporting commands: `validate`, `resolve`, `check-stale`, `project` (an alias o
 
 Permissions are an advisory contract for cooperating agents, enforced by role name. They are not a security boundary. See `manifest.json → permissions_by_role`.
 
-## 10. Role-play workflow
+## 10. Role-play workflow (house test case)
 
 1. The **architect** seeds the project, assemblies, requirement layers and `permit-basis-v0`, and defines the view specs.
 2. The **homeowner** and **general contractor** contribute requirement layers through their own events, including declared overrides. Resolution shows which layer wins and why.
@@ -136,9 +136,9 @@ Permissions are an advisory contract for cooperating agents, enforced by role na
 5. The **inspector** or **code official** moves checked facts to `Verified` with `status.changed`.
 6. Scenario sets branch from a basis so options can be compared, each with its own bound calculations.
 
-## 11. Generalizing beyond houses
+## 11. Using the architecture in any domain
 
-None of the core machinery is specific to houses:
+None of the core machinery is specific to houses or to any other fixture:
 - an append-only, hash-chained event log with provenance and causal links
 - materialized state
 - immutable, content-hashed named input sets
@@ -149,7 +149,9 @@ None of the core machinery is specific to houses:
 
 For another engineering domain, only these change: the entity `kind` vocabulary, the requirement layer names (for example regulation → standard → client → manufacturer), the renderers, and the external engines.
 
-## 12. Known v0 limits
+## 12. Known limits
+
+The boundaries below were recorded for the original design. See [`docs/known-gaps.md`](docs/known-gaps.md) for the current list.
 
 - Requirement comparison handles numbers and allowed sets. Nominal text values count as incomparable unless they are equal.
 - Permissions are advisory.
@@ -177,5 +179,18 @@ For another engineering domain, only these change: the entity `kind` vocabulary,
 
 - **Identity binding & fail-closed authority:** HTTP MCP `--principals-file` binds Bearer tokens to server-side `{actor, role}` principals and stamps `actor_assurance: token_bound` (`self_asserted` on CLI/stdio). Configured-but-missing/invalid policy files fail closed. Separation of duties blocks self-approval of CRs/waivers and self-resolution of conflicts. Optional HTTP `--audit-log` logs read/write access as JSONL.
 - **Scoped change control & composable baselines:** CRs authorize only declared target fields (`cr create --fields` / `approved_fields`), overlapping open CRs are detected, rejected partial CRs flag cleanup in `view suspect`, and multiple active discipline baselines (`--discipline`, `--subjects`) compose rather than overriding each other. Optimistic concurrency via `--expected-version` / `--if-match` (opt-in `require_expected_version: enforce`).
-- **Scoped operating-case waivers (`sot_pkg/waivers.py`):** First-class `waiver.granted` / `waiver.closed` events scoped to requirement version, operating/load `case` (`normal` / `max` / `upset`), target subject/field, pinned basis (calc binding + required/actual values + source revisions), linked `conditions[]` requirements, expiry, and mandatory `residual_risk`. Exposed via `sot.py waiver grant|close|list`, `view waivers`, `view traceability`, `view suspect`, and the `waiver` MCP tool (28 tools total).
+- **Scoped operating-case waivers (`sot_pkg/waivers.py`):** First-class `waiver.granted` / `waiver.closed` events scoped to requirement version, operating/load `case` (`normal` / `max` / `upset`), target subject/field, pinned basis (calc binding + required/actual values + source revisions), linked `conditions[]` requirements, expiry, and mandatory `residual_risk`. Exposed via `sot.py waiver grant|close|list`, `view waivers`, `view traceability`, `view suspect`, and the `waiver` MCP tool (28 tools total in `v1.8.0`).
 - **Fresh provenance & calc live currency:** Changed fields require refreshed `field_provenance` (warn + `stale_provenance` suspect by default; error under `require_field_provenance: strict`), and `protect_sourced_fields` validates `decision_ref` existence and blocks provenance-only downgrades. Calc bindings report `pinned_freshness` and `live_freshness` separately; live calc-bound requirements require live currency (`unverified (calc not current)`). Verifications flag on allocated-entity changes, parent requirement changes propagate to children (cycle-checked), and `impact` is transitive.
+
+## Current v2.0-alpha Extensions (v2.0.0-alpha.1–v2.0.0-alpha.4)
+
+The v2.0-alpha releases followed the v1.8.1 hotfix and added these experimental features:
+
+- **Typed quantities:** values carry units, optional tolerance and uncertainty, with dimension checks and distinct absolute and delta temperatures.
+- **Lifecycle stages and bi-temporal facts:** fields can hold coexisting stages, and events can record valid time separately from recorded time.
+- **Write preflight:** `may-write` reports whether a role may write before the agent attempts it.
+- **Foundation consolidation:** a single internal `FieldClaim` layer, governance policy stored in the event log, single-point read access control, and candidate claims that a different actor must confirm.
+- **Artifacts, dynamic sets and idempotency:** content-addressed artifacts, dynamic set-query calculation bindings, cross-field ordering predicates, and `tx_id` retries.
+- **MCP profiles:** `full` exposes 35 tools and is the default during alpha; `lean` exposes 10 tools.
+
+See [`docs/paper.md`](docs/paper.md) and [`CHANGELOG.md`](CHANGELOG.md) for details.

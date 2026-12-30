@@ -64,7 +64,7 @@ Audited cold CLI flows for `energy_modeler`, `general_contractor`, and `inspecto
 5. **P3 — Deeper engineering coverage**: Add a deterministic structural header/beam tributary sizing calc (`calcs/structural_header.py`), a parametric envelope/HVAC cost delta estimator (`calcs/cost_delta.py`), and room-level spatial entities for Cycle 2.
 
 ### Cross-Agent Cycle 2 Items (from House SoT Orchestrator / Recorder / Viewer)
-5. **Initial git commit**: Make an initial git commit on `master` in `/workspace/house-sot` so subsequent cycles have clean git history.
+5. **Initial git commit**: Make an initial git commit on `master` in the repository so subsequent cycles have clean git history.
 6. **Input-set immutability & status-hash consistency (Recorder gap log)**: Reject duplicate `input_set.defined` IDs during validation, and reconcile `status.changed` mutating pinned `input_set_hash` while calc binding `input_hash` ignores status.
 7. **Refresh `projections/*.md`**: Regenerate `projections/*.md` once `view.*` specs support `view.updated` / `"default"` input-set tracking.
 8. **`Verified` transition & builder-override disposition (Viewer v1)**: Advance at least one checked entity/calc through a `Verified` transition and explicitly document whether the builder wall-assembly override (`accepted_by_owner: null`) stays open on `permit-basis` or resolves in a scenario.
