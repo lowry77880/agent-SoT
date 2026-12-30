@@ -57,6 +57,18 @@ def governance_v2_orientation_summary(st):
     return out
 
 
+def attach_v2_orientation(payload, st):
+    """Attach optional v2 orientation blocks (governance_v2 + coverage_warnings) when present."""
+    gv2 = governance_v2_orientation_summary(st)
+    if gv2:
+        payload["governance_v2"] = gv2
+    from .coverage import store_coverage_warnings
+    cov_w = store_coverage_warnings(st)
+    if cov_w:
+        payload["coverage_warnings"] = cov_w
+    return payload
+
+
 def render_gov_v2_brief_lines(st):
     """Return markdown lines for agent_brief when v2 governance entities exist, else []."""
     summary = governance_v2_orientation_summary(st)

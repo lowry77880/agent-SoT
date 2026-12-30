@@ -65,6 +65,10 @@ def _has_open_hold(st, entity_id, entity_body):
             summ = str(iss.get("summary") or "").lower()
             if cat == "hold" or "hold" in (iss.get("tags") or []) or summ.startswith("hold:") or "[hold]" in summ:
                 return True
+    # Check first-class hold_item entities via gov_rules.blocking_hold_items (FR-25 blocks[])
+    from .gov_rules import blocking_hold_items
+    if blocking_hold_items(st, entity_id):
+        return True
     # Forward-compatible check for hold_item / hold entities from governance branch
     for other_id, other in (st.get("entities") or {}).items():
         if other_id == entity_id or not isinstance(other, dict):
@@ -233,11 +237,16 @@ def compute_entity_coverage_warnings(st, entity_id, entity_body, status_flags=No
         })
 
     if status_flags and "held" in status_flags:
-        warnings.append({
+        from .gov_rules import blocking_hold_items
+        bholds = [hid for hid, _ in blocking_hold_items(st, entity_id)]
+        w = {
             "code": "entity_held",
             "entity_id": entity_id,
             "message": f"{entity_id} has an active HOLD; values may be subject to change pending hold clearance.",
-        })
+        }
+        if bholds:
+            w["hold_ids"] = bholds
+        warnings.append(w)
 
     if status_flags and "conflicted" in status_flags:
         warnings.append({

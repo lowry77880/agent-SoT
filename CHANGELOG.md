@@ -13,6 +13,26 @@ All notable changes to `agent-SoT` are documented in this file.
 ### Changed
 - **Repository invariants enforced by tests:** added checks for stdlib-only core imports, SHA-256/byte-length goldens for v1 `discover` and `context-pack` output, and integrity of every fixture store. Extended the module-size check to all core modules (legacy oversized modules may not grow) and shortened `AGENTS.md` to point to the enforcing tests.
 
+## [2.0.0-beta.1] - 2026-12-30
+
+First **v2.0-beta** release, merging the clean-room governance (`feat/cr-governance`) and read-path/ingestion (`feat/cr-reads`) upgrades into `main` with full v1 golden and line-cap compatibility (275 tests passing).
+
+### Added
+- **Clean-room governance layer (`sot_pkg/gov_rules.py`, `sot_pkg/gov_principals.py`, `sot_pkg/gov_cli.py`, `sot_pkg/handover.py`):**
+  - First-class `rejected_alternative` entities with `reopen_conditions[]` and `sot.py handover` phase-handover brief integration (FR-16).
+  - First-class `hold_item` entities with write- and verification-enforced `blocks[]` (FR-25).
+  - Token-bound `human`-vs-`agent` principal enforcement with out-of-band `events/security_audit.jsonl` bypass logging (FR-22).
+  - Multi-org `interface_boundary` dual-party approvals (FR-08) and per-subsystem `maturity_level` / `completed_gates[]` tracking (FR-26).
+  - White Rose FEED governance fixture in `fixtures/white-rose-governance/`.
+- **Clean-room read-path & ingestion upgrades (`sot_pkg/read_status.py`, `sot_pkg/coverage.py`, `sot_pkg/aliases.py`, `sot_pkg/caveats.py`, `sot_pkg/context_values.py`, `sot_pkg/checkpoints.py`, `sot_pkg/idempotency.py`, `sot_pkg/units_builtin.py`, `sot_pkg/cli_cr_reads.py`):**
+  - Inline `status_flags` (`stale`, `conflicted`, `held`, `candidate-only`, `superseded`) and `coverage_warnings[]` on point reads and enriched `query --full` / `batch-get`.
+  - Per-page `artifact-coverage record/show` tracking (`text_parsed`, `table_parsed`, `visual_parsed`, `unparsed_image_only`).
+  - Entity `aliases[]` with typo resolution, split concentration (`mol_frac`/`mass_frac`/`vol_frac`) and power (`MWe`/`MWth`) dimensions, inline `caveats[]`, `$context_values`, durable `workspace` save/resume checkpoints, and canonical payload-hash `tx_id` idempotency across mutating commands.
+- **Cross-branch integration (`tests/test_cr_integration.py`):**
+  - Point-read `status_flags` now derive `held` (and `hold_ids` in `coverage_warnings`) directly from open `hold_item` `blocks[]`.
+  - `discover` (`--json` and text) surfaces `rejected_alternatives` and store-wide `coverage_warnings` together while preserving 0-byte v1 goldens on legacy stores.
+  - `--tx-id` idempotency and payload-hash conflict detection cover governance commands (`rejected-alt`, `maturity`, `hold`, `interface`).
+
 ## [2.0.0-alpha.4] - 2026-12-29
 
 Final pre-release of the **v2.0-alpha** series (completing all Increment 1–4 alpha milestones; full backward compatibility with v1 stores and 0 B delta on v1 `discover`/`context-pack`).

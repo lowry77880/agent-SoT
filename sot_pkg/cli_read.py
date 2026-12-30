@@ -267,6 +267,18 @@ def cmd_discover(a):
         if a.role not in perms:
             raise SotError(f"unknown role '{a.role}'")
         print(f"you are acting as '{a.role}'; permitted: " + ", ".join(o for o in OPS5 + ["verify"] if o in perms[a.role]))
+    from .handover import governance_v2_orientation_summary
+    from .coverage import store_coverage_warnings
+    _gv2 = governance_v2_orientation_summary(st)
+    if _gv2 and _gv2.get("rejected_alternatives"):
+        print(f"rejected_alternatives ({len(_gv2['rejected_alternatives'])}):")
+        for _ra in _gv2["rejected_alternatives"]:
+            print(f"  - {_ra['subject']} ({_ra['phase']}, {_ra['decision_ref']}): {_ra['option']}")
+    _cov_w = store_coverage_warnings(st)
+    if _cov_w:
+        print(f"coverage_warnings ({len(_cov_w)}):")
+        for _cw in _cov_w:
+            print(f"  - {_cw['entity_id']}: {_cw['message']}")
     reads = []
     if os.path.exists(os.path.join(core.ROOT, "views", "index.json")):
         reads.append("views/index.json")

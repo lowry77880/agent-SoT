@@ -1,8 +1,8 @@
-# agent-SoT v2.0.0-alpha.4: Designing a Data Architecture for Stateless, Token-Metered AI Agents
+# agent-SoT v2.0.0-beta.1: Designing a Data Architecture for Stateless, Token-Metered AI Agents
 
 **Authors:** Tim Lowry & the Agent-SoT Multi-Agent Experiment  
 **Date:** December 28, 2026 (updated December 30, 2026)  
-**Release:** `v2.0.0-alpha.4` (`575998e`), integrating the `v1.0.0` baseline (`27aff79`) and subsequent releases (219/219 tests; 98/98 in `v1.7.0`) · *[Archived v1.0 PDF (`agent-sot-v1-paper.pdf`, through `v1.3.0`)](./agent-sot-v1-paper.pdf)*  
+**Release:** `v2.0.0-beta.1`, integrating the `v1.0.0` baseline (`27aff79`) and subsequent releases (275/275 tests; 98/98 in `v1.7.0`) · *[Archived v1.0 PDF (`agent-sot-v1-paper.pdf`, through `v1.3.0`)](./agent-sot-v1-paper.pdf)*  
 **Repository:** [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT)  
 **License:** MIT License  
 
@@ -350,7 +350,7 @@ Every phase records four standardized metrics for open, reproducible comparison:
 git clone https://github.com/lowry77880/agent-SoT.git
 cd agent-SoT
 
-# Verify the full test suite (current main: 243/243; 98/98 in v1.7.0; 53/53 in v1.0.0 baseline) and run benchmarks
+# Verify the full test suite (current main: 275/275; 98/98 in v1.7.0; 53/53 in v1.0.0 baseline) and run benchmarks
 python3 -m unittest discover -s tests
 python3 bench.py
 

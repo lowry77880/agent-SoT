@@ -41,6 +41,7 @@ _MUTATING_CMDS = frozenset({
     "confirm-candidate", "reject-candidate", "define-unit", "migrate-units",
     "cr", "approve", "baseline", "confirm-suspect", "waiver",
     "artifact-coverage", "alias", "context-write",
+    "rejected-alt", "hold", "interface", "maturity",
 })
 
 

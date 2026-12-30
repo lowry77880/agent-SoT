@@ -12,17 +12,17 @@ One authoritative, append-only record that agents can safely share, even when so
 
 Search is effective for finding information in source documents. For project data that changes over time and is edited by multiple agents at once, `agent-SoT` gives agents one authoritative, append-only record where newer decisions supersede older ones, every field can carry its source and provenance, rules are machine-enforced before commit, and full history stays intact for audit.
 
-**What this is not:** `agent-SoT` is a **data architecture**—not a CAD tool and not a house-design project. The bundled fixtures (`fixtures/brenham-house/`, `fixtures/microgrid/`, `fixtures/governance-demo/`, `fixtures/alpha4-demo/`, and the `testbed/white-rose-ccs` branch) are example projects used solely to demonstrate and stress-test the core architecture on real engineering data. `sot.py init` creates a clean, domain-neutral store for any field.
+**What this is not:** `agent-SoT` is a **data architecture**—not a CAD tool and not a house-design project. The bundled fixtures (`fixtures/brenham-house/`, `fixtures/microgrid/`, `fixtures/governance-demo/`, `fixtures/alpha4-demo/`, `fixtures/white-rose-governance/`, and the `testbed/white-rose-ccs` branch) are example projects used solely to demonstrate and stress-test the core architecture on real engineering data. `sot.py init` creates a clean, domain-neutral store for any field.
 
 ## Start Here
 
 | If you want to… | Go here |
 | --- | --- |
 | **Try it in 60 seconds** (Python 3 stdlib only) | [Quickstart](#quickstart) — spin up a blank store or inspect the bundled example fixtures |
-| **Connect an AI agent via MCP** (stdio or HTTP/SSE) | [Minimal MCP Setup](#2-connect-an-agent-via-mcp) — `--mcp-profile full` (35 tools, default in alpha) or `--mcp-profile lean` (10 core verbs, 87% smaller schema; recommended) — `v2.0.0-alpha.4` completes `v2.0-alpha` with content-addressed artifacts, dynamic set-query calc bindings, cross-field ordering predicates, and `tx_id` idempotency |
+| **Connect an AI agent via MCP** (stdio or HTTP/SSE) | [Minimal MCP Setup](#2-connect-an-agent-via-mcp) — `--mcp-profile full` (35 tools, default in alpha) or `--mcp-profile lean` (10 core verbs, 87% smaller schema; recommended) — `v2.0.0-beta.1` adds clean-room governance (rejected alternatives, enforced hold items, token-bound human/agent principals, dual-party interfaces, subsystem maturity) and read-path upgrades (inline `status_flags`, per-page `artifact-coverage`, aliases, caveats, `$context_values`, workspace checkpoints, and payload-hash `tx_id` idempotency) |
 | **Understand the architecture in 5 minutes** | [Live Interactive Viewer](https://lowry77880.github.io/agent-SoT/viewer.html) — plain-English human guide, interactive 8-step walkthrough, glossary, and live example stores |
 | **Step through the evolution** | [Interactive Evolution Page](https://lowry77880.github.io/agent-SoT/viewer.html#page=evolution&step=1) — 26 milestones from Cycle 1 to `v1.8.0` with original episode slides and release cards |
-| **Read the technical architecture paper** | [**Current (`v2.0.0-alpha.4`): `docs/paper.md`**](docs/paper.md) · [`v1.0` Paper PDF (`docs/agent-sot-v1-paper.pdf`, archived)](docs/agent-sot-v1-paper.pdf) |
+| **Read the technical architecture paper** | [**Current (`v2.0.0-beta.1`): `docs/paper.md`**](docs/paper.md) · [`v1.0` Paper PDF (`docs/agent-sot-v1-paper.pdf`, archived)](docs/agent-sot-v1-paper.pdf) |
 | **Review empirical testbeds & benchmarks** | [`docs/empirical.md`](docs/empirical.md) — White Rose CCS cycles, Phase 1–3 stress tests & latency tables |
 | **Review SOC 2 controls mapping** | [`docs/soc2-mapping.md`](docs/soc2-mapping.md) — Trust Services Criteria mapping (agent-SoT vs host responsibilities & gaps) |
 | **See known gaps & roadmap** | [`docs/known-gaps.md`](docs/known-gaps.md) — 85 real-world engineering edge cases (40 handled / 21 partial / 24 gap as of v2.0.0-alpha.4) and the v2 roadmap |

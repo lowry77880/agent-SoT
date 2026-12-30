@@ -34,7 +34,7 @@ VOLATILE_EVENT_KEYS = frozenset({
 })
 
 _NON_SEMANTIC_CLI_KEYS = frozenset({
-    "root", "fn", "tx_id", "dry_run", "expected_head", "expected_subject_version", "expected_version",
+    "root", "fn", "tx_id", "dry_run", "expected_head", "expected_subject_version", "expected_version", "principal_token", "principals_file",
 })
 
 _ACTIVE_TX_ID = None

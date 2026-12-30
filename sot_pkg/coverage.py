@@ -26,6 +26,7 @@ __all__ = [
     "merge_page_coverage",
     "summarize_page_coverage",
     "find_related_coverage_warnings",
+    "store_coverage_warnings",
 ]
 
 PAGE_COVERAGE_STATES = (
@@ -194,6 +195,32 @@ def find_related_coverage_warnings(st, entity_id, entity_body):
                 "coverage_ratio": summ["coverage_ratio"],
                 "message": (
                     f"Referenced source {other_id} has {len(summ['unparsed_pages'])}/{summ['total_pages']} "
+                    f"unparsed_image_only page(s): {summ['unparsed_pages']}"
+                ),
+            })
+    return warnings
+
+
+def store_coverage_warnings(st):
+    """Return store-wide coverage_warnings[] for entities with unparsed_image_only pages."""
+    warnings = []
+    for eid, ent in sorted((st.get("entities") or {}).items()):
+        data = ent.get("data") if isinstance(ent, dict) else None
+        if not isinstance(data, dict):
+            continue
+        pcov = data.get("page_coverage")
+        if not isinstance(pcov, list) or not pcov:
+            continue
+        summ = summarize_page_coverage(pcov)
+        if summ["has_unparsed"]:
+            warnings.append({
+                "code": "unparsed_artifact_pages",
+                "entity_id": eid,
+                "unparsed_pages": summ["unparsed_pages"],
+                "total_pages": summ["total_pages"],
+                "coverage_ratio": summ["coverage_ratio"],
+                "message": (
+                    f"{eid} has {len(summ['unparsed_pages'])}/{summ['total_pages']} "
                     f"unparsed_image_only page(s): {summ['unparsed_pages']}"
                 ),
             })

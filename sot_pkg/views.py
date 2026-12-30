@@ -316,8 +316,7 @@ def build_typed_discover_payload(st, m, index, show_all=False, role=None):
     else:
         payload["role_permissions"] = permissions
         payload["permissions_by_role"] = permissions
-    from .handover import governance_v2_orientation_summary; _gv2 = governance_v2_orientation_summary(st)
-    if _gv2: payload["governance_v2"] = _gv2
+    from .handover import attach_v2_orientation; attach_v2_orientation(payload, st)
     return payload
 def _p(prov):
     return f"{prov['role']}/{prov['actor']} @ {prov['timestamp']}"
