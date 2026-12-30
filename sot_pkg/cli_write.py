@@ -2,6 +2,7 @@
 
 Split out of cli.py in Cycle 34; re-exported by sot_pkg.cli."""
 import argparse
+import copy
 import json
 import os
 import re
@@ -356,10 +357,16 @@ def cmd_bind_calc(a):
     eng_obj = {"name": a.tool, "version": a.tool_version}
     if tool_path:
         eng_obj["path"] = tool_path
+    def _jarg(v): return None if not v else (v if isinstance(v, dict) else json.loads(open(v[1:], encoding="utf-8").read() if v.startswith("@") else v))
+    in_contracts, out_contract = _jarg(getattr(a, "input_contracts", None)), _jarg(getattr(a, "output_contract", None))
     payload = {"purpose": a.purpose or "", "engine": eng_obj,
                "inputs": selectors, "expects": a.expects if a.expects is not None else (st["bindings"][a.id].get("expects", []) if record_run and a.id in st["bindings"] else []), "input_set_hash": snap["input_set_hash"],
                "input_hash": sha(select_inputs(snap, selectors, st=st, exclude_binding_id=a.id)),
                "run_state": "complete" if result is not None else "pending_run", "result": result}
+    if in_contracts is not None:
+        payload["input_contracts"] = in_contracts
+    if out_contract is not None:
+        payload["output_contract"] = out_contract
     if respect_leases_enabled(getattr(a, "respect_leases", False)):
         enforce_leases([a.id], a.actor or f"{a.role}.agent")
     ev = {"type": etype, "subject": a.id, "actor": a.actor or f"{a.role}.agent", "role": a.role,
@@ -398,21 +405,22 @@ def cmd_validate(a):
     if not errors:
         materialize(st)
         materialized = True
-    _pfx = "[info:legacy-provenance] "
-    info_notices, blocking_warnings = [w for w in warnings if w.startswith(_pfx)], [w for w in warnings if not w.startswith(_pfx)]
+    _ip = ("[info:legacy-provenance] ", "[info:unitless] ")
+    _strip_info = lambda w: next((w[len(p):] for p in _ip if w.startswith(p)), w)
+    info_notices, blocking_warnings = [w for w in warnings if w.startswith(_ip)], [w for w in warnings if not w.startswith(_ip)]
     ok = (not errors) and (not strict or not blocking_warnings)
     if as_json:
         active_b = sum(1 for b in st["bindings"].values() if not b.get("retired"))
         out = {"ok": ok, "strict": strict, "since": since_id, "events": state_head(st)[3], "entities": len(st["entities"]),
                "input_sets": len(st["input_sets"]), "bindings_active": active_b, "bindings_retired": len(st["bindings"]) - active_b,
                "views": len(st["views"]), "issues_open": len(open_issues(st)), "issues_resolved": len(resolved_issues(st)),
-               "errors": errors, "warnings": warnings, "info": [w[len(_pfx):] for w in info_notices],
+               "errors": errors, "warnings": warnings, "info": [_strip_info(w) for w in info_notices],
                "blocking_warnings_count": len(blocking_warnings), "legacy_warnings_count": len(legacy_warnings),
                "hash_chain_intact": not any("hash" in e or "prev_hash" in e for e in errors), "materialized": materialized}
         print(json.dumps(out, indent=2, ensure_ascii=False))
         return 0 if ok else 1
     for w in blocking_warnings: print("WARN  " + w)
-    for iw in info_notices: print("INFO  " + iw[len(_pfx):])
+    for iw in info_notices: print("INFO  " + _strip_info(iw))
     for e in errors: print("ERROR " + e)
     leg_note = f" ({len(legacy_warnings)} legacy <= {since_id} omitted)" if since_id else ""
     info_note = f" ({len(info_notices)} legacy provenance info)" if info_notices else ""

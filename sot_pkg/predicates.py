@@ -12,7 +12,10 @@ Used by simulate, propose, and validate.
 """
 import fnmatch
 
-from .core import SotError, store_code_layers
+import os
+from . import core
+from .core import SotError, read_json, store_code_layers
+from .quantities import build_unit_table, eval_quantity_predicate, is_quantity
 
 __all__ = [
     "CONSTRAINT_OPS",
@@ -79,8 +82,31 @@ def _is_num(x):
     return isinstance(x, (int, float)) and not isinstance(x, bool)
 
 
-def eval_constraint_op(actual, op, expected, found=True):
+def _load_manifest_doc():
+    mp = os.path.join(core.ROOT, "manifest.json")
+    if os.path.isfile(mp):
+        try:
+            doc = read_json(mp)
+            return doc if isinstance(doc, dict) else {}
+        except Exception:
+            return {}
+    return {}
+
+
+def eval_constraint_op_detail(actual, op, expected, found=True, unit_table=None, mdoc=None):
+    """Evaluate one single-entity predicate. Returns (status, reason_or_none) where status is pass|fail|indeterminate."""
+    if op in ("<=", "<", ">=", ">", "==", "!=") and found and (is_quantity(actual) or is_quantity(expected)):
+        res = eval_quantity_predicate(actual, op, expected, unit_table=unit_table, mdoc=mdoc)
+        return res["status"], res["reason"]
+    ok, reason = eval_constraint_op(actual, op, expected, found=found)
+    return ("pass" if ok else "fail"), reason
+
+
+def eval_constraint_op(actual, op, expected, found=True, unit_table=None, mdoc=None):
     """Evaluate one single-entity predicate (actual <op> expected). Returns (passed, reason_or_none)."""
+    if op in ("<=", "<", ">=", ">", "==", "!=") and found and (is_quantity(actual) or is_quantity(expected)):
+        res = eval_quantity_predicate(actual, op, expected, unit_table=unit_table, mdoc=mdoc)
+        return (res["status"] == "pass"), res["reason"]
     if op not in CONSTRAINT_OPS:
         return False, f"unsupported operator '{op}'"
     if op == "exists":
@@ -286,9 +312,12 @@ def parse_constraint_ref(constraint, default_field, entities):
     return None, None, None
 
 
-def _eval_ref_comparison(actual, op, ref_val, ref_label, tolerance=None):
+def _eval_ref_comparison(actual, op, ref_val, ref_label, tolerance=None, unit_table=None, mdoc=None):
     """Evaluate actual <op> ref_val for one of REF_OPS. Returns (passed, reason_or_none)."""
     sym = _REF_OP_SYMBOLS[op]
+    if is_quantity(actual) or is_quantity(ref_val):
+        res = eval_quantity_predicate(actual, sym, ref_val, unit_table=unit_table, mdoc=mdoc)
+        return (res["status"] == "pass"), res["reason"]
     tol = float(tolerance) if (_is_num(tolerance) and tolerance >= 0) else 0.0
     if op == "eq_ref":
         if tol > 0 and _is_num(actual) and _is_num(ref_val):
@@ -420,6 +449,8 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
         return []
     floor_set = set(store_code_layers()) if floors is None else set(floors)
     target_filter = set(only_targets) if only_targets is not None else None
+    unit_table = build_unit_table(st)
+    mdoc = _load_manifest_doc()
     ignore_set = set(ignore_requirements) if ignore_requirements else set()
     if bindings is None and isinstance(st, dict):
         bindings = st.get("bindings") or {}
@@ -596,7 +627,7 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
                             passed = False
                             reason = f"field is missing (expected {sym} {ref_label} ({ref_val!r}))"
                         else:
-                            passed, reason = _eval_ref_comparison(actual, op, ref_val, ref_label, tolerance=tol)
+                            passed, reason = _eval_ref_comparison(actual, op, ref_val, ref_label, tolerance=tol, unit_table=unit_table, mdoc=mdoc)
                         if not passed:
                             v = {
                                 "requirement_id": rid,
@@ -639,7 +670,7 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
                         passed = False
                         reason = f"field is missing (expected {sym} {ref_label} ({ref_val!r}))"
                     else:
-                        passed, reason = _eval_ref_comparison(actual, op, ref_val, ref_label, tolerance=tol)
+                        passed, reason = _eval_ref_comparison(actual, op, ref_val, ref_label, tolerance=tol, unit_table=unit_table, mdoc=mdoc)
                     if not passed:
                         v = {
                             "requirement_id": rid,
@@ -668,8 +699,8 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
                 ent = entities[tid]
                 edata = ent.get("data") if isinstance(ent.get("data"), dict) else {}
                 found, actual = get_dotted(edata, field)
-                passed, reason = eval_constraint_op(actual, op, expected, found=found)
-                if not passed:
+                status, reason = eval_constraint_op_detail(actual, op, expected, found=found, unit_table=unit_table, mdoc=mdoc)
+                if status != "pass":
                     v = {
                         "requirement_id": rid,
                         "layer": layer_name,
@@ -682,6 +713,9 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
                         "missing": not found,
                         "reason": reason,
                     }
+                    if status == "indeterminate":
+                        v["status"] = "indeterminate"
+                        v["indeterminate"] = True
                     if case_name:
                         v["case"] = case_name
                     if c.get("message"):

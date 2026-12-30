@@ -44,7 +44,7 @@ __all__ = [
 ]
 
 FIELD_PROVENANCE_KINDS = ("sourced", "assumed", "conflicted", "derived")
-VALUE_ORIGINS = ("specified", "designed", "calculated", "measured", "assumed")
+VALUE_ORIGINS = ("specified", "designed", "calculated", "measured", "assumed", "inferred")
 
 DEFAULT_PROVENANCE_EXEMPT_KINDS = frozenset({
     "project", "requirement", "decision", "conflict", "issue", "document", "change_request",
@@ -75,7 +75,7 @@ CANONICAL_FIELD_PROVENANCE_SCHEMA = {
             },
             "origin": {
                 "enum": list(VALUE_ORIGINS),
-                "description": "Engineering value origin (specified|designed|calculated|measured|assumed).",
+                "description": "Engineering value origin (specified|designed|calculated|measured|assumed|inferred).",
             },
             "specifier": {"type": "string"},
             "approver": {"type": "string"},

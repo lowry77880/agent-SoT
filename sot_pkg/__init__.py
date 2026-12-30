@@ -1,7 +1,8 @@
 """agent-SoT zero-dependency Python stdlib package."""
-__version__ = "1.8.1"
+__version__ = "2.0.0a1"
 
 from .core import *
+from .quantities import *
 from .plugins import *
 from .schema_check import *
 from .calcs_dag import *

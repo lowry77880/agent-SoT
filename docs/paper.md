@@ -53,7 +53,7 @@ When an engineering or operations project spans multiple specialist agents—suc
 - **Provenance & causality:** `actor`, `role`, `timestamp`, `rationale`, `evidence[]`, and causal `parents[]`.
 - **Integrity:** `prev_hash` and `hash` forming a SHA-256 chain over canonical JSON.
 
-Current state (`entities/`, `input-sets/`, `bindings/`, `views/`) is a deterministic fold (`replay`) of the log. Every materialized file carries `"materialized": true` and can be deleted and rebuilt via `sot.py materialize`. To keep replay fast as logs grow, `sot_pkg/snapshots.py` supports retired-pruned zlib v3 snapshots and verifiable sealed checkpoints with archive rotation (`checkpoint --verify|--rotate`).
+Current state (`entities/`, `input-sets/`, `bindings/`, `views/`) is a deterministic fold (`replay`) of the log. Numeric entity fields may store typed quantities `{"v": 235, "unit": "barg", "tol"?: {...}, "unc"?: {...}, "case"?: "max"}` alongside legacy bare numbers `(v2.0-alpha)`: events preserve the value *as written* for source fidelity while canonical SI values are computed deterministically on read/validation against a built-in, governed unit table (extensible via `unit.defined` / `define-unit`, with `migrate-units` upgrading legacy bare numbers under `origin: "inferred"`). Every materialized file carries `"materialized": true` and can be deleted and rebuilt via `sot.py materialize`. To keep replay fast as logs grow, `sot_pkg/snapshots.py` supports retired-pruned zlib v3 snapshots and verifiable sealed checkpoints with archive rotation (`checkpoint --verify|--rotate`).
 
 ### 2.2 Status Lifecycle & Layered Authority Model
 
@@ -65,9 +65,11 @@ Only roles holding the `verify` permission may promote a record to `Verified`; t
 
 Requirements are modeled as **layered claims** with explicit comparison directions and non-relaxable **floor layers** defined in `manifest.json`. In the residential fixture, `requirement_layers` are `["national_code", "state_local", "owner", "builder"]` with `floor_layers: ["national_code", "state_local"]`. An `owner` or `builder` layer may tighten a requirement above the regulatory floor, but any proposal that relaxes a floor layer is deterministically rejected unless the domain's authority rules permit an explicit documented override.
 
+Schemas may declare a field's physical **dimension** (and optional `absolute`/`delta` kind) in `field_schemas`, hard-rejecting wrong-dimension writes pre-commit `(v2.0-alpha)`. Requirement predicates convert compatible units automatically, enforce affine-vs-delta temperature rules (`10 °C = 50 °F`, `10 K rise = 18 °F rise`) and gauge-vs-absolute pressure bases (`barg`/`bara` require a declared `atm_ref`), compare worst-case engineering tolerance edges (`tol`), and apply ISO 14253-1 guard bands when measurement uncertainty (`unc`) is present (reporting `indeterminate` when the uncertainty band straddles a limit).
+
 ### 2.3 Deterministic DAG, Named Input Sets & Pre-Commit `simulate`
 
-Reproducible analysis requires knowing *which exact versions* of upstream entities fed a calculation. `agent-SoT` pins entity versions into immutable **named input sets** (supporting inheritance via `extends`). Calculation bindings (`calc.bound`) record the calculator name, version, input set, canonical input hash, run state, and output.
+Reproducible analysis requires knowing *which exact versions* of upstream entities fed a calculation. `agent-SoT` pins entity versions into immutable **named input sets** (supporting inheritance via `extends`). Calculation bindings (`calc.bound`) record the calculator name, version, input set, canonical input hash, run state, and output. Bindings may also declare typed `input_contracts` (dimension, `absolute`/`delta` kind, and target unit) and an `output_contract` `(v2.0-alpha)`: the engine validates kinds before execution—refusing, for example, an absolute `20 °C` reading where a heat-duty `ΔT` is required—pre-converts inputs into `typed_inputs`, and tags calc outputs with their declared units.
 
 Before committing a change, an agent calls `simulate --patch <JSON>`:
 
@@ -326,4 +328,3 @@ Following a 69-case engineering lifecycle red-team (`docs/known-gaps.md`), `v1.8
 ---
 
 *Published under the MIT License. Repository: [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT) (`v1.0.0` baseline + `v1.1.0`–`v1.7.0` empirical addendum).*
-

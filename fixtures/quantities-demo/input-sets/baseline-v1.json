@@ -1,0 +1,30 @@
+{
+  "id": "baseline-v1",
+  "kind": "baseline",
+  "title": "quantities-demo (baseline-v1)",
+  "description": "",
+  "extends": null,
+  "members": {
+    "project.quantities_demo": 1
+  },
+  "overrides": {},
+  "status": "Preliminary",
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.init",
+    "timestamp": "2026-12-29T18:09:03-06:00",
+    "rationale": "Pin initial baseline input set 'baseline-v1'.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "sot.py init"
+      }
+    ]
+  },
+  "event_id": "evt-0002",
+  "resolved_input_set_hash": "0d88cf5e2f6cefd327349a29a0b26eb6ef389f6c5926c5a7fe82a85e7df9dc17",
+  "resolved_members": {
+    "project.quantities_demo": 1
+  },
+  "materialized": true
+}

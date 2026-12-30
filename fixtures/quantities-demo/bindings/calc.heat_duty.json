@@ -1,0 +1,129 @@
+{
+  "id": "calc.heat_duty",
+  "purpose": "",
+  "input_set": "quantities-v1",
+  "engine": {
+    "name": "heat_duty",
+    "version": "1.0.0",
+    "path": "calcs/heat_duty.py"
+  },
+  "inputs": [
+    {
+      "selector": "system.cooler_hx"
+    }
+  ],
+  "expects": [],
+  "input_set_hash": "f562d45dd7777576638c983787ed5e6ad6f1ef241e7a992a273d56908019d013",
+  "input_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "run_state": "complete",
+  "status": "Calculated",
+  "result": {
+    "engine": {
+      "name": "heat_duty",
+      "version": "1.0.0"
+    },
+    "summary": {
+      "heat_duty": {
+        "v": 41.86,
+        "unit": "kW"
+      }
+    },
+    "details": {
+      "m_dot_kg_s": 1.0,
+      "cp_kJ_kgK": 4.186,
+      "dT_ddegC": 10.0
+    }
+  },
+  "runs": [
+    {
+      "event_id": "evt-0015",
+      "timestamp": "2026-12-29T18:09:04-06:00",
+      "engine": {
+        "name": "heat_duty",
+        "version": "1.0.0",
+        "path": "calcs/heat_duty.py"
+      },
+      "input_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "result": {
+        "engine": {
+          "name": "heat_duty",
+          "version": "1.0.0"
+        },
+        "summary": {
+          "heat_duty": {
+            "v": 41.86,
+            "unit": "kW"
+          }
+        },
+        "details": {
+          "m_dot_kg_s": 1.0,
+          "cp_kJ_kgK": 4.186,
+          "dT_ddegC": 10.0
+        }
+      },
+      "run_state": "complete",
+      "status": "Calculated",
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-29T18:09:04-06:00",
+        "rationale": "Compute heat duty with unit-converted inputs",
+        "evidence": [
+          {
+            "kind": "calc_run",
+            "ref": "calcs/heat_duty.py@1.0.0"
+          }
+        ]
+      }
+    }
+  ],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.agent",
+    "timestamp": "2026-12-29T18:09:04-06:00",
+    "rationale": "Bind heat-duty calc with delta-T input contract and kW output contract",
+    "evidence": [
+      {
+        "kind": "calc_spec",
+        "ref": "calcs/heat_duty.py@1.0.0"
+      }
+    ]
+  },
+  "retired": false,
+  "retired_at_event": null,
+  "superseded_by": null,
+  "history": [
+    "evt-0014",
+    "evt-0015"
+  ],
+  "input_contracts": {
+    "m_dot": {
+      "path": "system.cooler_hx.mass_flow",
+      "dimension": "mass_flow",
+      "unit": "kg/s"
+    },
+    "cp": {
+      "path": "system.cooler_hx.cp",
+      "dimension": "specific_heat",
+      "unit": "kJ/(kg*K)"
+    },
+    "dT": {
+      "path": "system.cooler_hx.temp_change",
+      "dimension": "temperature",
+      "kind": "delta",
+      "unit": "ddegC"
+    }
+  },
+  "output_contract": {
+    "heat_duty": {
+      "dimension": "power",
+      "unit": "kW",
+      "kind": "linear"
+    }
+  },
+  "freshness": "fresh",
+  "depends_on": [],
+  "stale_upstream": [],
+  "missing_expected_inputs": [],
+  "materialized": true
+}

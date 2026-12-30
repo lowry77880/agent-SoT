@@ -1,0 +1,46 @@
+{
+  "generated_from": "events/events.jsonl",
+  "log_head": "d8f09a5ec9e7914f277d1275a98270d6639617252500a23640a4972867c7bd84",
+  "head_event": "evt-0015",
+  "default_input_set": "quantities-v1",
+  "counts": {
+    "events": 15,
+    "entities": 7,
+    "input_sets": 2,
+    "input_sets_active": 1,
+    "bindings": 1,
+    "bindings_retired": 0,
+    "views": 1,
+    "issues": 0,
+    "issues_open": 0,
+    "issues_resolved": 0
+  },
+  "status_counts": {
+    "Preliminary": 10,
+    "Calculated": 1,
+    "Verified": 0
+  },
+  "entities": [
+    "assembly.transfer_pipe (assembly v2, Preliminary)",
+    "material.process_gas (material v1, Preliminary)",
+    "project.quantities_demo (project v1, Preliminary)",
+    "req.h2o_spec (requirement v1, Preliminary)",
+    "req.maop_envelope (requirement v1, Preliminary)",
+    "req.min_bore (requirement v1, Preliminary)",
+    "system.cooler_hx (system v1, Preliminary)"
+  ],
+  "input_sets": [
+    "quantities-v1 (baseline, Preliminary)"
+  ],
+  "historical_input_sets_count": 1,
+  "bindings": [
+    "calc.heat_duty [heat_duty@1.0.0] complete/fresh, Calculated"
+  ],
+  "other_set_bindings_counts": {},
+  "retired_bindings_count": 0,
+  "views": [
+    "view.agent_brief renderer=agent_brief input_set=baseline-v1"
+  ],
+  "issues": [],
+  "resolved_issues_count": 0
+}

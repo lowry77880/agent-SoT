@@ -101,6 +101,10 @@ python3 -m unittest discover -s tests -q                # full stdlib test suite
 
 See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the full design, [`docs/paper.md`](docs/paper.md) for the illustrated technical paper (current through `v1.8.0`), [`CONTRIBUTING.md`](CONTRIBUTING.md) for contributor guidelines, and [`IMPROVEMENT_LOG.md`](IMPROVEMENT_LOG.md) for the detailed 37-cycle engineering log.
 
+### Typed Quantities (`v2.0-alpha.1`)
+
+Numeric fields can store compact quantity objects (`{"v": 235, "unit": "barg", "tol": {"abs": 5}, "case": "max"}`) with optional measurement uncertainty (`unc`) kept distinct from engineering tolerance (`tol`). Values are stored as written and normalized to SI on read/validate against a built-in, governed unit table (`define-unit`). Dimension-typed `field_schemas` reject wrong-dimension writes pre-commit; absolute vs delta temperatures (`10 °C = 50 °F`, `10 K rise = 18 °F rise`) and gauge vs absolute pressures (`barg`/`bara` requiring `atm_ref`) are enforced across requirement checks and typed calculator contracts. Legacy bare numbers remain readable and upgrade via `migrate-units` (`origin: "inferred"`). Try the domain-neutral demo: `bash docs/quantities-walkthrough.sh` (`fixtures/quantities-demo/`).
+
 ## Empirical Verification & Benchmarks
 
 The architecture is stress-tested through live multi-agent testbeds and multi-process concurrency storms rather than synthetic specs alone:

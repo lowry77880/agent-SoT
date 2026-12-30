@@ -293,6 +293,18 @@ def build_typed_discover_payload(st, m, index, show_all=False, role=None):
     }
     if other_set_bindings_counts:
         payload["other_set_bindings_counts"] = dict(sorted(other_set_bindings_counts.items()))
+    from .quantities import format_quantity, is_quantity, load_field_schemas
+    custom_units = sorted((st.get("units") or {}).keys())
+    fschemas = load_field_schemas(m)
+    dim_count = sum(len(v) for v in fschemas.values() if isinstance(v, dict))
+    atm_ref = m.get("atm_ref") if isinstance(m, dict) else None
+    if custom_units or dim_count or atm_ref is not None:
+        u_summary = {"custom": len(custom_units), "dimensioned_fields": dim_count}
+        if custom_units:
+            u_summary["custom_units"] = custom_units[:12]
+        if atm_ref is not None:
+            u_summary["atm_ref"] = format_quantity(atm_ref) if is_quantity(atm_ref) else atm_ref
+        payload["units"] = u_summary
     active_leases, _ = list_leases()
     if active_leases:
         payload["active_leases"] = active_leases
@@ -457,6 +469,9 @@ def render(st, view_id, set_id=None, fmt=None, full=False):
 
 
 def _fmt_val(v):
+    from .quantities import format_quantity, is_quantity
+    if is_quantity(v):
+        return format_quantity(v)
     return v if isinstance(v, str) else canonical(v)
 
 

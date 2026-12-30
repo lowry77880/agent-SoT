@@ -4,6 +4,32 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [2.0.0-alpha.1] - 2026-12-29
+
+### Added — v2.0-alpha Increment 1: Typed Quantities (RFC Pivot 1 + S1)
+- **Typed quantity values (`sot_pkg/quantities.py`):**
+  - Entity fields may now store compact quantity objects `{"v": 235, "unit": "barg", "tol"?: {...}, "unc"?: {...}, "case"?: "max", "atm_ref"?: {...}}` alongside legacy bare numbers.
+  - Events persist quantities **as written** (source fidelity); canonical SI values are computed deterministically on read/validate/materialize against the store's governed unit table.
+  - Strict number-locale parsing (`parse_number`, `parse_quantity`) refuses ambiguous decimal-comma strings like `"1,005"` unless an explicit locale (`"comma"` or `"dot"`) is declared, and rejects string `v` on writes.
+- **Dimension-typed schemas & governed unit table:**
+  - `manifest.json` (or `schemas/fields.json`) can declare `field_schemas` by entity kind with `dimension`, optional `kind` (`absolute`|`delta`), optional `ref` (`gauge`|`absolute`), and `default_unit`. Wrong-dimension or wrong-kind writes are hard-rejected pre-commit with actionable hints.
+  - Built-in stdlib unit table covers SI + common engineering units (`bar`, `barg`, `bara`, `psi`, `psig`, `psia`, `kPa`, `MPa`, `mm`, `m`, `in`, `ft`, `degC`, `degF`, `K`, `ddegC`, `ddegF`, `dK`, `kg/h`, `t/h`, `kg/m3`, `ppm`, …).
+  - New governed `unit.defined` event, CLI `define-unit`, and MCP `define-unit` tool allow extending the unit table inside the audit log.
+- **Affine vs delta temperature & gauge/absolute pressure rules:**
+  - Absolute temperatures convert with an offset (`10 degC == 50 degF`), while delta temperatures scale only (`10 dK == 10 ddegC == 18 ddegF`).
+  - Strict arithmetic guards (`q_sub`, `q_add`, `to_si_for_mul_div`): `abs - abs -> delta`, `abs + delta -> abs`, `abs + abs -> error`, and multiplication/division forces kelvin (`K`).
+  - `barg` vs `bara` conversions require a declared `atm_ref` (store-level or per-value) or fail loudly; ambiguous neutral `bar` vs `barg`/`bara` is rejected.
+- **Tolerance worst-case & uncertainty guard-band requirement checks:**
+  - Predicates (`<=`, `<`, `>=`, `>`, `==`, `!=`, and `*_ref` ops) convert compatible units automatically and compare worst-case tolerance edges (`abs`, `rel`, `plus`/`minus`, `min`/`max`).
+  - Optional measurement uncertainty (`unc`, S1) applies ISO 14253-1 guard bands: readings whose uncertainty band straddles the limit report `status: "indeterminate"` (surfaced as a warning rather than pass or fail).
+- **Typed calculator I/O contracts:**
+  - `bind-calc` accepts optional `--input-contracts` (`dimension`, `kind`, `unit`) and `--output-contract`. `recompute` validates and pre-converts inputs into `snap["typed_inputs"]`, refuses e.g. an absolute `20 degC` where a delta temperature is required, and automatically tags calc outputs with their declared unit.
+- **Legacy migration & compact agent surfacing:**
+  - Bare numbers on dimensioned fields emit non-blocking `[info:unitless]` notices (preserving `validate --strict` parity with v1.8.1 F-23). New `migrate-units` CLI/MCP command upgrades them using schema `default_unit` and records `field_provenance.<f>.origin = "inferred"`.
+  - Compact formatting in `view`, `context-pack` summaries, opt-in `read --normalized`, and a 104-byte `units` block in `discover` (0 bytes on legacy v1 stores).
+- **Demo fixture, walkthrough & tests:**
+  - Added `fixtures/quantities-demo/`, `docs/quantities-walkthrough.sh`, and 23 regression tests in `tests/test_v2_0_alpha1.py` (136 total tests passing on Python 3.10–3.13).
+
 ## [1.8.1] - 2026-12-29
 
 ### Fixed — White Rose Cycle 3 Hotfix (F-20..F-23, F-27..F-29)

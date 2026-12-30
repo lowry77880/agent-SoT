@@ -1,0 +1,69 @@
+{
+  "id": "material.process_gas",
+  "kind": "material",
+  "history": [
+    "evt-0008"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "h2o_content": {
+          "v": 49.2,
+          "unit": "ppm",
+          "unc": {
+            "u_std": 0.55,
+            "k": 2,
+            "type": "B"
+          }
+        }
+      },
+      "title": "Process Gas Sample",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-29T18:09:03-06:00",
+        "rationale": "Record lab moisture measurement with GUM k=2 uncertainty",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "LAB-2026-041"
+          }
+        ]
+      },
+      "event_id": "evt-0008"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "h2o_content": {
+      "v": 49.2,
+      "unit": "ppm",
+      "unc": {
+        "u_std": 0.55,
+        "k": 2,
+        "type": "B"
+      }
+    }
+  },
+  "title": "Process Gas Sample",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.agent",
+    "timestamp": "2026-12-29T18:09:03-06:00",
+    "rationale": "Record lab moisture measurement with GUM k=2 uncertainty",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "LAB-2026-041"
+      }
+    ]
+  },
+  "materialized": true
+}

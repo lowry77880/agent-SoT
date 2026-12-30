@@ -30,8 +30,12 @@ def _scalars_with_truncated(d, limit=None):
         return (d if isinstance(d, (int, float, str, bool)) or d is None else None), []
     out = {}
     truncated = []
+    from .quantities import format_quantity, is_quantity
     for k in sorted(d):
         v = d[k]
+        if is_quantity(v) and (limit is None or len(out) < limit):
+            out[k] = format_quantity(v)
+            continue
         is_scalar = isinstance(v, (int, float, bool)) or v is None or (isinstance(v, str) and len(v) <= 120)
         if is_scalar and (limit is None or len(out) < limit):
             out[k] = v

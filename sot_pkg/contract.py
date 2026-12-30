@@ -103,6 +103,7 @@ def build_mcp_tools():
                 "properties": {
                     "target": {"type": "string", "description": "Entity/binding/view/issue/input_set/event ID, 'state', or omitted for full state."},
                     "input_set": {"type": "string", "default": "@head", "description": "Named input set, 'default', or '@head' (default: '@head' for latest entity versions)."},
+                    "normalized": {"type": "boolean", "default": False, "description": "Include derived normalized_si map alongside source-fidelity quantities."},
                     "role": role_prop,
                     "purpose": {"type": "string", "minLength": 1},
                 },
@@ -577,6 +578,20 @@ def build_mcp_tools():
                 },
             },
         },
+        {"name": "define-unit", "description": "Extend the store's governed unit table via a unit.defined event.",
+         "cli_usage": "python3 sot.py define-unit <unit> --dimension <dim> --scale <factor> --role <r> --rationale <why>",
+         "inputSchema": {"type": "object", "required": ["unit", "dimension", "scale", "role", "rationale"], "properties": {
+             "unit": {"type": "string", "minLength": 1}, "dimension": {"type": "string", "minLength": 1},
+             "scale": {"type": "number", "exclusiveMinimum": 0}, "si_unit": {"type": "string"},
+             "offset": {"type": "number", "default": 0.0}, "kind": {"type": "string", "enum": ["linear", "absolute", "delta"], "default": "linear"},
+             "ref": {"type": "string", "enum": ["gauge", "absolute"]}, "aliases": {"type": "string"},
+             "role": role_prop, "actor": {"type": "string"}, "rationale": {"type": "string", "minLength": 1},
+             "dry_run": {"type": "boolean", "default": False}}}},
+        {"name": "migrate-units", "description": "Upgrade legacy bare numbers on dimensioned fields using schema default_unit (origin='inferred').",
+         "cli_usage": "python3 sot.py migrate-units [--entity <id>] --role <r> [--rationale <why>] [--dry-run]",
+         "inputSchema": {"type": "object", "required": ["role"], "properties": {
+             "entity": {"type": "string"}, "role": role_prop, "actor": {"type": "string"},
+             "rationale": {"type": "string"}, "dry_run": {"type": "boolean", "default": False}}}},
     ]
 
 
@@ -632,17 +647,19 @@ def get_schema_contract(op=None, event_type=None, full=True):
     }
     if gov_cap is not None:
         caps["governance"] = gov_cap
+    if full:
+        caps["quantity_format"] = "{v, unit, tol?, unc?, case?, atm_ref?}"
     if not full:
         ev_index = {}
         for et, sch in ev_schemas.items():
             req = list(sch.get("required") or []) if isinstance(sch, dict) else []
-            ev_index[et] = req
+            ev_index[et] = req if len(req) <= 3 else (req[:2] + [f"+{len(req) - 2}"])
         return {
             "schema_version": "mcp-tool-contract/1.0",
             "mode": "summary",
             "store_version": m.get("version"),
             "store_name": m.get("name"),
-            "hint": "Use --event <type>, --op <name>, or --full.",
+            "hint": "--event/--op/--full",
             "ops": [t["name"] for t in tools],
             "events": ev_index,
             "store_capabilities": {

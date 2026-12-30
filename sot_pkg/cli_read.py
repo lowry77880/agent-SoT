@@ -315,6 +315,16 @@ def cmd_read(a):
         body = snap["entities"][target]
         if target in snap["requirements"]:
             body = dict(body, resolved=snap["requirements"][target])
+        if getattr(a, "normalized", False):
+            from .quantities import build_unit_table, normalized_entity_quantities
+            mdoc = {}
+            try:
+                mdoc = manifest()
+            except Exception:
+                pass
+            nsi = normalized_entity_quantities(body.get("data") or {}, unit_table=build_unit_table(st), mdoc=mdoc)
+            if nsi:
+                body = dict(body, normalized_si=nsi)
     elif target in st["entities"]:
         raise SotError(f"{target} exists but is not a member of input set {set_id}")
     elif target in st["bindings"]:

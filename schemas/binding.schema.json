@@ -255,6 +255,14 @@
         "type": "string"
       },
       "description": "Materialized upstream calc binding IDs whose freshness is not fresh."
+    },
+    "input_contracts": {
+      "type": "object",
+      "description": "Optional typed input contracts {var: {path, dimension, kind?, unit, required?}}."
+    },
+    "output_contract": {
+      "type": "object",
+      "description": "Optional typed output unit/kind contract {key: {dimension, unit, kind?}}."
     }
   }
 }

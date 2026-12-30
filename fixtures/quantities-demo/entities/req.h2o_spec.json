@@ -1,0 +1,73 @@
+{
+  "id": "req.h2o_spec",
+  "kind": "requirement",
+  "history": [
+    "evt-0011"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "target": "material.process_gas",
+        "constraints": [
+          {
+            "field": "h2o_content",
+            "op": "<=",
+            "value": {
+              "v": 50,
+              "unit": "ppm"
+            }
+          }
+        ]
+      },
+      "title": "Moisture Specification",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-29T18:09:03-06:00",
+        "rationale": "Moisture limit <= 50 ppm (surfaces guard-band indeterminate)",
+        "evidence": [
+          {
+            "kind": "standard",
+            "ref": "ISO-27913"
+          }
+        ]
+      },
+      "event_id": "evt-0011"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "target": "material.process_gas",
+    "constraints": [
+      {
+        "field": "h2o_content",
+        "op": "<=",
+        "value": {
+          "v": 50,
+          "unit": "ppm"
+        }
+      }
+    ]
+  },
+  "title": "Moisture Specification",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.agent",
+    "timestamp": "2026-12-29T18:09:03-06:00",
+    "rationale": "Moisture limit <= 50 ppm (surfaces guard-band indeterminate)",
+    "evidence": [
+      {
+        "kind": "standard",
+        "ref": "ISO-27913"
+      }
+    ]
+  },
+  "materialized": true
+}

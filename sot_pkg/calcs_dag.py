@@ -394,12 +394,33 @@ def _execute_calc_script(st, snap, b, fallback_calcs=None):
         if oname:
             calcs_ctx[oname] = entry
             calcs_ctx[oname.replace("-", "_")] = entry
+    from .quantities import QuantityError, build_unit_table, prepare_calc_inputs, tag_calc_outputs
+    unit_table = build_unit_table(st)
+    mdoc = {}
+    mp = os.path.join(core.ROOT, "manifest.json")
+    if os.path.isfile(mp):
+        try:
+            mdoc = core.read_json(mp)
+        except Exception:
+            mdoc = {}
     snap_for_calc = dict(snap, calcs=calcs_ctx)
+    if b.get("input_contracts"):
+        try:
+            snap_for_calc["typed_inputs"] = prepare_calc_inputs(
+                snap, b["input_contracts"], unit_table=unit_table, mdoc=mdoc
+            )
+        except QuantityError as ex:
+            return None, None, f"calc input contract error on {b['id']}: {ex}"
     proc = subprocess.run([sys.executable, script_abs], input=json.dumps(snap_for_calc, ensure_ascii=False),
                           capture_output=True, text=True, check=False)
     if proc.returncode != 0:
         return None, None, f"external calc {epath} failed (exit {proc.returncode}): {proc.stderr.strip()}"
     result = json.loads(proc.stdout)
+    if b.get("output_contract"):
+        try:
+            result = tag_calc_outputs(result, b["output_contract"], unit_table=unit_table)
+        except QuantityError as ex:
+            return None, None, f"calc output contract error on {b['id']}: {ex}"
     res_eng = result.get("engine") if isinstance(result, dict) else {}
     eng_name = (res_eng or {}).get("name") or eng.get("name") or b["id"]
     eng_ver = (res_eng or {}).get("version") or eng.get("version") or "0.0.0"

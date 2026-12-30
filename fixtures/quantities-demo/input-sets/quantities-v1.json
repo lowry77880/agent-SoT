@@ -1,0 +1,40 @@
+{
+  "id": "quantities-v1",
+  "kind": "baseline",
+  "title": "quantities-v1",
+  "description": "",
+  "extends": null,
+  "members": {
+    "assembly.transfer_pipe": 2,
+    "system.cooler_hx": 1,
+    "material.process_gas": 1,
+    "req.maop_envelope": 1,
+    "req.min_bore": 1,
+    "req.h2o_spec": 1
+  },
+  "overrides": {},
+  "status": "Preliminary",
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.agent",
+    "timestamp": "2026-12-29T18:09:04-06:00",
+    "rationale": "Pin quantities demo input set",
+    "evidence": [
+      {
+        "kind": "statement",
+        "ref": "demo-setup"
+      }
+    ]
+  },
+  "event_id": "evt-0012",
+  "resolved_input_set_hash": "f562d45dd7777576638c983787ed5e6ad6f1ef241e7a992a273d56908019d013",
+  "resolved_members": {
+    "assembly.transfer_pipe": 2,
+    "material.process_gas": 1,
+    "req.h2o_spec": 1,
+    "req.maop_envelope": 1,
+    "req.min_bore": 1,
+    "system.cooler_hx": 1
+  },
+  "materialized": true
+}

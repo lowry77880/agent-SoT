@@ -98,6 +98,7 @@ from .views import (
 )
 from .cli_read import _print_delta_text, cmd_delta, cmd_discover, cmd_read, cmd_query, cmd_schema, cmd_compare, cmd_issues  # noqa: F401
 from .cli_write import _evidence, _parents_ok, cmd_propose, cmd_bind_calc, cmd_view, cmd_validate, cmd_resolve, cmd_check_stale, cmd_materialize, cmd_recompute, cmd_simulate, cmd_append, cmd_snapshot, cmd_checkpoint  # noqa: F401
+from .cli_quantities import cmd_define_unit, cmd_migrate_units  # noqa: F401
 from .store_init import init_store, cmd_init, upgrade_schemas, cmd_upgrade_schemas  # noqa: F401
 from .cli_governance import cmd_baseline, cmd_cr, cmd_approve, cmd_impact, cmd_confirm_suspect, cmd_waiver  # noqa: F401
 from .cli_transport import cmd_lease, cmd_release, cmd_export_bundle, cmd_export_delta, cmd_context_pack, cmd_lineage, cmd_import_delta, cmd_sync, cmd_import_bundle, cmd_mcp  # noqa: F401
@@ -126,6 +127,7 @@ def main(argv=None):
     r.add_argument("--input-set", "-s")
     r.add_argument("--role", required=True)
     r.add_argument("--purpose", required=True)
+    r.add_argument("--normalized", action="store_true", help="include derived normalized_si map alongside source-fidelity quantities")
     r.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
 
     q = sp.add_parser("query")
@@ -184,6 +186,8 @@ def main(argv=None):
     b.add_argument("--input", dest="inputs", action="append", default=[])
     b.add_argument("--expect", dest="expects", action="append", default=[])
     b.add_argument("--result", help="JSON string or @file; if omitted, binding is pending")
+    b.add_argument("--input-contracts", dest="input_contracts", help="JSON object or @file declaring typed calc input contracts (dimension, kind, unit)")
+    b.add_argument("--output-contract", dest="output_contract", help="JSON object or @file declaring typed calc output unit/kind contract")
     b.add_argument("--rebind", action="store_true", help="rebind an existing calc binding to a new input set")
     b.add_argument("--record-run", dest="record_run", action="store_true", help="record a calc.run_recorded event on an existing binding")
     b.add_argument("--role", required=True)
@@ -503,6 +507,30 @@ def main(argv=None):
     wvl.add_argument("--eval-time", help="explicit ISO evaluation time")
     wvl.add_argument("--json", action="store_true", default=True)
 
+    du = sp.add_parser("define-unit", help="extend the store's governed unit table via a unit.defined event")
+    du.add_argument("unit", help="canonical unit symbol (e.g. kip/ft)")
+    du.add_argument("--dimension", required=True, help="physical dimension (e.g. pressure, length, distributed_load)")
+    du.add_argument("--scale", required=True, type=float, help="multiplicative factor to SI unit")
+    du.add_argument("--si-unit", dest="si_unit", help="canonical SI unit name (default: same as unit)")
+    du.add_argument("--offset", type=float, default=0.0, help="affine offset to SI (default: 0.0)")
+    du.add_argument("--kind", choices=["linear", "absolute", "delta"], default="linear")
+    du.add_argument("--ref", choices=["gauge", "absolute"], help="optional pressure reference")
+    du.add_argument("--aliases", help="comma-separated unit aliases")
+    du.add_argument("--role", required=True)
+    du.add_argument("--actor")
+    du.add_argument("--rationale", required=True)
+    du.add_argument("--evidence", action="append", default=[])
+    du.add_argument("--expected-head")
+    du.add_argument("--dry-run", action="store_true")
+
+    mu = sp.add_parser("migrate-units", help="upgrade legacy bare numbers on dimensioned fields using schema default_unit (origin: inferred)")
+    mu.add_argument("--entity", help="limit migration to a single entity ID")
+    mu.add_argument("--role", required=True)
+    mu.add_argument("--actor")
+    mu.add_argument("--rationale", default="Upgrade legacy bare numbers to typed quantities using schema default_unit")
+    mu.add_argument("--expected-head")
+    mu.add_argument("--dry-run", action="store_true")
+
     ugs = sp.add_parser("upgrade-schemas", help="refresh store schemas/*.schema.json from bundled engine schemas")
     ugs.add_argument("--dry-run", action="store_true", help="preview which schema files would be updated")
     ugs.add_argument("--role", help="optional acting role")
@@ -555,6 +583,8 @@ def main(argv=None):
         "impact": cmd_impact,
         "confirm-suspect": cmd_confirm_suspect,
         "waiver": cmd_waiver,
+        "define-unit": cmd_define_unit,
+        "migrate-units": cmd_migrate_units,
     }[a.cmd]
     try:
         return fn(a)

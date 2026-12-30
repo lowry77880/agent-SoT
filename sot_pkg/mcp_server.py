@@ -60,6 +60,7 @@ def _tool_args_to_argv(name, args):
         _add_opt(argv, "--input-set", a.get("input_set"))
         _add_opt(argv, "--role", a.get("role"))
         _add_opt(argv, "--purpose", a.get("purpose"))
+        _add_opt(argv, "--normalized", bool(a.get("normalized", False)))
     elif name == "query":
         _add_opt(argv, "--kind", a.get("kind"))
         _add_opt(argv, "--input-set", a.get("input_set"))
@@ -110,6 +111,8 @@ def _tool_args_to_argv(name, args):
         _add_rep(argv, "--input", a.get("input"))
         _add_rep(argv, "--expect", a.get("expect"))
         _add_opt(argv, "--result", a.get("result"))
+        for f, k in (("--input-contracts", "input_contracts"), ("--output-contract", "output_contract")):
+            if a.get(k) is not None: _add_opt(argv, f, json.dumps(a[k]) if isinstance(a[k], dict) else a[k])
         _add_opt(argv, "--status", a.get("status"))
         _add_rep(argv, "--evidence", a.get("evidence"))
         _add_opt(argv, "--expected-head", a.get("expected_head"))
@@ -328,10 +331,11 @@ def _tool_args_to_argv(name, args):
             _add_opt(argv, "--eval-time", a.get("eval_time"))
             _add_opt(argv, "--json", True)
     elif name == "schema":
-        _add_opt(argv, "--op", a.get("op"))
-        _add_opt(argv, "--event", a.get("event"))
-        _add_opt(argv, "--full", bool(a.get("full", False)))
-        _add_opt(argv, "--json", bool(a.get("json", True)))
+        _add_opt(argv, "--op", a.get("op")); _add_opt(argv, "--event", a.get("event")); _add_opt(argv, "--full", bool(a.get("full", False))); _add_opt(argv, "--json", bool(a.get("json", True)))
+    elif name in ("define-unit", "migrate-units"):
+        if name == "define-unit": argv.append(str(a.get("unit", "")))
+        for k in ("dimension", "scale", "si_unit", "offset", "kind", "ref", "aliases", "entity", "role", "actor", "rationale"): _add_opt(argv, "--" + k.replace("_", "-"), a.get(k))
+        _add_opt(argv, "--dry-run", bool(a.get("dry_run", False)))
     else:
         return None
     return argv

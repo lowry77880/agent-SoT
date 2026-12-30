@@ -51,6 +51,7 @@ KNOWN_MANIFEST_KEYS = frozenset({
     "require_field_provenance", "protect_sourced_fields",
     "provenance_exempt_keys", "provenance_exempt_kinds",
     "authority_policy", "authority_policy_file", "change_control",
+    "atm_ref", "field_schemas",
 })
 
 def _schema_dir():
@@ -659,6 +660,9 @@ def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None
         warnings.extend(fp_warns)
         from .governance import compute_suspect_items
         warnings.extend(f"suspect [{x['kind']}]: {x['reason']}" for x in compute_suspect_items(st) if x.get("kind") in ("cr_partial_implementation_rejected", "overlapping_change_request"))
+    from .quantities import validate_entity_quantities
+    _qe, _qw = validate_entity_quantities(st, mdoc=mdoc, touched_subjects=touched_subjects)
+    errors.extend(_qe); warnings.extend(_qw)
     after_viols = evaluate_requirement_predicates(st["entities"], ignore_requirements=ignore_req_violations, st=st)
     if base_req_violations is not None:
         is_calc_run_only = bool(new_events) and all(e.get("type") == "calc.run_recorded" for e in new_events)
@@ -667,7 +671,7 @@ def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None
             msg = f"requirement violation: {format_violation(v)}"
             # Recording a calc run reports an objective calculation (surfaces in validate & view suspect);
             # an upstream edit making a calc binding stale yields an unverified warning until recomputed.
-            if is_calc_run_only or v.get("unverified"):
+            if is_calc_run_only or v.get("unverified") or v.get("indeterminate"):
                 warnings.append(msg)
             elif v["is_floor"]:
                 errors.append(msg)
@@ -675,11 +679,8 @@ def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None
                 warnings.append(msg)
     else:
         for v in after_viols:
-            msg = f"requirement violation: {format_violation(v)}"
-            if v["is_floor"]:
-                errors.append(msg)
-            else:
-                warnings.append(msg)
+            msg = f"{'requirement indeterminate: ' if v.get('indeterminate') else 'requirement violation: '}{format_violation(v)}"
+            (errors if v["is_floor"] and not v.get("indeterminate") else warnings).append(msg)
     return errors, warnings
 
 

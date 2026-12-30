@@ -1,0 +1,53 @@
+{
+  "id": "project.quantities_demo",
+  "kind": "project",
+  "history": [
+    "evt-0001"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "domain": "general-engineering"
+      },
+      "title": "Thermal Transfer Loop (v2.0-alpha.1 Quantities Demo)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.init",
+        "timestamp": "2026-12-29T18:09:03-06:00",
+        "rationale": "Initialize event-sourced store 'quantities-demo'.",
+        "evidence": [
+          {
+            "kind": "note",
+            "ref": "sot.py init"
+          }
+        ]
+      },
+      "event_id": "evt-0001"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "domain": "general-engineering"
+  },
+  "title": "Thermal Transfer Loop (v2.0-alpha.1 Quantities Demo)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.init",
+    "timestamp": "2026-12-29T18:09:03-06:00",
+    "rationale": "Initialize event-sourced store 'quantities-demo'.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "sot.py init"
+      }
+    ]
+  },
+  "materialized": true
+}

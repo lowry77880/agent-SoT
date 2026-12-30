@@ -1,0 +1,87 @@
+{
+  "id": "system.cooler_hx",
+  "kind": "system",
+  "history": [
+    "evt-0007"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "mass_flow": {
+          "v": 3600,
+          "unit": "kg/h"
+        },
+        "cp": {
+          "v": 4.186,
+          "unit": "kJ/(kg*K)"
+        },
+        "inlet_temp": {
+          "v": 50,
+          "unit": "degC"
+        },
+        "temp_change": {
+          "v": 18,
+          "unit": "ddegF"
+        }
+      },
+      "title": "Process Cooler HX-101",
+      "refs": [
+        "assembly.transfer_pipe"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.agent",
+        "timestamp": "2026-12-29T18:09:03-06:00",
+        "rationale": "Define cooler heat exchanger with absolute and delta temperatures",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "DS-HX101@Rev1"
+          }
+        ]
+      },
+      "event_id": "evt-0007"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "mass_flow": {
+      "v": 3600,
+      "unit": "kg/h"
+    },
+    "cp": {
+      "v": 4.186,
+      "unit": "kJ/(kg*K)"
+    },
+    "inlet_temp": {
+      "v": 50,
+      "unit": "degC"
+    },
+    "temp_change": {
+      "v": 18,
+      "unit": "ddegF"
+    }
+  },
+  "title": "Process Cooler HX-101",
+  "refs": [
+    "assembly.transfer_pipe"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.agent",
+    "timestamp": "2026-12-29T18:09:03-06:00",
+    "rationale": "Define cooler heat exchanger with absolute and delta temperatures",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "DS-HX101@Rev1"
+      }
+    ]
+  },
+  "materialized": true
+}

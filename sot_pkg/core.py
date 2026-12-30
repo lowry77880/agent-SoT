@@ -65,7 +65,7 @@ EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requireme
                "input_set.defined", "input_set.promoted", "calc.bound", "calc.run_recorded", "calc.retired",
                "view.defined", "view.updated", "status.changed", "decision.recorded",
                "issue.raised", "issue.resolved", "checkpoint.sealed",
-               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed"]
+               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined"]
 BUILTIN_RENDERERS = ["agent_brief", "requirements", "status_board",
                      "assumptions", "schedule", "staleness",
                      "traceability", "suspect", "changes", "baselines", "authority", "waivers"]
@@ -440,6 +440,14 @@ def apply_event(st, ev):
             "result": p.get("result"), "runs": prev_runs, "provenance": _prov_of(ev),
             "retired": False, "retired_at_event": None, "superseded_by": None,
             "history": prev_hist + [ev["event_id"]]}
+        if p.get("input_contracts") is not None:
+            new_b["input_contracts"] = copy.deepcopy(p["input_contracts"])
+        elif prev_b and prev_b.get("input_contracts") is not None:
+            new_b["input_contracts"] = copy.deepcopy(prev_b["input_contracts"])
+        if p.get("output_contract") is not None:
+            new_b["output_contract"] = copy.deepcopy(p["output_contract"])
+        elif prev_b and prev_b.get("output_contract") is not None:
+            new_b["output_contract"] = copy.deepcopy(prev_b["output_contract"])
         if new_b["run_state"] == "complete" and new_b["result"] is not None:
             new_b["runs"].append({"event_id": ev["event_id"], "timestamp": ev["timestamp"],
                                   "engine": new_b["engine"], "input_hash": new_b["input_hash"],
@@ -644,6 +652,25 @@ def apply_event(st, ev):
         w["fixing_cr"] = p.get("fixing_cr")
         w["close_rationale"] = ev.get("rationale")
         w["close_evidence"] = copy.deepcopy(ev.get("evidence") or [])
+    elif t == "unit.defined":
+        from .quantities import validate_unit_definition
+        u_errs = validate_unit_definition(p)
+        if u_errs:
+            st["errors"].append(f"{ev['event_id']}: " + "; ".join(u_errs))
+            return st
+        uname = p["unit"].strip()
+        st.setdefault("units", {})[uname] = {
+            "unit": uname,
+            "dimension": p["dimension"].strip(),
+            "si_unit": (p.get("si_unit") or uname).strip(),
+            "scale": float(p["scale"]),
+            "offset": float(p.get("offset", 0.0)),
+            "kind": p.get("kind", "linear"),
+            "ref": p.get("ref"),
+            "aliases": list(p.get("aliases") or []),
+            "event_id": ev["event_id"],
+            "provenance": _prov_of(ev),
+        }
     else:
         st["errors"].append(f"{ev.get('event_id')}: unknown event type {t}")
     st["event_count"] = st.get("event_count", 0) + 1
@@ -657,7 +684,7 @@ def replay(events, base_state=None):
     """Fold the event log (or a delta slice onto base_state) into current state. Pure and deterministic."""
     if base_state is None:
         st = {"project": None, "entities": {}, "input_sets": {}, "bindings": {}, "views": {},
-              "issues": [], "checkpoints": [], "baselines": {}, "approvals": [], "confirmations": {}, "cr_links": {}, "waivers": {},
+              "issues": [], "checkpoints": [], "baselines": {}, "approvals": [], "confirmations": {}, "cr_links": {}, "waivers": {}, "units": {},
               "events": list(events), "event_count": 0,
               "head_event_id": None, "head_hash": None, "head_seq": 0, "errors": [],
               "default_input_set": None, "default_input_set_event": None}
@@ -669,6 +696,7 @@ def replay(events, base_state=None):
         st.setdefault("confirmations", {})
         st.setdefault("cr_links", {})
         st.setdefault("waivers", {})
+        st.setdefault("units", {})
         if st.get("events") is not None:
             st["events"].extend(events)
     for ev in events:
@@ -698,6 +726,8 @@ def compute_state_hash(st):
         materialized["confirmations"] = st["confirmations"]
     if st.get("waivers"):
         materialized["waivers"] = st["waivers"]
+    if st.get("units"):
+        materialized["units"] = st["units"]
     return sha(materialized)
 
 
