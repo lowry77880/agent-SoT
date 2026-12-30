@@ -1,0 +1,2003 @@
+{
+  "cells": [
+    {
+      "key": "Table 2.6/16-A/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.6/16-A/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "Cooling tower blowdown"
+    },
+    {
+      "key": "Table 2.6/16-A/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 1,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.6/16-A/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 15,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.6/16-A/mass_flow",
+      "kind": "numeric",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 400000,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.6/16-A/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 1000,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.6/16-A/main_components",
+      "kind": "text",
+      "unit": null,
+      "raw": "Water"
+    },
+    {
+      "key": "Table 2.6/16-B/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.6/16-B/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "Treated water & rain water discharge to TP8a"
+    },
+    {
+      "key": "Table 2.6/16-B/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 1,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.6/16-B/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 15,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.6/16-B/mass_flow",
+      "kind": "qualified",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 1500000,
+          "qualifier": "maximum"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.6/16-B/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 1000,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.6/16-B/main_components",
+      "kind": "text",
+      "unit": null,
+      "raw": "Water"
+    },
+    {
+      "key": "Table 2.6/16-C/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.6/16-C/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "Strom basin (north of Carr Dyke) discharge"
+    },
+    {
+      "key": "Table 2.6/16-C/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 1,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.6/16-C/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 15,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.6/16-C/mass_flow",
+      "kind": "qualified",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 900000,
+          "qualifier": "maximum"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.6/16-C/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 1000,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.6/16-C/main_components",
+      "kind": "text",
+      "unit": null,
+      "raw": "Water"
+    },
+    {
+      "key": "Table 2.6/16-D/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.6/16-D/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "Strom basin (south of Carr Dyke) discharge to TP8b"
+    },
+    {
+      "key": "Table 2.6/16-D/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 2,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.6/16-D/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 15,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.6/16-D/mass_flow",
+      "kind": "qualified",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 130000,
+          "qualifier": "maximum"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.6/16-D/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 1000,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.6/16-D/main_components",
+      "kind": "text",
+      "unit": null,
+      "raw": "Water"
+    },
+    {
+      "key": "Table 2.6/16-E/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.6/16-E/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "sanitary effluent"
+    },
+    {
+      "key": "Table 2.6/16-E/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 2,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.6/16-E/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 15,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.6/16-E/mass_flow",
+      "kind": "uncertain",
+      "unit": "kg/h",
+      "values": []
+    },
+    {
+      "key": "Table 2.6/16-E/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 1000,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.6/16-E/main_components",
+      "kind": "text",
+      "unit": null,
+      "raw": "Water + Sludge"
+    },
+    {
+      "key": "Table 2.7/17-A/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.7/17-A/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "LFO unloading"
+    },
+    {
+      "key": "Table 2.7/17-A/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 2,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.7/17-A/temperature",
+      "kind": "missing",
+      "unit": "°C",
+      "values": []
+    },
+    {
+      "key": "Table 2.7/17-A/mass_flow",
+      "kind": "numeric",
+      "unit": "t/h",
+      "values": [
+        {
+          "value": 35000,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.7/17-A/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 850,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.7/17-A/main_components",
+      "kind": "text",
+      "unit": null,
+      "raw": "Fuel Oil"
+    },
+    {
+      "key": "Table 2.7/17-B/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.7/17-B/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "LFO to boiler"
+    },
+    {
+      "key": "Table 2.7/17-B/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 20,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.7/17-B/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 18,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.7/17-B/mass_flow",
+      "kind": "multiple",
+      "unit": "t/h",
+      "values": [
+        {
+          "value": 25000,
+          "qualifier": "maximum"
+        },
+        {
+          "value": 0,
+          "qualifier": "normal"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.7/17-B/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 850,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.7/17-B/main_components",
+      "kind": "text",
+      "unit": null,
+      "raw": "Fuel Oil"
+    },
+    {
+      "key": "Table 2.7/17-C/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.7/17-C/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "LFO to auxiliaries"
+    },
+    {
+      "key": "Table 2.7/17-C/pressure",
+      "kind": "missing",
+      "unit": "bar(g)",
+      "values": []
+    },
+    {
+      "key": "Table 2.7/17-C/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 18,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.7/17-C/mass_flow",
+      "kind": "multiple",
+      "unit": "t/h",
+      "values": [
+        {
+          "value": 10000,
+          "qualifier": "maximum"
+        },
+        {
+          "value": 0,
+          "qualifier": "normal"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.7/17-C/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 850,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.7/17-C/main_components",
+      "kind": "text",
+      "unit": null,
+      "raw": "Fuel Oil"
+    },
+    {
+      "key": "Table 2.12/23-A/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Gas"
+    },
+    {
+      "key": "Table 2.12/23-A/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "Flue Gas to SO3 Mitigation Injection Grid Note 1"
+    },
+    {
+      "key": "Table 2.12/23-A/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 1.005,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-A/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 351.7,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-A/mass_flow",
+      "kind": "numeric",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 1309900,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-A/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 0.56,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-A/main_components",
+      "kind": "composition",
+      "unit": null,
+      "components": [
+        {
+          "component": "CO2",
+          "operator": "=",
+          "value": 62.8,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "H2O",
+          "operator": "=",
+          "value": 23.3,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "N2",
+          "operator": "=",
+          "value": 7.5,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "O2",
+          "operator": "=",
+          "value": 3.3,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "Ar",
+          "operator": "=",
+          "value": 2.7,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "SO2",
+          "operator": "=",
+          "value": 0.3,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "Ash/Inerts",
+          "operator": "=",
+          "value": 0.1,
+          "unit": "percent (basis not stated)"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-B/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Gas"
+    },
+    {
+      "key": "Table 2.12/23-B/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "Gas Flow to the Ammonia Injection Grid"
+    },
+    {
+      "key": "Table 2.12/23-B/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 1.005,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-B/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 351.7,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-B/mass_flow",
+      "kind": "numeric",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 1311700,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-B/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 0.56,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-B/main_components",
+      "kind": "composition",
+      "unit": null,
+      "components": [
+        {
+          "component": "CO2",
+          "operator": "=",
+          "value": 62.8,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "H2O",
+          "operator": "=",
+          "value": 23.4,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "N2",
+          "operator": "=",
+          "value": 7.5,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "O2",
+          "operator": "=",
+          "value": 3.3,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "Ar",
+          "operator": "=",
+          "value": 2.6,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "SO2",
+          "operator": "=",
+          "value": 0.3,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "Ash/Inerts",
+          "operator": "=",
+          "value": 0.1,
+          "unit": "percent (basis not stated)"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-C/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Gas"
+    },
+    {
+      "key": "Table 2.12/23-C/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "Flue Gas To Selective Catalytic Reduction System Note 2"
+    },
+    {
+      "key": "Table 2.12/23-C/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 1.005,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-C/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 351.7,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-C/mass_flow",
+      "kind": "numeric",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 1321400,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-C/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 0.56,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-C/main_components",
+      "kind": "composition",
+      "unit": null,
+      "components": [
+        {
+          "component": "CO2",
+          "operator": "=",
+          "value": 62.8,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "H2O",
+          "operator": "=",
+          "value": 23.4,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "N2",
+          "operator": "=",
+          "value": 7.5,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "O2",
+          "operator": "=",
+          "value": 3.3,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "Ar",
+          "operator": "=",
+          "value": 2.6,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "SO2",
+          "operator": "=",
+          "value": 0.3,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "Ash/Inerts",
+          "operator": "=",
+          "value": 0.1,
+          "unit": "percent (basis not stated)"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-D/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Gas"
+    },
+    {
+      "key": "Table 2.12/23-D/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "Flue Gas to Boiler Gas-Gas Heater"
+    },
+    {
+      "key": "Table 2.12/23-D/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 1.002,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-D/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 351.7,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-D/mass_flow",
+      "kind": "numeric",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 1321400,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-D/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 0.56,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-D/main_components",
+      "kind": "composition",
+      "unit": null,
+      "components": [
+        {
+          "component": "CO2",
+          "operator": "=",
+          "value": 62.8,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "H2O",
+          "operator": "=",
+          "value": 23.4,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "N2",
+          "operator": "=",
+          "value": 7.5,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "O2",
+          "operator": "=",
+          "value": 3.3,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "Ar",
+          "operator": "=",
+          "value": 2.6,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "SO2",
+          "operator": "=",
+          "value": 0.3,
+          "unit": "percent (basis not stated)"
+        },
+        {
+          "component": "Ash/Inerts",
+          "operator": "=",
+          "value": 0.1,
+          "unit": "percent (basis not stated)"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-E/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.12/23-E/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "SO3 mitigation injection"
+    },
+    {
+      "key": "Table 2.12/23-E/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 1.01,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-E/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 11.1,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-E/mass_flow",
+      "kind": "numeric",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 1800,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-E/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 921,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-E/main_components",
+      "kind": "text",
+      "unit": null,
+      "raw": "Na2CO3 + H2O"
+    },
+    {
+      "key": "Table 2.12/23-F/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Vapour"
+    },
+    {
+      "key": "Table 2.12/23-F/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "NH3 Injection"
+    },
+    {
+      "key": "Table 2.12/23-F/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 0.08,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-F/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 85,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-F/mass_flow",
+      "kind": "numeric",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 9700,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-F/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 0.98,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.12/23-F/main_components",
+      "kind": "text",
+      "unit": null,
+      "raw": "NH3+Air"
+    },
+    {
+      "key": "Table 2.14/1/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.14/1/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "Feed Outlet from Drax"
+    },
+    {
+      "key": "Table 2.14/1/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 104.7,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/1/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 20,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/1/mass_flow",
+      "kind": "numeric",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 305374,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/1/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 859,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/1/main_components",
+      "kind": "composition",
+      "unit": "mol% CO2",
+      "components": [
+        {
+          "component": "CO2",
+          "operator": "=",
+          "value": 99.7,
+          "unit": "mol%"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/2/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.14/2/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "Camblesforth Feed Inlet"
+    },
+    {
+      "key": "Table 2.14/2/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 103,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/2/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 18.8,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/2/mass_flow",
+      "kind": "numeric",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 305374,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/2/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 865,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/2/main_components",
+      "kind": "composition",
+      "unit": "mol% CO2",
+      "components": [
+        {
+          "component": "CO2",
+          "operator": "=",
+          "value": 99.7,
+          "unit": "mol%"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/3/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.14/3/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "Combined Feed"
+    },
+    {
+      "key": "Table 2.14/3/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 103,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/3/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 18.8,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/3/mass_flow",
+      "kind": "numeric",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 305374,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/3/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 865,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/3/main_components",
+      "kind": "composition",
+      "unit": "mol% CO2",
+      "components": [
+        {
+          "component": "CO2",
+          "operator": "=",
+          "value": 99.7,
+          "unit": "mol%"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/4/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.14/4/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "Feed Inlet at Feed Inlet"
+    },
+    {
+      "key": "Table 2.14/4/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 102.1,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/4/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 13.8,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/4/mass_flow",
+      "kind": "numeric",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 305374,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/4/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 897,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/4/main_components",
+      "kind": "composition",
+      "unit": "mol% CO2",
+      "components": [
+        {
+          "component": "CO2",
+          "operator": "=",
+          "value": 99.7,
+          "unit": "mol%"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/5/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.14/5/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "Tolling-ham Outlet"
+    },
+    {
+      "key": "Table 2.14/5/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 102.1,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/5/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 13.8,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/5/mass_flow",
+      "kind": "numeric",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 305374,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/5/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 897,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/5/main_components",
+      "kind": "composition",
+      "unit": "mol% CO2",
+      "components": [
+        {
+          "component": "CO2",
+          "operator": "=",
+          "value": 99.7,
+          "unit": "mol%"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/6/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.14/6/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "Feed Inlet at Dalton"
+    },
+    {
+      "key": "Table 2.14/6/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 98.5,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/6/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 11.4,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/6/mass_flow",
+      "kind": "numeric",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 305374,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/6/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 908,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/6/main_components",
+      "kind": "composition",
+      "unit": "mol% CO2",
+      "components": [
+        {
+          "component": "CO2",
+          "operator": "=",
+          "value": 99.7,
+          "unit": "mol%"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/7/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.14/7/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "Dalton Outlet"
+    },
+    {
+      "key": "Table 2.14/7/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 98.5,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/7/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 11.4,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/7/mass_flow",
+      "kind": "numeric",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 305374,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/7/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 908,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/7/main_components",
+      "kind": "composition",
+      "unit": "mol% CO2",
+      "components": [
+        {
+          "component": "CO2",
+          "operator": "=",
+          "value": 99.7,
+          "unit": "mol%"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/8/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.14/8/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "Feed Inlet at Skerne"
+    },
+    {
+      "key": "Table 2.14/8/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 102.8,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/8/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 10,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/8/mass_flow",
+      "kind": "numeric",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 305374,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/8/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 920,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/8/main_components",
+      "kind": "composition",
+      "unit": "mol% CO2",
+      "components": [
+        {
+          "component": "CO2",
+          "operator": "=",
+          "value": 99.7,
+          "unit": "mol%"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/9/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.14/9/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "Skerne Outlet"
+    },
+    {
+      "key": "Table 2.14/9/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 102.8,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/9/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 10,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/9/mass_flow",
+      "kind": "numeric",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 305374,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/9/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 920,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/9/main_components",
+      "kind": "composition",
+      "unit": "mol% CO2",
+      "components": [
+        {
+          "component": "CO2",
+          "operator": "=",
+          "value": 99.7,
+          "unit": "mol%"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/10/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.14/10/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "Inlet to Barmston"
+    },
+    {
+      "key": "Table 2.14/10/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 101.5,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/10/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 5.4,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/10/mass_flow",
+      "kind": "numeric",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 305374,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/10/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 945,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/10/main_components",
+      "kind": "composition",
+      "unit": "mol% CO2",
+      "components": [
+        {
+          "component": "CO2",
+          "operator": "=",
+          "value": 99.7,
+          "unit": "mol%"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/11/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.14/11/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "CO2 Pump Suction"
+    },
+    {
+      "key": "Table 2.14/11/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 101.4,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/11/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 5.4,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/11/mass_flow",
+      "kind": "numeric",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 305374,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/11/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 945,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/11/main_components",
+      "kind": "composition",
+      "unit": "mol% CO2",
+      "components": [
+        {
+          "component": "CO2",
+          "operator": "=",
+          "value": 99.7,
+          "unit": "mol%"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/12/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.14/12/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "CO2 Pump Discharge (Note 3)"
+    },
+    {
+      "key": "Table 2.14/12/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 101.4,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/12/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 5.4,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/12/mass_flow",
+      "kind": "numeric",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 305374,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/12/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 945,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/12/main_components",
+      "kind": "composition",
+      "unit": "mol% CO2",
+      "components": [
+        {
+          "component": "CO2",
+          "operator": "=",
+          "value": 99.7,
+          "unit": "mol%"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/13/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.14/13/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "Barmston Meter Outlet"
+    },
+    {
+      "key": "Table 2.14/13/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 101.3,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/13/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 5.4,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/13/mass_flow",
+      "kind": "numeric",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 305374,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/13/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 945,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/13/main_components",
+      "kind": "composition",
+      "unit": "mol% CO2",
+      "components": [
+        {
+          "component": "CO2",
+          "operator": "=",
+          "value": 99.7,
+          "unit": "mol%"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/14/phase",
+      "kind": "text",
+      "unit": null,
+      "raw": "Liquid"
+    },
+    {
+      "key": "Table 2.14/14/fluid_description",
+      "kind": "text",
+      "unit": null,
+      "raw": "Offshore Reception"
+    },
+    {
+      "key": "Table 2.14/14/pressure",
+      "kind": "numeric",
+      "unit": "bar(g)",
+      "values": [
+        {
+          "value": 98.9,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/14/temperature",
+      "kind": "numeric",
+      "unit": "°C",
+      "values": [
+        {
+          "value": 3.6,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/14/mass_flow",
+      "kind": "numeric",
+      "unit": "kg/h",
+      "values": [
+        {
+          "value": 305374,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/14/density",
+      "kind": "numeric",
+      "unit": "kg/m³",
+      "values": [
+        {
+          "value": 953,
+          "qualifier": "stated"
+        }
+      ]
+    },
+    {
+      "key": "Table 2.14/14/main_components",
+      "kind": "composition",
+      "unit": "mol% CO2",
+      "components": [
+        {
+          "component": "CO2",
+          "operator": "=",
+          "value": 99.7,
+          "unit": "mol%"
+        }
+      ]
+    }
+  ]
+}

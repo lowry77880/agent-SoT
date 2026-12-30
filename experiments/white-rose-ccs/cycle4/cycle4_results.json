@@ -1,0 +1,175 @@
+{
+  "cycle": 4,
+  "sot_version": "v2.0.0-alpha.4",
+  "sheets_covered": [
+    {
+      "pdf_page": 23,
+      "figure": "5.8",
+      "drawing": "C001/15/28/99/GD110/0001",
+      "title": "Camblesforth PIG Receiver"
+    },
+    {
+      "pdf_page": 24,
+      "figure": "5.9",
+      "drawing": "C001/15/28/99/GD110/0002",
+      "title": "Camblesforth PIG Launcher"
+    },
+    {
+      "pdf_page": 29,
+      "figure": "5.14",
+      "drawing": "C001/15/28/99/GD150/0002",
+      "title": "Barmston CO2 Fine Filters (Year 1)"
+    },
+    {
+      "pdf_page": 47,
+      "figure": "5.32",
+      "drawing": "C001/15/28/99/GD200/0007",
+      "title": "Offshore Pipeline Risers (identity fixture)"
+    },
+    {
+      "pdf_page": 49,
+      "figure": "5.34",
+      "drawing": "C001/15/28/99/GD200/0009",
+      "title": "Offshore CO2 Fine Filters"
+    },
+    {
+      "pdf_page": 68,
+      "figure": "5.53",
+      "drawing": "C001/15/28/99/GD200/0029",
+      "title": "Offshore Future CO2 Booster Pumps Recycle Cooler"
+    }
+  ],
+  "stage1_identify": [
+    {
+      "file": "K31_p23_GD110-0001.pdf",
+      "sha256": "c6587f5f0649bb106f578481c86773be6b7e9594eb38d9c172028f6dfee67f26",
+      "pdf_page": 23,
+      "drawing": "C001/15/28/99/GD110/0001",
+      "figure": "5.8",
+      "image_count": 5,
+      "drawing_tag_count": 0,
+      "is_raster": true,
+      "status": "needs_transcription",
+      "source_revision": "unknown"
+    },
+    {
+      "file": "K31_p24_GD110-0002.pdf",
+      "sha256": "264d4c1229225f3e2ae2104a6aee70b16abd89a2da3bb9f83afa364925d13594",
+      "pdf_page": 24,
+      "drawing": "C001/15/28/99/GD110/0002",
+      "figure": "5.9",
+      "image_count": 5,
+      "drawing_tag_count": 0,
+      "is_raster": true,
+      "status": "needs_transcription",
+      "source_revision": "unknown"
+    },
+    {
+      "file": "K31_p49_GD200-0009.pdf",
+      "sha256": "4a22f59e217ffe282ea4ab766ca3922671b8793925e6112173ffaba7c497bf5e",
+      "pdf_page": 49,
+      "drawing": "C001/15/28/99/GD200/0009",
+      "figure": "5.34",
+      "image_count": 5,
+      "drawing_tag_count": 0,
+      "is_raster": true,
+      "status": "needs_transcription",
+      "source_revision": "unknown"
+    }
+  ],
+  "scenarios": {
+    "S1_extract_confirm_idempotent": {
+      "pass": true,
+      "idempotent_reimport": true,
+      "self_confirm_blocked": true,
+      "neighbor_stays_candidate": true
+    },
+    "S2_positive_crosscheck_aliases_nd_od": {
+      "pass": true,
+      "alias_match": true,
+      "nd_vs_od_distinct_no_false_conflict": true
+    },
+    "S3_size_and_piping_class_conflicts": {
+      "pass": true
+    },
+    "S4_cross_sheet_topology": {
+      "pass": true
+    },
+    "S5_revision_invalidation": {
+      "pass": true
+    },
+    "S6_renumbering": {
+      "pass": true
+    },
+    "S7_ambiguous_and_duplicate_tags": {
+      "pass": true
+    },
+    "S8_groups_future_and_d19_governing": {
+      "pass": true,
+      "governing_pressure_preserved": 235,
+      "candidate_pressure_staged": 200
+    },
+    "S9_connector_direction": {
+      "pass": true
+    }
+  },
+  "known_conflicts": {
+    "barmston_filter_3.48m_vs_3.84m": true,
+    "offshore_filters_200_vs_235_barg_d19": true,
+    "ex33002_vs_ex330002_and_cancelled_scope": true,
+    "ambiguous_35_hcv_012_vs_d12": true,
+    "relief_outlets_15c0_vs_1c0": true,
+    "connector_direction_single_and_double_flip": true
+  },
+  "connector_direction": {
+    "true_pair_passes": true,
+    "single_flip_caught_by_pair_check": true,
+    "double_flip_caught_by_process_sense": true
+  },
+  "k23_hmb": {
+    "tables_transcribed_blind": [
+      "Table 2.6",
+      "Table 2.7",
+      "Table 2.12",
+      "Table 2.14"
+    ],
+    "total_cells": 196,
+    "correct_cells": 185,
+    "raw_accuracy_pct": 94.39,
+    "by_kind": {
+      "text": {
+        "correct": 55,
+        "total": 56
+      },
+      "numeric": {
+        "correct": 104,
+        "total": 104
+      },
+      "composition": {
+        "correct": 18,
+        "total": 28
+      },
+      "qualified": {
+        "correct": 3,
+        "total": 3
+      },
+      "uncertain": {
+        "correct": 1,
+        "total": 1
+      },
+      "missing": {
+        "correct": 2,
+        "total": 2
+      },
+      "multiple": {
+        "correct": 2,
+        "total": 2
+      }
+    },
+    "numeric_accuracy_pct": 100.0,
+    "mass_balance_23a_23e_23b_23f_23c_closed": true,
+    "decimal_comma_1000x_error_caught": true,
+    "table_2_7_35000_th_flagged": true,
+    "pt_envelope_k23_vs_k31_ok": true
+  }
+}

@@ -197,3 +197,15 @@ Each item is classified as **`v1.8.x fix`**, **`v1.9/v2 model change`**, or **`d
 | **5. Multi-store federation** | **Confirmed (moderate)** | White Rose spans Capture Power (OPP), National Grid Carbon (T&S), and UK Planning Inspectorate (DCO). Today all 13 KKDs and 75 entities live in one monolithic store; cross-org provenance requires selective cross-store references rather than full-log `sync`. |
 | **6. Optional SQLite index for scale** | **Not supported (by Cycle 3 load alone)** | At 194 events / 75 entities (309 KB), `validate --strict` and all 6 governance views run in <0.5 s. Keep as an optional architectural pivot for 100k+ event stores, not as an empirically observed Cycle 3 bottleneck. |
 | **7. Transactional CR rollback / compensating-event semantics** | **New (emerged from Cycle 3)** | F-21 / F-22: Rejecting `cr.barm_partial_reject` after partial implementation (`evt-0174`) left an orphaned value in `station.barm@v3` with zero `validate` warnings. v2 needs first-class compensating-reversal events or staging/commit semantics for multi-edit CRs. |
+
+---
+
+## Cycle 4 — P&ID & HMB Ingestion Friction (`v2.0.0-alpha.4`, 2026-12-30)
+
+- **F-30 (P0): Candidate evidence intake on baselined entities blocked by `change_control_violation` and `authority_policy` (`supersede`).** Merging a `posture: "candidate"` observation onto `equipment.endurance_filters_fil32003` without altering `governing_value: 235` failed with `change_control_violation` and required `supersede` authority on `transcriber`.
+- **F-31 (P1): `upgrade-schemas` omits plugin `RENDERERS` from `schemas/view-spec.schema.json`.** Adding `process_review_queue` broke `validate` and every `propose` until `view-spec.schema.json` was patched manually.
+- **F-32 (P1): `confirm-candidate` fails `event.schema.json` on canonical v2 `basis`-only provenance.** Requires duplicating legacy `"kind": "sourced"` inside candidate provenance.
+- **F-33 (P1): Candidate write ergonomics.** `propose` lacks `--posture candidate`; `stage-write` requires `--stage` and lacks `--tx-id`; `require_field_provenance: "on_write"` requires duplicating embedded candidate provenance into top-level `field_provenance`.
+- **F-34 (P2): `plugins.py` rejects dotted `ENTITY_KINDS`** (`process.equipment` -> forced flat `process_equipment`).
+- **F-35 (P2): Single-field `confirm-candidate` and no native graph-link primitive.**
+- **F-36 (P2): Plugin `VALIDATORS` lack pre-commit write-rejection vs post-commit review-queue severity split.**
