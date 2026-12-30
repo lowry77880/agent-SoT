@@ -5,16 +5,13 @@ import copy
 from typing import Any, Mapping, Sequence
 
 from .decide import (
-    BOUNDARY_PROTECTED_KEYS,
     Decision,
     Principal,
-    _controlling_interfaces,
-    _find_dual_party_approvals,
     _is_cand_envelope,
     _is_pure_candidate_revision,
     _norm_principal,
     _revoked_set,
-    canonical_payload_hash,
+    collect_required_approvals,
     decide,
 )
 
@@ -26,52 +23,24 @@ def apply_event(
 ) -> dict[str, Any]:
     """Apply an ALREADY-ALLOWED event to a deep copy of state, stamping attribution strictly from principal."""
     st = copy.deepcopy(dict(state))
-    p = _norm_principal(principal)
-    t = event.get("type")
-    sid = str(event.get("subject") or "")
+    p, _ = _norm_principal(principal)
+    t = event["type"]
+    sid = str(event["subject"])
     payload = copy.deepcopy(event.get("payload") or {})
     seq = int(st.get("head_seq", 0)) + 1
     ev_id = str(event.get("event_id") or f"evt-{seq:04d}")
-    ev_status = event.get("status") or "Preliminary"
+    ev_status = event.get("status")
     ents = st.setdefault("entities", {})
 
-    ev_hash = canonical_payload_hash(event)
-    cr_ref = payload.get("change_request") or payload.get("change_request_ref")
-    consumed = set(st.get("consumed_approvals") or ())
-    if t in ("entity.revised", "status.changed", "conflict.resolved", "entity.created"):
-        before = ents.get(sid)
-        if not _is_pure_candidate_revision(before, event):
-            if t == "entity.revised" and before and before.get("kind") == "interface_boundary" and any(k in (payload.get("data") or {}) for k in BOUNDARY_PROTECTED_KEYS):
-                if used := _find_dual_party_approvals(st, before, sid, before["version"], ev_hash, cr_ref):
-                    consumed.update(used)
-            if t in ("status.changed", "entity.revised") and before and before.get("kind") == "interface_boundary" and ev_status == "Verified":
-                if used := _find_dual_party_approvals(st, before, sid, before["version"], None, None):
-                    consumed.update(used)
-            for iface in _controlling_interfaces(st, sid):
-                if t != "entity.created" or ev_status == "Verified":
-                    if used := _find_dual_party_approvals(st, iface, sid, before["version"] if before else None, ev_hash, cr_ref):
-                        consumed.update(used)
-    elif t == "policy.updated":
-        if payload.get("approval_ref"):
-            consumed.add(payload["approval_ref"])
-        elif payload.get("change_request_ref"):
-            p_cr = payload["change_request_ref"]
-            st.setdefault("consumed_policy_crs", [])
-            if p_cr not in st["consumed_policy_crs"]:
-                st["consumed_policy_crs"].append(p_cr)
-            cr_ent = ents.get(p_cr)
-            for ap in (st.get("approvals") or []):
-                if (
-                    ap.get("subject") == p_cr and ap.get("event_id") not in consumed
-                    and ap.get("decision") == "approved" and ap.get("principal_type") == "human"
-                    and ap.get("actor_assurance") == "token_bound"
-                    and (p is None or ap.get("actor") != p.actor)
-                    and "policy.authority" in (ap.get("approved_targets") or [])
-                    and (cr_ent is None or ap.get("cr_version") == cr_ent.get("version"))
-                ):
-                    consumed.add(ap["event_id"])
-                    break
-    st["consumed_approvals"] = sorted(consumed)
+    # Consume exact approvals selected by the shared kernel helper
+    used_aps, _ = collect_required_approvals(st, event, p)
+    if used_aps:
+        st["consumed_approvals"] = sorted(set(st.get("consumed_approvals") or ()) | set(used_aps))
+    if t == "policy.updated" and payload.get("change_request_ref"):
+        p_cr = payload["change_request_ref"]
+        st.setdefault("consumed_policy_crs", [])
+        if p_cr not in st["consumed_policy_crs"]:
+            st["consumed_policy_crs"].append(p_cr)
 
     if t in ("project.defined", "entity.created", "requirement.defined", "decision.recorded"):
         default_k = {"project.defined": "project", "requirement.defined": "requirement", "decision.recorded": "decision"}.get(t, "system")
@@ -80,16 +49,22 @@ def apply_event(
             if _is_cand_envelope(cv) and p:
                 cv["author"] = {"actor": p.actor, "role": p.role, "event_id": ev_id}
         ents[sid] = {
-            "id": sid, "kind": payload.get("kind", default_k), "version": 1, "status": ev_status,
+            "id": sid, "kind": payload.get("kind", default_k), "version": 1,
+            "status": ev_status or "Preliminary",
             "title": payload.get("title", sid), "tags": list(payload.get("tags") or []),
             "refs": list(payload.get("refs") or []), "data": data,
             "field_provenance": copy.deepcopy(payload.get("field_provenance") or {}),
+            "last_actor": p.actor if p else None,
             "last_seq": seq, "history": [ev_id],
         }
     elif t == "entity.revised":
         e = ents[sid]
-        e["version"], e["last_seq"] = int(e.get("version", 1)) + 1, seq
-        if event.get("status") is not None:
+        pure_cand = _is_pure_candidate_revision(e, event)
+        if not pure_cand:
+            e["version"] = int(e.get("version", 1)) + 1
+            e["last_actor"] = p.actor if p else None
+        e["last_seq"] = seq
+        if ev_status is not None:
             e["status"] = ev_status
         for k, v in (payload.get("data") or {}).items():
             if v is None:
@@ -113,12 +88,15 @@ def apply_event(
             fp.pop(fk, None) if fv is None else fp.__setitem__(fk, copy.deepcopy(fv))
         e.setdefault("history", []).append(ev_id)
     elif t == "status.changed":
-        ents[sid]["status"], ents[sid]["last_seq"] = ev_status, seq
+        ents[sid]["status"] = ev_status or payload.get("status") or ents[sid]["status"]
+        ents[sid]["last_seq"] = seq
         ents[sid].setdefault("history", []).append(ev_id)
     elif t == "conflict.resolved":
         e, fld = ents[sid], payload["field"]
-        e["version"], e["last_seq"] = int(e.get("version", 1)) + 1, seq
-        if event.get("status") is not None:
+        e["version"] = int(e.get("version", 1)) + 1
+        e["last_actor"] = p.actor if p else None
+        e["last_seq"] = seq
+        if ev_status is not None:
             e["status"] = ev_status
         if "value" in payload:
             e["data"][fld] = copy.deepcopy(payload["value"])
@@ -129,7 +107,7 @@ def apply_event(
         e.setdefault("history", []).append(ev_id)
     elif t == "approval.recorded":
         ent = ents.get(sid)
-        is_cr = bool(ent and ent.get("kind") == "change_request")
+        is_cr = bool(ent and ent.get("kind") == "change_request" and sid != "policy.authority")
         ap_tgts = list((ent.get("data") or {}).get("affected_targets") or (ent.get("data") or {}).get("targets") or []) if is_cr else ([sid] if (ent or sid == "policy.authority") else [])
         tver = payload.get("target_version")
         if tver is None and ent and not is_cr:

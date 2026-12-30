@@ -131,7 +131,7 @@ class TestKernelInvariants(unittest.TestCase):
     def test_verified_interface_requires_both_party_signoffs(self):
         promo = {"type": "status.changed", "subject": "if.pending_boundary", "status": "Verified", "payload": {"status": "Verified"}}
         self.assertFalse(decide(self.st, promo, self.admin).allow)
-        ap = {"type": "approval.recorded", "subject": "if.pending_boundary", "status": "Preliminary", "payload": {"decision": "approved"}}
+        ap = {"type": "approval.recorded", "subject": "if.pending_boundary", "status": "Preliminary", "payload": {"decision": "approved", "payload_hash": canonical_payload_hash(promo)}}
         st1 = apply_event(self.st, ap, self.owner)
         self.assertFalse(decide(st1, promo, self.admin).allow)  # only 1 party
         st2 = apply_event(st1, ap, self.contractor)
@@ -185,7 +185,7 @@ class TestKernelInvariants(unittest.TestCase):
         # Without approval_ref -> denied
         self.assertFalse(decide(self.st, upd, self.admin).allow)
         # Self-approval -> denied
-        ap = {"type": "approval.recorded", "subject": "policy.authority", "status": "Verified", "payload": {"decision": "approved"}}
+        ap = {"type": "approval.recorded", "subject": "policy.authority", "status": "Verified", "payload": {"decision": "approved", "payload_hash": canonical_payload_hash(upd)}}
         st_self = apply_event(self.st, ap, self.admin)
         upd_self = copy.deepcopy(upd)
         upd_self["payload"]["approval_ref"] = st_self["approvals"][-1]["event_id"]

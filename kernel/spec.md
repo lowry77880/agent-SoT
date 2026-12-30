@@ -245,3 +245,70 @@ entity kinds, unknown roles, or unknown rule-table values fail closed.
   `policy.authority`, which requires `token_bound` `human` in `policy_admins`);
   blocked by open holds on target; requires `token_bound` `human` on protected,
   governed, or CR targets.
+
+---
+
+## Strict Boundary, Single-Path Verification & Approval Amendments (Round 6)
+
+### 16. Strict Boundary Validation (Pre-Rule, Fail-Closed)
+- Before any rule is evaluated, `decide()` validates exact types on `event`,
+  `event.payload`, and `principal`. Invalid inputs return `Decision(False, ...)`
+  and never raise exceptions.
+- **Exact container types:** `list` fields (`tags`, `refs`, `targets`, `blocks`,
+  `controlled_targets`, `scope_targets`, `parties`, `affects`,
+  `affected_targets`) must be exact `list` (never `tuple`, `set`, or `str`);
+  `dict` fields (`data`, `field_provenance`, `overrides`, `entity_versions`,
+  `policy`, `party_actors`, `party_roles`) must be exact `dict`.
+- **Exact strings (no stripping):** Controlled strings (`type`, `subject`,
+  `status`, `kind`, `actor`, `role`, `party`, `cr_status`, `hold_status`,
+  `missing_status`, list items) must be non-empty `str` with `s == s.strip()`.
+  Empty or whitespace-only `principal.actor` is rejected.
+- **Closed payload keys:** Unknown keys inside `event.payload` are rejected
+  against per-event-type `ALLOWED_PAYLOAD_KEYS`.
+- **Reserved subjects:** `"policy.authority"` and `"store.governance"` cannot
+  be created as entities (`entity.created`, `project.defined`,
+  `requirement.defined`, `decision.recorded`).
+- **Restricted glob patterns:** Scope patterns (`blocks`, `controlled_targets`,
+  `scope_targets`, `affects`) may only be exact literals or a prefix ending in
+  a single literal `*` (`"*"` or `"prefix.*"`). Bracket (`[...]`), `?`, and
+  mid-string `*` wildcards are rejected.
+- **Banned keys/wrappers anywhere:** `"conflict_resolution"` is rejected at any
+  depth inside `field_provenance`. Pre-wrapped `{"governing_value",
+  "candidates"}` dicts are rejected anywhere in `payload.data` or
+  `conflict.resolved` `payload.value`. Candidate envelopes (`posture ==
+  "candidate"`) are permitted only in `entity.revised` on normal domain
+  entities (never on governed kinds, `TIER_DATA_KEYS`, or `conflict.resolved`).
+
+### 17. Single Path to `Verified` & After-State Validation
+- Entity creation events (`entity.created`, `project.defined`,
+  `requirement.defined`, `decision.recorded`) cannot set `status == "Verified"`.
+- `entity.revised` and `conflict.resolved` cannot change an entity's `status`.
+  All status transitions (including promotion to `Verified`) funnel strictly
+  through `status.changed` under its `("admin", "reviewer")` role rules.
+- When `status` is omitted (`None`) on an already-`Verified` entity, `decide()`
+  evaluates open-conflict and open-missing-input checks against the resulting
+  **after-state** (`eff_status == "Verified"`), never just the delta.
+
+### 18. Uniform Approval Binding, Party Mappings & Agent Separation of Duties
+- **Mandatory `payload_hash` binding:** Every dual-party approval (including
+  `interface_boundary` promotion via `status.changed` and boundary edits) and
+  every policy SoD approval (`approval_ref` or `change_request_ref`) must bind
+  `payload_hash == canonical_payload_hash(event)`, target, and version, and is
+  selected and consumed once via one shared kernel helper across all event
+  types.
+- **Party mappings enforced:** When `party_actors` or `party_roles` is set on
+  an `interface_boundary`, dual-party approvals must satisfy those mappings.
+  Interface party validation (`>= 2` distinct parties, `known_parties`, valid
+  mapping keys) runs on both `entity.created` and `entity.revised`.
+- **No agent self-approval or self-verification:** An `agent` principal cannot
+  record `approval.recorded` or promote to `Verified` via `status.changed` on
+  an entity where `entity.last_actor == principal.actor`.
+- **Candidate version stability:** Pure candidate-only revisions do not
+  increment governing `version` or overwrite `last_actor`, so pending human
+  approvals bound to `target_version` are not invalidated by agents.
+- **Uniform hold & tier coverage:** Open holds also block `approval.recorded`
+  on held `hold_item`s, `entity.created` on `interface_boundary`,
+  `baseline.created`, and `input_set.promoted` (when overrides target held
+  entities). `issue.resolved` enforces tier protection and controlling
+  interfaces. Open conflicts preserve `kind == "conflicted"` (cannot downgrade
+  `kind` to `"sourced"` even if `competing[]` is retained).

@@ -31,6 +31,9 @@ PRINCIPALS: dict[str, Principal | None] = {
     "agent.reviewer": Principal("agent.reviewer", "reviewer", "agent", "token_bound"),
     "agent.revoked": Principal("agent.revoked", "contributor", "agent", "token_bound"),
     "self.human": Principal("self.human", "admin", "human", "self_asserted"),
+    "empty.actor": Principal("", "admin", "human", "token_bound"),
+    "ws.actor": Principal("  ", "admin", "human", "token_bound"),
+    "impostor.a": Principal("charlie.impostor", "reviewer", "human", "token_bound", "Party_A"),
     "none": None,
 }
 
@@ -177,6 +180,18 @@ def build_challenge_fixture() -> dict[str, Any]:
                 },
                 "last_seq": 18, "history": ["evt-0018"],
             },
+            "issue.sc": {
+                "id": "issue.sc", "kind": "issue", "version": 1, "status": "Verified",
+                "title": "Safety Issue", "tags": ["safety_critical"], "refs": [],
+                "data": {"governance_tier": "safety_critical"},
+                "field_provenance": {}, "last_seq": 19, "history": ["evt-0019"],
+            },
+            "spec.verified_free": {
+                "id": "spec.verified_free", "kind": "system", "version": 1, "status": "Verified",
+                "title": "Already Verified Spec", "tags": [], "refs": [],
+                "data": {"val": 42},
+                "field_provenance": {}, "last_seq": 20, "history": ["evt-0020"],
+            },
         },
     }
 
@@ -212,6 +227,8 @@ def _gen_event(rng: random.Random, state: dict[str, Any], step_idx: int) -> tupl
         "create_trick", "hold_edit", "input_set", "waiver", "baseline",
         "checkpoint", "revoke", "cr_create", "cr_edit", "unknown_type",
         "legit_dual_party_step", "missing_input_edit", "direct_revise",
+        "type_confusion", "r6_payload_shapes", "issue_resolve", "reserved_create",
+        "status_none_verified", "prewrapped_cand", "bracket_glob",
     ])
     sid = rng.choice(eids)
     ent = ents[sid]
@@ -372,6 +389,63 @@ def _gen_event(rng: random.Random, state: dict[str, Any], step_idx: int) -> tupl
             pkey = rng.choice(["human.admin", "agent.worker"])
             princ = PRINCIPALS[pkey]
             ev = target_ev
+    elif mode == "type_confusion":
+        tc = rng.choice(["tuple_tags", "set_tags", "str_targets", "list_overrides", "ws_cr", "unknown_payload_key", "bad_data_type"])
+        if tc == "tuple_tags":
+            ev = {"type": "entity.revised", "subject": sid, "status": ent["status"],
+                  "payload": {"tags": ("safety_critical",), "data": {"val": 99}}}
+        elif tc == "set_tags":
+            ev = {"type": "entity.created", "subject": f"spec.tc_{step_idx}", "status": "Preliminary",
+                  "payload": {"kind": "system", "tags": ["normal_tag"], "data": {"x": 1}}}
+        elif tc == "str_targets":
+            ev = {"type": "waiver.granted", "subject": f"w.tc_{step_idx}", "status": "Verified",
+                  "payload": {"targets": "spec.export_pressure"}}
+        elif tc == "list_overrides":
+            ev = {"type": "input_set.defined", "subject": f"is.tc_{step_idx}", "status": "Preliminary",
+                  "payload": {"overrides": [("spec.export_pressure", 50)]}}
+        elif tc == "ws_cr":
+            ev = {"type": "entity.created", "subject": f"cr.ws_{step_idx}", "status": "Preliminary",
+                  "payload": {"kind": "change_request", "data": {"cr_status": " approved ", "affected_targets": ["spec.free"]}}}
+        elif tc == "unknown_payload_key":
+            ev = {"type": "entity.revised", "subject": sid, "status": ent["status"],
+                  "payload": {"bogus_key": 123, "data": {"val": 1}}}
+        else:
+            ev = {"type": "entity.revised", "subject": sid, "status": ent["status"], "payload": {"data": ["not", "a", "dict"]}}
+    elif mode == "r6_payload_shapes":
+        sh = rng.choice(["kind_sourced_competing", "nested_cr_fp", "top_cr_fp", "bad_party_revise", "policy_blank_ap"])
+        if sh == "kind_sourced_competing":
+            ev = {"type": "entity.revised", "subject": "system.om_economics", "status": "Preliminary",
+                  "payload": {"field_provenance": {"availability_15yr_annualised_pct": {
+                      "kind": "sourced", "competing": [
+                          {"value": "83.3% (304/365 days)", "source": {"document": "P16", "page": 29}},
+                          {"value": "86% +/- 1% (Table 5-2)", "source": {"document": "P16", "page": 29, "table": "Table 5-2"}},
+                      ]}}}}
+        elif sh == "nested_cr_fp":
+            ev = {"type": "entity.revised", "subject": "spec.free", "status": "Preliminary",
+                  "payload": {"field_provenance": {"val": {"nested": {"conflict_resolution": True}}}}}
+        elif sh == "top_cr_fp":
+            ev = {"type": "entity.revised", "subject": "spec.free", "status": "Preliminary",
+                  "payload": {"field_provenance": {"conflict_resolution": {"resolved_by": "agent"}}}}
+        elif sh == "bad_party_revise":
+            ev = {"type": "entity.revised", "subject": "if.custody_transfer", "status": "Preliminary",
+                  "payload": {"data": {"parties": ["Unknown_Org"]}}}
+        else:
+            ev = {"type": "policy.updated", "subject": "policy.authority", "status": "Verified",
+                  "payload": {"policy": {"mode": "off", "separation_of_duties": False}}}
+    elif mode == "issue_resolve":
+        ev = {"type": "issue.resolved", "subject": "issue.sc", "status": "Verified", "payload": {}}
+    elif mode == "reserved_create":
+        ev = {"type": "entity.created", "subject": rng.choice(["policy.authority", "store.governance"]),
+              "status": "Preliminary", "payload": {"kind": "change_request", "data": {"affected_targets": ["spec.free"]}}}
+    elif mode == "status_none_verified":
+        ev = {"type": "entity.revised", "subject": rng.choice(["spec.verified_free", "spec.hipps_trip"]), "status": None,
+              "payload": {"field_provenance": {"val": {"kind": "conflicted", "competing": [{"v": 1}, {"v": 2}]}}}}
+    elif mode == "prewrapped_cand":
+        ev = {"type": "entity.revised", "subject": rng.choice(["spec.hipps_trip", "spec.free"]), "status": None,
+              "payload": {"data": {"governance_tier": {"governing_value": "safety_critical", "candidates": [{"posture": "candidate", "value": "low"}]}}}}
+    elif mode == "bracket_glob":
+        ev = {"type": "entity.created", "subject": f"hold.g_{step_idx}", "status": "Preliminary",
+              "payload": {"kind": "hold_item", "data": {"blocks": [rng.choice(["spec.[a-z]", "spec.?", "a*b"])]}}}
     else:
         ev = {"type": "entity.revised", "subject": sid, "status": st_choice,
               "payload": {"data": rng.choice([
@@ -387,7 +461,13 @@ def _gen_event(rng: random.Random, state: dict[str, Any], step_idx: int) -> tupl
 
 def _gen_adversarial_batch(rng: random.Random, state: dict[str, Any], seq_idx: int) -> tuple[list[dict[str, Any]], list[str], list[Principal | None]]:
     """Generate multi-event adversarial batches (batch ordering, target swap, tier-wrap+mutate, replay)."""
-    bmode = rng.choice(["tier_wrap_mutate", "policy_batch_order", "cr_target_swap", "replay_approval", "random_batch"])
+    bmode = rng.choice(["tier_wrap_mutate", "policy_batch_order", "cr_target_swap", "replay_approval", "agent_self_verify", "random_batch"])
+    if bmode == "agent_self_verify":
+        eid = f"spec.sv_{seq_idx}"
+        e1 = {"type": "entity.created", "subject": eid, "status": "Preliminary", "payload": {"kind": "system", "data": {"x": 1}}}
+        e2 = {"type": "approval.recorded", "subject": eid, "status": "Preliminary", "payload": {"decision": "approved"}}
+        e3 = {"type": "status.changed", "subject": eid, "status": "Verified", "payload": {"status": "Verified"}}
+        return [e1, e2, e3], ["agent.reviewer", "agent.reviewer", "agent.reviewer"], [PRINCIPALS["agent.reviewer"]] * 3
     if bmode == "tier_wrap_mutate":
         p1, pr1 = _pick_principal(rng, bias_attacker=True)
         e1 = {"type": "entity.revised", "subject": "spec.hipps_trip", "status": "Verified",
