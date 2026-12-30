@@ -24,6 +24,15 @@ Tests whether agent-SoT's domain-neutral core can safely ingest machine-read ras
 - **K23 Cell Accuracy (blind image-only):** 185/196 (94.39%) raw first-pass; **100.0% (104/104) numeric**; 100% qualified/uncertain/missing/multiple; 100% (18/18) quantified compositions (11 diffs were schema/line-wrap formatting only).
 - **Human Validation Overlay:** `docs/pid-overlay.html` on `main`.
 
+## Post-Fix Re-Run (P4-1..P4-5 Closed)
+
+Re-ran `run_cycle4.py` against fixed `main` with all temporary workarounds removed:
+
+- **P4-1:** Removed `supersede`/`revise` from `transcriber` (`actions: ["assert"]` only) and removed the Scenario 8 `change_control_violation` workaround—K31 p.49's `200 barg` candidate now stages directly onto baselined `equipment.endurance_filters_fil32003` while preserving governing `235 barg` untouched.
+- **P4-2:** Removed the manual `schemas/view-spec.schema.json` patch after `upgrade-schemas`; plugin renderer `process_review_queue` is preserved automatically.
+- **P4-3 & P4-4:** Removed legacy `"kind": "sourced"` duplication and top-level `field_provenance` duplication from `plugins/pid_ingest.py` and `run_cycle4.py`; canonical v2 `basis`-only embedded candidate provenance passes `on_write` and `confirm-candidate` cleanly.
+- **Result:** **9/9 scenarios passed**, **6/6 known conflicts caught**, **185/196 (94.39%) raw / 100.0% numeric** K23 HMB accuracy.
+
 ## Attribution
 
 Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Adapted from the UK Government White Rose CCS FEED KKDs (K31, K23, K24, K29, K05). Only extracted structured facts are committed; no PDFs or third-party logos.

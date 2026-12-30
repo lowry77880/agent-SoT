@@ -107,7 +107,8 @@
     "S8_groups_future_and_d19_governing": {
       "pass": true,
       "governing_pressure_preserved": 235,
-      "candidate_pressure_staged": 200
+      "candidate_pressure_staged": 200,
+      "direct_candidate_on_baselined_entity": true
     },
     "S9_connector_direction": {
       "pass": true

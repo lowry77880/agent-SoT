@@ -202,10 +202,10 @@ Each item is classified as **`v1.8.x fix`**, **`v1.9/v2 model change`**, or **`d
 
 ## Cycle 4 — P&ID & HMB Ingestion Friction (`v2.0.0-alpha.4`, 2026-12-30)
 
-- **F-30 (P0): Candidate evidence intake on baselined entities blocked by `change_control_violation` and `authority_policy` (`supersede`).** Merging a `posture: "candidate"` observation onto `equipment.endurance_filters_fil32003` without altering `governing_value: 235` failed with `change_control_violation` and required `supersede` authority on `transcriber`.
-- **F-31 (P1): `upgrade-schemas` omits plugin `RENDERERS` from `schemas/view-spec.schema.json`.** Adding `process_review_queue` broke `validate` and every `propose` until `view-spec.schema.json` was patched manually.
-- **F-32 (P1): `confirm-candidate` fails `event.schema.json` on canonical v2 `basis`-only provenance.** Requires duplicating legacy `"kind": "sourced"` inside candidate provenance.
-- **F-33 (P1): Candidate write ergonomics.** `propose` lacks `--posture candidate`; `stage-write` requires `--stage` and lacks `--tx-id`; `require_field_provenance: "on_write"` requires duplicating embedded candidate provenance into top-level `field_provenance`.
-- **F-34 (P2): `plugins.py` rejects dotted `ENTITY_KINDS`** (`process.equipment` -> forced flat `process_equipment`).
+- **F-30 (P0, resolved): Candidate evidence intake on baselined entities blocked by `change_control_violation` and `authority_policy` (`supersede`).** Merging a `posture: "candidate"` observation onto `equipment.endurance_filters_fil32003` without altering `governing_value: 235` failed with `change_control_violation` and required `supersede` authority on `transcriber`.
+- **F-31 (P1, resolved): `upgrade-schemas` omits plugin `RENDERERS` from `schemas/view-spec.schema.json`.** Adding `process_review_queue` broke `validate` and every `propose` until `view-spec.schema.json` was patched manually.
+- **F-32 (P1, resolved): `confirm-candidate` fails `event.schema.json` on canonical v2 `basis`-only provenance.** Requires duplicating legacy `"kind": "sourced"` inside candidate provenance.
+- **F-33 (P1, resolved): Candidate write ergonomics.** `propose` lacks `--posture candidate`; `stage-write` requires `--stage` and lacks `--tx-id`; `require_field_provenance: "on_write"` requires duplicating embedded candidate provenance into top-level `field_provenance`.
+- **F-34 (P2, resolved): `plugins.py` rejects dotted `ENTITY_KINDS`** (`process.equipment` -> forced flat `process_equipment`).
 - **F-35 (P2): Single-field `confirm-candidate` and no native graph-link primitive.**
 - **F-36 (P2): Plugin `VALIDATORS` lack pre-commit write-rejection vs post-commit review-queue severity split.**

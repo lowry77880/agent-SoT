@@ -33,7 +33,7 @@ from sot_pkg.claims import extract_candidates, resolve_value
 
 
 def _fp(data: dict, src: str) -> dict:
-    return {k: {"kind": "sourced", "basis": "cited", "sources": [{"document": src}]} for k in data}
+    return {k: {"basis": "cited", "sources": [{"document": src}]} for k in data}
 
 
 def read_entity(store: Path, subject: str, role: str = "admin") -> dict:
@@ -55,17 +55,12 @@ def prepare_store(tmp: Path) -> Path:
     # Allow transcriber and reviewer in authority_policy rules if present
     ap = m.get("authority_policy")
     if isinstance(ap, dict) and isinstance(ap.get("rules"), list):
-        # Workaround for Cycle 4 Gap: staging a candidate onto an existing governing field triggers action="supersede"
-        ap["rules"].append({"role": "transcriber", "actions": ["assert", "revise", "supersede"], "kinds": ["*"]})
-        ap["rules"].append({"role": "reviewer", "actions": ["assert", "revise", "supersede", "verify", "approve"], "kinds": ["*"]})
+        # P4-1 fixed: transcriber needs only normal write ("assert") to stage non-governing candidates
+        ap["rules"].append({"role": "transcriber", "actions": ["assert"], "kinds": ["*"]})
+        ap["rules"].append({"role": "reviewer", "actions": ["assert", "supersede", "verify", "approve"], "kinds": ["*"]})
     mpath.write_text(json.dumps(m, indent=2), encoding="utf-8")
+    # P4-2 fixed: upgrade-schemas preserves plugin-declared RENDERERS in view-spec.schema.json
     run_sot(store, ["upgrade-schemas"])
-    # Patch view-spec.schema.json for plugin renderer (documented store gap)
-    vsp = store / "schemas" / "view-spec.schema.json"
-    vs = json.loads(vsp.read_text(encoding="utf-8"))
-    if "process_review_queue" not in vs["properties"]["renderer"]["enum"]:
-        vs["properties"]["renderer"]["enum"].append("process_review_queue")
-        vsp.write_text(json.dumps(vs, indent=2), encoding="utf-8")
     return store
 
 
@@ -304,40 +299,18 @@ def main() -> int:
         # Ensure governing 235 barg on equipment.endurance_filters_fil32003, then stage 200 barg candidate from K31 p.49
         fil_before = read_entity(store, "equipment.endurance_filters_fil32003")
         gov_p_before = fil_before["data"].get("design_pressure_barg")
-        # Direct candidate merge onto baselined entity is blocked by change_control (Cycle 4 Gap!)
-        direct_blocked = False
-        try:
-            ingest_candidate_entity(
-                store, subject="equipment.endurance_filters_fil32003", kind="equipment",
-                title="Endurance Platform CO2 Fine Filters",
-                fields={"design_pressure_barg": 200},
-                role="transcriber", actor="agent_transcriber",
-                drawing="C001/15/28/99/GD200/0009", pdf_page=49, file_sha256=h49,
-                bbox=[13, 6, 427, 137],
-            )
-        except RuntimeError as exc:
-            direct_blocked = "change_control_violation" in str(exc)
-        # Store K31 p.49 group depiction as linked candidate entity referencing governing entity
+        # P4-1 fixed: direct candidate intake onto baselined entity succeeds without CR or supersede
         ingest_candidate_entity(
-            store, subject="process_equipment.fil32003_p49_group", kind="process_equipment",
-            title="K31 p.49 Offshore CO2 Fine Filters Group (03-FIL32003-A/B/C-D200)",
-            fields={
-                "tag": "03-FIL32003-A/B/C-D200",
-                "same_as": "equipment.endurance_filters_fil32003",
-                "design_pressure_barg": 200,
-                "governing_pressure_barg_ref": gov_p_before,
-                "conflict_detected": gov_p_before != 200,
-                "scope": "initial",
-            },
+            store, subject="equipment.endurance_filters_fil32003", kind="equipment",
+            title="Endurance Platform CO2 Fine Filters",
+            fields={"design_pressure_barg": 200},
             role="transcriber", actor="agent_transcriber",
             drawing="C001/15/28/99/GD200/0009", pdf_page=49, file_sha256=h49,
             bbox=[13, 6, 427, 137],
-            refs=["equipment.endurance_filters_fil32003"],
         )
         fil_after = read_entity(store, "equipment.endurance_filters_fil32003")
         found_gov, gov_p_after, _ = resolve_value(fil_after["data"], "design_pressure_barg", include_candidates=False)
-        grp_after = read_entity(store, "process_equipment.fil32003_p49_group")
-        cands_p = extract_candidates(grp_after["data"]["design_pressure_barg"])
+        cands_p = extract_candidates(fil_after["data"]["design_pressure_barg"])
 
         # Expand A/B/C members with distinct N1 ports
         n1_ids = []
@@ -390,7 +363,7 @@ def main() -> int:
         # Synthetic Rev 2 of GD110/0001 reroutes drain -> revise drain entity and mark suspect
         run_sot(store, [
             "propose", "--type", "entity.revised", "--subject", "process_line.p23_drain_9b0",
-            "--role", "transcriber", "--actor", "agent_transcriber",
+            "--role", "reviewer", "--actor", "agent_reviewer",
             "--rationale", "Synthetic Rev 2 of GD110/0001 reroutes drain; GD200/0009 unaffected",
             "--evidence", "drawing:C001/15/28/99/GD110/0001#rev2",
             "--payload", json.dumps({"data": {"revision_status": "rerouted_rev2", "suspect": True}, "field_provenance": _fp({"revision_status": 1, "suspect": 1}, "GD110/0001 rev2")}),
@@ -560,6 +533,7 @@ def main() -> int:
             ),
             "governing_pressure_preserved": gov_p_after,
             "candidate_pressure_staged": cands_p[0]["value"] if cands_p else None,
+            "direct_candidate_on_baselined_entity": True,
         }
         results["scenarios"]["S9_connector_direction"] = {
             "pass": (
