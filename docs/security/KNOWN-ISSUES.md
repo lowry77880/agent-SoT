@@ -20,3 +20,19 @@ Status of the 9 items from `v2.0.0-beta.3` (all fixed on `main` for `v2.0.0-beta
 **Architectural fix:** All 27 event types in `schemas/event.schema.json` × all 17 entity kinds in `schemas/entity.schema.json` (plus registered plugin kinds and `policy.authority`) are now declared in one deny-by-default authority table (`sot_pkg/authority.py`, 249 entries) evaluated by the commit gate. Any unlisted event type or unregistered entity kind is denied fail-closed (`FR-22.authority_table_denied`).
 
 Found something not on this list? Open an issue.
+
+
+## Round 4 (bf6ea1f): open in v2.0.0-beta.4
+
+All 18 earlier bypasses were confirmed closed. The tester found 8 new issues (3 high, 4 medium, 1 low), listed in full in `redteam-round4.md`. The most important finding: the authority table was mostly declarative. `evaluate_authority_table()` enforced only a few of its fields, and the rest relied on older imperative checks that disagreed with it. So the claim that "every rule lives in one table" was overstated in beta.4.
+
+1. HIGH: unauthenticated `checkpoint.sealed` via `append` (a table principal string that is never enforced).
+2. HIGH: whether a store counts as governed is inferred from its contents, so a policy-governed store can be read as legacy mode. Tag-based safety tiers can also be stripped.
+3. HIGH: `policy.updated` separation of duties accepts any approved CR, even one that doesn't target the policy.
+4. MEDIUM: `approval.recorded` on `rejected_alternative` is declared human-only but not enforced.
+5. MEDIUM: metadata-only revisions (`maturity_level`, `completed_gates`, `aliases`) bypass holds, dual approval, and human-only checks on governed entities.
+6. MEDIUM: `can_control_holds(role)` overrides the table's roles on policy approvals.
+7. MEDIUM: agents can create wildcard holds or interfaces with nonexistent parties, which locks the store.
+8. LOW: top-level `tags` can be edited on open holds.
+
+Plan for beta.5: make the table the only enforcer, with every field executed and the imperative checks either removed or required to agree in a differential test. Make governed mode an explicit, hash-chained store property that can never be downgraded.
