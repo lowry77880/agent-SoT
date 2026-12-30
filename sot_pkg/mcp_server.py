@@ -19,7 +19,6 @@ from .schema_check import build_mcp_tools
 
 PROTOCOL_VERSION = "2024-11-05"
 
-
 def _add_opt(argv, flag, val):
     if val is None:
         return
@@ -31,13 +30,11 @@ def _add_opt(argv, flag, val):
     else:
         argv.extend([flag, str(val)])
 
-
 def _add_rep(argv, flag, vals):
     if not vals:
         return
     for v in vals:
         argv.extend([flag, str(v)])
-
 
 def _tool_args_to_argv(name, args):
     """Translate an MCP tool call (name, arguments) into sot_pkg.cli.main argv."""
@@ -337,7 +334,6 @@ def _tool_args_to_argv(name, args):
         from .cli_lifecycle import build_lifecycle_mcp_argv; return build_lifecycle_mcp_argv(name, a, _add_opt)
     return argv
 
-
 class _ThreadLocalStream:
     """Thread-local proxy for sys.stdout / sys.stderr so concurrent _invoke_tool calls never cross-talk."""
 
@@ -367,12 +363,10 @@ class _ThreadLocalStream:
     def __getattr__(self, name):
         return getattr(self._target(), name)
 
-
 _STDIO_LOCK = threading.Lock()
 _STDIO_ACTIVE = 0
 _STDIO_ORIG = None
 _STDIO_PROXIES = None
-
 
 @contextlib.contextmanager
 def _capture_stdio(out_buf, err_buf):
@@ -400,7 +394,6 @@ def _capture_stdio(out_buf, err_buf):
                 sys.stdout, sys.stderr = _STDIO_ORIG
                 _STDIO_ORIG = None
                 _STDIO_PROXIES = None
-
 
 def _invoke_tool(name, arguments):
     from .cli import main as cli_main
@@ -456,18 +449,14 @@ def _invoke_tool(name, arguments):
         text = stdout_txt if stdout_txt else stderr_txt
     return {"content": [{"type": "text", "text": text}], "isError": rc != 0}, None
 
-
 def _ok(req_id, result):
     return {"jsonrpc": "2.0", "id": req_id, "result": result}
-
 
 def _err(req_id, code, message, data=None):
     e = {"code": code, "message": message}
     if data is not None:
         e["data"] = data
     return {"jsonrpc": "2.0", "id": req_id, "error": e}
-
-
 
 from .mcp_resources import (  # noqa: E402,F401
     _CORE_PROMPTS,
@@ -481,9 +470,7 @@ from .mcp_resources import (  # noqa: E402,F401
     _resource_updated_notifications,
 )
 
-
-
-def handle_mcp_message_with_notifications(msg, subscriptions=None):
+def handle_mcp_message_with_notifications(msg, subscriptions=None, profile=None):
     """Handle one parsed JSON-RPC 2.0 MCP message; returns (response_or_None, notifications_list)."""
     if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0":
         return _err(msg.get("id") if isinstance(msg, dict) else None, -32600, "Invalid Request"), []
@@ -508,14 +495,8 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None):
     if method == "ping":
         return _ok(req_id, {}), []
     if method == "tools/list":
-        tools = [
-            {
-                "name": t["name"],
-                "description": t["description"],
-                "inputSchema": t["inputSchema"],
-            }
-            for t in build_mcp_tools()
-        ]
+        from .mcp_profiles import get_profile_tools
+        tools = [{"name": t["name"], "description": t["description"], "inputSchema": t["inputSchema"]} for t in get_profile_tools(profile, build_mcp_tools())]
         return _ok(req_id, {"tools": tools}), []
     if method == "resources/list":
         return _ok(req_id, {"resources": _list_mcp_resources()}), []
@@ -556,7 +537,7 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None):
         prev_count = 0
         if subscriptions:
             _, prev_head, _, prev_count = state_head(cached_state())
-        result, unknown_err = _invoke_tool(params["name"], params.get("arguments") or {})
+        result, unknown_err = _invoke_profile_tool(params["name"], params.get("arguments") or {}, profile=profile)
         if unknown_err:
             return _err(req_id, -32602, unknown_err), []
         notifs = []
@@ -573,12 +554,29 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None):
         return None, []
     return _err(req_id, -32601, f"Method not found: {method}"), []
 
+def _invoke_profile_tool(name, arguments, profile=None):
+    from .mcp_profiles import LEAN_TOOLS, dispatch_lean_tool, resolve_mcp_profile
+    if name in {t["name"] for t in LEAN_TOOLS} or resolve_mcp_profile(profile) == "lean":
+        from .cli import main as cli_main
+        def _run_cli(argv):
+            out_b, err_b = io.StringIO(), io.StringIO()
+            with _capture_stdio(out_b, err_b):
+                rc = cli_main(argv)
+            txt = out_b.getvalue().strip() or err_b.getvalue().strip()
+            if rc != 0: raise core.SotError(txt or f"exit {rc}")
+            try: return json.loads(txt)
+            except Exception: return {"text": txt}
+        try:
+            res = dispatch_lean_tool(name, arguments, _run_cli)
+            return {"content": [{"type": "text", "text": json.dumps(res, ensure_ascii=False)}], "isError": False}, None
+        except Exception as e:
+            return {"content": [{"type": "text", "text": json.dumps({"ok": False, "tool": name, "error": str(e)})}], "isError": True}, None
+    return _invoke_tool(name, arguments)
 
-def handle_mcp_message(msg, subscriptions=None):
+def handle_mcp_message(msg, subscriptions=None, profile=None):
     """Handle one parsed JSON-RPC 2.0 MCP message; returns response dict or None for notifications."""
-    resp, _ = handle_mcp_message_with_notifications(msg, subscriptions=subscriptions)
+    resp, _ = handle_mcp_message_with_notifications(msg, subscriptions=subscriptions, profile=profile)
     return resp
-
 
 def _file_sig(path):
     try:
@@ -586,7 +584,6 @@ def _file_sig(path):
         return (st_info.st_mtime_ns, st_info.st_size)
     except OSError:
         return None
-
 
 def _snapshot_tracker():
     st = cached_state()
@@ -598,7 +595,6 @@ def _snapshot_tracker():
         "leases_sig": _file_sig(leases_path()),
     }
 
-
 def _lease_notifications(subscriptions, subject=None):
     """notifications/resources/updated for sot://leases and matching sot://leases/{subject} subscriptions."""
     out = []
@@ -606,7 +602,6 @@ def _lease_notifications(subscriptions, subject=None):
         if uri == "sot://leases" or (uri.startswith("sot://leases/") and (subject is None or urllib.parse.unquote(uri[len("sot://leases/"):]) == subject)):
             out.append({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": uri}})
     return out
-
 
 def check_external_updates(subscriptions, tracker):
     """Detect external process writes to events.jsonl or leases.json and return MCP resource notifications."""
@@ -630,8 +625,7 @@ def check_external_updates(subscriptions, tracker):
         notifs.extend(_lease_notifications(subscriptions))
     return notifs
 
-
-def serve_stdio(in_stream=None, out_stream=None, poll_interval=0.1):
+def serve_stdio(in_stream=None, out_stream=None, poll_interval=0.1, profile=None):
     """Run newline-delimited JSON-RPC 2.0 MCP server loop over stdio with immediate push flush and cross-process watch."""
     inp = in_stream if in_stream is not None else sys.stdin
     out = out_stream if out_stream is not None else sys.stdout
@@ -676,7 +670,7 @@ def serve_stdio(in_stream=None, out_stream=None, poll_interval=0.1):
                 resp, notifs = _err(None, -32700, f"Parse error: {e}"), []
             else:
                 with state_lock:
-                    resp, notifs = handle_mcp_message_with_notifications(msg, subscriptions=subscriptions)
+                    resp, notifs = handle_mcp_message_with_notifications(msg, subscriptions=subscriptions, profile=profile)
                     # Keep external watcher tracker synchronized with in-process state so notifications never duplicate
                     new_st = cached_state()
                     _, new_head, _, new_count = state_head(new_st)

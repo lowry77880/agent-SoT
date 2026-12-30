@@ -539,7 +539,8 @@ def main(argv=None):
     ugs.add_argument("--role", help="optional acting role")
     ugs.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
 
-    attach_temporal_and_stage_args(read_p=r, view_ps=_view_ps, val_p=vl, prop_p=p); register_lifecycle_subparsers(sp)
+    from .cli_claims import attach_claims_args, register_claims_subcommands
+    attach_temporal_and_stage_args(read_p=r, view_ps=_view_ps, val_p=vl, prop_p=p); register_lifecycle_subparsers(sp); attach_claims_args(read_p=r, query_p=q, delta_p=dl, cmp_p=cm, mcp_p=mcpp); register_claims_subcommands(sp)
     a = ap.parse_args(argv)
     if a.root:
         set_root(a.root)
@@ -589,7 +590,7 @@ def main(argv=None):
         "waiver": cmd_waiver,
         "define-unit": cmd_define_unit, "migrate-units": cmd_migrate_units,
         "stage-write": cmd_stage_write, "set-governing": cmd_set_governing, "record-drift": cmd_record_drift, "may-write": cmd_may_write,
-    }[a.cmd]
+    }.get(a.cmd) or getattr(a, "fn", None)
     try:
         return fn(a)
     except RebaseConflictError as e:

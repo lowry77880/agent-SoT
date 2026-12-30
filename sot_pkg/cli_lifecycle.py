@@ -66,14 +66,25 @@ def cmd_stage_write(a):
         prov = dict(prov or {})
         prov["instrument"] = a.instrument
     prev_val = (ent.get("data") or {}).get(a.field)
-    merged, gov_changed = merge_stage_into_field(
-        prev_val,
-        a.stage,
-        val,
-        provenance=prov,
-        set_governing=bool(getattr(a, "set_governing", False)),
-        allowed_stages=allowed,
-    )
+    posture = getattr(a, "posture", "governing") or "governing"
+    if posture == "candidate":
+        from .claims import make_candidate_entry, merge_candidate_into_field
+        cand_entry = make_candidate_entry(
+            val,
+            provenance=prov,
+            author={"actor": a.actor or f"{a.role}.agent", "role": a.role},
+            coord={"stage": a.stage, "case": None},
+        )
+        merged, gov_changed = merge_candidate_into_field(prev_val, cand_entry), False
+    else:
+        merged, gov_changed = merge_stage_into_field(
+            prev_val,
+            a.stage,
+            val,
+            provenance=prov,
+            set_governing=bool(getattr(a, "set_governing", False)),
+            allowed_stages=allowed,
+        )
     payload = {
         "kind": ent["kind"],
         "data": {a.field: merged},
@@ -243,6 +254,7 @@ def register_lifecycle_subparsers(sp):
     sw.add_argument("--provenance", help="optional JSON per-stage provenance object")
     sw.add_argument("--instrument", help="optional instrument entity id for S2 calibration check")
     sw.add_argument("--set-governing", dest="set_governing", action="store_true", help="governed switch: make this stage governing")
+    sw.add_argument("--posture", choices=["governing", "candidate"], default="governing", help="claim posture (candidate never governs until confirmed)")
     sw.add_argument("--effective-at", dest="effective_at", help="valid-time ISO-8601 date or timestamp")
     sw.add_argument("--effective-until", dest="effective_until", help="optional valid-time expiry ISO-8601 date or timestamp")
     sw.add_argument("--change-request", dest="change_request", help="approved change request id")
@@ -292,14 +304,20 @@ def register_lifecycle_subparsers(sp):
 
 
 def load_state_for_read_args(a):
-    """Return cached_state() normally, or replay_bitemporal() when --as-of / --effective-at is passed."""
+    """Return cached_state() or replay_bitemporal(), with single-point role read ACL applied."""
     as_of = getattr(a, "as_of", None)
     eff_at = getattr(a, "effective_at", None)
     if as_of is None and eff_at is None:
-        return cached_state()
-    from .core import load_events
-    from .temporal import replay_bitemporal
-    return replay_bitemporal(load_events(), as_of=as_of, effective_at=eff_at)
+        st = cached_state()
+    else:
+        from .core import load_events
+        from .temporal import replay_bitemporal
+        st = replay_bitemporal(load_events(), as_of=as_of, effective_at=eff_at)
+    role = getattr(a, "role", None)
+    if role:
+        from .acl import scoped_state
+        st, _ = scoped_state(st, role=role)
+    return st
 
 
 def apply_propose_temporal_args(a, ev, payload):

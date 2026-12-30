@@ -272,3 +272,30 @@ To keep the core data architecture domain-neutral, discipline-specific ingestion
 ## How to Comment
 
 This RFC is open for feedback before `v2.0-alpha` implementation begins. Please share questions, counter-examples, or alternative designs in **[GitHub Discussions](https://github.com/lowry77880/agent-SoT/discussions)** (under the *"agent-SoT v2 design proposal (RFC): feedback welcome"* thread) or open an issue referencing the relevant Pivot number.
+
+
+---
+
+## Clean-Room Adoptions & Open Blind Spots (`v2.0.0-alpha.3`)
+
+Following the clean-room architecture comparison (`docs/design/cleanroom/comparison.md`), all **5 priority foundation adoptions** landed in **`v2.0.0-alpha.3`** before building Increment 4:
+
+| # | Clean-Room Adoption | Status | Implementation |
+|---|---|---|---|
+| 1 | In-log governance policy (`policy.updated`, `--as-of`, SoD, `migrate-policy`; M4) | **Landed (`alpha.3`)** | `sot_pkg/policy.py`, `sot_pkg/governance.py` |
+| 2 | Unified internal `FieldClaim` layer & single 7-value `basis` enum (deprecating `kind`/`origin`) | **Landed (`alpha.3`)** | `sot_pkg/claims.py`, `sot_pkg/provenance.py` |
+| 3 | Lean MCP profile (10 core verbs, 5,332 B vs 40,988 B full — 87.0% reduction; `full` remains default until v2.0 final) | **Landed (`alpha.3`)** | `sot_pkg/mcp_profiles.py`, `sot_pkg/mcp_server.py` |
+| 4 | Single-point read ACL (`scoped_state`, M9) & standard truncation envelope (F-03/F-14) | **Landed (`alpha.3`)** | `sot_pkg/acl.py`, `sot_pkg/context.py`, `sot_pkg/cli_read.py`, `sot_pkg/mcp_resources.py` |
+| 5 | First-class `posture: candidate` (SoD confirmation), explicit `$absent` unset (F-12) & non-deadlocking multi-entity rules (F-01) | **Landed (`alpha.3`)** | `sot_pkg/claims.py`, `sot_pkg/cli_claims.py`, `sot_pkg/predicates.py`, `sot_pkg/schema_check.py` |
+
+### Increment 4 Integration Hook (S5 Artifacts & S9 Set Bindings)
+- **S5 content-addressed artifacts** plug directly into `FieldClaim` as `value_type="artifact_ref"` (e.g. `{"$artifact": {"sha256": "...", "uri": "...", "mime": "...", "bytes": ...}}`), inheriting stage envelopes, candidate posture, single-point ACL, and `basis` provenance with zero reader changes.
+- **S9 set/collection bindings** plug directly into `FieldClaim` as `value_type="set_aggregate"` and `coord` selector metadata, allowing `calcs_dag` and `lineage` to invalidate aggregate bindings automatically whenever a member entity is added, removed, or revised.
+
+### Remaining Open Blind Spots (from `comparison.md` §4)
+These five architectural blind spots remain **open** for post-alpha design:
+1. **Governed Schema Evolution & Attribute Renames** across historical entities while preserving `--as-of` replay.
+2. **Operational Human-Attestation Key Lifecycle in MCP** (out-of-band confirmation, key rotation, revocation).
+3. **Blob & Candidate Garbage Collection at Multi-Year Scale** (retention/pruning for superseded/rejected candidate blobs and compacted checkpoints).
+4. **Correlated Uncertainty Propagation** (covariance / Monte Carlo beyond independent ISO 14253-1 quadrature).
+5. **Pre-Work Semantic Intent Board** (lightweight agent work-intent signaling to avoid duplicate effort before commit-time OCC/lease collision).

@@ -65,7 +65,7 @@ EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requireme
                "input_set.defined", "input_set.promoted", "calc.bound", "calc.run_recorded", "calc.retired",
                "view.defined", "view.updated", "status.changed", "decision.recorded",
                "issue.raised", "issue.resolved", "checkpoint.sealed",
-               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined", "calibration.drift_discovered"]
+               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined", "calibration.drift_discovered", "policy.updated"]
 BUILTIN_RENDERERS = ["agent_brief", "requirements", "status_board",
                      "assumptions", "schedule", "staleness",
                      "traceability", "suspect", "changes", "baselines", "authority", "waivers"]
@@ -351,10 +351,15 @@ def apply_event(st, ev):
             ver = e["version"] + 1
             data = copy.deepcopy(e["data"])
             deleted_keys = []
+            from .claims import is_candidate_envelope, merge_candidate_into_field
             for k, v in (p.get("data") or {}).items():
                 if v is None:
                     data.pop(k, None)
                     deleted_keys.append(k)
+                elif is_candidate_envelope(v):
+                    cand_v = copy.deepcopy(v)
+                    cand_v.setdefault("author", {"actor": ev.get("actor"), "role": ev.get("role"), "event_id": ev.get("event_id")})
+                    data[k] = merge_candidate_into_field(data.get(k), cand_v)
                 else:
                     data[k] = copy.deepcopy(v)
             fp = copy.deepcopy(e.get("field_provenance") or {})
@@ -375,7 +380,11 @@ def apply_event(st, ev):
                 st["errors"].append(f"{ev['event_id']}: create of existing entity {sid}")
                 return st
             ver = 1
+            from .claims import is_candidate_envelope
             data = copy.deepcopy(p.get("data", {}))
+            for _ck, _cv in list(data.items()):
+                if is_candidate_envelope(_cv):
+                    _cv.setdefault("author", {"actor": ev.get("actor"), "role": ev.get("role"), "event_id": ev.get("event_id")})
             raw_fp = p.get("field_provenance") if isinstance(p.get("field_provenance"), dict) else {}
             if raw_fp:
                 from .provenance import normalize_field_provenance
@@ -688,6 +697,9 @@ def apply_event(st, ev):
             "reason": p.get("reason") or ev.get("rationale"),
             "provenance": _prov_of(ev),
         })
+    elif t == "policy.updated":
+        from .policy import apply_policy_event
+        apply_policy_event(st, ev)
     else:
         st["errors"].append(f"{ev.get('event_id')}: unknown event type {t}")
     st["event_count"] = st.get("event_count", 0) + 1
@@ -807,6 +819,7 @@ def _set_path(obj, dotted, value):
 
 
 def _get_path(obj, dotted):
+    from .claims import is_absent_sentinel, is_candidate_envelope, is_field_with_candidates
     from .stages import is_stage_envelope, split_stage_selector, unwrap_stage_value
     base_path, stage = split_stage_selector(dotted)
     cur = obj
@@ -821,6 +834,10 @@ def _get_path(obj, dotted):
                 return None
         else:
             return None
+    if is_absent_sentinel(cur) or is_candidate_envelope(cur):
+        return None
+    if is_field_with_candidates(cur) and "governing_value" in cur:
+        cur = cur["governing_value"]
     if stage is not None:
         ok, val, _, _ = unwrap_stage_value(cur, stage=stage)
         return val if ok else None

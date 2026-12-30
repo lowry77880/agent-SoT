@@ -265,6 +265,6 @@ def cmd_mcp(a):
     if getattr(a, "read_only", False) or getattr(a, "token", None):
         raise SotError("mcp: --read-only/--token apply to --http transport only")
     from .mcp_server import serve_stdio
-    return serve_stdio()
+    return serve_stdio(profile=getattr(a, "mcp_profile", None))
 
 __all__ = ['cmd_lease', 'cmd_release', 'cmd_export_bundle', 'cmd_export_delta', 'cmd_context_pack', 'cmd_lineage', 'cmd_import_delta', 'cmd_sync', 'cmd_import_bundle', 'cmd_mcp']

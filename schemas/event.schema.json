@@ -52,7 +52,8 @@
         "waiver.granted",
         "waiver.closed",
         "unit.defined",
-        "calibration.drift_discovered"
+        "calibration.drift_discovered",
+        "policy.updated"
       ]
     },
     "subject": {

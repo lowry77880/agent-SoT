@@ -123,10 +123,19 @@ def _print_delta_text(delta, role=None):
 
 def cmd_delta(a):
     st = cached_state()
-    if getattr(a, "role", None):
-        check_role(a.role, "discover")
+    role = getattr(a, "role", None)
+    if role:
+        check_role(role, "discover")
+        from .acl import scoped_state
+        st, _ = scoped_state(st, role=role)
     fp_flag = bool(getattr(a, "full_provenance", False))
     delta = compute_delta(st, a.since, full_provenance=fp_flag)
+    lim = getattr(a, "limit", None)
+    cur = getattr(a, "cursor", None)
+    if lim is not None or cur is not None:
+        from .acl import paginate_items
+        page, trunc_env = paginate_items(delta.get("changed_entities") or [], limit=lim, cursor=cur)
+        delta = dict(delta, changed_entities=page, truncation=trunc_env)
     if fp_flag:
         print(json.dumps(delta, indent=2, ensure_ascii=False))
     else:
@@ -138,6 +147,9 @@ def cmd_delta(a):
 
 def cmd_discover(a):
     st = cached_state()
+    if getattr(a, "role", None):
+        from .acl import scoped_state
+        st, _ = scoped_state(st, role=a.role)
     m = manifest()
     if getattr(a, "since", None):
         if a.role and a.role not in store_permissions():
@@ -268,8 +280,11 @@ def cmd_read(a):
     if not (a.purpose or "").strip():
         raise SotError("read requires --purpose")
     from .cli_lifecycle import load_state_for_read_args
+    from .acl import assert_subject_readable
     st = load_state_for_read_args(a)
     target = a.target
+    if target and getattr(a, "role", None):
+        assert_subject_readable(st, target, role=a.role)
     raw_set = a.input_set
     if raw_set in (None, "@head"):
         set_id = "@head"
@@ -330,6 +345,9 @@ def cmd_read(a):
             nsi = normalized_entity_quantities(body.get("data") or {}, unit_table=build_unit_table(st), mdoc=mdoc)
             if nsi:
                 body = dict(body, normalized_si=nsi)
+        if getattr(a, "include_candidates", False):
+            from .claims import entity_claims
+            body = dict(body, claims=[c.to_dict() for c in entity_claims(body, include_candidates=True)])
         from .stages import entity_stage_summaries, is_stage_envelope, unwrap_stage_value
         ss = entity_stage_summaries(body.get("data"))
         if ss:
@@ -364,6 +382,9 @@ def cmd_query(a):
     if a.role:
         check_role(a.role, "read")
     st = cached_state()
+    if a.role:
+        from .acl import scoped_state
+        st, _ = scoped_state(st, role=a.role)
     fields = [f.strip() for f in a.fields.split(",") if f.strip()] if a.fields else None
     res = query_records(
         st,
@@ -375,6 +396,16 @@ def cmd_query(a):
         fields=fields,
         where=getattr(a, "where", None),
     )
+    lim = getattr(a, "limit", None)
+    cur = getattr(a, "cursor", None)
+    if lim is not None or cur is not None:
+        from .acl import paginate_items
+        key = "items" if "items" in res else ("records" if "records" in res else None)
+        if key and isinstance(res.get(key), list):
+            page, trunc_env = paginate_items(res[key], limit=lim, cursor=cur)
+            res[key] = page
+            res["count"] = len(page)
+            res["truncation"] = trunc_env
     if a.role:
         res["read_receipt"] = {
             "op": "query",
@@ -400,6 +431,10 @@ def cmd_schema(a):
 
 def cmd_compare(a):
     st = cached_state()
+    if getattr(a, "role", None):
+        check_role(a.role, "read")
+        from .acl import scoped_state
+        st, _ = scoped_state(st, role=a.role)
     calcs = [c.strip() for c in a.calcs.split(",") if c.strip()] if getattr(a, "calcs", None) else None
     fields = [f.strip() for f in a.fields.split(",") if f.strip()] if getattr(a, "fields", None) else None
     cmp = compare_sets(
@@ -463,6 +498,9 @@ def cmd_issues(a):
     if getattr(a, "role", None):
         check_role(a.role, "read")
     st = cached_state()
+    if getattr(a, "role", None):
+        from .acl import scoped_state
+        st, _ = scoped_state(st, role=a.role)
     state_filter = getattr(a, "state", "open") or "open"
     affects_filter = getattr(a, "affects", None)
     sev_filter = getattr(a, "severity", None)

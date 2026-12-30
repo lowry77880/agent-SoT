@@ -59,23 +59,12 @@ class RequirementViolationError(SotError):
 
 
 def get_dotted(obj, path):
-    """Traverse a dotted path (optionally 'field@stage') inside a nested dict. Returns (found, value)."""
+    """Traverse a dotted path (optionally 'field@stage') via unified FieldClaim layer. Returns (found, value)."""
     if not isinstance(path, str) or not path:
         return False, None
-    from .stages import is_stage_envelope, split_stage_selector, unwrap_stage_value
-    base_path, stage = split_stage_selector(path)
-    cur = obj
-    for part in base_path.split("."):
-        if isinstance(cur, dict) and part in cur:
-            cur = cur[part]
-        else:
-            return False, None
-    if is_stage_envelope(cur):
-        ok, val, _, _ = unwrap_stage_value(cur, stage=stage)
-        return ok, val
-    if stage is not None:
-        return False, None
-    return True, cur
+    from .claims import resolve_value
+    ok, val, _ = resolve_value(obj, path, include_candidates=False)
+    return ok, val
 
 
 def _strict_eq(a, b):
@@ -399,12 +388,16 @@ def diff_requirement_violations(before_viols, after_viols, touched_subjects=None
 
     for k, v in after_map.items():
         if k not in before_map:
-            introduced.append(v)
+            if touched is not None and v.get("requirement_id") in touched and v.get("target") not in touched:
+                remaining.append(v)
+            else:
+                introduced.append(v)
         else:
             prev = before_map[k]
             is_touched = (
                 (touched is None)
                 or (v.get("target") in touched)
+                or (v.get("ref_target") in touched)
                 or (v.get("ref_binding") in touched)
             )
             val_changed = (

@@ -113,21 +113,11 @@ def context_pack(subject, budget=2000, depth=2, max_events=8, st=None, since=Non
     _redacted_nodes = 0
     _redacted_fields = 0
     if role:
-        from .governance import filter_read_scope, load_authority_policy
-        _policy = load_authority_policy()
-        _orig_ents = st.get("entities") or {}
-        _scoped_ents = {}
-        for _eid, _ent in _orig_ents.items():
-            _vis, _fent, _rfc = filter_read_scope(_policy, role, _eid, _ent)
-            if not _vis:
-                _redacted_nodes += 1
-            else:
-                _scoped_ents[_eid] = _fent
-                _redacted_fields += _rfc
-        if subject in _orig_ents and subject not in _scoped_ents:
-            raise SotError(f"role '{role}' is not authorized to read '{subject}'")
-        st = dict(st)
-        st["entities"] = _scoped_ents
+        from .acl import assert_subject_readable, scoped_state
+        assert_subject_readable(st, subject, role=role)
+        st, _smeta = scoped_state(st, role=role)
+        _redacted_nodes = _smeta["redacted_nodes"]
+        _redacted_fields = _smeta["redacted_fields"]
     g = lineage(subject, depth=depth, direction="both", include_events=False, st=st)
     head_event, log_head = state_head(st)[:2]
     node_ids = set(g["nodes"])
@@ -237,11 +227,23 @@ def context_pack(subject, budget=2000, depth=2, max_events=8, st=None, since=Non
         shown_data = out["subject_record"].get("data") if isinstance(out.get("subject_record"), dict) else None
         shown_keys = set(shown_data.keys()) if isinstance(shown_data, dict) else set()
         subj_trunc = sorted(orig_keys - shown_keys)
-    out["truncation"] = {
+    from .acl import build_truncation_envelope, is_v2_store
+    _is_trunc = bool(dropped) or bool(subj_trunc) or counts["summary"] + counts["stub"] > 0 or form_name != "full"
+    _trunc_obj = {
         "candidates": len(cands), "included": len(cands) - len(dropped), "subject_form": form_name,
         "forms": counts, "dropped_count": len(dropped), "dropped": dropped[:10],
-        "truncated": bool(dropped) or bool(subj_trunc) or counts["summary"] + counts["stub"] > 0 or form_name != "full",
+        "truncated": _is_trunc,
     }
+    if dropped or is_v2_store(st):
+        _omitted = f"{len(dropped)} dropped" if dropped else (f"{len(subj_trunc)} fields omitted" if subj_trunc else None)
+        _trunc_obj.update(build_truncation_envelope(
+            returned_count=len(cands) - len(dropped),
+            total_count=len(cands),
+            next_cursor=f"offset:{len(cands) - len(dropped)}" if dropped else None,
+            omitted_summary=_omitted,
+            truncated=_is_trunc,
+        ))
+    out["truncation"] = _trunc_obj
     if subj_trunc:
         out["truncated_fields"] = subj_trunc
     out["estimated_tokens"] = estimate_tokens(out)
@@ -252,5 +254,11 @@ def context_pack(subject, budget=2000, depth=2, max_events=8, st=None, since=Non
             tr["dropped_count"] += 1
             tr["included"] -= 1
             tr["truncated"] = True
+            if "returned_count" in tr:
+                tr["returned_count"] = tr["included"]
+                tr["omitted_summary"] = f"{tr['dropped_count']} dropped"
             out["estimated_tokens"] = estimate_tokens(out)
+    while out["estimated_tokens"] > budget and out["truncation"].get("dropped"):
+        out["truncation"]["dropped"].pop()
+        out["estimated_tokens"] = estimate_tokens(out)
     return out

@@ -280,8 +280,9 @@ def cmd_propose(a):
         from .predicates import RequirementViolationError, diff_requirement_violations, evaluate_requirement_predicates
         cand_st = clone_and_apply(st, [seal(ev, state_head_prev(st))])
         vdiff = diff_requirement_violations(evaluate_requirement_predicates(st["entities"], st=st), evaluate_requirement_predicates(cand_st["entities"], st=cand_st), touched_subjects={a.subject})
-        floor_v = [v for v in vdiff["blocking"] if v["is_floor"] and not v.get("unverified")]
-        req_warnings = [v for v in vdiff["blocking"] if not v["is_floor"] or v.get("unverified")]
+        has_cr = bool(isinstance(payload, dict) and payload.get("change_request_ref"))
+        floor_v = [v for v in vdiff["blocking"] if v["is_floor"] and not v.get("unverified") and not (has_cr and v.get("ref_target"))]
+        req_warnings = [v for v in vdiff["blocking"] if v not in floor_v]
         if floor_v: raise RequirementViolationError(a.subject, floor_v)
         if req_warnings and getattr(a, "strict", False): raise RequirementViolationError(a.subject, req_warnings)
     esv = {a.subject: a.expected_subject_version} if getattr(a, "expected_subject_version", None) is not None else None

@@ -676,7 +676,7 @@ def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None
             # an upstream edit making a calc binding stale yields an unverified warning until recomputed.
             if is_calc_run_only or v.get("unverified") or v.get("indeterminate"):
                 warnings.append(msg)
-            elif v["is_floor"]:
+            elif v["is_floor"] and not (v.get("ref_target") and any(isinstance(e.get("payload"), dict) and e["payload"].get("change_request_ref") for e in (new_events or ()))):
                 errors.append(msg)
             else:
                 warnings.append(msg)

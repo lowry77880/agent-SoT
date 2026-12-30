@@ -5,7 +5,7 @@
 ## Repo Layout
 
 - `sot.py` — thin CLI entrypoint (`python3 sot.py <cmd> ...`).
-- `sot_pkg/` — stdlib-only core package (`core.py`, `quantities.py`, `stages.py`, `temporal.py`, `preflight.py`, `governance.py`, `predicates.py`, `calcs_dag.py`, `views.py`, `context.py`, `mcp_server.py`, `cli*.py`).
+- `sot_pkg/` — stdlib-only core package (`core.py`, `claims.py`, `policy.py`, `acl.py`, `quantities.py`, `stages.py`, `temporal.py`, `preflight.py`, `governance.py`, `predicates.py`, `calcs_dag.py`, `views.py`, `context.py`, `mcp_server.py`, `mcp_profiles.py`, `cli*.py`).
 - `schemas/` — canonical JSON Schemas (`event.schema.json`, `entity.schema.json`, `binding.schema.json`, etc.).
 - `fixtures/` — example stores (`brenham-house/`, `microgrid/`, `quantities-demo/`, `lifecycle-demo/`). **Example data only.**
 - `tests/` — `unittest` suite (`tests/test_*.py`).

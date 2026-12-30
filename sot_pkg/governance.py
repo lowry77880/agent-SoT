@@ -124,13 +124,26 @@ def _normalize_sod(val):
     return {"conflict_resolution": False, "change_approval": False, "waiver_approval": False}
 
 
-def load_authority_policy(mdoc=None, root=None):
-    """Load and normalize authority_policy from manifest.json or authority_policy_file.
+def load_authority_policy(mdoc=None, root=None, st=None):
+    """Load and normalize authority_policy: in-log policy.updated governs when present,
+    falling back to manifest.json or authority_policy_file for legacy stores.
 
     Fails closed (raises AuthorityError) if a policy or policy file is configured in
     manifest.json but missing, unreadable, malformed, or declares an invalid mode.
     """
+    from .policy import DEFAULT_POLICY_ADMIN_ROLES, active_policy_from_state
     base_root = root or core.ROOT
+    if st is not None:
+        in_log = active_policy_from_state(st)
+        if in_log is not None:
+            return in_log
+    elif root is None and mdoc is None and os.path.isfile(core.LOG):
+        try:
+            in_log = active_policy_from_state(core.cached_state())
+            if in_log is not None:
+                return in_log
+        except Exception:
+            pass
     if mdoc is None:
         mp = os.path.join(base_root, "manifest.json")
         if os.path.isfile(mp):
@@ -202,12 +215,14 @@ def load_authority_policy(mdoc=None, root=None):
     rules = raw.get("rules") if isinstance(raw.get("rules"), list) else []
     read_scopes = raw.get("read_scopes") if isinstance(raw.get("read_scopes"), dict) else {}
     return {
+        "source": "manifest",
         "mode": mode,
         "rules": rules,
         "read_scopes": read_scopes,
         "source_trust_tiers": tiers,
         "separation_of_duties": _normalize_sod(raw.get("separation_of_duties")),
         "allow_floor_waivers": bool(raw.get("allow_floor_waivers", False)),
+        "policy_admins": raw.get("policy_admins") if isinstance(raw.get("policy_admins"), list) else sorted(DEFAULT_POLICY_ADMIN_ROLES),
     }
 
 
@@ -305,8 +320,12 @@ def _conflict_actors_map(base_st):
 
 
 def check_authority_events(base_st, sealed_events, mdoc=None, root=None):
+    from .policy import check_policy_update_authority
+    for _pev in sealed_events or ():
+        if _pev.get("type") == "policy.updated":
+            check_policy_update_authority(base_st, _pev, mdoc=mdoc)
     """Check a batch of events against authority_policy. Returns (errors, warnings)."""
-    policy = load_authority_policy(mdoc=mdoc, root=root)
+    policy = load_authority_policy(mdoc=mdoc, root=root, st=base_st)
     mode = policy["mode"]
     if mode == "off" or not sealed_events:
         return [], []

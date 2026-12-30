@@ -4,6 +4,33 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [2.0.0-alpha.3] - 2026-12-29
+
+### Added — v2.0-alpha Increment 3: Foundation Consolidation (Clean-Room Adoptions #1–#5)
+- **Unified internal `FieldClaim` layer & single `basis` enum (`sot_pkg/claims.py`, `sot_pkg/cli_claims.py`):**
+  - Bare values, typed quantities, lifecycle stage envelopes, candidate envelopes, and `$absent` tombstones all normalize into `FieldClaim(subject, attribute, coord={stage, case}, value, value_type, basis, provenance, posture, author, is_governing)`.
+  - Every predicate (`predicates.py`), calc (`core.py`, `quantities.py`), view/read (`cli_read.py`, `context.py`), and validate path resolves through `claims.resolve_value` — replacing scattered `unwrap_stage_value` / `is_quantity` branching while keeping on-disk v1/v2 formats unchanged.
+  - Collapsed overlapping `field_provenance.kind` vs `origin` into one canonical 7-value `basis` enum: `cited | derived | measured | decided | assumed | inherited | projected`. Legacy `kind`/`origin` keys remain accepted on read & write with deterministic mapping and non-blocking `[info:legacy-provenance]` deprecation hints; legacy calc-handoff `basis: {binding, output}` dicts remain supported.
+  - New `sot.py claims <subject>` inspection command.
+- **In-log governance policy (`sot_pkg/policy.py`, fixes M4 structurally):**
+  - Governance authority policy changes are now hash-chained `policy.updated` events in `events/events.jsonl`, auditable and time-travelable via `sot.py policy show --as-of <evt|seq|iso> --history`.
+  - Legacy `manifest.json` `authority_policy` / `authority_policy_file` continues to work as a fallback; `sot.py migrate-policy` imports it into the log. Once an in-log policy exists, it governs even if `manifest.json` changes.
+  - Policy updates require policy-admin authority and Separation of Duties (`--approval-ref` or approved `--change-request` from a different actor; self-approval is rejected).
+- **Single-point read ACL & standardized truncation envelope (`sot_pkg/acl.py`, fixes M9 & F-03/F-14):**
+  - `scoped_state(st, role)` enforces `read_scopes` and `deny` rules once at the core state boundary across entities (including version history), issues, bindings, input-set overrides, and events — inherited uniformly by `read`, `query`, `discover`, `delta`, `compare`, `view`, `issues`, `claims`, `context-pack`, `--as-of` slices, and MCP tools/resources.
+  - Standardized truncation envelope `{truncated, returned_count, total_count, next_cursor, omitted_summary}` on `query --limit/--cursor`, `delta --limit/--cursor`, lean MCP tools, and truncated/v2 `context-pack` without silently stripping provenance.
+- **First-class `posture: candidate`, explicit `$absent` unset & non-deadlocking multi-entity rules (F-12, F-01):**
+  - Candidate claims (`{"posture": "candidate", "value": ...}` or `stage-write --posture candidate`) are stored for review/cross-check without overwriting governing values, feeding calcs, or satisfying/triggering requirement checks.
+  - `sot.py confirm-candidate` promotes a candidate to governing only when confirmed by a **different** actor (Separation of Duties; self-confirmation denied); `sot.py reject-candidate` removes it cleanly.
+  - Explicit `{"$absent": true, "reason": "..."}` sentinel unambiguously distinguishes unset/not-applicable fields (and individual stages) from JSON `null`.
+  - Multi-entity floor requirements no longer deadlock unrelated single-entity writes or partial monotonic repairs (White Rose F-01); cross-entity `*_ref` floor rules permit governed step-by-step migration under an approved `change_request_ref`.
+- **Lean MCP profile (`sot_pkg/mcp_profiles.py`, `--mcp-profile lean|full`, `SOT_MCP_PROFILE`):**
+  - Added `lean` profile exposing 10 orthogonal verbs (`sot_brief`, `sot_query`, `sot_subject`, `sot_diff`, `sot_impact`, `sot_preflight`, `sot_commit`, `sot_lease`, `sot_validate`, `sot_sync`): **5,332 B** vs **40,988 B** for `full` (34 tools) — an **87.0% schema byte reduction**.
+  - Default remains `full` in `v2.0.0-alpha.3` for backward compatibility; `lean` is recommended and scheduled to become default at `v2.0` final.
+- **Compatibility & tests:**
+  - 28 new tests in `tests/test_v2_0_alpha3.py` (**188 total**, green on Python 3.10–3.13).
+  - Exact **0 B delta** verified on v1 fixtures (`fixtures/brenham-house` discover 3,059 B / context-pack 7,202 B; `fixtures/microgrid` discover 1,203 B / context-pack 2,138 B).
+
 ## [2.0.0-alpha.2] - 2026-12-29
 
 ### Added — v2.0-alpha Increment 2: Lifecycle Stages, Bi-Temporal Facts, S2 Calibration Windows & Preflight

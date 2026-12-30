@@ -1008,8 +1008,9 @@ def validate_entity_quantities(st, mdoc=None, touched_subjects=None):
 
 
 def _resolve_contract_path(snap, path, stage=None):
-    """Resolve 'entity_id.field.sub[@stage]' from a resolved snapshot, unwrapping stage envelopes."""
-    from .stages import is_stage_envelope, split_stage_selector, unwrap_stage_value
+    """Resolve 'entity_id.field.sub[@stage]' via unified FieldClaim layer (excludes candidates & $absent)."""
+    from .claims import resolve_value
+    from .stages import split_stage_selector
     base_path, path_stage = split_stage_selector(path)
     eff_stage = stage if stage is not None else path_stage
     parts = base_path.split(".")
@@ -1017,18 +1018,9 @@ def _resolve_contract_path(snap, path, stage=None):
     for i in range(len(parts) - 1, 0, -1):
         eid = ".".join(parts[:i])
         if eid in entities:
-            cur = entities[eid].get("data") or {}
-            for p in parts[i:]:
-                if isinstance(cur, dict) and p in cur:
-                    cur = cur[p]
-                else:
-                    return False, None
-            if is_stage_envelope(cur):
-                ok, val, _, _ = unwrap_stage_value(cur, stage=eff_stage)
-                return ok, val
-            if eff_stage is not None:
-                return False, None
-            return True, cur
+            field_path = ".".join(parts[i:])
+            ok, val, _ = resolve_value(entities[eid], field_path, stage=eff_stage, include_candidates=False)
+            return ok, val
     return False, None
 
 

@@ -84,18 +84,11 @@ CANONICAL_FIELD_PROVENANCE_SCHEMA = {
                 "description": "Canonical source citations: {document, page?, table?, ref?}. Legacy strings are normalized with a warning.",
                 "items": {
                     "oneOf": [
-                        {
-                            "type": "object",
-                            "required": ["document"],
-                            "properties": {
-                                "document": {"type": "string", "minLength": 1},
-                                "revision": {"type": "string"},
-                                "clause": {"type": "string"},
-                                "page": {"type": ["string", "integer"]},
-                                "table": {"type": "string"},
-                                "ref": {"type": "string"},
-                            },
-                        },
+                        {"type": "object", "required": ["document"], "properties": {
+                            "document": {"type": "string", "minLength": 1}, "revision": {"type": "string"},
+                            "clause": {"type": "string"}, "page": {"type": ["string", "integer"]},
+                            "table": {"type": "string"}, "ref": {"type": "string"},
+                        }},
                         {"type": "string", "minLength": 1},
                     ]
                 },
@@ -105,14 +98,7 @@ CANONICAL_FIELD_PROVENANCE_SCHEMA = {
                 "description": "Competing values for conflicted fields: {value, source}. Legacy strings are normalized with a warning.",
                 "items": {
                     "oneOf": [
-                        {
-                            "type": "object",
-                            "required": ["value", "source"],
-                            "properties": {
-                                "value": {},
-                                "source": {"type": ["string", "object"]},
-                            },
-                        },
+                        {"type": "object", "required": ["value", "source"], "properties": {"value": {}, "source": {"type": ["string", "object"]}}},
                         {"type": "string", "minLength": 1},
                     ]
                 },
@@ -243,16 +229,20 @@ def normalize_field_provenance(fp):
             errors.append(f"field_provenance.{fk}: entry must be an object")
             continue
         entry = copy.deepcopy(fv)
+        from .claims import BASIS_ENUM, ClaimError, basis_to_legacy_kind, map_legacy_basis
+        raw_basis = entry.get("basis")
+        if isinstance(raw_basis, str):
+            b_norm = raw_basis.strip().lower()
+            if b_norm not in BASIS_ENUM:
+                errors.append(f"field_provenance.{fk}.basis: must be one of {list(BASIS_ENUM)}, got {raw_basis!r}")
+            else:
+                entry["basis"] = b_norm
+                if "kind" not in entry or entry["kind"] is None:
+                    entry["kind"] = basis_to_legacy_kind(b_norm)
         kind = entry.get("kind")
         if kind not in FIELD_PROVENANCE_KINDS:
-            hint = ""
-            if kind == "calculated":
-                hint = ' (hint: use kind="derived", origin="calculated")'
-            elif kind in VALUE_ORIGINS:
-                hint = f' (hint: {kind!r} belongs in origin, not kind; use kind="sourced" or "derived" with origin={kind!r})'
-            errors.append(
-                f"field_provenance.{fk}.kind: must be one of {list(FIELD_PROVENANCE_KINDS)}, got {kind!r}{hint}"
-            )
+            hint = ' (hint: use kind="derived", origin="calculated")' if kind == "calculated" else (f' (hint: {kind!r} belongs in origin, not kind; use kind="sourced" or "derived" with origin={kind!r})' if kind in VALUE_ORIGINS else "")
+            errors.append(f"field_provenance.{fk}.kind: must be one of {list(FIELD_PROVENANCE_KINDS)}, got {kind!r}{hint}")
         if "sources" in entry and entry["sources"] is not None:
             if not isinstance(entry["sources"], list):
                 errors.append(f"field_provenance.{fk}.sources: must be a list")
@@ -288,15 +278,22 @@ def normalize_field_provenance(fp):
             errors.append(f"field_provenance.{fk}.specifier: must be a string")
         if "approver" in entry and entry["approver"] is not None and not isinstance(entry["approver"], str):
             errors.append(f"field_provenance.{fk}.approver: must be a string")
-        if "basis" in entry and entry["basis"] is not None:
+        if "basis" in entry and entry["basis"] is not None and not isinstance(entry["basis"], str):
             bobj = entry["basis"]
             if not isinstance(bobj, dict):
-                errors.append(f"field_provenance.{fk}.basis: must be an object")
+                errors.append(f"field_provenance.{fk}.basis: must be a basis enum string or calc-basis object")
             else:
                 if not isinstance(bobj.get("binding"), str) or not bobj["binding"].strip():
                     errors.append(f"field_provenance.{fk}.basis.binding: must be a non-empty string")
                 if not isinstance(bobj.get("output"), str) or not bobj["output"].strip():
                     errors.append(f"field_provenance.{fk}.basis.output: must be a non-empty string")
+        elif not isinstance(entry.get("basis"), str) and kind in FIELD_PROVENANCE_KINDS:
+            try:
+                _, dep_ws = map_legacy_basis(entry)
+                for dw in dep_ws:
+                    warnings.append(f"[info:legacy-provenance] field_provenance.{fk}: {dw}")
+            except ClaimError:
+                pass
         out[fk] = entry
     return out, errors, warnings
 
@@ -568,7 +565,7 @@ def validate_store_field_provenance(st, mdoc):
                 for err in norm_errs:
                     errors.append(f"{eid}: {err}")
                 for w in norm_warns:
-                    warnings.append(f"{eid}: {w}")
+                    warnings.append(f"[info:legacy-provenance] {eid}: {w[25:]}" if w.startswith("[info:legacy-provenance] ") else f"{eid}: {w}")
         else:
             fp = {}
 

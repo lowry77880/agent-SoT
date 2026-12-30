@@ -233,7 +233,8 @@ def cmd_approve(a):
     sid = a.subject
     ent = st.get("entities", {}).get(sid)
     bl = (st.get("baselines") or {}).get(sid)
-    if not ent and not bl:
+    is_pol = isinstance(sid, str) and sid.startswith("policy.")
+    if not ent and not bl and not is_pol:
         raise SotError(f"unknown subject '{sid}' for approval")
     decision = str(a.decision).lower()
     if decision not in APPROVAL_DECISIONS:

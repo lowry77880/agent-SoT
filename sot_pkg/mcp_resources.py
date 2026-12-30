@@ -84,6 +84,10 @@ def _read_mcp_resource(uri):
     host = parsed.netloc
     path = parsed.path.lstrip("/")
     qs = urllib.parse.parse_qs(parsed.query)
+    role = (qs.get("role") or [None])[0]
+    def _scoped_st():
+        from .acl import cached_scoped_state
+        return cached_scoped_state(role=role)
 
     if host == "manifest" and not path:
         text = json.dumps(manifest(), indent=2, ensure_ascii=False)
@@ -130,7 +134,7 @@ def _read_mcp_resource(uri):
         from .context import context_pack
         try:
             pack = context_pack(urllib.parse.unquote(path), budget=int((qs.get("budget") or [2000])[0]),
-                                depth=int((qs.get("depth") or [2])[0]), since=(qs.get("since") or [None])[0])
+                                depth=int((qs.get("depth") or [2])[0]), since=(qs.get("since") or [None])[0], role=role)
         except (core.SotError, ValueError) as e:
             return None, str(e)
         return {"contents": [{"uri": uri, "mimeType": "application/json", "text": json.dumps(pack, ensure_ascii=False)}]}, None
@@ -161,7 +165,7 @@ def _read_mcp_resource(uri):
         return {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}, None
 
     if host == "views" and path:
-        st = cached_state()
+        st = _scoped_st()
         fmt = (qs.get("format") or [None])[0]
         set_id = (qs.get("input_set") or [None])[0]
         full = ((qs.get("full") or ["false"])[0].lower() in ("1", "true", "yes"))
@@ -174,7 +178,13 @@ def _read_mcp_resource(uri):
         return {"contents": [{"uri": uri, "mimeType": mime, "text": text}]}, None
 
     if host == "entities" and path:
-        st = cached_state()
+        st = _scoped_st()
+        if role:
+            from .acl import assert_subject_readable
+            try:
+                assert_subject_readable(st, path, role=role)
+            except core.SotError as e:
+                return None, str(e)
         set_id = (qs.get("input_set") or [None])[0]
         ver = (qs.get("version") or [None])[0]
         field = (qs.get("field") or [None])[0]
@@ -215,7 +225,7 @@ def _read_mcp_resource(uri):
 
     if host == "bindings" and path:
         from .calcs_dag import binding_state
-        st = cached_state()
+        st = _scoped_st()
         b = hydrate_binding(st, path)
         if b is None:
             return None, f"Unknown binding: {path}"
@@ -225,7 +235,7 @@ def _read_mcp_resource(uri):
         return {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}, None
 
     if host == "requirements" and path:
-        st = cached_state()
+        st = _scoped_st()
         set_id = (qs.get("input_set") or [None])[0]
         if set_id:
             eff_set = default_input_set(st) if set_id == "default" else set_id
