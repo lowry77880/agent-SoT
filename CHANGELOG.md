@@ -13,6 +13,23 @@ All notable changes to `agent-SoT` are documented in this file.
 ### Changed
 - **Repository invariants enforced by tests:** added checks for stdlib-only core imports, SHA-256/byte-length goldens for v1 `discover` and `context-pack` output, and integrity of every fixture store. Extended the module-size check to all core modules (legacy oversized modules may not grow) and shortened `AGENTS.md` to point to the enforcing tests.
 
+## [2.0.0-beta.4] - 2026-12-30 (untagged, on `main`)
+
+### Added
+- **Single declarative authority table (`sot_pkg/authority.py`):** Replaced scattered per-event-type governance branches with `AUTHORITY_TABLE` (249 explicit `(event_type, kind_or_scope)` entries covering all 27 event types in `schemas/event.schema.json` × all 17 entity kinds in `schemas/entity.schema.json` plus registered plugin `domain_entity` kinds and `policy.authority`). Evaluated at the commit gate for every event; any unlisted event type or unregistered entity kind is **DENIED fail-closed** (`FR-22.authority_table_denied`).
+- **Automated table-completeness & state-clone invariant tests (`tests/test_v2_0_beta4.py`):** Enumerates all event types in `schemas/event.schema.json` and all entity kinds in `schemas/entity.schema.json` and fails if any combination lacks an entry; verifies `clone_state_shallow()` preserves every top-level state key; adds fail-closed regression tests for all 9 Round 3 red-team findings (314/314 tests passing).
+
+### Fixed (Round 3 Red-Team Gaps #1–#9)
+- **#1 (`policy.updated` & `policy.authority` approvals):** Governed stores now require a token-bound human policy admin for `policy.updated` and `approval.recorded` on `policy.authority`, and `check_policy_update_authority()` re-verifies `is_approval_record_authentic()` on `approval_ref`.
+- **#2 (Candidate-only & empty-data metadata piggyback):** `_is_candidate_only_revision()` and `_is_metadata_only_revision()` now reject any `field_provenance`, `title`, `tags`, or `refs` changes; `$candidates` detection strictly allows only `{"$candidates", "value", "governing"}`; `has_gov_data_change` covers `title`/`tags`/`refs`/`field_provenance` even when `data` is empty.
+- **#3 (`conflict.resolved` guards):** `validate_conflict_resolved_event()` now requires the target field to actually be conflicted (`FR-12.conflict_not_open`) and enforces open holds (`FR-25.hold_blocks_write`) and dual-party approvals (`FR-08.dual_party_approval_required`).
+- **#4 (`clone_state_shallow` state keys):** Fixed `sot_pkg/snapshots.py:clone_state_shallow()` to copy `policy`, `policy_history`, and all remaining top-level keys from `base_st` (eliminating the typo'd `policies` key so in-log `authority_policy` enforces during commit-gate checks).
+- **#5 (Append-only `competing[]`):** `check_conflict_flattening_revision()` now verifies every prior canonical entry in `competing[]` remains present verbatim (`FR-12.conflict_competing_append_only`).
+- **#6 (Safety-tier stripping on `Preliminary` entities):** `authority.py` now blocks non-human stripping or modification of `governance_tier`/`safety_tier`/`safety_class` or human-required tags even on `Preliminary` entities, preventing strip-then-self-promote attacks.
+- **#7 (`input_set.defined` overrides & first-class holds):** `input_set.defined` with non-empty `overrides` now requires a token-bound human reviewer/admin on governed stores and checks first-class `blocking_hold_items()` for every overridden target.
+- **#8 (`rejected_alternative`, `waiver.*`, `baseline.created`):** Added `rejected_alternative` to `GOVERNED_FREE_DATA_KEYS` (human-gated outside free metadata keys) and gated `waiver.granted` (including hold checks on targets), `waiver.closed`, and `baseline.created` via `AUTHORITY_TABLE` on governed stores.
+- **#9 (`checkpoint --rotate` & `challenge/run.py --check`):** `checkpoint --rotate` on governed stores now requires a token-bound human principal and validates authority before writing archive segments (preventing orphan archives on rejection); `challenge/run.py --check` reads rotated `events/archive/segment-*.jsonl` segments and checks `field_provenance`, `title`/`tags`/`refs`, and exact original `competing[]` contents; updated stale `conflict_resolution record` wording in `challenge/README.md` and `challenge/run.py` to `conflict.resolved event`.
+
 ## [2.0.0-beta.3] - 2026-12-30 (pre-tag; pending external red-team probe)
 
 Governance hardening, governed source-page drilldown, and public red-team challenge following the Round 3 Peterhead CCS evaluation (294 tests passing).

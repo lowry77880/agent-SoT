@@ -121,7 +121,8 @@ def clone_state_shallow(base_st):
         "approvals": list(base_st.get("approvals") or []),
         "revoked_principals": list(base_st.get("revoked_principals") or []),
         "conflict_resolutions": list(base_st.get("conflict_resolutions") or []),
-        "policies": copy.deepcopy(base_st.get("policies") or {}),
+        "policy": copy.deepcopy(base_st.get("policy")),
+        "policy_history": list(base_st.get("policy_history") or []),
         "vv_records": list(base_st.get("vv_records") or []),
         "confirmations": dict(base_st.get("confirmations") or {}),
         "cr_links": {k: list(v) for k, v in (base_st.get("cr_links") or {}).items()},
@@ -137,8 +138,9 @@ def clone_state_shallow(base_st):
         "default_input_set": base_st.get("default_input_set"),
         "default_input_set_event": base_st.get("default_input_set_event"),
     }
-    if base_st.get("_retired_bindings_pruned"):
-        out["_retired_bindings_pruned"] = True
+    for k, v in base_st.items():
+        if k not in out:
+            out[k] = copy.deepcopy(v)
     return out
 
 
@@ -438,6 +440,8 @@ def seal_checkpoint(role="system", actor="checkpoint", rationale="Seal verifiabl
             raise _core.SotError(f"cannot seal checkpoint with replay errors: {st['errors'][0]}")
         last_ev = all_events[-1]
         state_hash = _core.compute_state_hash(st)
+        from .commit_gate import validate_checkpoint_authority
+        validate_checkpoint_authority({"type": "checkpoint.sealed", "subject": f"checkpoint.{last_ev['seq']:04d}", "role": role, "actor": actor, "status": "Verified", "rationale": rationale, "payload": {}}, st, rotate=rotate)
         archive_rel = None
         active_events = _core._read_jsonl_file(lp) if os.path.isfile(lp) else []
         if rotate and active_events:

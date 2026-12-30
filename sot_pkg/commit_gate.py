@@ -38,6 +38,7 @@ __all__ = [
     "commit_already_locked",
     "replace_log_after_gate_locked",
     "write_sealed_events_to_log",
+    "validate_checkpoint_authority",
     "commit_checkpoint_locked",
 ]
 
@@ -350,8 +351,8 @@ def commit_events_locked(event_list, *, expected_head=None, expected_subject_ver
         return sealed_list
 
 
-def commit_checkpoint_locked(cp_body, last_ev, base_st, lp, rotate=False):
-    """Seal and write a checkpoint.sealed event through the mandatory commit gate (caller holds log_write_lock)."""
+def validate_checkpoint_authority(cp_body, base_st, rotate=False):
+    """Validate principal identity and authority for checkpoint.sealed BEFORE touching archive or log."""
     from .gov_conflicts import store_has_governance
     from .preflight import can_control_holds
 
@@ -359,12 +360,24 @@ def commit_checkpoint_locked(cp_body, last_ev, base_st, lp, rotate=False):
     if store_has_governance(base_st):
         assurance = gov_ev.get("actor_assurance")
         role = gov_ev.get("role")
+        ptype = gov_ev.get("principal_type")
         if assurance != "token_bound" or not can_control_holds(role):
             _deny(
                 "FR-22.checkpoint_requires_token", gov_ev,
                 f"[FR-22.checkpoint_requires_token] checkpoint on governed store requires a token-bound reviewer/admin principal "
                 f"(got actor={gov_ev.get('actor')!r}, role={role!r}, assurance={assurance!r})",
             )
+        if rotate and ptype != "human":
+            _deny(
+                "FR-22.human_principal_required", gov_ev,
+                f"[FR-22.human_principal_required] checkpoint --rotate on governed store requires principal_type='human', got {ptype!r}",
+            )
+    return ev_to_seal, gov_ev
+
+
+def commit_checkpoint_locked(cp_body, last_ev, base_st, lp, rotate=False):
+    """Seal and write a checkpoint.sealed event through the mandatory commit gate (caller holds log_write_lock)."""
+    ev_to_seal, _ = validate_checkpoint_authority(cp_body, base_st, rotate=rotate)
     cp_ev = seal(ev_to_seal, last_ev)
     if rotate:
         tmp_log = lp + f".tmp.{os.getpid()}"

@@ -290,16 +290,18 @@ def _is_metadata_only_revision(before, p, new_status, old_status):
         return False
     if p.get("field_provenance"):
         return False
-    if "title" in p and p.get("title") != before.get("title"):
-        return False
-    if "kind" in p and p.get("kind") != before.get("kind"):
-        return False
+    for mk in ("title", "kind", "refs", "tags"):
+        if mk in p and p.get(mk) != before.get(mk):
+            return False
     return True
 
 
 def _is_candidate_only_revision(before, p, new_status, old_status):
-    if before is None or new_status != old_status:
+    if before is None or new_status != old_status or p.get("field_provenance"):
         return False
+    for mk in ("title", "kind", "refs", "tags"):
+        if mk in p and p.get(mk) != before.get(mk):
+            return False
     p_data = p.get("data")
     if not isinstance(p_data, dict):
         return False
@@ -312,11 +314,10 @@ def _is_candidate_only_revision(before, p, new_status, old_status):
         nv, ov = p_data.get(k), b_data.get(k)
         if is_candidate_only_field_update(ov, nv):
             continue
-        if isinstance(nv, dict) and "$candidates" in nv:
-            if isinstance(ov, dict) and "$candidates" in ov:
-                if nv.get("value") == ov.get("value") and nv.get("governing") == ov.get("governing"):
-                    continue
-            elif ov is None and "value" not in nv and "governing" not in nv:
+        if isinstance(nv, dict) and isinstance(nv.get("$candidates"), list) and set(nv.keys()) <= {"$candidates", "value", "governing"}:
+            if isinstance(ov, dict) and "$candidates" in ov and nv.get("value") == ov.get("value") and nv.get("governing") == ov.get("governing"):
+                continue
+            if ov is None and set(nv.keys()) == {"$candidates"}:
                 continue
         return False
     return True
@@ -500,15 +501,16 @@ def check_cr_governance_events(base_st, events, log_bypasses=False):
         ents = st.get("entities") or {}
         before = ents.get(sid)
 
+        from .authority import evaluate_authority_table
         if not cloned and (len(events) > 1 or t in _MUTATE_TYPES or t == "approval.recorded"):
             st = clone_state_shallow(base_st)
             copied = set()
             cloned = True
+        if t not in _MUTATE_TYPES:
+            evaluate_authority_table(st, ev, before=before, after=None, record_err=record_err)
 
         if t == "approval.recorded" and p.get("decision", "approved") != "rejected":
-            if before is None and sid != "policy.authority":
-                record_err("FR-08.approval_target_must_exist",
-                           f"[FR-08.approval_target_must_exist] cannot record approval for non-existent subject '{sid}'", ev)
+            if before is None and sid != "policy.authority": record_err("FR-08.approval_target_must_exist", f"[FR-08.approval_target_must_exist] cannot record approval for non-existent subject '{sid}'", ev)
             for hid, hent in blocking_hold_items(st, sid):
                 hd = hent.get("data") or {}
                 record_err("FR-25.hold_blocks_approval",
@@ -540,13 +542,10 @@ def check_cr_governance_events(base_st, events, log_bypasses=False):
 
         elif t == "conflict.resolved":
             from .gov_conflicts import validate_conflict_resolved_event
-            for _cerr in validate_conflict_resolved_event(st, before, ev):
-                record_err("FR-12.conflict_flattening_blocked", _cerr, ev)
-
+            for _cerr in validate_conflict_resolved_event(st, before, ev): record_err("FR-12.conflict_flattening_blocked", _cerr, ev)
         elif t in ("input_set.defined", "input_set.promoted"):
             from .gov_conflicts import check_input_set_governance
-            for rule, msg in check_input_set_governance(st, ev):
-                record_err(rule, msg, ev)
+            for rule, msg in check_input_set_governance(st, ev): record_err(rule, msg, ev)
 
         elif t == "issue.resolved":
             for hid, hent in blocking_hold_items(st, sid):
@@ -582,11 +581,15 @@ def check_cr_governance_events(base_st, events, log_bypasses=False):
             after = (st.get("entities") or {}).get(sid)
             if t == "status.changed" and before is None:
                 after = None
+            evaluate_authority_table(st, ev, before=before, after=after, record_err=record_err)
             if after is not None:
                 kind, ad = after.get("kind"), after.get("data") or {}
                 if kind == "rejected_alternative":
                     for msg in validate_rejected_alternative_data(sid, ad):
                         record_err("FR-16.schema", msg, ev)
+                    from .gov_conflicts import is_disallowed_governed_edit, store_has_governance
+                    if before is not None and (store_has_governance(st) or str(before.get("status", "")).strip().lower() in _CLOSED_OR_APPROVED_STATUSES) and is_disallowed_governed_edit("rejected_alternative", before, p, str(after.get("status", "")).strip().lower(), str(before.get("status", "")).strip().lower()):
+                        for rule, msg in check_human_principal(ev, sid, "modify protected rejected_alternative", trigger="kind='rejected_alternative'"): record_err(rule, msg, ev)
                 elif kind == "hold_item":
                     for msg in validate_hold_item_data(sid, ad):
                         record_err("FR-25.schema", msg, ev)
@@ -611,10 +614,11 @@ def check_cr_governance_events(base_st, events, log_bypasses=False):
                 old_status = str(before.get("status", "")).strip().lower() if before else ""
                 meta_only = (t == "entity.revised") and _is_metadata_only_revision(before, p, new_status, old_status)
                 cand_only = (t == "entity.revised") and _is_candidate_only_revision(before, p, new_status, old_status)
+                has_meta_field_change = (t == "entity.revised" and before is not None and any(mk in p and p.get(mk) != before.get(mk) for mk in ("title", "tags", "refs")))
                 has_fp_change = (t == "entity.revised" and before is not None and bool(p.get("field_provenance")))
                 has_gov_data_change = (
                     t == "entity.revised" and before is not None and not meta_only and not cand_only
-                    and ((isinstance(p.get("data"), dict) and bool(_changed_data_keys(before, p.get("data")))) or has_fp_change)
+                    and ((isinstance(p.get("data"), dict) and bool(_changed_data_keys(before, p.get("data")))) or has_fp_change or has_meta_field_change)
                 )
 
                 # FR-25: Holds block closure/verification transitions AND governed data writes (candidate-posture & metadata-only exempt)

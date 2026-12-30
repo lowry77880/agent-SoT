@@ -218,6 +218,12 @@ def check_policy_update_authority(st, ev, mdoc=None):
                 "guard": "policy_sod",
                 "message": f"policy.updated approval_ref '{approval_ref}' not found or not an 'approved' approval.recorded event",
             }])
+        from .gov_conflicts import is_approval_record_authentic, store_has_governance
+        if store_has_governance(st) and (match.get("subject") != subject or not is_approval_record_authentic(st, match)):
+            raise AuthorityError(subject, [{
+                "guard": "policy_authority",
+                "message": f"policy.updated approval_ref '{approval_ref}' must be an authentic token-bound human approval on '{subject}'",
+            }])
         ap_actor = match.get("actor") or match.get("role")
         if ap_actor == actor:
             raise AuthorityError(subject, [{

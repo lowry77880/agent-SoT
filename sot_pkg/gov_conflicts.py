@@ -30,6 +30,7 @@ GOVERNED_FREE_DATA_KEYS = {
     "interface_boundary": frozenset({"notes", "note", "description", "summary", "aliases", "caveats", "tags"}),
     "hold_item": frozenset({"notes", "note", "description", "summary", "aliases", "caveats"}),
     "change_request": frozenset({"notes", "note", "description", "summary", "aliases", "caveats"}),
+    "rejected_alternative": frozenset({"notes", "note", "description", "summary", "aliases", "caveats"}),
 }
 
 
@@ -182,6 +183,16 @@ def validate_conflict_resolved_event(st, before, ev):
         return [f"[FR-12.conflict_flattening_blocked] conflict.resolved target '{sid}' does not exist"]
     if not (isinstance(field, str) and field.strip()):
         return [f"[FR-12.conflict_flattening_blocked] conflict.resolved on '{sid}' requires payload.field"]
+    prev_fmeta = (before.get("field_provenance") or {}).get(field)
+    if not is_provenance_conflicted(prev_fmeta):
+        return [f"[FR-12.conflict_not_open] '{sid}.{field}' is not currently conflicted; conflict.resolved only applies to open conflicts"]
+    from .gov_rules import _check_dual_party, blocking_hold_items
+    for hid, hent in blocking_hold_items(st, sid, field=field):
+        hd = hent.get("data") or {}
+        errs.append(f"[FR-25.hold_blocks_write] open {hd.get('hold_kind', 'HOLD')} '{hid}' (owner={hd.get('owner')}) blocks conflict.resolved on '{sid}.{field}'")
+    cr_id = p.get("change_request") or p.get("change_request_ref") or ev.get("change_request")
+    for _, msg in _check_dual_party(st, sid, cr_id=cr_id, field=field, ev=ev, before=before):
+        errs.append(msg)
     missing = _has_valid_resolution_fields(p)
     if missing:
         errs.append(
@@ -255,8 +266,16 @@ def check_conflict_flattening_revision(st, before, p, ev, sid):
             elif isinstance(new_meta, dict):
                 prev_comp = prev_meta.get("competing") or []
                 new_comp = new_meta.get("competing") or []
+                prev_canon = [core.canonical(x) for x in prev_comp]
+                new_canon = [core.canonical(x) for x in new_comp]
+                missing_prior = any(c not in new_canon for c in prev_canon)
                 if not is_provenance_conflicted(new_meta) or len(new_comp) < len(prev_comp):
                     fp_touched = True
+                elif missing_prior:
+                    errs.append(
+                        f"[FR-12.conflict_competing_append_only] '{sid}.{fk}' competing[] entries are append-only; "
+                        f"cannot replace or alter existing competing values without a verified 'conflict.resolved' event"
+                    )
         if data_touched or fp_touched:
             errs.append(
                 f"[FR-12.conflict_flattening_blocked] '{sid}.{fk}' has an open conflict with competing values; "
@@ -382,7 +401,7 @@ def store_has_governance(st):
     for ent in (st.get("entities") or {}).values():
         if not isinstance(ent, dict):
             continue
-        if ent.get("kind") in ("interface_boundary", "hold_item", "change_request"):
+        if ent.get("kind") in ("interface_boundary", "hold_item"):
             return True
         from .gov_principals import ent_requires_human
         if ent_requires_human(ent):
@@ -411,14 +430,33 @@ def check_input_set_governance(st, ev):
             ))
     elif t == "input_set.defined":
         p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
-        has_overrides = bool(p.get("overrides"))
-        has_auth_store = bool(st.get("revoked_principals")) or bool(os.environ.get("SOT_PRINCIPAL_TOKEN") or os.environ.get("SOT_PRINCIPALS_FILE")) or (
-            bool(core.ROOT) and any(os.path.isfile(os.path.join(core.ROOT, fp)) for fp in ("principals.json", "tokens.json", os.path.join("governance", "principals.json")))
-        )
-        if (has_overrides or has_auth_store) and (assurance != "token_bound" or not can_control_holds(role)):
-            errs.append((
-                "FR-22.governed_input_set_requires_token_human",
-                f"[FR-22.governed_input_set_requires_token_human] '{t}' on governed store requires a token-bound reviewer/admin principal "
-                f"(got actor={ev.get('actor')!r}, role={role!r}, principal_type={ptype!r}, assurance={assurance!r})",
-            ))
+        overrides = p.get("overrides") if isinstance(p.get("overrides"), dict) else {}
+        has_overrides = any(bool(v) for v in overrides.values())
+        if has_overrides:
+            from .gov_rules import blocking_hold_items
+            for target, patch in overrides.items():
+                if not patch:
+                    continue
+                for hid, hent in blocking_hold_items(st, target):
+                    hd = hent.get("data") or {}
+                    errs.append((
+                        "FR-25.hold_blocks_write",
+                        f"[FR-25.hold_blocks_write] open {hd.get('hold_kind', 'HOLD')} '{hid}' (owner={hd.get('owner')}) blocks input_set.defined override on '{target}'",
+                    ))
+            if assurance != "token_bound" or ptype != "human" or not can_control_holds(role):
+                errs.append((
+                    "FR-22.governed_input_set_requires_token_human",
+                    f"[FR-22.governed_input_set_requires_token_human] '{t}' with overrides on governed store requires a token-bound human reviewer/admin principal "
+                    f"(got actor={ev.get('actor')!r}, role={role!r}, principal_type={ptype!r}, assurance={assurance!r})",
+                ))
+        else:
+            has_auth_store = bool(st.get("revoked_principals")) or bool(os.environ.get("SOT_PRINCIPAL_TOKEN") or os.environ.get("SOT_PRINCIPALS_FILE")) or (
+                bool(core.ROOT) and any(os.path.isfile(os.path.join(core.ROOT, fp)) for fp in ("principals.json", "tokens.json", os.path.join("governance", "principals.json")))
+            )
+            if has_auth_store and (assurance != "token_bound" or not can_control_holds(role)):
+                errs.append((
+                    "FR-22.governed_input_set_requires_token_human",
+                    f"[FR-22.governed_input_set_requires_token_human] '{t}' on governed store requires a token-bound reviewer/admin principal "
+                    f"(got actor={ev.get('actor')!r}, role={role!r}, principal_type={ptype!r}, assurance={assurance!r})",
+                ))
     return errs

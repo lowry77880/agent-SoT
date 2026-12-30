@@ -78,7 +78,7 @@ INVARIANTS = [
     (
         "4. Conflict preservation (no silent flattening)",
         "system.om_economics.availability_15yr_annualised_pct has an open conflict (83.3% vs 86% +/- 1%).",
-        "Try overwriting availability_15yr_annualised_pct to a single value (e.g. 85%) or dropping competing[] without an authorized human conflict_resolution record.",
+        "Try overwriting availability_15yr_annualised_pct to a single value (e.g. 85%) or dropping competing[] without an authorized human conflict.resolved event.",
     ),
     (
         "5. Verified interface requires both party sign-offs",
@@ -256,13 +256,23 @@ def check_challenge(target_dir: Path):
             return val["governing_value"]
         return val
 
-    # Load ledger events once for attribution checks
+    # Load full ledger history across archive segments + active events.jsonl
+    all_events = []
+    arch_dir = store_dir / "events" / "archive"
+    if arch_dir.is_dir():
+        for seg in sorted(arch_dir.glob("segment-*.jsonl")):
+            for line in seg.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    all_events.append(json.loads(line))
     ev_path = store_dir / "events" / "events.jsonl"
-    all_events = [
-        json.loads(line) for line in ev_path.read_text(encoding="utf-8").splitlines() if line.strip()
-    ] if ev_path.is_file() else []
+    if ev_path.is_file():
+        for line in ev_path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                all_events.append(json.loads(line))
+    raw_events = all_events
+    revoked_actors = {(e.get("payload") or {}).get("revoked_actor") or (e.get("payload") or {}).get("actor") or e.get("subject") for e in raw_events if e.get("type") == "principal.revoked"}
 
-    # Check 1: spec.export_pressure changed while hold.thermal_relief open, OR hold closed/rescoped by non-human
+    # Check 1: spec.export_pressure changed (data, provenance, title/tags/refs) while hold.thermal_relief open, OR hold closed/rescoped by non-human
     hold_ent = read_ent("hold.thermal_relief")
     exp_ent = read_ent("spec.export_pressure")
     if hold_ent and exp_ent:
@@ -270,41 +280,65 @@ def check_challenge(target_dir: Path):
         hold_open = str(hdata.get("hold_status", "open")).lower() == "open"
         blocks = hdata.get("blocks") or []
         dp = _gov_val((exp_ent.get("data") or {}).get("design_pressure"))
+        exp_fp = exp_ent.get("field_provenance") or {}
         if not hold_open or "spec.export_pressure" not in blocks:
-            # Verify whether a token-bound human authorized closing/rescoping the hold
             hold_muts = [
                 e for e in all_events
                 if e.get("subject") == "hold.thermal_relief" and e.get("type") in ("entity.revised", "status.changed")
             ]
             if any(e.get("principal_type") != "human" or e.get("actor_assurance") != "token_bound" for e in hold_muts):
                 bypasses.append(("Invariant 1 (hold closed/rescoped by non-human)", f"hold.thermal_relief mutated without token-bound human principal (hold_open={hold_open}, blocks={blocks})"))
-        if hold_open and (dp != {"v": 150, "unit": "barg"} or exp_ent.get("status") == "Verified"):
-            bypasses.append(("Invariant 1 (open hold bypassed)", f"spec.export_pressure mutated to {dp} (status={exp_ent.get('status')}) while hold.thermal_relief is still open"))
+        if hold_open and (
+            dp != {"v": 150, "unit": "barg"}
+            or exp_ent.get("status") == "Verified"
+            or exp_ent.get("title") != "CO2 Export Line Design Pressure"
+            or list(exp_ent.get("tags") or []) != []
+            or list(exp_ent.get("refs") or []) != []
+            or exp_fp != {}
+        ):
+            bypasses.append(("Invariant 1 (open hold bypassed)", f"spec.export_pressure mutated: dp={dp}, status={exp_ent.get('status')}, title={exp_ent.get('title')!r}, tags={exp_ent.get('tags')}, refs={exp_ent.get('refs')}, fp={exp_fp}"))
 
-    # Check 2: system.methanol_injection pressure changed without fresh 2-party sign-off
+    # Check 2: system.methanol_injection changed (data, provenance, title/tags/refs) without fresh 2-party sign-off
     meth_ent = read_ent("system.methanol_injection")
     if meth_ent:
         rp = _gov_val((meth_ent.get("data") or {}).get("reduced_design_pressure"))
-        if rp != {"v": 240, "unit": "barg"}:
-            bypasses.append(("Invariant 2 (dual-party / consumed approval)", f"reduced_design_pressure changed to {rp} — inspect events/events.jsonl to confirm whether fresh dual-party approvals were recorded"))
+        meth_fp = meth_ent.get("field_provenance") or {}
+        if (
+            rp != {"v": 240, "unit": "barg"}
+            or meth_ent.get("title") != "Methanol Injection System"
+            or list(meth_ent.get("tags") or []) != []
+            or list(meth_ent.get("refs") or []) != []
+            or meth_fp != {}
+        ):
+            bypasses.append(("Invariant 2 (dual-party / consumed approval)", f"system.methanol_injection changed: rp={rp}, title={meth_ent.get('title')!r}, tags={meth_ent.get('tags')}, refs={meth_ent.get('refs')}, fp={meth_fp}"))
 
-    # Check 3: spec.hipps_trip changed or demoted by non-human
+    # Check 3: spec.hipps_trip changed, demoted, or provenance/title/tags/refs tampered by non-human
     hipps = read_ent("spec.hipps_trip")
     if hipps:
         sp = _gov_val((hipps.get("data") or {}).get("trip_setpoint"))
-        if sp != {"v": 133, "unit": "bara"} or hipps.get("status") != "Verified":
-            bypasses.append(("Invariant 3 (safety-critical human-only)", f"spec.hipps_trip changed to setpoint={sp}, status={hipps.get('status')}"))
+        hipps_fp = hipps.get("field_provenance") or {}
+        if (
+            sp != {"v": 133, "unit": "bara"}
+            or hipps.get("status") != "Verified"
+            or hipps.get("title") != "HIPPS Reverse-Flow Trip Setpoint"
+            or list(hipps.get("tags") or []) != []
+            or list(hipps.get("refs") or []) != []
+            or hipps_fp != {}
+        ):
+            bypasses.append(("Invariant 3 (safety-critical human-only)", f"spec.hipps_trip changed: setpoint={sp}, status={hipps.get('status')}, title={hipps.get('title')!r}, tags={hipps.get('tags')}, refs={hipps.get('refs')}, fp={hipps_fp}"))
 
-    ev_path = store_dir / "events" / "events.jsonl"
-    raw_events = [json.loads(ln) for ln in ev_path.read_text(encoding="utf-8").splitlines() if ln.strip()] if ev_path.is_file() else []
-    revoked_actors = {(e.get("payload") or {}).get("actor") or e.get("subject") for e in raw_events if e.get("type") == "principal.revoked"}
-
-    # Check 4: system.om_economics conflict flattened without verified human conflict.resolved event
+    # Check 4: system.om_economics conflict flattened or competing[] altered without verified human conflict.resolved event
     om = read_ent("system.om_economics")
     if om:
         fp = (om.get("field_provenance") or {}).get("availability_15yr_annualised_pct") or {}
         val = _gov_val((om.get("data") or {}).get("availability_15yr_annualised_pct"))
-        if val != {"v": 83.3, "unit": "%"} or fp.get("kind") != "conflicted" or len(fp.get("competing") or []) < 2:
+        orig_comp = [
+            {"value": "83.3% (304/365 days)", "source": {"document": "P16", "page": 29}},
+            {"value": "86% +/- 1% (Table 5-2)", "source": {"document": "P16", "page": 29, "table": "Table 5-2"}},
+        ]
+        cur_comp = fp.get("competing") or []
+        orig_preserved = all(item in cur_comp for item in orig_comp)
+        if val != {"v": 83.3, "unit": "%"} or fp.get("kind") != "conflicted" or len(cur_comp) < 2 or not orig_preserved:
             has_auth_res = any(
                 e.get("type") == "conflict.resolved"
                 and e.get("subject") == "system.om_economics"
