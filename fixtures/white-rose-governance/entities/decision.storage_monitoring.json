@@ -1,0 +1,49 @@
+{
+  "id": "decision.storage_monitoring",
+  "kind": "decision",
+  "history": [
+    "evt-0008"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "selected": "DTP gauge plus A and B annulus pressure monitoring",
+        "source": "K05.pdf §3.20 (p.30-31)"
+      },
+      "title": "Use downhole temperature/pressure (DTP) gauge and A/B annulus pressure monitoring",
+      "refs": [
+        "system.offshore_wells"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "feed.lead",
+        "timestamp": "2026-12-30T11:19:06-06:00",
+        "rationale": "Record FEED well monitoring decision (K05 §3.20 p.30-31)",
+        "evidence": []
+      },
+      "event_id": "evt-0008"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "selected": "DTP gauge plus A and B annulus pressure monitoring",
+    "source": "K05.pdf §3.20 (p.30-31)"
+  },
+  "title": "Use downhole temperature/pressure (DTP) gauge and A/B annulus pressure monitoring",
+  "refs": [
+    "system.offshore_wells"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "feed.lead",
+    "timestamp": "2026-12-30T11:19:06-06:00",
+    "rationale": "Record FEED well monitoring decision (K05 §3.20 p.30-31)",
+    "evidence": []
+  },
+  "materialized": true
+}

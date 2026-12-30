@@ -1,0 +1,53 @@
+{
+  "id": "decision.pipeline_pressure_uprating",
+  "kind": "decision",
+  "history": [
+    "evt-0010"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "selected": "235 barg design pressure instead of future offshore booster pumps",
+        "capex_saving_initial_gbp_m": 2.5,
+        "capex_saving_future_gbp_m": 125,
+        "source": "K05.pdf §3.19 (p.30)"
+      },
+      "title": "Uprate post-Barmston onshore/offshore pipeline & platform reception from 182 barg to 235 barg",
+      "refs": [
+        "system.onshore_offshore_pipeline"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "feed.lead",
+        "timestamp": "2026-12-30T11:19:07-06:00",
+        "rationale": "Record FEED offshore pipeline pressure uprating decision (K05 §3.19 p.30)",
+        "evidence": []
+      },
+      "event_id": "evt-0010"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "selected": "235 barg design pressure instead of future offshore booster pumps",
+    "capex_saving_initial_gbp_m": 2.5,
+    "capex_saving_future_gbp_m": 125,
+    "source": "K05.pdf §3.19 (p.30)"
+  },
+  "title": "Uprate post-Barmston onshore/offshore pipeline & platform reception from 182 barg to 235 barg",
+  "refs": [
+    "system.onshore_offshore_pipeline"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "feed.lead",
+    "timestamp": "2026-12-30T11:19:07-06:00",
+    "rationale": "Record FEED offshore pipeline pressure uprating decision (K05 §3.19 p.30)",
+    "evidence": []
+  },
+  "materialized": true
+}

@@ -316,9 +316,9 @@ def build_typed_discover_payload(st, m, index, show_all=False, role=None):
     else:
         payload["role_permissions"] = permissions
         payload["permissions_by_role"] = permissions
+    from .handover import governance_v2_orientation_summary; _gv2 = governance_v2_orientation_summary(st)
+    if _gv2: payload["governance_v2"] = _gv2
     return payload
-
-
 def _p(prov):
     return f"{prov['role']}/{prov['actor']} @ {prov['timestamp']}"
 
@@ -613,8 +613,8 @@ def render_agent_brief(st, snap, vs):
             res = i.get("resolution") or {}
             rb = f" via {res['resolved_by']}" if res.get("resolved_by") else ""
             L.append(f"- `{i['id']}`: {i['summary']} — resolved ({res.get('event_id')}{rb}): {res.get('summary', '')}")
+    from .handover import render_gov_v2_brief_lines; L += render_gov_v2_brief_lines(st)
     return L
-
 
 def render_status_board(st, snap, vs):
     L = [f"# Status board — {snap['input_set']}", "", "| id | kind | version | status | role/actor |", "|---|---|---|---|---|"]

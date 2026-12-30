@@ -1,0 +1,93 @@
+{
+  "id": "ra.tubing_4_5in",
+  "kind": "rejected_alternative",
+  "history": [
+    "evt-0011"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "option": "1 x 4-1/2 in OD tubing well + 2 x 5-1/2 in OD tubing wells",
+        "reason": "Early FEED showed a 4-1/2 in OD well would not eliminate 2-phase CO2 behaviour, which still occurs during injection start-up, giving limited to no benefit over uniform 5-1/2 in OD tubing.",
+        "evidence_refs": [
+          "K05.pdf §3.23 (p.33)",
+          "K01.pdf (p.83)"
+        ],
+        "decider": "NGC Wells FEED Team",
+        "phase": "FEED",
+        "reopen_conditions": [
+          "Sustained low-rate injection regime below 0.58 MTPA where start-up transients are eliminated"
+        ],
+        "decision_ref": "decision.well_sizing",
+        "subsystem": "system.offshore_wells",
+        "topic": "well_tubing"
+      },
+      "title": "Rejected: 1 x 4-1/2 in OD tubing well + 2 x 5-1/2 in OD tubing wells",
+      "refs": [
+        "decision.well_sizing",
+        "system.offshore_wells"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "feed.lead",
+        "timestamp": "2026-12-30T11:19:07-06:00",
+        "rationale": "Record rejected alternative: 1 x 4-1/2 in OD tubing well + 2 x 5-1/2 in OD tubing wells",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K05.pdf §3.23 (p.33)"
+          },
+          {
+            "kind": "document",
+            "ref": "K01.pdf (p.83)"
+          }
+        ]
+      },
+      "event_id": "evt-0011"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "option": "1 x 4-1/2 in OD tubing well + 2 x 5-1/2 in OD tubing wells",
+    "reason": "Early FEED showed a 4-1/2 in OD well would not eliminate 2-phase CO2 behaviour, which still occurs during injection start-up, giving limited to no benefit over uniform 5-1/2 in OD tubing.",
+    "evidence_refs": [
+      "K05.pdf §3.23 (p.33)",
+      "K01.pdf (p.83)"
+    ],
+    "decider": "NGC Wells FEED Team",
+    "phase": "FEED",
+    "reopen_conditions": [
+      "Sustained low-rate injection regime below 0.58 MTPA where start-up transients are eliminated"
+    ],
+    "decision_ref": "decision.well_sizing",
+    "subsystem": "system.offshore_wells",
+    "topic": "well_tubing"
+  },
+  "title": "Rejected: 1 x 4-1/2 in OD tubing well + 2 x 5-1/2 in OD tubing wells",
+  "refs": [
+    "decision.well_sizing",
+    "system.offshore_wells"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "feed.lead",
+    "timestamp": "2026-12-30T11:19:07-06:00",
+    "rationale": "Record rejected alternative: 1 x 4-1/2 in OD tubing well + 2 x 5-1/2 in OD tubing wells",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "K05.pdf §3.23 (p.33)"
+      },
+      {
+        "kind": "document",
+        "ref": "K01.pdf (p.83)"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,83 @@
+{
+  "id": "ra.direct_pipe_landfall",
+  "kind": "rejected_alternative",
+  "history": [
+    "evt-0014"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "option": "Direct-pipe trenchless installation for Barmston landfall",
+        "reason": "Ruled out early because direct-pipe installation is limited to pipe diameters between 800 mm and 1500 mm, whereas the White Rose offshore pipeline is 600 mm ND (24 in).",
+        "evidence_refs": [
+          "K33.pdf §6.2.4.2 (p.62)"
+        ],
+        "decider": "NGC Pipeline FEED Team",
+        "phase": "FEED",
+        "reopen_conditions": [
+          "Pipeline diameter increased to >= 800 mm ND for future cluster expansion"
+        ],
+        "decision_ref": "decision.landfall_method",
+        "subsystem": "system.onshore_offshore_pipeline",
+        "topic": "landfall"
+      },
+      "title": "Rejected: Direct-pipe trenchless installation for Barmston landfall",
+      "refs": [
+        "decision.landfall_method",
+        "system.onshore_offshore_pipeline"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "feed.lead",
+        "timestamp": "2026-12-30T11:19:07-06:00",
+        "rationale": "Record rejected alternative: Direct-pipe trenchless installation for Barmston landfall",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K33.pdf §6.2.4.2 (p.62)"
+          }
+        ]
+      },
+      "event_id": "evt-0014"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "option": "Direct-pipe trenchless installation for Barmston landfall",
+    "reason": "Ruled out early because direct-pipe installation is limited to pipe diameters between 800 mm and 1500 mm, whereas the White Rose offshore pipeline is 600 mm ND (24 in).",
+    "evidence_refs": [
+      "K33.pdf §6.2.4.2 (p.62)"
+    ],
+    "decider": "NGC Pipeline FEED Team",
+    "phase": "FEED",
+    "reopen_conditions": [
+      "Pipeline diameter increased to >= 800 mm ND for future cluster expansion"
+    ],
+    "decision_ref": "decision.landfall_method",
+    "subsystem": "system.onshore_offshore_pipeline",
+    "topic": "landfall"
+  },
+  "title": "Rejected: Direct-pipe trenchless installation for Barmston landfall",
+  "refs": [
+    "decision.landfall_method",
+    "system.onshore_offshore_pipeline"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "feed.lead",
+    "timestamp": "2026-12-30T11:19:07-06:00",
+    "rationale": "Record rejected alternative: Direct-pipe trenchless installation for Barmston landfall",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "K33.pdf §6.2.4.2 (p.62)"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,67 @@
+{
+  "id": "system.onshore_offshore_pipeline",
+  "kind": "system",
+  "history": [
+    "evt-0005"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "nominal_diameter_mm": 600,
+        "design_pressure_barg": 235,
+        "previous_design_pressure_barg": 182,
+        "maturity_level": "feed_complete_hazop",
+        "completed_gates": [
+          "HAZID",
+          "HAZOP",
+          "PD8010_Part1",
+          "PD8010_Part2"
+        ]
+      },
+      "title": "Barmston-to-Endurance CO2 Pipeline & Landfall",
+      "refs": [],
+      "tags": [
+        "pipeline",
+        "landfall"
+      ],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "feed.lead",
+        "timestamp": "2026-12-30T11:19:06-06:00",
+        "rationale": "Seed onshore/offshore CO2 pipeline subsystem (K05 §3.19, K33 §6.2.4.2)",
+        "evidence": []
+      },
+      "event_id": "evt-0005"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "nominal_diameter_mm": 600,
+    "design_pressure_barg": 235,
+    "previous_design_pressure_barg": 182,
+    "maturity_level": "feed_complete_hazop",
+    "completed_gates": [
+      "HAZID",
+      "HAZOP",
+      "PD8010_Part1",
+      "PD8010_Part2"
+    ]
+  },
+  "title": "Barmston-to-Endurance CO2 Pipeline & Landfall",
+  "refs": [],
+  "tags": [
+    "pipeline",
+    "landfall"
+  ],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "feed.lead",
+    "timestamp": "2026-12-30T11:19:06-06:00",
+    "rationale": "Seed onshore/offshore CO2 pipeline subsystem (K05 §3.19, K33 §6.2.4.2)",
+    "evidence": []
+  },
+  "materialized": true
+}

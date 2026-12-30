@@ -1,0 +1,30 @@
+{
+  "id": "baseline-v1",
+  "kind": "baseline",
+  "title": "white-rose-governance (baseline-v1)",
+  "description": "",
+  "extends": null,
+  "members": {
+    "project.white_rose_governance": 1
+  },
+  "overrides": {},
+  "status": "Preliminary",
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.init",
+    "timestamp": "2026-12-30T11:19:06-06:00",
+    "rationale": "Pin initial baseline input set 'baseline-v1'.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "sot.py init"
+      }
+    ]
+  },
+  "event_id": "evt-0002",
+  "resolved_input_set_hash": "cbdf86e894fb1ac92d4ae37717e3e32953c20da64e15e790cadb8c5d19ebeacf",
+  "resolved_members": {
+    "project.white_rose_governance": 1
+  },
+  "materialized": true
+}

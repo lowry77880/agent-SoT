@@ -31,7 +31,11 @@
         "decision",
         "issue",
         "document",
-        "change_request"
+        "change_request",
+        "instrument",
+        "rejected_alternative",
+        "hold_item",
+        "interface_boundary"
       ]
     },
     "version": {

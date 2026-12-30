@@ -1,0 +1,26 @@
+{
+  "id": "view.agent_brief",
+  "renderer": "agent_brief",
+  "input_set": "baseline-v1",
+  "select": [],
+  "format": "markdown",
+  "description": "Orientation brief for white-rose-governance: project, entities, requirements, calc bindings, open issues.",
+  "status": "Preliminary",
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.init",
+    "timestamp": "2026-12-30T11:19:06-06:00",
+    "rationale": "Register default agent orientation brief view.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "sot.py init"
+      }
+    ]
+  },
+  "event_id": "evt-0003",
+  "history": [
+    "evt-0003"
+  ],
+  "materialized": true
+}

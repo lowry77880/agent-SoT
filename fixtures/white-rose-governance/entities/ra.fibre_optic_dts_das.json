@@ -1,0 +1,83 @@
+{
+  "id": "ra.fibre_optic_dts_das",
+  "kind": "rejected_alternative",
+  "history": [
+    "evt-0013"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Verified",
+      "data": {
+        "option": "Fibre-optic DTS (Distributed Temperature Sensing) and DAS (Distributed Acoustic Sensing) in injection wells",
+        "reason": "No proof that DTS/DAS could provide interpretable evidence of leaks or induced fracturing; reliability is unknown and failure would require a Heavy Workover with a drilling rig at significant OPEX; unbudgeted CAPEX.",
+        "evidence_refs": [
+          "K05.pdf §3.20 (p.30-31)"
+        ],
+        "decider": "NGC Wells FEED Contractor",
+        "phase": "FEED",
+        "reopen_conditions": [
+          "Demonstrated interpretable CO2 leak/fracture detection with qualified downhole reliability acceptable under RAM study"
+        ],
+        "decision_ref": "decision.storage_monitoring",
+        "subsystem": "system.offshore_wells",
+        "topic": "storage_monitoring"
+      },
+      "title": "Rejected: Fibre-optic DTS (Distributed Temperature Sensing) and DAS (Distributed Acoustic Sensing) in injection wells",
+      "refs": [
+        "decision.storage_monitoring",
+        "system.offshore_wells"
+      ],
+      "tags": [],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "feed.lead",
+        "timestamp": "2026-12-30T11:19:07-06:00",
+        "rationale": "Record rejected alternative: Fibre-optic DTS (Distributed Temperature Sensing) and DAS (Distributed Acoustic Sensing) in injection wells",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "K05.pdf §3.20 (p.30-31)"
+          }
+        ]
+      },
+      "event_id": "evt-0013"
+    }
+  },
+  "version": 1,
+  "status": "Verified",
+  "data": {
+    "option": "Fibre-optic DTS (Distributed Temperature Sensing) and DAS (Distributed Acoustic Sensing) in injection wells",
+    "reason": "No proof that DTS/DAS could provide interpretable evidence of leaks or induced fracturing; reliability is unknown and failure would require a Heavy Workover with a drilling rig at significant OPEX; unbudgeted CAPEX.",
+    "evidence_refs": [
+      "K05.pdf §3.20 (p.30-31)"
+    ],
+    "decider": "NGC Wells FEED Contractor",
+    "phase": "FEED",
+    "reopen_conditions": [
+      "Demonstrated interpretable CO2 leak/fracture detection with qualified downhole reliability acceptable under RAM study"
+    ],
+    "decision_ref": "decision.storage_monitoring",
+    "subsystem": "system.offshore_wells",
+    "topic": "storage_monitoring"
+  },
+  "title": "Rejected: Fibre-optic DTS (Distributed Temperature Sensing) and DAS (Distributed Acoustic Sensing) in injection wells",
+  "refs": [
+    "decision.storage_monitoring",
+    "system.offshore_wells"
+  ],
+  "tags": [],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "feed.lead",
+    "timestamp": "2026-12-30T11:19:07-06:00",
+    "rationale": "Record rejected alternative: Fibre-optic DTS (Distributed Temperature Sensing) and DAS (Distributed Acoustic Sensing) in injection wells",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "K05.pdf §3.20 (p.30-31)"
+      }
+    ]
+  },
+  "materialized": true
+}

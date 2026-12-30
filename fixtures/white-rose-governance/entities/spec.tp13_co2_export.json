@@ -1,0 +1,61 @@
+{
+  "id": "spec.tp13_co2_export",
+  "kind": "system",
+  "history": [
+    "evt-0006"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "design_pressure_barg": 148.5,
+        "pipeline_temp_min_c": 0,
+        "pipeline_temp_max_c": 25,
+        "pipeline_temp_normal_c": 20,
+        "min_flow_mtpa": 0.81,
+        "max_flow_mtpa": 2.68,
+        "approval_tier": "commercial_regulatory"
+      },
+      "title": "TP-13 Custody-Transfer Export Specification (OPP to Drax AGI)",
+      "refs": [],
+      "tags": [
+        "interface",
+        "commercial_regulatory"
+      ],
+      "provenance": {
+        "role": "reviewer",
+        "actor": "feed.lead",
+        "timestamp": "2026-12-30T11:19:06-06:00",
+        "rationale": "Seed TP-13 custody-transfer battery limit parameters (K02 §2.3 Tables 2.5-2.6)",
+        "evidence": []
+      },
+      "event_id": "evt-0006"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "design_pressure_barg": 148.5,
+    "pipeline_temp_min_c": 0,
+    "pipeline_temp_max_c": 25,
+    "pipeline_temp_normal_c": 20,
+    "min_flow_mtpa": 0.81,
+    "max_flow_mtpa": 2.68,
+    "approval_tier": "commercial_regulatory"
+  },
+  "title": "TP-13 Custody-Transfer Export Specification (OPP to Drax AGI)",
+  "refs": [],
+  "tags": [
+    "interface",
+    "commercial_regulatory"
+  ],
+  "provenance": {
+    "role": "reviewer",
+    "actor": "feed.lead",
+    "timestamp": "2026-12-30T11:19:06-06:00",
+    "rationale": "Seed TP-13 custody-transfer battery limit parameters (K02 §2.3 Tables 2.5-2.6)",
+    "evidence": []
+  },
+  "materialized": true
+}

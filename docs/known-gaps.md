@@ -30,7 +30,7 @@ The main pattern is that history is preserved well, but several governance state
 | Case | Example | Current handling | Severity | Proposed fix (lean, domain-neutral) |
 |---|---|---|---|---|
 | D1. Normal document revision | BOD RevA is replaced by RevB. | **handled** — `compute_suspect_items` flags fields and requirements citing earlier revisions; `confirm-suspect` records review. | P2 | Keep current behavior. |
-| D2. Hold on part of an issued document | An issued drawing marks one nozzle location HOLD. | **gap** — **Reproduced.** Adding a hold created no suspect item. A manual issue can record it. | P1 | Add `holds[]` scoped to clauses or fields; prevent verification or baselining of held items until release. |
+| D2. Hold on part of an issued document | An issued drawing marks one nozzle location HOLD. | **partial** — First-class `hold_item` entities with `blocks[]` (FR-25) now block approval, closure, and requirement verification of held targets/fields at write time and in `may-write`; clause-level document-revision holds remain open. | P1 | Extend `hold_item` `blocks[]` to clause-level document citations and baseline freezes. |
 | D3. Withdrawn document | Client withdraws a specification without issuing a new revision. | **gap** — **Reproduced.** Marking a document withdrawn flagged nothing new; detection only compares revision strings. | P0 | Add `doc_status` (`draft`, `issued`, `superseded`, `withdrawn`) and flag dependents of withdrawn documents. |
 | D4. Conflicting or out-of-order revisions | An older revision is entered after a newer one; two documents share a number. | **gap** — **Reproduced.** Returning RevB to RevA was accepted and cleared all existing suspect items. Duplicate `doc_number` values were accepted. | P1 | Enforce unique document numbers, require `supersedes_revision` to match the current revision, and optionally pin revisions to content hashes. |
 | D5. Partial revision of some clauses | RevC changes clause 8 only; 200 values cite other clauses. | **gap** — Citations store `clause`, but suspect detection ignores it and flags every older citation. | P1 | Record optional `changed_clauses`; flag matching or unspecified clauses, and flag all if the list is absent. |
@@ -215,11 +215,22 @@ Added 2026-12-29 from 13 cross-discipline storyboards in [`docs/workflow-storybo
 
 Explicitly deferred from v1.8 to keep the core lean and stdlib-only:
 
-1. **Full document control (D2, D3, D4, D5, D7, M8):** withdrawn/superseded document states, partial/per-clause revisions, explicit `HOLD` / `TBD` markers blocking baseline freeze or verification, and vendor-data review stages.
+1. **Full document control (D2, D3, D4, D5, D7, M8):** withdrawn/superseded document states, partial/per-clause revisions, and vendor-data review stages (first-class `hold_item` entities with `blocks[]` blocking approval, closure, and verification shipped under FR-25; baseline-freeze and clause-level holds remain partial).
 2. **Units and tolerances (V7, V8):** unit-aware comparisons and declared tolerance bands on constraints and measurements.
 3. **Entity lifecycle & identity (I1, I2, I3, I4):** tag split, merge, renumber/alias resolution, and retirement with explicit requirement/allocation handoff.
 4. **Effective dates & late/backdated data (T1, T2):** bi-temporal effective-at vs recorded-at semantics so late-arriving inspections do not silently overwrite newer state.
 5. **Multi-stage coexisting values & lease/queue ergonomics (V2, M6, M7):** coexisting purchased/received/as-built observations, multi-entity lease-expiry recovery, and grouped suspect review queues.
+## Clean-Room Governance Adoption (FR-08, FR-16, FR-22, FR-25, FR-26)
+
+Following the blind clean-room comparison (`docs/evals/cleanroom-blind-comparison.md`), the governance half of the gap fixes is implemented in stdlib-only JSONL (`sot_pkg/gov_principals.py`, `sot_pkg/gov_rules.py`, `sot_pkg/handover.py`, `sot_pkg/gov_cli.py`):
+
+- **FR-16 (`rejected_alternative`):** **handled** — first-class entity kind with `option`, `reason`, `evidence_refs`, `decider`, `phase`, `reopen_conditions[]`, and `decision_ref`; queryable via `sot.py rejected-alt query` and surfaced in `discover --json`, `view agent_brief`, and `sot.py handover`. Seeded with 5 verbatim-cited White Rose examples in `fixtures/white-rose-governance/`.
+- **FR-25 (`hold_item` with `blocks[]`):** **handled** (entity/field/requirement scope; clause-level document holds remain partial) — open `HOLD`/`TBC`/`TBD`/`deferred_next_phase` entities reject approval, closure/status-finalization, issue resolution, and `vv.recorded` verification on blocked targets with explicit `[FR-25.*]` rules; only reviewers with `propose`+`verify` can release them.
+- **FR-22 (Human vs. Agent principals):** **handled** — server-side `--principals-file` tokens bind `principal_type` (`human` | `agent`) and `actor_assurance: token_bound` on both HTTP MCP and CLI (`--principal-token`); safety-critical, commercial/regulatory, and cross-scope interface approvals reject agents and self-asserted humans with `[FR-22.*]` rules and log every rejected bypass attempt out-of-band to `events/security_audit.jsonl` (`sot.py governance-audit`) without mutating the hash-chained ledger.
+- **FR-08 (`interface_boundary` dual-party approval):** **handled** — first-class boundary entity declaring 2+ owning `parties[]` and `controlled_targets[]`; modifying a controlled target or approving a CR targeting it requires distinct-actor approvals from every owning party (`[FR-08.dual_party_approval_required]`, `[FR-08.distinct_party_approvers_required]`).
+- **FR-26 (Per-subsystem `maturity_level` & gates):** **handled** — validated `maturity_level` enum (`concept` through `commissioned`) and `completed_gates[]` tracked via `sot.py maturity set|get|list` and surfaced in `discover --json` and `sot.py handover`.
+- **Still partial / tracked elsewhere:** FR-03 (inline footnotes/caveats) and FR-05 (entity alias/typo resolution) are tracked on the read/ingestion branch; OIDC/SSO federation (beyond file-backed Bearer token principals) and clause-level document-revision holds remain host/future work.
+
 ## White Rose Cycle 3 scenarios
 
 Run on a branch with authority, provenance and change control enforced, using separate agents for design, procurement, HSE and document control, plus one brand-new cold-start agent. Mark injected later-lifecycle data as synthetic, since White Rose is based on public FEED documents.

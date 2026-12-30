@@ -1,0 +1,223 @@
+"""Phase handover briefing and cold-start orientation summaries for FR-16/FR-25/FR-08/FR-26."""
+from .gov_principals import list_subsystem_maturity
+from .gov_rules import is_hold_item_open, query_rejected_alternatives
+
+
+def governance_v2_orientation_summary(st):
+    """Return compact governance-v2 summary dict for discover --json, or None if store has none.
+
+    Returning None when empty preserves 0-byte v1 golden compatibility on legacy stores.
+    """
+    ents = st.get("entities") or {}
+    rej = query_rejected_alternatives(st)
+    open_holds = []
+    interfaces = []
+    for sid, ent in sorted(ents.items()):
+        if not isinstance(ent, dict):
+            continue
+        k = ent.get("kind")
+        d = ent.get("data") or {}
+        if k == "hold_item" and is_hold_item_open(ent):
+            open_holds.append({
+                "subject": sid,
+                "hold_kind": d.get("hold_kind", "HOLD"),
+                "owner": d.get("owner"),
+                "closure_phase": d.get("closure_phase") or d.get("required_by_phase"),
+                "blocks": d.get("blocks") or [],
+            })
+        elif k == "interface_boundary" and str(ent.get("status", "")).lower() not in ("superseded", "retired"):
+            interfaces.append({
+                "subject": sid,
+                "interface_point": d.get("interface_point"),
+                "parties": d.get("parties") or [],
+                "controlled_targets": d.get("controlled_targets") or d.get("parameters") or [],
+            })
+    maturity = list_subsystem_maturity(st)
+    if not (rej or open_holds or interfaces or maturity):
+        return None
+    out = {}
+    if rej:
+        out["rejected_alternatives"] = [
+            {
+                "subject": r["subject"],
+                "option": r["option"],
+                "decision_ref": r["decision_ref"],
+                "phase": r["phase"],
+                "reason": r["reason"],
+                "reopen_conditions": r["reopen_conditions"],
+            }
+            for r in rej
+        ]
+    if open_holds:
+        out["open_holds"] = open_holds
+    if interfaces:
+        out["interface_boundaries"] = interfaces
+    if maturity:
+        out["subsystem_maturity"] = maturity
+    return out
+
+
+def render_gov_v2_brief_lines(st):
+    """Return markdown lines for agent_brief when v2 governance entities exist, else []."""
+    summary = governance_v2_orientation_summary(st)
+    if not summary:
+        return []
+    L = []
+    if summary.get("rejected_alternatives"):
+        L += ["", "## Rejected alternatives (do not re-litigate without reopen trigger)"]
+        for r in summary["rejected_alternatives"]:
+            rc = "; ".join(r["reopen_conditions"]) if r["reopen_conditions"] else "none recorded"
+            reason_s = r["reason"] if isinstance(r["reason"], str) else "; ".join(r["reason"] or [])
+            L.append(f"- `{r['subject']}` ({r['phase']}, serves `{r['decision_ref']}`): **{r['option']}** — {reason_s} | reopen if: {rc}")
+    if summary.get("open_holds"):
+        L += ["", "## Open holds / deferred scope"]
+        for h in summary["open_holds"]:
+            L.append(f"- `{h['subject']}` [{h['hold_kind']}] owner={h['owner']} phase={h['closure_phase'] or 'unspecified'} blocks={', '.join(h['blocks'])}")
+    if summary.get("interface_boundaries"):
+        L += ["", "## Interface boundaries (dual-party approval required)"]
+        for ib in summary["interface_boundaries"]:
+            pt = f" @ {ib['interface_point']}" if ib.get("interface_point") else ""
+            L.append(f"- `{ib['subject']}`{pt}: parties={' vs '.join(ib['parties'])} | controls={', '.join(ib['controlled_targets'])}")
+    if summary.get("subsystem_maturity"):
+        L += ["", "## Subsystem maturity & completed gates"]
+        for m in summary["subsystem_maturity"]:
+            gates = [g["gate"] if isinstance(g, dict) else str(g) for g in m["completed_gates"]]
+            L.append(f"- `{m['subject']}`: maturity={m['maturity_level'] or 'unspecified'} | gates={', '.join(gates) or 'none'}")
+    return L
+
+
+def _in_scope(sid, ent, scope):
+    if not scope:
+        return True
+    s_low = scope.lower()
+    d = ent.get("data") or {}
+    hay = " ".join([
+        sid, str(ent.get("title", "")), str(d.get("subsystem", "")), str(d.get("discipline", "")),
+        " ".join(str(t) for t in (ent.get("tags") or [])),
+        " ".join(str(r) for r in (ent.get("refs") or [])),
+    ]).lower()
+    return s_low in hay
+
+
+def build_handover_brief(st, scope=None, phase=None):
+    """Assemble a structured 7-section phase handover package (FR-16, FR-25, FR-26, FR-27)."""
+    ents = st.get("entities") or {}
+    baseline_params = []
+    open_conflicts = []
+    open_holds = []
+    active_assumptions = []
+    key_decisions = []
+    interfaces = []
+    maturity = []
+
+    for sid, ent in sorted(ents.items()):
+        if not isinstance(ent, dict) or not _in_scope(sid, ent, scope):
+            continue
+        k = ent.get("kind")
+        d = ent.get("data") or {}
+        if k == "hold_item" and is_hold_item_open(ent):
+            open_holds.append({
+                "subject": sid, "title": ent.get("title"), "hold_kind": d.get("hold_kind", "HOLD"),
+                "owner": d.get("owner"), "closure_phase": d.get("closure_phase") or d.get("required_by_phase"),
+                "blocks": d.get("blocks") or [], "reason": d.get("reason") or d.get("description"),
+            })
+        elif k == "decision":
+            key_decisions.append({
+                "subject": sid, "title": ent.get("title"), "status": ent.get("status"),
+                "data": d, "refs": ent.get("refs") or [],
+            })
+        elif k == "interface_boundary":
+            interfaces.append({
+                "subject": sid, "title": ent.get("title"), "interface_point": d.get("interface_point"),
+                "parties": d.get("parties") or [], "controlled_targets": d.get("controlled_targets") or [],
+                "protective_devices": d.get("protective_devices") or [],
+            })
+        elif k not in ("rejected_alternative", "change_request"):
+            baseline_params.append({
+                "subject": sid, "kind": k, "title": ent.get("title"),
+                "version": ent.get("version"), "status": ent.get("status"),
+                "maturity_level": d.get("maturity_level"),
+            })
+        if "maturity_level" in d or "completed_gates" in d:
+            maturity.append({
+                "subject": sid, "kind": k, "title": ent.get("title"),
+                "maturity_level": d.get("maturity_level"), "completed_gates": d.get("completed_gates") or [],
+            })
+        fp = ent.get("field_provenance") or {}
+        for fk, fmeta in sorted(fp.items()):
+            if not isinstance(fmeta, dict):
+                continue
+            fkind = fmeta.get("kind")
+            if fkind == "assumed":
+                active_assumptions.append({
+                    "subject": sid, "field": fk, "value": d.get(fk),
+                    "rationale": fmeta.get("rationale"), "sources": fmeta.get("sources") or [],
+                })
+            elif fkind == "conflicted":
+                open_conflicts.append({
+                    "subject": sid, "field": fk, "value": d.get(fk),
+                    "competing": fmeta.get("competing") or [],
+                })
+
+    for iss in (st.get("issues") or {}).values():
+        if iss.get("status") != "Resolved":
+            if not scope or scope.lower() in (str(iss.get("id", "")) + " " + str(iss.get("summary", ""))).lower():
+                open_conflicts.append({"issue_id": iss.get("id"), "summary": iss.get("summary"), "status": iss.get("status")})
+
+    unpropagated = []
+    for bid, b in sorted((st.get("bindings") or {}).items()):
+        if b.get("retired"):
+            continue
+        if b.get("run_state") != "up_to_date":
+            unpropagated.append({"binding": bid, "run_state": b.get("run_state"), "status": b.get("status")})
+
+    rejected = query_rejected_alternatives(st, subsystem=scope, phase=phase) if scope else query_rejected_alternatives(st, phase=phase)
+
+    return {
+        "scope": scope or "full_project",
+        "phase": phase,
+        "authoritative_baseline_parameters": baseline_params,
+        "open_conflicts": open_conflicts,
+        "unpropagated_changes": unpropagated,
+        "open_holds": open_holds,
+        "active_assumptions": active_assumptions,
+        "key_decisions": key_decisions,
+        "rejected_alternatives": rejected,
+        "interface_boundaries": interfaces,
+        "subsystem_maturity": maturity,
+    }
+
+
+def render_handover_markdown(brief):
+    L = [f"# Phase Handover Brief — {brief['scope']}", ""]
+    L.append(f"## 1. Baseline Parameters ({len(brief['authoritative_baseline_parameters'])})")
+    for p in brief["authoritative_baseline_parameters"]:
+        ml = f" | maturity={p['maturity_level']}" if p.get("maturity_level") else ""
+        L.append(f"- `{p['subject']}` ({p['kind']} v{p['version']}, {p['status']}{ml}) — {p.get('title') or ''}")
+    L += ["", f"## 2. Open Conflicts & Issues ({len(brief['open_conflicts'])})"]
+    for c in brief["open_conflicts"]:
+        L.append(f"- {c}")
+    L += ["", f"## 3. Unpropagated Changes ({len(brief['unpropagated_changes'])})"]
+    for u in brief["unpropagated_changes"]:
+        L.append(f"- `{u['binding']}`: run_state={u['run_state']}")
+    L += ["", f"## 4. Open Holds & Deferred Scope ({len(brief['open_holds'])})"]
+    for h in brief["open_holds"]:
+        L.append(f"- `{h['subject']}` [{h['hold_kind']}] owner={h['owner']} phase={h['closure_phase']} blocks={', '.join(h['blocks'])}")
+    L += ["", f"## 5. Active Assumptions ({len(brief['active_assumptions'])})"]
+    for a in brief["active_assumptions"]:
+        L.append(f"- `{a['subject']}.{a['field']}` = {a['value']!r} ({a.get('rationale') or ''})")
+    L += ["", f"## 6. Key Decisions ({len(brief['key_decisions'])})"]
+    for d in brief["key_decisions"]:
+        L.append(f"- `{d['subject']}` ({d['status']}): {d.get('title') or ''}")
+    L += ["", f"## 7. Rejected Alternatives ({len(brief['rejected_alternatives'])})"]
+    for r in brief["rejected_alternatives"]:
+        rc = "; ".join(r["reopen_conditions"]) if r["reopen_conditions"] else "none"
+        L.append(f"- `{r['subject']}` ({r['phase']}, serves `{r['decision_ref']}`): **{r['option']}** — {r['reason']} | evidence={', '.join(r['evidence_refs'])} | reopen_if={rc}")
+    L += ["", f"## 8. Interface Boundaries ({len(brief['interface_boundaries'])})"]
+    for ib in brief["interface_boundaries"]:
+        L.append(f"- `{ib['subject']}` @ {ib.get('interface_point') or 'unspecified'}: {' vs '.join(ib['parties'])} | controls={', '.join(ib['controlled_targets'])}")
+    L += ["", f"## 9. Subsystem Maturity & Gates ({len(brief['subsystem_maturity'])})"]
+    for m in brief["subsystem_maturity"]:
+        gates = [g["gate"] if isinstance(g, dict) else str(g) for g in m["completed_gates"]]
+        L.append(f"- `{m['subject']}`: {m['maturity_level'] or 'unspecified'} | gates={', '.join(gates) or 'none'}")
+    return "\n".join(L)
