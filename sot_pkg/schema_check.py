@@ -365,13 +365,11 @@ def _prepare_candidate_from_cache(event_list, expected_head=None, expected_subje
 def _append_sealed_locked(event_list, expected_head=None, expected_subject_versions=None):
     from .views import materialize
     with log_write_lock():
-        if len(event_list) == 1 and event_list[0].get("tx_id"):
-            _tx = event_list[0]["tx_id"]
-            for _ex in (cached_state().get("events") or []):
-                if _ex.get("tx_id") == _tx:
-                    if _ex.get("type") != event_list[0].get("type") or _ex.get("subject") != event_list[0].get("subject"):
-                        raise SotError(f"tx_id '{_tx}' already used by {_ex['event_id']} ({_ex['type']} on {_ex['subject']})")
-                    return [_ex]
+        from .idempotency import check_tx_id_events, stamp_active_tx_id
+        event_list = stamp_active_tx_id(event_list)
+        _replayed = check_tx_id_events(cached_state(), event_list)
+        if _replayed is not None:
+            return _replayed
         sealed_list, st = _prepare_candidate_from_cache(
             event_list,
             expected_head=expected_head,

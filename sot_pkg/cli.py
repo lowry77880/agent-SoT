@@ -538,8 +538,8 @@ def main(argv=None):
     ugs.add_argument("--role", help="optional acting role")
     ugs.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
 
-    from .cli_claims import attach_claims_args, register_claims_subcommands; from .cli_artifacts import attach_alpha4_args, register_artifact_subcommands; from .gov_cli import register_gov_cli, run_with_principal
-    attach_temporal_and_stage_args(read_p=r, view_ps=_view_ps, val_p=vl, prop_p=p); register_lifecycle_subparsers(sp); attach_claims_args(read_p=r, query_p=q, delta_p=dl, cmp_p=cm, mcp_p=mcpp); register_claims_subcommands(sp); attach_alpha4_args(prop_p=p, val_p=vl); register_artifact_subcommands(sp); register_gov_cli(sp, ap)
+    from .cli_claims import attach_claims_args, register_claims_subcommands; from .cli_artifacts import attach_alpha4_args, register_artifact_subcommands; from .gov_cli import register_gov_cli, run_with_principal; from .cli_cr_reads import attach_cr_read_args, register_cr_read_subcommands
+    attach_temporal_and_stage_args(read_p=r, view_ps=_view_ps, val_p=vl, prop_p=p); register_lifecycle_subparsers(sp); attach_claims_args(read_p=r, query_p=q, delta_p=dl, cmp_p=cm, mcp_p=mcpp); register_claims_subcommands(sp); attach_alpha4_args(prop_p=p, val_p=vl); register_artifact_subcommands(sp); register_gov_cli(sp, ap); register_cr_read_subcommands(sp); attach_cr_read_args(sp, read_p=r, query_p=q)
     a = ap.parse_args(argv)
     if a.root:
         set_root(a.root)
@@ -591,7 +591,7 @@ def main(argv=None):
         "stage-write": cmd_stage_write, "set-governing": cmd_set_governing, "record-drift": cmd_record_drift, "may-write": cmd_may_write,
     }.get(a.cmd) or getattr(a, "fn", None)
     try:
-        return run_with_principal(a, fn)
+        from .idempotency import run_cli_with_tx_id; return run_with_principal(a, lambda args: run_cli_with_tx_id(fn, args))
     except RebaseConflictError as e:
         print(json.dumps({
             "error": "rebase_conflict",

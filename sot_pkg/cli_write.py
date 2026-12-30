@@ -140,11 +140,6 @@ def cmd_propose(a):
     if status == "Verified" and (a.status == "Verified" or not _existing_ent or _existing_ent.get("status") != "Verified") and "verify" not in store_permissions().get(a.role, set()):
         raise SotError(f"role '{a.role}' may not set status Verified")
     _tx_id = getattr(a, "tx_id", None)
-    if _tx_id:
-        _ex = next((e for e in (st.get("events") or []) if e.get("tx_id") == _tx_id), None)
-        if _ex is not None:
-            if _ex.get("type") != a.type or _ex.get("subject") != a.subject: raise SotError(f"tx_id '{_tx_id}' already used by {_ex['event_id']} ({_ex['type']} on {_ex['subject']})")
-            print(json.dumps({"dry_run": a.dry_run, "appended": False, "idempotent_replay": True, "event": _ex}, indent=2, ensure_ascii=False)); return 0
     raw_data = getattr(a, "data", None)
     raw_payload = getattr(a, "payload", None)
     if raw_data and raw_payload: raise SotError("pass either --data or --payload, not both")
@@ -287,7 +282,12 @@ def cmd_propose(a):
         req_warnings = [v for v in vdiff["blocking"] if v not in floor_v]
         if floor_v: raise RequirementViolationError(a.subject, floor_v)
         if req_warnings and getattr(a, "strict", False): raise RequirementViolationError(a.subject, req_warnings)
-    if _tx_id: ev["tx_id"] = _tx_id
+    if _tx_id:
+        ev["tx_id"] = _tx_id
+        from .idempotency import check_tx_id_events
+        _rep = check_tx_id_events(st, [ev])
+        if _rep is not None:
+            print(json.dumps({"dry_run": a.dry_run, "appended": False, "idempotent_replay": True, "event": _rep[0]}, indent=2, ensure_ascii=False)); return 0
     esv = {a.subject: a.expected_subject_version} if getattr(a, "expected_subject_version", None) is not None else None
     sealed = append_event(ev, dry_run=a.dry_run, expected_head=getattr(a, "expected_head", None), expected_subject_versions=esv)
     out = {"dry_run": a.dry_run, "appended": not a.dry_run, "event": sealed}

@@ -308,7 +308,11 @@ def _project_fields(rec, fields):
     return out
 
 
-def _resolve_single_read(a, st, snap, set_id, target):
+def _resolve_single_read(a, st, snap, set_id, target, suspect_items=None):
+    from .aliases import resolve_entity_alias
+    from .read_status import enrich_entity_read
+    canon_target, alias_meta = resolve_entity_alias(st, target, snap_entities=snap["entities"])
+    target = canon_target
     issue_matches = [i for i in st["issues"] if i["id"] == target] if target else []
     if target is None or target == "state":
         if set_id == "@head" and st.get("_retired_bindings_pruned"):
@@ -367,6 +371,12 @@ def _resolve_single_read(a, st, snap, set_id, target):
                     else:
                         resolved_d[fk] = fv
                 body = dict(body, stage_view=a.stage, stage_data=resolved_d)
+        body = enrich_entity_read(
+            st, target, body,
+            resolved_from_alias=alias_meta,
+            context_filter=getattr(a, "context_filter", None),
+            suspect_items=suspect_items,
+        )
         return body
     if target in st["entities"]:
         raise SotError(f"{target} exists but is not a member of input set {set_id}")
@@ -392,11 +402,15 @@ def cmd_read(a):
     st = load_state_for_read_args(a)
     raw_target = a.target
     targets = [t.strip() for t in raw_target.split(",") if t.strip()] if (raw_target and "," in raw_target) else None
+    from .aliases import resolve_entity_alias
+    from .read_status import _safe_suspect_items
     if targets:
         for t in targets:
-            assert_subject_readable(st, t, role=role)
+            _ct, _ = resolve_entity_alias(st, t)
+            assert_subject_readable(st, _ct, role=role)
     elif raw_target:
-        assert_subject_readable(st, raw_target, role=role)
+        _ct, _ = resolve_entity_alias(st, raw_target)
+        assert_subject_readable(st, _ct, role=role)
     raw_set = a.input_set
     if raw_set in (None, "@head"):
         set_id = "@head"
@@ -420,11 +434,12 @@ def cmd_read(a):
     fields = [f.strip() for f in (getattr(a, "fields", None) or "").split(",") if f.strip()] or None
     compact = bool(getattr(a, "compact", False))
     dump_kw = {"separators": (",", ":"), "ensure_ascii": False} if compact else {"indent": 2, "ensure_ascii": False}
+    _sus = _safe_suspect_items(st)
     if targets:
-        results = {t: _project_fields(_resolve_single_read(a, st, snap, set_id, t), fields) for t in targets}
+        results = {t: _project_fields(_resolve_single_read(a, st, snap, set_id, t, suspect_items=_sus), fields) for t in targets}
         print(json.dumps({"read_receipt": receipt, "count": len(results), "results": results}, **dump_kw))
         return 0
-    body = _project_fields(_resolve_single_read(a, st, snap, set_id, raw_target), fields)
+    body = _project_fields(_resolve_single_read(a, st, snap, set_id, raw_target, suspect_items=_sus), fields)
     print(json.dumps({"read_receipt": receipt, "result": body}, **dump_kw))
     return 0
 
@@ -478,6 +493,13 @@ def cmd_query(a):
             res[key] = page
             res["count"] = len(page)
             res["truncation"] = trunc_env
+    if a.kind == "entity" and key and isinstance(res.get(key), list) and (getattr(a, "full", False) or (not use_summary and not fields)):
+        from .read_status import _safe_suspect_items, enrich_entity_read
+        _qsus = _safe_suspect_items(st)
+        res[key] = [
+            enrich_entity_read(st, it["id"], it, suspect_items=_qsus) if isinstance(it, dict) and "id" in it else it
+            for it in res[key]
+        ]
     if a.role:
         res["read_receipt"] = {
             "op": "query",
