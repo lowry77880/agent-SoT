@@ -1,0 +1,26 @@
+{
+  "fixtures/brenham-house: context-pack assembly.roof.cz2a --budget 2000": {
+    "bytes": 7202,
+    "sha256": "7f9b50b137a0e226b28d65afbd1971c7a7053cf2fada10726d2e31148637da4a"
+  },
+  "fixtures/brenham-house: discover": {
+    "bytes": 3059,
+    "sha256": "9d7a526be044c6a5db05aa55828d7e1f2f9dad712ad4220cff17eac7ca9437c8"
+  },
+  "fixtures/brenham-house: discover --json": {
+    "bytes": 9972,
+    "sha256": "9ad4f9a5c8c3d0bb73fbfa1957d5b9844a1e5784fa718bdfc93ef4aa4c5ab0d7"
+  },
+  "fixtures/microgrid: context-pack project.microgrid --budget 2000": {
+    "bytes": 2138,
+    "sha256": "c64c9e7588d1bb0a981f562002199f1b311580f4a6880efa8be098baa69fb80d"
+  },
+  "fixtures/microgrid: discover": {
+    "bytes": 1203,
+    "sha256": "0c86ccbe997b56e1014d6440657f83ecc42960fd555abd7a5480b35aaf658fd0"
+  },
+  "fixtures/microgrid: discover --json": {
+    "bytes": 3271,
+    "sha256": "f33290e2ce53b6f4a7aaaee5c58b30921eca19459f32d6b8c7c0c69a9098fa09"
+  }
+}

@@ -4,6 +4,11 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [Unreleased]
+
+### Changed
+- **Repository invariants enforced by tests:** added checks for stdlib-only core imports, SHA-256/byte-length goldens for v1 `discover` and `context-pack` output, and integrity of every fixture store. Extended the module-size check to all core modules (legacy oversized modules may not grow) and shortened `AGENTS.md` to point to the enforcing tests.
+
 ## [2.0.0-alpha.4] - 2026-12-29
 
 Final pre-release of the **v2.0-alpha** series (completing all Increment 1–4 alpha milestones; full backward compatibility with v1 stores and 0 B delta on v1 `discover`/`context-pack`).

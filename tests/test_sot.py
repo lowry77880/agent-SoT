@@ -1099,7 +1099,41 @@ class TestHouseSoT(unittest.TestCase):
         )
         for f in capped:
             n = len((root / f).read_text().splitlines())
-            self.assertLess(n, 700, f"{f} has {n} lines (anti-bloat cap 700)")
+            self.assertLess(
+                n, 700,
+                f"sot_pkg/{f} has {n} lines (anti-bloat cap: must be under 700). "
+                "Split this module by moving a self-contained feature into a focused submodule in sot_pkg/ "
+                "and re-export its public names.",
+            )
+        # Cover newer and future modules too. Legacy oversized modules may only shrink.
+        legacy = {
+            "core.py": 1346,
+            "governance.py": 2441,
+            "predicates.py": 775,
+            "quantities.py": 1112,
+            "views.py": 1097,
+        }
+        for path in [root.parent / "sot.py", *sorted(root.rglob("*.py"))]:
+            rel = path.relative_to(root).as_posix() if root in path.parents else ""
+            if rel in capped:
+                continue
+            n = len(path.read_text().splitlines())
+            name = path.relative_to(root.parent).as_posix()
+            if rel in legacy:
+                self.assertLessEqual(
+                    n, legacy[rel],
+                    f"{name} has {n} lines; this legacy module is already over the 700-line cap "
+                    f"and must not grow beyond {legacy[rel]} lines. "
+                    "Split it by moving a self-contained feature into a focused submodule in sot_pkg/ "
+                    "and re-export its public names.",
+                )
+            else:
+                self.assertLess(
+                    n, 700,
+                    f"{name} has {n} lines (anti-bloat cap: must be under 700). "
+                    "Split this module by moving a self-contained feature into a focused submodule in sot_pkg/ "
+                    "and re-export its public names.",
+                )
 
     def test_backward_compat_import_sot(self):
         import sot
