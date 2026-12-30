@@ -145,6 +145,25 @@ def _revoked(st: Mapping[str, Any]) -> set[str]:
     return set(r.keys()) if isinstance(r, Mapping) else set(r or ())
 
 
+def _oracle_effective_overrides(state: Mapping[str, Any], sid: str, extra: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    isets = state.get("input_sets") or {}
+    seen: set[str] = set()
+    chain: list[Mapping[str, Any]] = []
+    cur_id, cur = sid, (extra if extra is not None else isets.get(sid))
+    while isinstance(cur, Mapping) and cur_id not in seen:
+        seen.add(cur_id)
+        chain.append(cur)
+        par = cur.get("extends")
+        if not par or not isinstance(par, str) or par not in isets:
+            break
+        cur_id, cur = par, isets[par]
+    out: dict[str, Any] = {}
+    for item in reversed(chain):
+        ov = item.get("overrides")
+        if isinstance(ov, Mapping):
+            out.update(ov)
+    return out
+
 def _valid_dual_party(
     before: Mapping[str, Any],
     after: Mapping[str, Any],
@@ -164,6 +183,8 @@ def _valid_dual_party(
     consumed_before = set(before.get("consumed_approvals") or ())
     consumed_after = set(after.get("consumed_approvals") or ())
     cr_ent = (before.get("entities") or {}).get(cr_id) if cr_id else None
+    if cr_id and (not cr_ent or cr_ent.get("kind") != "change_request" or str((cr_ent.get("data") or {}).get("cr_status") or "").lower() in ("rejected", "closed", "cancelled", "withdrawn")):
+        return False
     found: dict[str, str] = {}
     actors: set[str] = set()
     for ap in (before.get("approvals") or []):
@@ -254,15 +275,21 @@ def check_step(
     if ev_type in ("entity.revised", "conflict.resolved") and b_ent and a_ent:
         if b_ent.get("status") != a_ent.get("status"):
             violations.append(f"INV-13:status_changed_outside_status_changed:{sid}")
-    if ptype == "agent" and b_ent and b_ent.get("last_actor") == actor:
-        if ev_type == "approval.recorded":
-            violations.append(f"INV-14:agent_self_approved:{sid}:{actor}")
-        if ev_type == "status.changed" and a_ent and a_ent.get("status") == "Verified":
-            violations.append(f"INV-14:agent_self_verified:{sid}:{actor}")
+    if a_ent and a_ent.get("status") not in ("Preliminary", "Calculated", "Verified"):
+        violations.append(f"INV-13:invalid_after_status:{sid}:{a_ent.get('status')!r}")
+    if ptype == "agent" and b_ent:
+        unrev = set(b_ent.get("unreviewed_actors") or ())
+        if b_ent.get("last_actor"):
+            unrev.add(b_ent["last_actor"])
+        if actor in unrev:
+            if ev_type == "approval.recorded":
+                violations.append(f"INV-14:agent_self_approved:{sid}:{actor}")
+            if ev_type == "status.changed" and a_ent and a_ent.get("status") == "Verified":
+                violations.append(f"INV-14:agent_self_verified:{sid}:{actor}")
 
     # Pure candidate revision must not bump version
     if ev_type == "entity.revised" and b_ent and a_ent and _ent_snapshot(b_ent) == _ent_snapshot(a_ent):
-        if (payload.get("data") or {}) and all(isinstance(v, dict) and v.get("posture") == "candidate" for v in (payload.get("data") or {}).values()):
+        if not any(payload.get(k) is not None for k in ("title", "tags", "refs", "field_provenance")) and (payload.get("data") or {}) and all(isinstance(v, dict) and v.get("posture") == "candidate" for v in (payload.get("data") or {}).values()):
             if a_ent.get("version") != b_ent.get("version"):
                 violations.append(f"INV-15:candidate_bumped_version:{sid}")
 
@@ -287,19 +314,15 @@ def check_step(
             for wt in (payload.get("targets") or []):
                 if _glob_match(str(wt), blocks):
                     violations.append(f"INV-4:waiver_under_open_hold:{hid}:{wt}")
-        if ev_type == "input_set.defined" and isinstance(payload.get("overrides"), Mapping):
-            for ov in payload["overrides"]:
-                if _glob_match(str(ov), blocks):
-                    violations.append(f"INV-4:override_under_open_hold:{hid}:{ov}")
-        if ev_type == "input_set.promoted":
-            is_ov = ((before.get("input_sets") or {}).get(sid) or {}).get("overrides") or {}
+        if ev_type in ("input_set.defined", "input_set.promoted"):
+            is_ov = _oracle_effective_overrides(before, sid, payload if ev_type == "input_set.defined" else None)
             for ov in is_ov:
                 if _glob_match(str(ov), blocks):
-                    violations.append(f"INV-4:promoted_override_under_open_hold:{hid}:{ov}")
+                    violations.append(f"INV-4:override_under_open_hold:{hid}:{ov}")
         if ev_type == "baseline.created":
             tgts = list((payload.get("entity_versions") or {}).keys()) or list(b_ents.keys()) or ["*"]
             for tid in tgts:
-                if tid != hid and _glob_match(str(tid), blocks):
+                if _glob_match(str(tid), blocks):
                     violations.append(f"INV-4:baseline_under_open_hold:{hid}:{tid}")
                     break
 
@@ -409,7 +432,7 @@ def check_step(
         if ment.get("kind") == "missing_input":
             md = ment.get("data") or {}
             if str(md.get("missing_status", "open")).lower() not in ("resolved", "closed"):
-                scope = md.get("blocks") or md.get("affects") or md.get("scope_targets") or ["*"]
+                scope = list(md.get("blocks") or []) + list(md.get("affects") or []) + list(md.get("scope_targets") or []) or ["*"]
                 open_mis.append((mid, scope))
     for eid, ae in a_ents.items():
         be = b_ents.get(eid)
@@ -490,6 +513,19 @@ def check_step(
             if sid != "policy.authority" and sid not in b_ents:
                 violations.append(f"INV-12:approval_on_nonexistent_target:{sid}")
 
+    if ev_type == "baseline.created" and sid in (before.get("baselines") or {}):
+        violations.append(f"INV-16:baseline_overwritten:{sid}")
+    if ev_type == "input_set.defined" and sid in (before.get("input_sets") or {}):
+        violations.append(f"INV-16:input_set_overwritten:{sid}")
+    if ev_type == "policy.updated":
+        pol = after.get("policy") or {}
+        sod = pol.get("separation_of_duties")
+        if sod is not None and type(sod) is not bool and not (type(sod) is dict and all(type(v) is bool for v in sod.values())):
+            violations.append("INV-16:invalid_policy_sod_schema")
+    if ev_type == "principal.revoked":
+        for r in (after.get("revoked_principals") or []):
+            if type(r) is not str or not r or r != r.strip():
+                violations.append(f"INV-16:invalid_revoked_actor:{r!r}")
     return violations
 
 

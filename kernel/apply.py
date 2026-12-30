@@ -4,75 +4,92 @@ from __future__ import annotations
 import copy
 from typing import Any, Mapping, Sequence
 
-from .decide import (
-    Decision,
-    Principal,
-    _is_cand_envelope,
-    _is_pure_candidate_revision,
-    _norm_principal,
-    _revoked_set,
-    collect_required_approvals,
-    decide,
-)
+from .invariants import collect_approvals_for_event, revoked_set
+
+CANDIDATE_ALLOWED_KEYS = frozenset({"posture", "value", "rationale", "source", "evidence", "author"})
+SPECIAL_ENTITY_KINDS = frozenset({
+    "hold_item", "interface_boundary", "change_request",
+    "rejected_alternative", "missing_input",
+})
+
+
+def is_cand_envelope(val: Any) -> bool:
+    return type(val) is dict and val.get("posture") == "candidate" and "value" in val and set(val.keys()).issubset(CANDIDATE_ALLOWED_KEYS)
+
+
+def is_pure_candidate_revision(before: Mapping[str, Any] | None, event: Mapping[str, Any]) -> bool:
+    if event.get("type") != "entity.revised" or before is None or before.get("kind") in SPECIAL_ENTITY_KINDS:
+        return False
+    p = event.get("payload") or {}
+    if any(k in p and p[k] is not None for k in ("title", "tags", "refs", "field_provenance")):
+        return False
+    if event.get("status") is not None and event.get("status") != before.get("status"):
+        return False
+    data = p.get("data")
+    return type(data) is dict and bool(data) and all(is_cand_envelope(v) for v in data.values())
+
+
+def _principal_fields(principal: Any) -> tuple[str | None, str | None, str | None, str, str | None]:
+    if principal is None:
+        return None, None, None, "self_asserted", None
+    if isinstance(principal, Mapping):
+        return (
+            principal.get("actor"), principal.get("role"), principal.get("principal_type"),
+            principal.get("assurance") if "assurance" in principal else principal.get("actor_assurance", "self_asserted"),
+            principal.get("party"),
+        )
+    return principal.actor, principal.role, principal.principal_type, principal.assurance, principal.party
 
 
 def apply_event(
     state: Mapping[str, Any],
     event: Mapping[str, Any],
-    principal: Principal | Mapping[str, Any] | None,
+    principal: Any,
 ) -> dict[str, Any]:
-    """Apply an ALREADY-ALLOWED event to a deep copy of state, stamping attribution strictly from principal."""
+    """Apply an event to a deep copy of state, stamping attribution strictly from principal."""
     st = copy.deepcopy(dict(state))
-    p, _ = _norm_principal(principal)
-    t = event["type"]
-    sid = str(event["subject"])
+    actor, role, ptype, assurance, party = _principal_fields(principal)
+    t, sid = event["type"], str(event["subject"])
     payload = copy.deepcopy(event.get("payload") or {})
     seq = int(st.get("head_seq", 0)) + 1
     ev_id = str(event.get("event_id") or f"evt-{seq:04d}")
     ev_status = event.get("status")
     ents = st.setdefault("entities", {})
 
-    # Consume exact approvals selected by the shared kernel helper
-    used_aps, _ = collect_required_approvals(st, event, p)
+    # Consume exact approvals selected by the shared invariant helper
+    used_aps, used_pol_cr = collect_approvals_for_event(st, event, actor)
     if used_aps:
         st["consumed_approvals"] = sorted(set(st.get("consumed_approvals") or ()) | set(used_aps))
-    if t == "policy.updated" and payload.get("change_request_ref"):
-        p_cr = payload["change_request_ref"]
+    if used_pol_cr:
         st.setdefault("consumed_policy_crs", [])
-        if p_cr not in st["consumed_policy_crs"]:
-            st["consumed_policy_crs"].append(p_cr)
+        if used_pol_cr not in st["consumed_policy_crs"]:
+            st["consumed_policy_crs"].append(used_pol_cr)
 
     if t in ("project.defined", "entity.created", "requirement.defined", "decision.recorded"):
         default_k = {"project.defined": "project", "requirement.defined": "requirement", "decision.recorded": "decision"}.get(t, "system")
-        data = copy.deepcopy(payload.get("data") or {})
-        for cv in data.values():
-            if _is_cand_envelope(cv) and p:
-                cv["author"] = {"actor": p.actor, "role": p.role, "event_id": ev_id}
         ents[sid] = {
             "id": sid, "kind": payload.get("kind", default_k), "version": 1,
             "status": ev_status or "Preliminary",
             "title": payload.get("title", sid), "tags": list(payload.get("tags") or []),
-            "refs": list(payload.get("refs") or []), "data": data,
+            "refs": list(payload.get("refs") or []), "data": copy.deepcopy(payload.get("data") or {}),
             "field_provenance": copy.deepcopy(payload.get("field_provenance") or {}),
-            "last_actor": p.actor if p else None,
+            "last_actor": actor,
+            "unreviewed_actors": [actor] if (actor and ptype == "agent") else [],
             "last_seq": seq, "history": [ev_id],
         }
     elif t == "entity.revised":
         e = ents[sid]
-        pure_cand = _is_pure_candidate_revision(e, event)
-        if not pure_cand:
-            e["version"] = int(e.get("version", 1)) + 1
-            e["last_actor"] = p.actor if p else None
-        e["last_seq"] = seq
+        pure_cand = is_pure_candidate_revision(e, event)
+        before_snap = copy.deepcopy((e.get("data"), e.get("title"), e.get("tags"), e.get("refs"), e.get("field_provenance"), e.get("status")))
         if ev_status is not None:
             e["status"] = ev_status
         for k, v in (payload.get("data") or {}).items():
             if v is None:
                 e["data"].pop(k, None)
-            elif _is_cand_envelope(v):
+            elif is_cand_envelope(v):
                 cv = copy.deepcopy(v)
-                if p:
-                    cv["author"] = {"actor": p.actor, "role": p.role, "event_id": ev_id}
+                if actor:
+                    cv["author"] = {"actor": actor, "role": role, "event_id": ev_id}
                 cur = e["data"].get(k)
                 if isinstance(cur, dict) and "governing_value" in cur and "candidates" in cur:
                     cur["candidates"].append(cv)
@@ -86,15 +103,28 @@ def apply_event(
         fp = e.setdefault("field_provenance", {})
         for fk, fv in (payload.get("field_provenance") or {}).items():
             fp.pop(fk, None) if fv is None else fp.__setitem__(fk, copy.deepcopy(fv))
+        after_snap = (e.get("data"), e.get("title"), e.get("tags"), e.get("refs"), e.get("field_provenance"), e.get("status"))
+        if not pure_cand and after_snap != before_snap:
+            e["version"] = int(e.get("version", 1)) + 1
+            e["last_actor"] = actor
+            unrev = list(e.get("unreviewed_actors") or [])
+            if actor and actor not in unrev:
+                unrev.append(actor)
+            e["unreviewed_actors"] = unrev
+        e["last_seq"] = seq
         e.setdefault("history", []).append(ev_id)
     elif t == "status.changed":
-        ents[sid]["status"] = ev_status or payload.get("status") or ents[sid]["status"]
+        new_st = ev_status if ev_status is not None else payload.get("status")
+        if new_st is not None:
+            ents[sid]["status"] = new_st
+        if new_st == "Verified" and ptype == "human" and assurance == "token_bound":
+            ents[sid]["unreviewed_actors"] = []
         ents[sid]["last_seq"] = seq
         ents[sid].setdefault("history", []).append(ev_id)
     elif t == "conflict.resolved":
         e, fld = ents[sid], payload["field"]
         e["version"] = int(e.get("version", 1)) + 1
-        e["last_actor"] = p.actor if p else None
+        e["last_actor"] = actor
         e["last_seq"] = seq
         if ev_status is not None:
             e["status"] = ev_status
@@ -102,7 +132,7 @@ def apply_event(
             e["data"][fld] = copy.deepcopy(payload["value"])
         e.setdefault("field_provenance", {})[fld] = {
             "kind": "sourced", "basis": payload.get("basis", "decided"),
-            "resolved_by": p.actor if p else None, "event_id": ev_id,
+            "resolved_by": actor, "event_id": ev_id,
         }
         e.setdefault("history", []).append(ev_id)
     elif t == "approval.recorded":
@@ -112,24 +142,24 @@ def apply_event(
         tver = payload.get("target_version")
         if tver is None and ent and not is_cr:
             tver = ent["version"]
+        if ent and ptype == "human" and assurance == "token_bound":
+            ent["unreviewed_actors"] = []
         st.setdefault("approvals", []).append({
             "event_id": ev_id, "seq": seq, "subject": sid, "decision": payload.get("decision", "approved"),
             "target_version": tver, "cr_version": ent["version"] if is_cr else None,
             "payload_hash": payload.get("payload_hash"), "approved_targets": ap_tgts,
-            "actor": p.actor if p else None, "role": p.role if p else None,
-            "principal_type": p.principal_type if p else None,
-            "actor_assurance": p.assurance if p else "self_asserted",
-            "party": p.party if p else None,
+            "actor": actor, "role": role, "principal_type": ptype,
+            "actor_assurance": assurance, "party": party,
         })
     elif t == "store.governance_enabled":
         st["governance_enabled"] = True
     elif t == "principal.revoked":
         tgt = payload.get("revoked_actor") or payload.get("actor") or sid
-        st["revoked_principals"] = sorted(_revoked_set(st) | {str(tgt)})
+        st["revoked_principals"] = sorted(revoked_set(st) | {str(tgt)})
         st["governance_enabled"] = True
     elif t == "policy.updated":
         st["policy"] = copy.deepcopy(payload.get("policy") or {})
-        st.setdefault("policy_history", []).append({"event_id": ev_id, "seq": seq, "actor": p.actor if p else None, "policy": copy.deepcopy(st["policy"])})
+        st.setdefault("policy_history", []).append({"event_id": ev_id, "seq": seq, "actor": actor, "policy": copy.deepcopy(st["policy"])})
         st["governance_enabled"] = True
     elif t == "input_set.defined":
         st.setdefault("input_sets", {})[sid] = copy.deepcopy(payload)
@@ -146,20 +176,3 @@ def apply_event(
 
     st["head_seq"] = seq
     return st
-
-
-def decide_batch(
-    state: Mapping[str, Any],
-    events: Sequence[Mapping[str, Any]],
-    principals: Sequence[Principal | Mapping[str, Any] | None],
-) -> tuple[Decision, dict[str, Any]]:
-    """Evaluate a batch sequentially against evolving state. Atomic: any denial rejects the batch."""
-    if len(events) != len(principals):
-        raise ValueError("events and principals must have equal length")
-    cur = copy.deepcopy(dict(state))
-    for idx, (ev, pr) in enumerate(zip(events, principals)):
-        dec = decide(cur, ev, pr)
-        if not dec.allow:
-            return Decision(False, [f"batch[{idx}]:{r}" for r in dec.reasons]), dict(state)
-        cur = apply_event(cur, ev, pr)
-    return Decision(True, []), cur

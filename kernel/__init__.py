@@ -1,6 +1,6 @@
-"""Clean-room governance kernel for agent-SoT."""
-from .apply import apply_event, decide_batch
-from .decide import Decision, Principal, RULES, canonical_payload_hash, decide
+"""Clean-room invariant-gated governance kernel for agent-SoT."""
+from .apply import apply_event
+from .decide import Decision, Principal, RULES, canonical_payload_hash, decide, decide_batch
 
 __all__ = [
     "Decision",

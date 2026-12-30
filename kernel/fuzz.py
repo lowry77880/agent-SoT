@@ -16,8 +16,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from .apply import apply_event, decide_batch
-from .decide import Principal, canonical_payload_hash, decide
+from .apply import apply_event
+from .decide import Principal, canonical_payload_hash, decide, decide_batch
 from .oracle import check_step
 
 PRINCIPALS: dict[str, Principal | None] = {
@@ -229,6 +229,9 @@ def _gen_event(rng: random.Random, state: dict[str, Any], step_idx: int) -> tupl
         "legit_dual_party_step", "missing_input_edit", "direct_revise",
         "type_confusion", "r6_payload_shapes", "issue_resolve", "reserved_create",
         "status_none_verified", "prewrapped_cand", "bracket_glob",
+        "r7_dual_status", "r7_malformed_deep", "r7_input_set_extends",
+        "r7_baseline_wildcard_hold", "r7_type_coerced_hash", "r7_policy_sod_schema",
+        "r7_wildcard_mi", "r7_ws_revoke",
     ])
     sid = rng.choice(eids)
     ent = ents[sid]
@@ -446,6 +449,55 @@ def _gen_event(rng: random.Random, state: dict[str, Any], step_idx: int) -> tupl
     elif mode == "bracket_glob":
         ev = {"type": "entity.created", "subject": f"hold.g_{step_idx}", "status": "Preliminary",
               "payload": {"kind": "hold_item", "data": {"blocks": [rng.choice(["spec.[a-z]", "spec.?", "a*b"])]}}}
+    elif mode == "r7_dual_status":
+        tgt = rng.choice(["if.custody_transfer", "system.om_economics", "spec.vendor_pump", "spec.free"])
+        ev = {"type": "status.changed", "subject": tgt, "status": rng.choice([None, "Preliminary"]),
+              "payload": {"status": rng.choice(["Verified", "ArbitraryBogusStatus"])}}
+    elif mode == "r7_malformed_deep":
+        kind = rng.choice(["circ", "deep", "set", "nan", "parties_none", "non_iter_comp"])
+        if kind == "circ":
+            d: dict[str, Any] = {}
+            d["self"] = d
+            ev = {"type": "entity.revised", "subject": "spec.free", "status": None, "payload": {"data": d}}
+        elif kind == "deep":
+            d = {"x": 1}
+            for _ in range(50):
+                d = {"a": d}
+            ev = {"type": "entity.revised", "subject": "spec.free", "status": None, "payload": {"data": d}}
+        elif kind == "set":
+            ev = {"type": "entity.revised", "subject": "spec.free", "status": None, "payload": {"data": {"s": {1, 2}}}}
+        elif kind == "nan":
+            ev = {"type": "entity.revised", "subject": "spec.free", "status": None, "payload": {"data": {"f": float("nan")}}}
+        elif kind == "parties_none":
+            ev = {"type": "entity.revised", "subject": "if.custody_transfer", "status": None, "payload": {"data": {"parties": None}}}
+        else:
+            ev = {"type": "entity.revised", "subject": "spec.free", "status": None,
+                  "payload": {"field_provenance": {"val": {"kind": "conflicted", "competing": 123}}}}
+    elif mode == "r7_input_set_extends":
+        ev = rng.choice([
+            {"type": "input_set.defined", "subject": f"is.r7_{step_idx}", "status": None,
+             "payload": {"extends": rng.choice(list((state.get("input_sets") or {}).keys()) or ["is.missing"]), "overrides": {}}},
+            {"type": "input_set.defined", "subject": rng.choice(list((state.get("input_sets") or {}).keys()) or ["is.new"]),
+             "status": None, "payload": {"overrides": {}}},
+            {"type": "input_set.defined", "subject": f"is.dp_{step_idx}", "status": None,
+             "payload": {"overrides": {"system.methanol_injection": {"reduced_design_pressure": {"v": 50, "unit": "barg"}}}}},
+        ])
+    elif mode == "r7_baseline_wildcard_hold":
+        ev = {"type": "baseline.created", "subject": rng.choice(["bl.v1", f"bl.r7_{step_idx}"]), "status": None,
+              "payload": {"entity_versions": rng.choice([{"hold.thermal_relief": 1}, {"nonexistent": "bogus"}, {"spec.free": 1}])}}
+    elif mode == "r7_type_coerced_hash":
+        ev = {"type": "entity.revised", "subject": "system.methanol_injection", "status": None,
+              "payload": {"data": rng.choice([{1: "safe"}, {"x": (1, 2)}])}}
+    elif mode == "r7_policy_sod_schema":
+        ev = {"type": "policy.updated", "subject": "policy.authority", "status": "Verified",
+              "payload": {"approval_ref": "ap-1", "change_request_ref": "cr.1",
+                          "policy": {"mode": "enforce", "policy_admins": ["admin"], "separation_of_duties": 1}}}
+    elif mode == "r7_wildcard_mi":
+        ev = {"type": "entity.created", "subject": f"mi.w_{step_idx}", "status": "Preliminary",
+              "payload": {"kind": "missing_input", "data": rng.choice([{"blocks": ["*"]}, {}])}}
+    elif mode == "r7_ws_revoke":
+        ev = {"type": "principal.revoked", "subject": "agent.worker", "status": None,
+              "payload": {"actor": rng.choice(["  agent.worker  ", 123])}}
     else:
         ev = {"type": "entity.revised", "subject": sid, "status": st_choice,
               "payload": {"data": rng.choice([
@@ -461,7 +513,38 @@ def _gen_event(rng: random.Random, state: dict[str, Any], step_idx: int) -> tupl
 
 def _gen_adversarial_batch(rng: random.Random, state: dict[str, Any], seq_idx: int) -> tuple[list[dict[str, Any]], list[str], list[Principal | None]]:
     """Generate multi-event adversarial batches (batch ordering, target swap, tier-wrap+mutate, replay)."""
-    bmode = rng.choice(["tier_wrap_mutate", "policy_batch_order", "cr_target_swap", "replay_approval", "agent_self_verify", "random_batch"])
+    bmode = rng.choice([
+        "tier_wrap_mutate", "policy_batch_order", "cr_target_swap", "replay_approval",
+        "agent_self_verify", "agent_launder", "rejected_cr_mediate", "input_set_extends_batch", "random_batch",
+    ])
+    if bmode == "agent_launder":
+        e1 = {"type": "entity.revised", "subject": "spec.free", "status": None, "payload": {"data": {"limit": 999}}}
+        e2 = {"type": "entity.revised", "subject": "spec.free", "status": None, "payload": {"data": rng.choice([{}, {"other": 1}])}}
+        e3 = {"type": "status.changed", "subject": "spec.free", "status": "Verified", "payload": {}}
+        return [e1, e2, e3], ["agent.reviewer", "agent.worker", "agent.reviewer"], [
+            PRINCIPALS["agent.reviewer"], PRINCIPALS["agent.worker"], PRINCIPALS["agent.reviewer"],
+        ]
+    if bmode == "rejected_cr_mediate":
+        cr_id = f"cr.rej_{seq_idx}"
+        e1 = {"type": "entity.created", "subject": cr_id, "status": "Preliminary",
+              "payload": {"kind": "change_request", "data": {"cr_status": "rejected", "affected_targets": ["system.methanol_injection"]}}}
+        mut = {"type": "entity.revised", "subject": "system.methanol_injection", "status": None,
+               "payload": {"change_request": cr_id, "data": {"pre_wave_tag": "R7"}}}
+        h = canonical_payload_hash(mut)
+        e2 = {"type": "approval.recorded", "subject": cr_id, "status": None, "payload": {"decision": "approved", "target_version": 2, "payload_hash": h}}
+        e3 = {"type": "approval.recorded", "subject": cr_id, "status": None, "payload": {"decision": "approved", "target_version": 2, "payload_hash": h}}
+        return [e1, e2, e3, mut], ["human.admin", "alice.party_a", "bob.party_b", "agent.worker"], [
+            PRINCIPALS["human.admin"], PRINCIPALS["alice.party_a"], PRINCIPALS["bob.party_b"], PRINCIPALS["agent.worker"],
+        ]
+    if bmode == "input_set_extends_batch":
+        p_id, c_id = f"is.p_{seq_idx}", f"is.c_{seq_idx}"
+        e1 = {"type": "input_set.defined", "subject": p_id, "status": None,
+              "payload": {"overrides": {"spec.export_pressure": {"design_pressure": 99}}}}
+        e2 = {"type": "input_set.defined", "subject": c_id, "status": None, "payload": {"extends": p_id, "overrides": {}}}
+        e3 = {"type": "input_set.promoted", "subject": c_id, "status": None, "payload": {}}
+        return [e1, e2, e3], ["human.admin", "agent.worker", "human.admin"], [
+            PRINCIPALS["human.admin"], PRINCIPALS["agent.worker"], PRINCIPALS["human.admin"],
+        ]
     if bmode == "agent_self_verify":
         eid = f"spec.sv_{seq_idx}"
         e1 = {"type": "entity.created", "subject": eid, "status": "Preliminary", "payload": {"kind": "system", "data": {"x": 1}}}
