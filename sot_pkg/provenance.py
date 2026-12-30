@@ -114,8 +114,7 @@ CANONICAL_FIELD_PROVENANCE_SCHEMA = {
                     "run_event_id": {"type": "string"},
                 },
             },
-            "rationale": {"type": "string"},
-            "decision_ref": {"type": "string"},
+            "rationale": {"type": "string"}, "decision_ref": {"type": "string"}, "caveats": {"type": "array"},
         },
     },
 }
@@ -276,6 +275,8 @@ def normalize_field_provenance(fp):
                 warnings.append(f"field_provenance.{fk}: origin='specified' should include at least one source document")
         if "specifier" in entry and entry["specifier"] is not None and not isinstance(entry["specifier"], str):
             errors.append(f"field_provenance.{fk}.specifier: must be a string")
+        if "caveats" in entry and entry["caveats"] is not None:
+            from .caveats import normalize_caveats_list; _nc, _ce, _cw = normalize_caveats_list(fk, entry["caveats"]); entry["caveats"] = _nc; errors.extend(_ce); warnings.extend(_cw)
         if "approver" in entry and entry["approver"] is not None and not isinstance(entry["approver"], str):
             errors.append(f"field_provenance.{fk}.approver: must be a string")
         if "basis" in entry and entry["basis"] is not None and not isinstance(entry["basis"], str):

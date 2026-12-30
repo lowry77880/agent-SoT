@@ -69,20 +69,6 @@ def cmd_artifact_add(a):
 
     st = cached_state()
     tx_id = getattr(a, "tx_id", None)
-    existing_tx = _find_tx_id_event(st, tx_id)
-    if existing_tx is not None:
-        if existing_tx.get("subject") != subject or existing_tx.get("type") != "entity.revised":
-            raise SotError(f"tx_id '{tx_id}' already used by {existing_tx['event_id']} ({existing_tx['type']} on {existing_tx['subject']})")
-        print(json.dumps({
-            "ok": True,
-            "dry_run": bool(getattr(a, "dry_run", False)),
-            "appended": False,
-            "idempotent_replay": True,
-            "artifact": ref,
-            "blob_path": blob_path,
-            "event": existing_tx,
-        }, indent=2, ensure_ascii=False))
-        return 0
 
     ent = (st.get("entities") or {}).get(subject)
     if ent is None:
@@ -148,9 +134,14 @@ def cmd_artifact_add(a):
         "status": ent.get("status") or "Preliminary",
         "payload": payload,
     }
+    dry_run = bool(getattr(a, "dry_run", False))
     if tx_id:
         ev["tx_id"] = tx_id
-    dry_run = bool(getattr(a, "dry_run", False))
+        from .idempotency import check_tx_id_events
+        _rep = check_tx_id_events(st, [ev])
+        if _rep is not None:
+            print(json.dumps({"ok": True, "dry_run": dry_run, "appended": False, "idempotent_replay": True, "artifact": ref, "blob_path": blob_path, "event": _rep[0]}, indent=2, ensure_ascii=False))
+            return 0
     sealed = append_event(ev, dry_run=dry_run)
     print(json.dumps({
         "ok": True,

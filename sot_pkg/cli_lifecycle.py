@@ -55,13 +55,6 @@ def cmd_stage_write(a):
     check_role(a.role, "propose")
     st = cached_state()
     _tx_id = getattr(a, "tx_id", None)
-    if _tx_id:
-        _ex = next((e for e in (st.get("events") or []) if e.get("tx_id") == _tx_id), None)
-        if _ex is not None:
-            if _ex.get("type") != "entity.revised" or _ex.get("subject") != a.subject:
-                raise SotError(f"tx_id '{_tx_id}' already used by {_ex['event_id']} ({_ex['type']} on {_ex['subject']})")
-            print(json.dumps({"dry_run": bool(getattr(a, "dry_run", False)), "appended": False, "idempotent_replay": True, "event": _ex}, indent=2, ensure_ascii=False))
-            return 0
     if a.subject not in st["entities"]:
         raise SotError(f"unknown entity '{a.subject}'. Create it first via 'propose'.")
     ent = st["entities"][a.subject]
@@ -139,9 +132,14 @@ def cmd_stage_write(a):
     if getattr(a, "change_request", None):
         ev["change_request"] = a.change_request
         payload["change_request_ref"] = a.change_request
+    dry_run = bool(getattr(a, "dry_run", False))
     if _tx_id:
         ev["tx_id"] = _tx_id
-    dry_run = bool(getattr(a, "dry_run", False))
+        from .idempotency import check_tx_id_events
+        _rep = check_tx_id_events(st, [ev])
+        if _rep is not None:
+            print(json.dumps({"dry_run": dry_run, "appended": False, "idempotent_replay": True, "event": _rep[0]}, indent=2, ensure_ascii=False))
+            return 0
     sealed = append_event(ev, dry_run=dry_run, expected_head=getattr(a, "expected_head", None),
                           expected_subject_versions=_stage_read_guard(a, ent))
     print(json.dumps({
