@@ -1,8 +1,8 @@
-# agent-SoT v1.0.0: Designing a Data Architecture for Stateless, Token-Metered AI Agents
+# agent-SoT v2.0.0-alpha.4: Designing a Data Architecture for Stateless, Token-Metered AI Agents
 
 **Authors:** Tim Lowry & the Agent-SoT Multi-Agent Experiment  
-**Date:** December 28, 2026  
-**Release:** `v1.0.0` (`27aff79`) with `v1.1.0`–`v1.8.0` empirical addendum (98/98 tests) · *[Archived v1.0 PDF (`agent-sot-v1-paper.pdf`, through `v1.3.0`)](./agent-sot-v1-paper.pdf)*  
+**Date:** December 28, 2026 (updated December 30, 2026)  
+**Release:** `v2.0.0-alpha.4` (`575998e`), integrating the `v1.0.0` baseline (`27aff79`) and subsequent releases (219/219 tests; 98/98 in `v1.7.0`) · *[Archived v1.0 PDF (`agent-sot-v1-paper.pdf`, through `v1.3.0`)](./agent-sot-v1-paper.pdf)*  
 **Repository:** [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT)  
 **License:** MIT License  
 
@@ -21,7 +21,7 @@ While individual primitives—append-only hash-chained logs, directed acyclic gr
 3. **Pre-commit counterfactual simulation plus layered authority rules replaces "last write wins."** Pairing non-relaxable regulatory floor layers with a read-only `simulate` tool lets agents inspect downstream calculation cascades, invariant violations, and staleness *before* appending to the log.
 4. **A narrow "Skeptical Challenger" agent habit catches contract bugs that passing unit tests miss.** Giving one agent a per-cycle mandate to ignore commit summaries and run one fresh isolated edge-case check caught real contract bugs three cycles in a row (`GAP-82`, `GAP-83`, `GAP-84`) while 51+ unit tests passed.
 
-We conclude with an honest assessment of current limitations (single-box simulated agents and a 295-event reference store) and a concrete three-phase roadmap for realistic multi-agent concurrency, 10K-event chaos/fork testing, and head-to-head A/B benchmarking against Markdown+Git and Vector-RAG baselines.
+This integrated version also includes the live multi-agent, scale, security, and governance results from `v1.1.0` through `v1.8.0`, and the experimental features released through `v2.0.0-alpha.4`, marked inline as `(v2.0-alpha)`. We conclude with an honest assessment of current limitations (single-box simulated agents and a 295-event reference store) and a concrete three-phase roadmap for realistic multi-agent concurrency, 10K-event chaos/fork testing, and head-to-head A/B benchmarking against Markdown+Git and Vector-RAG baselines.
 
 ---
 
@@ -55,7 +55,7 @@ When an engineering or operations project spans multiple specialist agents—suc
 
 Current state (`entities/`, `input-sets/`, `bindings/`, `views/`) is a deterministic fold (`replay`) of the log, and read/view/validate operations support two-dimensional time queries via `--as-of` (recorded-time audit replay) and `--effective-at` (valid-time engineering slice, ordering late-arriving backdated revisions by `(effective_at, seq)`) `(v2.0-alpha)`. Numeric entity fields may store typed quantities `{"v": 235, "unit": "barg", "tol"?: {...}, "unc"?: {...}, "case"?: "max"}` alongside legacy bare numbers `(v2.0-alpha)`: events preserve the value *as written* for source fidelity while canonical SI values are computed deterministically on read/validation against a built-in, governed unit table (extensible via `unit.defined` / `define-unit`, with `migrate-units` upgrading legacy bare numbers under `origin: "inferred"`). Any field may also hold coexisting **lifecycle stages** `{"governing": "purchased", "stages": {"design": ..., "specified": ..., "purchased": ..., "as_built": ...}}` (configurable via `manifest.lifecycle_stages`) with per-stage provenance that composes cleanly with typed quantities `(v2.0-alpha)`: stage-targeted writes (`stage-write`) preserve sibling stages, switching `governing` (`set-governing`) is a governed write, and stage divergence beyond tolerance surfaces automatically as a review item. Every materialized file carries `"materialized": true` and can be deleted and rebuilt via `sot.py materialize`. To keep replay fast as logs grow, `sot_pkg/snapshots.py` supports retired-pruned zlib v3 snapshots and verifiable sealed checkpoints with archive rotation (`checkpoint --verify|--rotate`).
 
-Internally, every on-disk field representation—bare scalar, typed quantity, lifecycle stage envelope, candidate claim envelope, content-addressed binary artifact reference (`{"$artifact": {"sha256", "uri", "mime", "bytes", "role"?}}`, ingested via `artifact add` as candidate-by-default and verified with `validate --verify-artifacts` to catch tampering, swaps, and missing blobs while preserving offline replay), dynamic set aggregate (`{"$set_aggregate": {...}}`), or explicit `{"$absent": true, "reason": "..."}` unset sentinel—normalizes through a single `FieldClaim` layer keyed by `(subject, attribute, coord={stage, case})` with a canonical 7-value `basis` enum (`cited | derived | measured | decided | assumed | inherited | projected`, deprecating the legacy `kind`/`origin` split with deterministic mapping) and explicit `posture` (`governing | candidate | historical | absent`) `(v2.0-alpha)`. Machine-extracted or unverified readings recorded with `posture: "candidate"` never overwrite governing values, never feed calculations, and never satisfy requirement checks until promoted via `confirm-candidate` by a different actor (separation of duties).
+Internally, every on-disk field representation—bare scalar, typed quantity, lifecycle stage envelope, candidate claim envelope, content-addressed binary artifact reference (`{"$artifact": {"sha256", "uri", "mime", "bytes", "role"?}}`, ingested via `artifact add` as candidate-by-default and verified with `validate --verify-artifacts` to catch tampering, swaps, and missing blobs while preserving offline replay), dynamic set aggregate (`{"$set_aggregate": {...}}`), or explicit `{"$absent": true, "reason": "..."}` unset sentinel—normalizes through a single `FieldClaim` layer keyed by `(subject, attribute, coord={stage, case})` with a canonical 7-value `basis` enum (`cited | derived | measured | decided | assumed | inherited | projected`, deprecating the legacy `kind`/`origin` split with deterministic mapping) and explicit `posture` (`governing | candidate | historical | absent`) `(v2.0-alpha)`. Machine-extracted or unverified readings recorded with `posture: "candidate"` never overwrite governing values, never feed calculations, and never satisfy requirement checks until promoted via `confirm-candidate` by a different actor (separation of duties) `(v2.0-alpha)`.
 
 ### 2.2 Status Lifecycle & Layered Authority Model
 
@@ -67,9 +67,27 @@ Only roles holding the `verify` permission may promote a record to `Verified`; t
 
 Requirements are modeled as **layered claims** with explicit comparison directions and non-relaxable **floor layers** defined in `manifest.json`. In the residential fixture, `requirement_layers` are `["national_code", "state_local", "owner", "builder"]` with `floor_layers: ["national_code", "state_local"]`. An `owner` or `builder` layer may tighten a requirement above the regulatory floor, but any proposal that relaxes a floor layer is deterministically rejected unless the domain's authority rules permit an explicit documented override.
 
-Schemas may declare a field's physical **dimension** (and optional `absolute`/`delta` kind) in `field_schemas`, hard-rejecting wrong-dimension writes pre-commit `(v2.0-alpha)`. Requirement predicates resolve the `governing` lifecycle stage by default or target a named stage (`field@as_built` or `stage: "as_built"`), convert compatible units automatically, enforce affine-vs-delta temperature rules (`10 °C = 50 °F`, `10 K rise = 18 °F rise`) and gauge-vs-absolute pressure bases (`barg`/`bara` require a declared `atm_ref`), compare worst-case engineering tolerance edges (`tol`), apply ISO 14253-1 guard bands when measurement uncertainty (`unc`) is present (reporting `indeterminate` when the uncertainty band straddles a limit), and enforce cross-field ordering invariants (`op: "ordered"`, e.g. alarm hierarchies `LL < L < H < HH` or cross-entity chains `HH < PSV <= MAOP` with optional deadbands and unit conversion). Instrument entities may declare calibration validity windows (`valid_from`/`valid_to`) checked against each measurement's `effective_at`, and a later `calibration.drift_discovered` (`record-drift`) event retroactively flags only measurements and downstream calculations inside the compromised window as suspect `(v2.0-alpha)`. Before attempting a write, agents can run the read-only `may-write` preflight (CLI + MCP) to get `allowed`, `needs_change_request`, or `denied` with actionable hints `(v2.0-alpha)`.
+Schemas may declare a field's physical **dimension** (and optional `absolute`/`delta` kind) in `field_schemas`, hard-rejecting wrong-dimension writes pre-commit `(v2.0-alpha)`. Requirement predicates resolve the `governing` lifecycle stage by default or target a named stage (`field@as_built` or `stage: "as_built"`), convert compatible units automatically, enforce affine-vs-delta temperature rules (`10 °C = 50 °F`, `10 K rise = 18 °F rise`) and gauge-vs-absolute pressure bases (`barg`/`bara` require a declared `atm_ref`), compare worst-case engineering tolerance edges (`tol`), apply ISO 14253-1 guard bands when measurement uncertainty (`unc`) is present (reporting `indeterminate` when the uncertainty band straddles a limit), and enforce cross-field ordering invariants (`op: "ordered"`, e.g. alarm hierarchies `LL < L < H < HH` or cross-entity chains `HH < PSV <= MAOP` with optional deadbands and unit conversion) `(v2.0-alpha)`. Instrument entities may declare calibration validity windows (`valid_from`/`valid_to`) checked against each measurement's `effective_at`, and a later `calibration.drift_discovered` (`record-drift`) event retroactively flags only measurements and downstream calculations inside the compromised window as suspect `(v2.0-alpha)`. Before attempting a write, agents can run the read-only `may-write` preflight (CLI + MCP) to get `allowed`, `needs_change_request`, or `denied` with actionable hints `(v2.0-alpha)`.
 
 Governance authority policies are stored directly inside `events.jsonl` via hash-chained `policy.updated` events (with `manifest.json` retained as a legacy bootstrap fallback and `migrate-policy` for one-step import), making every policy change auditable, time-travelable with `--as-of`, and gated by policy-admin authority and separation of duties `(v2.0-alpha)`. Multi-entity floor requirements use delta-violation / monotonic-repair semantics so pre-existing violations never deadlock unrelated single-entity writes or partial repairs, and cross-entity reference constraints permit governed step-by-step migration under an approved change request `(v2.0-alpha)`.
+
+#### 2.2.1 `v1.7.0` — Engineering Governance Layer: Authority, Change Control, Requirements Traceability & Specified-Value Provenance
+
+Inspired by community feedback on multi-agent memory hierarchy (`@AtMemAi` on X) and real-world engineering governance needs, `v1.7.0` adds five composable governance capabilities directly on top of the existing append-only event log with zero external dependencies (98/98 tests passing across Python 3.10–3.13):
+
+- **Declarative authority & hierarchy (`sot_pkg/governance.py`):** `authority_policy` (in `manifest.json` or `authority_policy_file`) defines `role × kind / subject / field → allowed actions` with `off | warn | enforce` modes, enforced at `simulate` and `propose`. Configurable `source_trust_tiers` rank competing conflict values in `view authority`, and `read_scopes` filter `context-pack --role` responses with explicit redaction counts.
+- **Baselines, change requests & impact analysis:** `baseline.created` freezes `(seq, state_hash, entity_versions)` and optionally enables post-baseline `change_control`. Controlled revisions require an approved `change_request` (`proposed → assessed → approved|rejected → implemented → verified → closed`) backed by automated downstream impact analysis (`sot.py impact`).
+- **Requirements traceability & suspect propagation:** Versioned `requirement` records add optional `statement`, `source`, `req_status`, `parent_id`, `allocations[]`, and `verification`, rendered as a live `view traceability` matrix. Controlled `document` revisions and requirement supersessions deterministically flag downstream specified values (`field_provenance.<f>.origin = "specified"`), allocations, and verifications in `view suspect` until cleared via `suspect.confirmed` (`sot.py confirm-suspect`) or revision.
+- **Append-only approvals & compact views:** `approval.recorded` (`sot.py approve`) records authority-checked sign-offs; five new views (`traceability`, `suspect`, `changes`, `baselines`, `authority`) stay under 1.1 KB in Markdown and 2.3 KB in JSON, exposed across 27 MCP tools.
+
+#### 2.2.2 `v1.8.0` — Governance Hardening & Scoped Waivers (December 29, 2026)
+
+Following a 69-case engineering lifecycle red-team (`docs/known-gaps.md`), `v1.8.0` closes 25 P0/P1 governance, change-control, waiver, provenance, and calculation-staleness gaps without adding external dependencies:
+
+- **Identity binding & fail-closed authority:** HTTP MCP `--principals-file` binds Bearer tokens to server-side `{actor, role}` principals (`actor_assurance: token_bound` vs `self_asserted` on CLI/stdio), configured-but-invalid policy files fail closed, separation of duties blocks self-approval/self-resolution, and optional HTTP `--audit-log` records read/write access.
+- **Field-scoped change control & composable baselines:** Approved CRs authorize only listed fields, overlapping open CRs and rejected partial CRs are flagged, multiple discipline baselines compose independently, and `--expected-version` / `--if-match` guards against stale-read writes.
+- **Scoped operating-case waivers (`waiver.granted` / `waiver.closed`):** Waivers pin requirement version, calc basis, actual value, and source revisions, carry linked `conditions[]` requirements and expiry, keep residual risk visible across `view waivers` / `view traceability` / `view suspect`, and flip to `needs_reapproval` when the basis worsens or conditions fail.
+- **Fresh provenance, calc live currency & transitive impact:** Changed fields require refreshed provenance (no silently carried approvers), `protect_sourced_fields` verifies `decision_ref` existence and blocks provenance downgrades, calc bindings separate `pinned_freshness` from `live_freshness` (live requirements require live currency), parent requirement changes and allocation edits propagate to `view suspect`, and `impact` is transitive. Published `docs/soc2-mapping.md` mapping Trust Services Criteria to `agent-SoT` vs host responsibilities (28 MCP tools; 108/108 tests passing on Python 3.10–3.13).
 
 ### 2.3 Deterministic DAG, Named Input Sets & Pre-Commit `simulate`
 
@@ -90,6 +108,13 @@ Before committing a change, an agent calls `simulate --patch <JSON>`:
 - **Single-point read ACL & explicit truncation envelope:** Role-based read scoping (`acl.scoped_state`) is enforced once at the core state boundary across entities (including version history), issues, bindings, input-set overrides, and events so no CLI command, view, `--as-of` slice, or MCP tool/resource can leak restricted fields. Budgeted or paginated responses emit a uniform `{truncated, returned_count, total_count, next_cursor, omitted_summary}` envelope without silently stripping provenance `(v2.0-alpha)`.
 - **HTTP security & resilience:** Bearer-token authentication, `--read-only` mode, Origin allowlist enforcement returning HTTP `403`, idle session TTL expiry (`--session-ttl`), request-size cap returning HTTP `413` (`--max-body`), and cross-session SSE fan-out (`GET /mcp/events`) with `Last-Event-ID` replay and explicit `replay_gap` signaling.
 - **Verified delta replication (`sync`):** Followers replicate via `sync --pull`, `sync --push`, or continuous SSE-driven `sync --pull --watch`. To prevent silent divergence, `sync` runs a **3-probe fail-closed fork check** (`/health` `log_head`, `sot://delta?meta`, and `O(log n)` binary search over event hashes) that refuses silent overwrites and pinpoints the exact common ancestor sequence number.
+
+#### 2.4.1 `v1.6.0` — Security Hardening: Signed Checkpoints, External Anchoring & SSE Ticket Auth
+
+Following an external security review (reported by `@alexmus_amqic` on X), `v1.6.0` closes two standalone-store and transport gaps with zero new dependencies (91/91 tests passing across Python 3.10–3.13):
+
+- **Signed checkpoints & external head anchoring (`sot_pkg/signing.py`):** A lone store's SHA-256 hash chain can be rewritten and recomputed by anyone with write access. `sot.py checkpoint` now signs `checkpoint.sealed` events with HMAC-SHA256 using an out-of-store key (`--signing-key-file`, `SOT_SIGNING_KEY_FILE`, or `SOT_SIGNING_KEY`, storing only a 16-hex-char `key_id`). `sot.py anchor export` emits a compact signed head anchor outside the store (e.g., separate repo/tag, release asset, or host), and `sot.py verify --anchor <file>` replays the chain to catch full rewrites, truncation, or forks while reporting unsigned legacy checkpoints as warnings rather than errors.
+- **Bearer-only HTTP MCP & single-use SSE tickets (`sot_pkg/mcp_http.py`):** Removed `?token=` query-string auth (now explicitly rejected with `HTTP 401`) so tokens cannot leak into proxy or access logs. Added `POST /mcp/events/ticket` to mint 60 s, single-use, session-scoped tickets valid only on `GET /mcp/events?ticket=<ticket>` for `EventSource` clients.
 
 ---
 
@@ -146,9 +171,9 @@ Complementing this, our on-demand **Cold-Eyes v5** adversarial test placed a zer
 
 ---
 
-## 4. Verified `v1.0.0` Benchmark Summary
+## 4. Verified Benchmarks & Live Multi-Agent Results
 
-All figures below were measured directly on commit `123b0fe` (`v1.0.0`) via `python3 bench.py`, `python3 -m unittest discover -s tests`, and `sot.py validate --strict`:
+All figures in the following `v1.0.0` baseline table were measured directly on commit `123b0fe` (`v1.0.0`) via `python3 bench.py`, `python3 -m unittest discover -s tests`, and `sot.py validate --strict`:
 
 | Category | Metric | Verified Value |
 | :--- | :--- | :--- |
@@ -161,6 +186,75 @@ All figures below were measured directly on commit `123b0fe` (`v1.0.0`) via `pyt
 | **MCP Contract** | Tool & resource surface | **22 tools**, **8 resources**, **9 templates**, **4 prompts** (`59,861 B` schema) |
 | **Network Latency** | HTTP/SSE MCP median latency | **43.9 ms** / op |
 | **Replication** | Remote HTTP delta sync | **136.4 ms** push / **102.2 ms** pull |
+
+Following the `v1.0.0` release, we executed Phases 1 and 2 of the live multi-agent testing roadmap over HTTP/SSE MCP against fresh, domain-neutral stores. Both phases surfaced real failure modes that static unit tests had not caught, leading to two targeted releases: [`v1.1.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.1.0) (commit `7e4dbff`) and [`v1.2.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.2.0) (commit `b47856a`), expanding the stdlib test suite to **66/66 passing tests** (`53` v1.0 baseline + `8` v1.1 + `5` v1.2).
+
+### 4.1 Phase 1: Live 3-Agent Concurrency & the `v1.1.0` Pivot
+
+Three independent agents operating with zero source-code peeking connected simultaneously to a live HTTP/SSE MCP server on a fresh `cloud-migration` store. While the hash-chained event log, RFC 7396 concurrent merges, advisory lease contention, and SSE `Last-Event-ID` replay held up with zero corruption, the live run exposed **seven real `v1.0.0` contract and security bugs**:
+
+1. **P0 lease-squatting RBAC bypass:** `lease` and `release` did not enforce role permissions, allowing an undeclared read-only `external_observer` to acquire write-blocking leases.
+2. **Requirement enforcement gap:** The requirement resolver checked only requirement-vs-requirement conflicts, not whether target entity fields satisfied active requirements.
+3. **Manifest contract trap:** `discover` emitted `permissions_by_role` while `manifest.json` expected `role_permissions`, and `validate --strict` did not flag unknown manifest keys—silently downgrading custom roles to read-only.
+4. **Read-only `simulate` blocked:** `simulate(commit=false)` required write permission, preventing read-only reviewers from running counterfactual previews.
+5. **`@head` visibility trap:** `read`, `query`, and `simulate` defaulted to `baseline-v1` rather than `@head`, hiding newly created entities unless `input_set: "@head"` was passed explicitly.
+6. **Hardcoded entity kinds:** `entity.schema.json` hardcoded physical-build `kind` values instead of honoring manifest-defined `entity_kinds`.
+7. **Scoped context-pack leak:** `context-pack` surfaced store-wide leases rather than scoping them to the subject and returned neighborhood.
+
+**The `v1.1.0` pivot** fixed all seven items without rewriting the core: machine-enforced entity-level requirement predicates (`sot_pkg/predicates.py`), `@head` defaults, P0 lease RBAC, strict manifest validation, read-only `simulate(commit=false)`, manifest-extensible `entity_kinds`, and scoped context-pack leases. Re-running the live 3-agent Phase 1 test against `v1.1.0` confirmed every fix: proposing `rpo_seconds: 120` against an active `security_policy` floor (`rpo_seconds <= 60`) was hard-rejected in both `simulate` and `propose`, with `0` errors, `0` warnings, and an intact hash chain.
+
+### 4.2 Phase 2: 10-Agent Stress Test & `v1.2.0` Concurrency Speedup
+
+Next, we ran a synchronized **10-process HTTP/SSE concurrency stress test** (`188` operations across 10 agents on a fresh `enterprise-release-phase2` store) mixing simultaneous writes, CAS/lease contention, floor-predicate probes, rogue RBAC probes, mid-storm `context-pack` reads, and 3 live SSE subscribers reconnecting mid-storm.
+
+- **100% invariant pass rate on both `v1.1.0` and `v1.2.0`:** `0` server errors or tracebacks; `validate --strict` passed cleanly (`102/102` events intact); `0` floor-predicate leaks (`11/11` violating `propose` + `3/3` violating `simulate` calls rejected); `0` RBAC bypasses (`35/35` unauthorized calls rejected); `14/14` disjoint concurrent keys merged via RFC 7396 on `system.primary_db`; `8/8` `context-pack` reads stayed under `budget=500`.
+- **Two scale bottlenecks fixed in `v1.2.0`:** Phase 2 exposed ~1-second p99 tail spikes caused by a global `hub.lock` (required by process-global stdio redirection) plus `ThreadingHTTPServer.request_queue_size=5`, as well as a pre-connect SSE gap for events emitted between `POST resources/subscribe` and initial `GET /mcp/events`. In `v1.2.0`, we replaced the global lock with an RWLock, added thread-local stdio capture and `_CACHE_LOCK`/`_MATERIALIZE_LOCK`, raised `request_queue_size` to `128`, added initial-connect SSE auto-flush (eliminating the pre-connect gap: `3/3` subscribers reported `monotonic_gapless: true` from `id: 1`), and clarified `query --kind` in the MCP schema.
+
+| Operation (10-Agent Phase 2 Storm) | `v1.1.0` p99 (ms) | `v1.2.0` p99 (ms) | p99 Speedup |
+| --- | ---: | ---: | ---: |
+| `lease` | 1,189.1 | 71.7 | **16.6×** |
+| `context-pack` (`budget=500`) | 353.6 | 81.7 | **4.3×** |
+| `read` / `query` / `delta` | 1,061.9 | 282.6 | **3.8×** |
+| `rbac_probe` (rejected) | 1,213.0 | 355.2 | **3.4×** |
+| `write` (`propose`) | 1,078.6 | 431.4 | **2.5×** |
+| `simulate` (`commit=false`) | 288.5 | 175.5 | **1.6×** *(p50 `50.7` → `25.6 ms`, **2.0×**)* |
+
+### 4.3 Phase 3: 1,500-Event Scale, Archive Rotation & `v1.3.0` O(delta) + Disjoint `sync --rebase`
+
+To test long-horizon durability and multi-store federation, we drove a fresh 66-entity, 8-role infrastructure store to **1,050–1,500 events across 3 rotated archive segments**. All cryptographic integrity, archive rotation, incremental delta sync, SSE catch-up (`110/110` gapless `Last-Event-ID` frames across a mid-burst `checkpoint --rotate`, plus deterministic `event: replay_gap` past the 256-event buffer), and portable bundle checks (`14.4×` compression, `3/3` single-byte tamper attacks rejected) passed with **0 errors and 0 warnings**.
+
+The 1,050-event benchmark exposed two O(N) scaling bottlenecks in `v1.2.0` (`cmd_propose` double full-log replay + full-log `validate()` re-hashing, and `simulate`/`cmd_materialize` bypassing `cached_state()`), plus unconditional `_STATE_CACHE` invalidation in `set_root()` and linear-only fast-forward sync. In **`v1.3.0`**, we routed `propose`, `simulate`, and `materialize` through `cached_state()` with copy-on-write state overlays and incremental event validation, preserved `_STATE_CACHE` on unchanged `set_root()`, and added conservative disjoint-entity `sync --rebase` / `import-delta --rebase` (`sot_pkg/rebase.py`), expanding the test suite to **71/71 passing tests**:
+
+| Operation at 1,050+ Events | `v1.2.0` p50 / p99 (ms) | `v1.3.0` p50 / p99 (ms) | Speedup (p50 / p99) |
+|---|---:|---:|---:|
+| `simulate` (in-process) | 80.6 / 161.9 | **16.0 / 17.9** | **5.04× / 9.02×** |
+| `delta` (50 ev, in-process) | 18.1 / 27.0 | **4.8 / 7.9** | **3.77× / 3.41×** |
+| `context-pack` (budget=500) | 18.7 / 19.0 | **5.4 / 7.9** | **3.43× / 2.42×** |
+| `read` / `query` (in-process) | 22.9 / 29.2 | **8.7 / 11.2** | **2.63× / 2.62×** |
+| `propose` (in-process) | 120.7 / 154.6 | **49.1 / 67.9** | **2.46× / 2.28×** |
+| 6-client HTTP `propose` (1,086+ ev) | 186.3 / 965.4 | **73.5 / 667.0** | **2.54× / 1.45×** |
+| 6-client HTTP `simulate` (1,086+ ev) | 186.7 / 273.3 | **83.3 / 223.6** | **2.24× / 1.22×** |
+| 6-client HTTP burst (`72/72` ops, `0` err) | 24.88 ops/s (2.89 s) | **48.49 ops/s (1.49 s)** | **1.95× throughput** |
+
+- **Conservative disjoint-entity federation (`sync --rebase`):** Default `sync` / `import-delta` remains strictly fail-closed (`rc=3`, `delta_conflict`). With `--rebase`, live HTTP `sync --pull --rebase` on a disjoint split-brain (`Store A` edited `facility.node_00`, `Store C` edited `service.node_03`) merged cleanly in `178.4 ms` (`status="rebased"`, exact merged state, `validate --strict` clean, and `sync --push` converged both stores to exact `state_hash` parity), while same-entity divergence (`facility.node_00` edited on both) and global/requirement/policy edits strictly failed closed (`rc=3`, `rebase_conflict`, zero mutation).
+
+### 4.4 `v1.4.0` — Live Unscripted White Rose CCS Testbed Pivot (Provenance & Monotonic Repair)
+
+To move beyond synthetic harnesses, we ran Cycle 1 of an unscripted 4-role multi-agent engineering testbed on the public UK White Rose Carbon Capture & Storage (CCS) FEED dataset (`testbed/white-rose-ccs`, 46 seeded entities, 66 total events, 74 CLI calls). Real agent friction surfaced two P0 blockers and seven P1/P2 gaps (F-01 through F-09), all addressed in `v1.4.0` (78/78 tests passing, backward compatible):
+
+- **Delta-violation / monotonic-repair semantics & co-signed `simulate` (F-01, P0):** Replaced global store-wide floor rejection on `propose`/`simulate` with delta-violation diffing—rejecting writes only when they introduce a new violation or modify a violating field without fixing it—while `validate --strict` continues reporting all remaining violations. Replaying the exact 46-event White Rose Round 1 deadlock state confirms unrelated writes and sequential role-isolated partial repairs now succeed and converge to `validate --strict` clean. Added optional per-revision `role`/`actor` overrides in `simulate` for co-signed atomic migrations.
+- **First-class field-level provenance & opt-in manifest guards (F-02, P0):** Added native `field_provenance` (`sourced`, `assumed`, `conflicted`, `derived`, `sources[]`, `competing[]`, `rationale`, `decision_ref`) on entity envelopes and event payloads, enforced via opt-in `require_field_provenance: true` and `protect_sourced_fields: "require_decision_ref"` across `propose`, `simulate`, and `validate`, and surfaced in `read`, `query`, `delta`, and MCP.
+- **Provenance-preserving `context-pack` (F-03, P1):** Retains compact inline `provenance_tags` (`[assumed]`, `[conflicted]`, `[sourced]`) under every token budget and emits explicit `truncated_fields[]` whenever subject fields are pruned (White Rose `--budget 800` packs average 2,533 B with full provenance tag visibility instead of requiring `--budget 4000` at 8,198 B).
+- **Richer predicates & compact `schema` (F-04–F-09, P1/P2):** Added `all_equal`, `eq_ref`, `target_kind`/wildcard targeting, `exists`, and `non_empty`; shrank default `sot.py schema` by 97.4% (63,566 B → 1,650 B on Brenham House; 61,168 B → 1,560 B on White Rose, with full dump behind `--full`); standardized `--json` across commands; documented `--evidence kind:ref` with JSON support; and added `issue.raised` payload aliases.
+
+### 4.5 `v1.5.0` — White Rose CCS Cycle 2 Pivot (Canonical Provenance, Compact Delta & Incremental Guards)
+
+Running 4 concurrent engineering agents on `v1.4.0` in Cycle 2 produced 56 new events with 0 collisions and surfaced 10 practical multi-agent friction items (F-10 through F-19), resolved in `v1.5.0` (84/84 tests passing, backward compatible):
+
+- **Canonical `field_provenance` item schema (F-10):** Standardized `sources[]` as `{document, page?, table?, ref?}` and `competing[]` as `{value, source}`, with read/write normalization and warnings for legacy string forms, exposed across `schema --op propose`, `schema --event entity.*`, and store `schemas/`.
+- **Compact, attributed `delta` (F-11):** Added `last_event_id`, `role`, `actor`, `rationale`, `changed_fields` (old→new scalar values), and compact `provenance_kinds` by default (`--full-provenance` opt-in), reducing Cycle 2 `delta --since evt-0066` from 90,358 B to 31,349 B (-65.3%) while eliminating N+1 `read` calls during peer review.
+- **Incremental `require_field_provenance: "on_write"` & exemptions (F-15):** Added `"on_write"` mode (enforce on writes, report legacy gaps as warnings in `validate`) plus `provenance_exempt_keys` / `provenance_exempt_kinds` with structural defaults—allowing the Cycle 2 White Rose store to pass `validate` cleanly (0 errors) with both provenance guards active.
+- **`view assumptions`, `context-pack`, `--unset` & CLI polish (F-12–F-14, F-16–F-19):** Upgraded `view assumptions` (`default_input_set`, `-s @head`, field-level `assumed`/`conflicted` aggregation), removed `context-pack`'s silent 12-key cap with an exact `truncated_fields[]` invariant, added `propose --unset` (with orphaned provenance cleanup), `--role` on `validate`/`schema`, `issues` and `leases` commands, `"issue"` evidence kind, provenance-only `entity.revised`, and `upgrade-schemas`.
 
 ---
 
@@ -221,7 +315,7 @@ Every phase records four standardized metrics for open, reproducible comparison:
 git clone https://github.com/lowry77880/agent-SoT.git
 cd agent-SoT
 
-# Verify the full test suite (98/98 in v1.7.0; 53/53 in v1.0.0 baseline) and run benchmarks
+# Verify the full test suite (current main: 219/219; 98/98 in v1.7.0; 53/53 in v1.0.0 baseline) and run benchmarks
 python3 -m unittest discover -s tests
 python3 bench.py
 
@@ -233,103 +327,4 @@ python3 sot.py --root ./my-store mcp --http 127.0.0.1:8765 --token "$SOT_MCP_TOK
 
 ---
 
-## 8. Addendum: Live Multi-Agent Verification, Scale, Federation, Security & Governance (`v1.1.0`–`v1.7.0`)
-
-Following the `v1.0.0` release, we executed Phases 1 and 2 of the live multi-agent testing roadmap over HTTP/SSE MCP against fresh, domain-neutral stores. Both phases surfaced real failure modes that static unit tests had not caught, leading to two targeted releases: [`v1.1.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.1.0) (commit `7e4dbff`) and [`v1.2.0`](https://github.com/lowry77880/agent-SoT/releases/tag/v1.2.0) (commit `b47856a`), expanding the stdlib test suite to **66/66 passing tests** (`53` v1.0 baseline + `8` v1.1 + `5` v1.2).
-
-### 8.1 Phase 1: Live 3-Agent Concurrency & the `v1.1.0` Pivot
-
-Three independent agents operating with zero source-code peeking connected simultaneously to a live HTTP/SSE MCP server on a fresh `cloud-migration` store. While the hash-chained event log, RFC 7396 concurrent merges, advisory lease contention, and SSE `Last-Event-ID` replay held up with zero corruption, the live run exposed **seven real `v1.0.0` contract and security bugs**:
-
-1. **P0 lease-squatting RBAC bypass:** `lease` and `release` did not enforce role permissions, allowing an undeclared read-only `external_observer` to acquire write-blocking leases.
-2. **Requirement enforcement gap:** The requirement resolver checked only requirement-vs-requirement conflicts, not whether target entity fields satisfied active requirements.
-3. **Manifest contract trap:** `discover` emitted `permissions_by_role` while `manifest.json` expected `role_permissions`, and `validate --strict` did not flag unknown manifest keys—silently downgrading custom roles to read-only.
-4. **Read-only `simulate` blocked:** `simulate(commit=false)` required write permission, preventing read-only reviewers from running counterfactual previews.
-5. **`@head` visibility trap:** `read`, `query`, and `simulate` defaulted to `baseline-v1` rather than `@head`, hiding newly created entities unless `input_set: "@head"` was passed explicitly.
-6. **Hardcoded entity kinds:** `entity.schema.json` hardcoded physical-build `kind` values instead of honoring manifest-defined `entity_kinds`.
-7. **Scoped context-pack leak:** `context-pack` surfaced store-wide leases rather than scoping them to the subject and returned neighborhood.
-
-**The `v1.1.0` pivot** fixed all seven items without rewriting the core: machine-enforced entity-level requirement predicates (`sot_pkg/predicates.py`), `@head` defaults, P0 lease RBAC, strict manifest validation, read-only `simulate(commit=false)`, manifest-extensible `entity_kinds`, and scoped context-pack leases. Re-running the live 3-agent Phase 1 test against `v1.1.0` confirmed every fix: proposing `rpo_seconds: 120` against an active `security_policy` floor (`rpo_seconds <= 60`) was hard-rejected in both `simulate` and `propose`, with `0` errors, `0` warnings, and an intact hash chain.
-
-### 8.2 Phase 2: 10-Agent Stress Test & `v1.2.0` Concurrency Speedup
-
-Next, we ran a synchronized **10-process HTTP/SSE concurrency stress test** (`188` operations across 10 agents on a fresh `enterprise-release-phase2` store) mixing simultaneous writes, CAS/lease contention, floor-predicate probes, rogue RBAC probes, mid-storm `context-pack` reads, and 3 live SSE subscribers reconnecting mid-storm.
-
-- **100% invariant pass rate on both `v1.1.0` and `v1.2.0`:** `0` server errors or tracebacks; `validate --strict` passed cleanly (`102/102` events intact); `0` floor-predicate leaks (`11/11` violating `propose` + `3/3` violating `simulate` calls rejected); `0` RBAC bypasses (`35/35` unauthorized calls rejected); `14/14` disjoint concurrent keys merged via RFC 7396 on `system.primary_db`; `8/8` `context-pack` reads stayed under `budget=500`.
-- **Two scale bottlenecks fixed in `v1.2.0`:** Phase 2 exposed ~1-second p99 tail spikes caused by a global `hub.lock` (required by process-global stdio redirection) plus `ThreadingHTTPServer.request_queue_size=5`, as well as a pre-connect SSE gap for events emitted between `POST resources/subscribe` and initial `GET /mcp/events`. In `v1.2.0`, we replaced the global lock with an RWLock, added thread-local stdio capture and `_CACHE_LOCK`/`_MATERIALIZE_LOCK`, raised `request_queue_size` to `128`, added initial-connect SSE auto-flush (eliminating the pre-connect gap: `3/3` subscribers reported `monotonic_gapless: true` from `id: 1`), and clarified `query --kind` in the MCP schema.
-
-| Operation (10-Agent Phase 2 Storm) | `v1.1.0` p99 (ms) | `v1.2.0` p99 (ms) | p99 Speedup |
-| --- | ---: | ---: | ---: |
-| `lease` | 1,189.1 | 71.7 | **16.6×** |
-| `context-pack` (`budget=500`) | 353.6 | 81.7 | **4.3×** |
-| `read` / `query` / `delta` | 1,061.9 | 282.6 | **3.8×** |
-| `rbac_probe` (rejected) | 1,213.0 | 355.2 | **3.4×** |
-| `write` (`propose`) | 1,078.6 | 431.4 | **2.5×** |
-| `simulate` (`commit=false`) | 288.5 | 175.5 | **1.6×** *(p50 `50.7` → `25.6 ms`, **2.0×**)* |
-
-### 8.3 Phase 3: 1,500-Event Scale, Archive Rotation & `v1.3.0` O(delta) + Disjoint `sync --rebase`
-
-To test long-horizon durability and multi-store federation, we drove a fresh 66-entity, 8-role infrastructure store to **1,050–1,500 events across 3 rotated archive segments**. All cryptographic integrity, archive rotation, incremental delta sync, SSE catch-up (`110/110` gapless `Last-Event-ID` frames across a mid-burst `checkpoint --rotate`, plus deterministic `event: replay_gap` past the 256-event buffer), and portable bundle checks (`14.4×` compression, `3/3` single-byte tamper attacks rejected) passed with **0 errors and 0 warnings**.
-
-The 1,050-event benchmark exposed two O(N) scaling bottlenecks in `v1.2.0` (`cmd_propose` double full-log replay + full-log `validate()` re-hashing, and `simulate`/`cmd_materialize` bypassing `cached_state()`), plus unconditional `_STATE_CACHE` invalidation in `set_root()` and linear-only fast-forward sync. In **`v1.3.0`**, we routed `propose`, `simulate`, and `materialize` through `cached_state()` with copy-on-write state overlays and incremental event validation, preserved `_STATE_CACHE` on unchanged `set_root()`, and added conservative disjoint-entity `sync --rebase` / `import-delta --rebase` (`sot_pkg/rebase.py`), expanding the test suite to **71/71 passing tests**:
-
-| Operation at 1,050+ Events | `v1.2.0` p50 / p99 (ms) | `v1.3.0` p50 / p99 (ms) | Speedup (p50 / p99) |
-|---|---:|---:|---:|
-| `simulate` (in-process) | 80.6 / 161.9 | **16.0 / 17.9** | **5.04× / 9.02×** |
-| `delta` (50 ev, in-process) | 18.1 / 27.0 | **4.8 / 7.9** | **3.77× / 3.41×** |
-| `context-pack` (budget=500) | 18.7 / 19.0 | **5.4 / 7.9** | **3.43× / 2.42×** |
-| `read` / `query` (in-process) | 22.9 / 29.2 | **8.7 / 11.2** | **2.63× / 2.62×** |
-| `propose` (in-process) | 120.7 / 154.6 | **49.1 / 67.9** | **2.46× / 2.28×** |
-| 6-client HTTP `propose` (1,086+ ev) | 186.3 / 965.4 | **73.5 / 667.0** | **2.54× / 1.45×** |
-| 6-client HTTP `simulate` (1,086+ ev) | 186.7 / 273.3 | **83.3 / 223.6** | **2.24× / 1.22×** |
-| 6-client HTTP burst (`72/72` ops, `0` err) | 24.88 ops/s (2.89 s) | **48.49 ops/s (1.49 s)** | **1.95× throughput** |
-
-- **Conservative disjoint-entity federation (`sync --rebase`):** Default `sync` / `import-delta` remains strictly fail-closed (`rc=3`, `delta_conflict`). With `--rebase`, live HTTP `sync --pull --rebase` on a disjoint split-brain (`Store A` edited `facility.node_00`, `Store C` edited `service.node_03`) merged cleanly in `178.4 ms` (`status="rebased"`, exact merged state, `validate --strict` clean, and `sync --push` converged both stores to exact `state_hash` parity), while same-entity divergence (`facility.node_00` edited on both) and global/requirement/policy edits strictly failed closed (`rc=3`, `rebase_conflict`, zero mutation).
-
-### 8.4 `v1.4.0` — Live Unscripted White Rose CCS Testbed Pivot (Provenance & Monotonic Repair)
-
-To move beyond synthetic harnesses, we ran Cycle 1 of an unscripted 4-role multi-agent engineering testbed on the public UK White Rose Carbon Capture & Storage (CCS) FEED dataset (`testbed/white-rose-ccs`, 46 seeded entities, 66 total events, 74 CLI calls). Real agent friction surfaced two P0 blockers and seven P1/P2 gaps (F-01 through F-09), all addressed in `v1.4.0` (78/78 tests passing, backward compatible):
-
-- **Delta-violation / monotonic-repair semantics & co-signed `simulate` (F-01, P0):** Replaced global store-wide floor rejection on `propose`/`simulate` with delta-violation diffing—rejecting writes only when they introduce a new violation or modify a violating field without fixing it—while `validate --strict` continues reporting all remaining violations. Replaying the exact 46-event White Rose Round 1 deadlock state confirms unrelated writes and sequential role-isolated partial repairs now succeed and converge to `validate --strict` clean. Added optional per-revision `role`/`actor` overrides in `simulate` for co-signed atomic migrations.
-- **First-class field-level provenance & opt-in manifest guards (F-02, P0):** Added native `field_provenance` (`sourced`, `assumed`, `conflicted`, `derived`, `sources[]`, `competing[]`, `rationale`, `decision_ref`) on entity envelopes and event payloads, enforced via opt-in `require_field_provenance: true` and `protect_sourced_fields: "require_decision_ref"` across `propose`, `simulate`, and `validate`, and surfaced in `read`, `query`, `delta`, and MCP.
-- **Provenance-preserving `context-pack` (F-03, P1):** Retains compact inline `provenance_tags` (`[assumed]`, `[conflicted]`, `[sourced]`) under every token budget and emits explicit `truncated_fields[]` whenever subject fields are pruned (White Rose `--budget 800` packs average 2,533 B with full provenance tag visibility instead of requiring `--budget 4000` at 8,198 B).
-- **Richer predicates & compact `schema` (F-04–F-09, P1/P2):** Added `all_equal`, `eq_ref`, `target_kind`/wildcard targeting, `exists`, and `non_empty`; shrank default `sot.py schema` by 97.4% (63,566 B → 1,650 B on Brenham House; 61,168 B → 1,560 B on White Rose, with full dump behind `--full`); standardized `--json` across commands; documented `--evidence kind:ref` with JSON support; and added `issue.raised` payload aliases.
-
-### 8.5 `v1.5.0` — White Rose CCS Cycle 2 Pivot (Canonical Provenance, Compact Delta & Incremental Guards)
-
-Running 4 concurrent engineering agents on `v1.4.0` in Cycle 2 produced 56 new events with 0 collisions and surfaced 10 practical multi-agent friction items (F-10 through F-19), resolved in `v1.5.0` (84/84 tests passing, backward compatible):
-
-- **Canonical `field_provenance` item schema (F-10):** Standardized `sources[]` as `{document, page?, table?, ref?}` and `competing[]` as `{value, source}`, with read/write normalization and warnings for legacy string forms, exposed across `schema --op propose`, `schema --event entity.*`, and store `schemas/`.
-- **Compact, attributed `delta` (F-11):** Added `last_event_id`, `role`, `actor`, `rationale`, `changed_fields` (old→new scalar values), and compact `provenance_kinds` by default (`--full-provenance` opt-in), reducing Cycle 2 `delta --since evt-0066` from 90,358 B to 31,349 B (-65.3%) while eliminating N+1 `read` calls during peer review.
-- **Incremental `require_field_provenance: "on_write"` & exemptions (F-15):** Added `"on_write"` mode (enforce on writes, report legacy gaps as warnings in `validate`) plus `provenance_exempt_keys` / `provenance_exempt_kinds` with structural defaults—allowing the Cycle 2 White Rose store to pass `validate` cleanly (0 errors) with both provenance guards active.
-- **`view assumptions`, `context-pack`, `--unset` & CLI polish (F-12–F-14, F-16–F-19):** Upgraded `view assumptions` (`default_input_set`, `-s @head`, field-level `assumed`/`conflicted` aggregation), removed `context-pack`'s silent 12-key cap with an exact `truncated_fields[]` invariant, added `propose --unset` (with orphaned provenance cleanup), `--role` on `validate`/`schema`, `issues` and `leases` commands, `"issue"` evidence kind, provenance-only `entity.revised`, and `upgrade-schemas`.
-
-### 8.6 `v1.6.0` — Security Hardening: Signed Checkpoints, External Anchoring & SSE Ticket Auth
-
-Following an external security review (reported by `@alexmus_amqic` on X), `v1.6.0` closes two standalone-store and transport gaps with zero new dependencies (91/91 tests passing across Python 3.10–3.13):
-
-- **Signed checkpoints & external head anchoring (`sot_pkg/signing.py`):** A lone store's SHA-256 hash chain can be rewritten and recomputed by anyone with write access. `sot.py checkpoint` now signs `checkpoint.sealed` events with HMAC-SHA256 using an out-of-store key (`--signing-key-file`, `SOT_SIGNING_KEY_FILE`, or `SOT_SIGNING_KEY`, storing only a 16-hex-char `key_id`). `sot.py anchor export` emits a compact signed head anchor outside the store (e.g., separate repo/tag, release asset, or host), and `sot.py verify --anchor <file>` replays the chain to catch full rewrites, truncation, or forks while reporting unsigned legacy checkpoints as warnings rather than errors.
-- **Bearer-only HTTP MCP & single-use SSE tickets (`sot_pkg/mcp_http.py`):** Removed `?token=` query-string auth (now explicitly rejected with `HTTP 401`) so tokens cannot leak into proxy or access logs. Added `POST /mcp/events/ticket` to mint 60 s, single-use, session-scoped tickets valid only on `GET /mcp/events?ticket=<ticket>` for `EventSource` clients.
-
-
-### 8.7 `v1.7.0` — Engineering Governance Layer: Authority, Change Control, Requirements Traceability & Specified-Value Provenance
-
-Inspired by community feedback on multi-agent memory hierarchy (`@AtMemAi` on X) and real-world engineering governance needs, `v1.7.0` adds five composable governance capabilities directly on top of the existing append-only event log with zero external dependencies (98/98 tests passing across Python 3.10–3.13):
-
-- **Declarative authority & hierarchy (`sot_pkg/governance.py`):** `authority_policy` (in `manifest.json` or `authority_policy_file`) defines `role × kind / subject / field → allowed actions` with `off | warn | enforce` modes, enforced at `simulate` and `propose`. Configurable `source_trust_tiers` rank competing conflict values in `view authority`, and `read_scopes` filter `context-pack --role` responses with explicit redaction counts.
-- **Baselines, change requests & impact analysis:** `baseline.created` freezes `(seq, state_hash, entity_versions)` and optionally enables post-baseline `change_control`. Controlled revisions require an approved `change_request` (`proposed → assessed → approved|rejected → implemented → verified → closed`) backed by automated downstream impact analysis (`sot.py impact`).
-- **Requirements traceability & suspect propagation:** Versioned `requirement` records add optional `statement`, `source`, `req_status`, `parent_id`, `allocations[]`, and `verification`, rendered as a live `view traceability` matrix. Controlled `document` revisions and requirement supersessions deterministically flag downstream specified values (`field_provenance.<f>.origin = "specified"`), allocations, and verifications in `view suspect` until cleared via `suspect.confirmed` (`sot.py confirm-suspect`) or revision.
-- **Append-only approvals & compact views:** `approval.recorded` (`sot.py approve`) records authority-checked sign-offs; five new views (`traceability`, `suspect`, `changes`, `baselines`, `authority`) stay under 1.1 KB in Markdown and 2.3 KB in JSON, exposed across 27 MCP tools.
-
-### `v1.8.0` Addendum — Governance Hardening & Scoped Waivers (December 29, 2026)
-
-Following a 69-case engineering lifecycle red-team (`docs/known-gaps.md`), `v1.8.0` closes 25 P0/P1 governance, change-control, waiver, provenance, and calculation-staleness gaps without adding external dependencies:
-
-- **Identity binding & fail-closed authority:** HTTP MCP `--principals-file` binds Bearer tokens to server-side `{actor, role}` principals (`actor_assurance: token_bound` vs `self_asserted` on CLI/stdio), configured-but-invalid policy files fail closed, separation of duties blocks self-approval/self-resolution, and optional HTTP `--audit-log` records read/write access.
-- **Field-scoped change control & composable baselines:** Approved CRs authorize only listed fields, overlapping open CRs and rejected partial CRs are flagged, multiple discipline baselines compose independently, and `--expected-version` / `--if-match` guards against stale-read writes.
-- **Scoped operating-case waivers (`waiver.granted` / `waiver.closed`):** Waivers pin requirement version, calc basis, actual value, and source revisions, carry linked `conditions[]` requirements and expiry, keep residual risk visible across `view waivers` / `view traceability` / `view suspect`, and flip to `needs_reapproval` when the basis worsens or conditions fail.
-- **Fresh provenance, calc live currency & transitive impact:** Changed fields require refreshed provenance (no silently carried approvers), `protect_sourced_fields` verifies `decision_ref` existence and blocks provenance downgrades, calc bindings separate `pinned_freshness` from `live_freshness` (live requirements require live currency), parent requirement changes and allocation edits propagate to `view suspect`, and `impact` is transitive. Published `docs/soc2-mapping.md` mapping Trust Services Criteria to `agent-SoT` vs host responsibilities (28 MCP tools; 108/108 tests passing on Python 3.10–3.13).
-
----
-
-*Published under the MIT License. Repository: [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT) (`v1.0.0` baseline + `v1.1.0`–`v1.7.0` empirical addendum).*
+*Published under the MIT License. Repository: [https://github.com/lowry77880/agent-SoT](https://github.com/lowry77880/agent-SoT) (integrated `v1.0.0` baseline through `v2.0.0-alpha.4`).*
