@@ -96,7 +96,7 @@ from .views import (
     render,
     write_projection,
 )
-from .cli_read import _print_delta_text, cmd_delta, cmd_discover, cmd_read, cmd_query, cmd_schema, cmd_compare, cmd_issues  # noqa: F401
+from .cli_read import _print_delta_text, attach_read_ergonomics_args, cmd_delta, cmd_discover, cmd_read, cmd_query, cmd_schema, cmd_compare, cmd_issues  # noqa: F401
 from .cli_write import _evidence, _parents_ok, cmd_propose, cmd_bind_calc, cmd_view, cmd_validate, cmd_resolve, cmd_check_stale, cmd_materialize, cmd_recompute, cmd_simulate, cmd_append, cmd_snapshot, cmd_checkpoint  # noqa: F401
 from .cli_quantities import cmd_define_unit, cmd_migrate_units  # noqa: F401
 from .cli_lifecycle import attach_temporal_and_stage_args, cmd_may_write, cmd_record_drift, cmd_set_governing, cmd_stage_write, register_lifecycle_subparsers  # noqa: F401
@@ -127,8 +127,8 @@ def main(argv=None):
     r = sp.add_parser("read")
     r.add_argument("target", nargs="?")
     r.add_argument("--input-set", "-s")
-    r.add_argument("--role", required=True)
-    r.add_argument("--purpose", required=True)
+    r.add_argument("--role", default="observer")
+    r.add_argument("--purpose", default="read")
     r.add_argument("--normalized", action="store_true", help="include derived normalized_si map alongside source-fidelity quantities")
     r.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
 
@@ -142,7 +142,7 @@ def main(argv=None):
     q.add_argument("--fields", help="comma-separated field names or dotted paths to project")
     q.add_argument("--role")
     q.add_argument("--purpose")
-    q.add_argument("--json", action="store_true", default=True)
+    q.add_argument("--json", action="store_true", default=True); attach_read_ergonomics_args(r, q)
 
     sc = sp.add_parser("schema")
     sc.add_argument("--op", help="return MCP tool descriptor for one operation")

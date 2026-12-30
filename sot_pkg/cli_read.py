@@ -275,41 +275,45 @@ def cmd_discover(a):
     return 0
 
 
-def cmd_read(a):
-    check_role(a.role, "read")
-    if not (a.purpose or "").strip():
-        raise SotError("read requires --purpose")
-    from .cli_lifecycle import load_state_for_read_args
-    from .acl import assert_subject_readable
-    st = load_state_for_read_args(a)
-    target = a.target
-    if target and getattr(a, "role", None):
-        assert_subject_readable(st, target, role=a.role)
-    raw_set = a.input_set
-    if raw_set in (None, "@head"):
-        set_id = "@head"
-        snap = resolve_head(st)
-    else:
-        set_id = default_input_set(st) if raw_set == "default" else raw_set
-        snap = resolve(st, set_id)
-    receipt = {
-        "op": "read",
-        "role": a.role,
-        "purpose": a.purpose,
-        "input_set": set_id,
-        "input_set_hash": snap["input_set_hash"],
-        "log_head": state_head(st)[1],
-        "permitted_ops": [o for o in OPS5 + ["verify"] if o in store_permissions().get(a.role, set())],
-    }
-    if getattr(a, "as_of", None) is not None:
-        receipt["as_of"] = a.as_of
-    if getattr(a, "effective_at", None) is not None:
-        receipt["effective_at"] = a.effective_at
+def attach_read_ergonomics_args(r, q):
+    r.add_argument("--fields", help="comma-separated field names or dotted paths to project on entity reads")
+    r.add_argument("--compact", action="store_true", help="emit compact single-line JSON")
+    q.add_argument("--search", action="append", default=[], help="case-insensitive full-text substring filter (repeatable; all terms must match)")
+    q.add_argument("--summary", action="store_true", help="return compact summary fields (id, kind, title, status, version)")
+    q.add_argument("--compact", action="store_true", help="emit compact single-line JSON")
+
+
+def _project_fields(rec, fields):
+    if not fields or not isinstance(rec, dict):
+        return rec
+    out = {}
+    if "id" in rec:
+        out["id"] = rec["id"]
+    for f in fields:
+        if "." in f:
+            cur = rec
+            ok = True
+            for part in f.split("."):
+                if isinstance(cur, dict) and part in cur:
+                    cur = cur[part]
+                else:
+                    ok = False
+                    break
+            if ok:
+                out[f] = cur
+        elif f in rec:
+            out[f] = rec[f]
+        elif isinstance(rec.get("data"), dict) and f in rec["data"]:
+            out.setdefault("data", {})[f] = rec["data"][f]
+    return out
+
+
+def _resolve_single_read(a, st, snap, set_id, target):
     issue_matches = [i for i in st["issues"] if i["id"] == target] if target else []
     if target is None or target == "state":
         if set_id == "@head" and st.get("_retired_bindings_pruned"):
             ensure_full_bindings(st)
-        body = {
+        return {
             "entities": snap["entities"],
             "requirements_resolved": snap["requirements"],
             "bindings": [
@@ -323,15 +327,16 @@ def cmd_read(a):
             ],
             "issues": st["issues"],
         }
-    elif target in st["input_sets"]:
+    if target in st["input_sets"]:
         iset_snap = resolve(st, target)
         body = {k: v for k, v in st["input_sets"][target].items() if not k.startswith("_")}
         body["is_default"] = (target == default_input_set(st))
         body["resolved_hash"] = iset_snap["input_set_hash"]
         body["resolved_members_count"] = len(iset_snap["entities"])
-    elif issue_matches:
-        body = issue_matches[-1]
-    elif target in snap["entities"]:
+        return body
+    if issue_matches:
+        return issue_matches[-1]
+    if target in snap["entities"]:
         body = snap["entities"][target]
         if target in snap["requirements"]:
             body = dict(body, resolved=snap["requirements"][target])
@@ -362,20 +367,73 @@ def cmd_read(a):
                     else:
                         resolved_d[fk] = fv
                 body = dict(body, stage_view=a.stage, stage_data=resolved_d)
-    elif target in st["entities"]:
+        return body
+    if target in st["entities"]:
         raise SotError(f"{target} exists but is not a member of input set {set_id}")
-    elif target in st["bindings"]:
+    if target in st["bindings"]:
         b = hydrate_binding(st, target)
-        body = dict(b, state=binding_state(st, b))
-    elif target in st["views"]:
-        body = st["views"][target]
+        return dict(b, state=binding_state(st, b))
+    if target in st["views"]:
+        return st["views"][target]
+    ev = [e for e in ensure_events(st) if e["event_id"] == target]
+    if not ev:
+        raise SotError(f"unknown target '{target}'")
+    return ev[0]
+
+
+def cmd_read(a):
+    role = getattr(a, "role", None) or "observer"
+    purpose = (getattr(a, "purpose", None) or "read").strip()
+    check_role(role, "read")
+    if not purpose:
+        raise SotError("read requires --purpose")
+    from .cli_lifecycle import load_state_for_read_args
+    from .acl import assert_subject_readable
+    st = load_state_for_read_args(a)
+    raw_target = a.target
+    targets = [t.strip() for t in raw_target.split(",") if t.strip()] if (raw_target and "," in raw_target) else None
+    if targets:
+        for t in targets:
+            assert_subject_readable(st, t, role=role)
+    elif raw_target:
+        assert_subject_readable(st, raw_target, role=role)
+    raw_set = a.input_set
+    if raw_set in (None, "@head"):
+        set_id = "@head"
+        snap = resolve_head(st)
     else:
-        ev = [e for e in ensure_events(st) if e["event_id"] == target]
-        if not ev:
-            raise SotError(f"unknown target '{target}'")
-        body = ev[0]
-    print(json.dumps({"read_receipt": receipt, "result": body}, indent=2, ensure_ascii=False))
+        set_id = default_input_set(st) if raw_set == "default" else raw_set
+        snap = resolve(st, set_id)
+    receipt = {
+        "op": "read",
+        "role": role,
+        "purpose": purpose,
+        "input_set": set_id,
+        "input_set_hash": snap["input_set_hash"],
+        "log_head": state_head(st)[1],
+        "permitted_ops": [o for o in OPS5 + ["verify"] if o in store_permissions().get(role, set())],
+    }
+    if getattr(a, "as_of", None) is not None:
+        receipt["as_of"] = a.as_of
+    if getattr(a, "effective_at", None) is not None:
+        receipt["effective_at"] = a.effective_at
+    fields = [f.strip() for f in (getattr(a, "fields", None) or "").split(",") if f.strip()] or None
+    compact = bool(getattr(a, "compact", False))
+    dump_kw = {"separators": (",", ":"), "ensure_ascii": False} if compact else {"indent": 2, "ensure_ascii": False}
+    if targets:
+        results = {t: _project_fields(_resolve_single_read(a, st, snap, set_id, t), fields) for t in targets}
+        print(json.dumps({"read_receipt": receipt, "count": len(results), "results": results}, **dump_kw))
+        return 0
+    body = _project_fields(_resolve_single_read(a, st, snap, set_id, raw_target), fields)
+    print(json.dumps({"read_receipt": receipt, "result": body}, **dump_kw))
     return 0
+
+_SUMMARY_FIELDS = {
+    "entity": ["id", "kind", "title", "status", "version"],
+    "issue": ["id", "severity", "state", "affects", "summary"],
+    "binding": ["id", "input_set", "tool", "status"],
+    "input_set": ["id", "kind", "status"],
+}
 
 
 def cmd_query(a):
@@ -386,6 +444,8 @@ def cmd_query(a):
         from .acl import scoped_state
         st, _ = scoped_state(st, role=a.role)
     fields = [f.strip() for f in a.fields.split(",") if f.strip()] if a.fields else None
+    search_terms = [t.strip().lower() for t in (getattr(a, "search", None) or []) if t and t.strip()]
+    use_summary = bool(getattr(a, "summary", False)) and not fields
     res = query_records(
         st,
         kind=a.kind,
@@ -393,14 +453,26 @@ def cmd_query(a):
         status=a.status,
         id_prefix=a.id_prefix,
         active_only=bool(a.active_only),
-        fields=fields,
+        fields=None if search_terms else (fields or (_SUMMARY_FIELDS.get(a.kind) if use_summary else None)),
         where=getattr(a, "where", None),
     )
+    key = "items" if "items" in res else ("records" if "records" in res else None)
+    if search_terms and key and isinstance(res.get(key), list):
+        filtered = []
+        for item in res[key]:
+            blob = json.dumps(item, ensure_ascii=False).lower()
+            if all(term in blob for term in search_terms):
+                filtered.append(item)
+        proj = fields or (_SUMMARY_FIELDS.get(a.kind) if use_summary else None)
+        if proj:
+            filtered = [_project_fields(it, proj) for it in filtered]
+        res[key] = filtered
+        res["count"] = len(filtered)
+        res.setdefault("filters", {})["search"] = search_terms
     lim = getattr(a, "limit", None)
     cur = getattr(a, "cursor", None)
     if lim is not None or cur is not None:
         from .acl import paginate_items
-        key = "items" if "items" in res else ("records" if "records" in res else None)
         if key and isinstance(res.get(key), list):
             page, trunc_env = paginate_items(res[key], limit=lim, cursor=cur)
             res[key] = page
@@ -413,7 +485,9 @@ def cmd_query(a):
             "purpose": a.purpose or "query",
             "log_head": state_head(st)[1],
         }
-    print(json.dumps(res, indent=2, ensure_ascii=False))
+    compact = bool(getattr(a, "compact", False))
+    dump_kw = {"separators": (",", ":"), "ensure_ascii": False} if compact else {"indent": 2, "ensure_ascii": False}
+    print(json.dumps(res, **dump_kw))
     return 0
 
 
@@ -525,4 +599,4 @@ def cmd_issues(a):
     return 0
 
 
-__all__ = ['_print_delta_text', 'cmd_delta', 'cmd_discover', 'cmd_read', 'cmd_query', 'cmd_schema', 'cmd_compare', 'cmd_issues']
+__all__ = ['_print_delta_text', 'attach_read_ergonomics_args', 'cmd_delta', 'cmd_discover', 'cmd_read', 'cmd_query', 'cmd_schema', 'cmd_compare', 'cmd_issues']
