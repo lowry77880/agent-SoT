@@ -44,9 +44,9 @@ def _normalize_val(v):
     return v
 
 
-def _validate_field_map(fmap, label):
-    if not isinstance(fmap, dict) or not fmap:
-        raise SotError(f"[INV-18.invalid_mapping] {label} must be a non-empty dict of model_key -> {{entity, field}}")
+def _validate_field_map(fmap, label, allow_empty=False):
+    if not isinstance(fmap, dict) or (not allow_empty and not fmap):
+        raise SotError(f"[INV-18.invalid_mapping] {label} must be a {'dict' if allow_empty else 'non-empty dict'} of model_key -> {{entity, field}}")
     for k, spec in fmap.items():
         if not isinstance(spec, dict) or not spec.get("entity") or not spec.get("field"):
             raise SotError(
@@ -125,7 +125,7 @@ def check_external_model_events(base_st, sealed_list, mdoc=None):
                     f"[INV-18.model_hash_required] external_model.registered '{sid}' requires model_file.sha256"
                 )
             _validate_field_map(p.get("input_map"), "input_map")
-            _validate_field_map(p.get("output_map"), "output_map")
+            _validate_field_map(p.get("output_map"), "output_map", allow_empty=True)
             sim_ents[sid] = make_initial_entity(
                 sid, "external_model", p.get("title") or sid, ev.get("status", "Preliminary"),
                 {

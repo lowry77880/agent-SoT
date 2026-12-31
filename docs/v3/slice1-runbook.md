@@ -482,6 +482,8 @@ Phase 4 adds five command groups (`ext-system`, `ext-model`, `cad`, `import-debt
 - **Role `(b)`** — Authoring tool writing through the gate with no private copy (3D CAD / plot-plan tools, or bound external models when enabled with `--bound-external-model` and allowed by project policy).
 - **Role `(c)`** — Non-engineering / high-volume system of record (historian, ERP, CMMS); direct engineering mutations are rejected, and only derived `as_operated` readings, evidence, or findings carrying a `source_pointer` are accepted.
 - Any external system with no registered role is treated as read-only (writes rejected), and registering a system without a role is rejected.
+- **External systems are token-bound principals:** Bind `"external_system": "<system_id>"` on the system's token in `principals.json`. Every write made under that token goes through the Role `(a)/(b)/(c)` gate checks regardless of CLI/MCP command, and any payload claiming a non-matching `external_system` is rejected.
+- **Deterministic event dates (`--as-of`):** Pass `--as-of 2027-05-03` (or ISO-8601 UTC timestamp) before any subcommand to stamp event timestamps for replay or dated scenarios.
 
 ### Verified toy walkthrough
 

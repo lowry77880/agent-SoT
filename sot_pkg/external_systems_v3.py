@@ -4,6 +4,7 @@ import json
 import os
 
 from .core import SotError, manifest
+from .gov_principals import get_principal_context
 from .lifecycle_v3 import bump_entity_version, make_initial_entity
 from .stages import is_stage_envelope
 from .v3_registry import is_v3_store
@@ -197,8 +198,24 @@ def check_external_system_events(base_st, sealed_list, mdoc=None):
             }
             continue
 
-        # Enforce role taxonomy whenever an event declares an external_system origin
-        ext_id = ev.get("external_system") or p.get("external_system")
+        # Enforce role taxonomy from authenticated external-system principal (never trust forged payload)
+        pctx = get_principal_context()
+        bound_ext = pctx.get("external_system") if pctx.get("actor_assurance") == "token_bound" else None
+        claimed_ext = ev.get("external_system") or p.get("external_system")
+        if bound_ext:
+            if claimed_ext and str(claimed_ext).strip() != bound_ext:
+                raise SotError(
+                    f"[INV-04.external_system_principal_mismatch] claimed external_system '{claimed_ext}' "
+                    f"does not match authenticated external system principal '{bound_ext}'"
+                )
+            ext_id = bound_ext
+        elif pctx.get("actor_assurance") == "token_bound" and claimed_ext and t != "external_system.registered":
+            raise SotError(
+                f"[INV-04.external_system_principal_mismatch] payload claims external_system '{claimed_ext}' "
+                "but authenticated principal is not bound to that external system"
+            )
+        else:
+            ext_id = claimed_ext
         if ext_id is not None:
             ext_id = str(ext_id).strip()
             if ext_id not in sim_reg:
@@ -223,7 +240,7 @@ def check_external_system_events(base_st, sealed_list, mdoc=None):
                     )
 
         if t == "cad.geometry_updated":
-            ext_sys = str(p.get("external_system") or ev.get("external_system") or "").strip()
+            ext_sys = str(ext_id or p.get("external_system") or ev.get("external_system") or "").strip()
             if not ext_sys:
                 raise SotError("[INV-04.cad_requires_role_b] cad.geometry_updated requires registered Role (b) external_system")
             if ext_sys not in sim_reg:

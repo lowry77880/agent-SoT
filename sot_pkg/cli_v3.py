@@ -547,8 +547,8 @@ def maybe_dispatch_v3(argv):
         args = ap.parse_args(rest[2:])
         if root_dir:
             set_root(root_dir)
-        clear_principal_context()
         if ptoken:
+            clear_principal_context()
             info = resolve_token_principal(
                 pfile or os.path.join(core.ROOT, "principals.json"),
                 ptoken,
@@ -564,6 +564,7 @@ def maybe_dispatch_v3(argv):
                 token_id=info.get("token_id"),
                 known_parties=info.get("known_parties"),
                 known_actors=info.get("known_actors"),
+                external_system=info.get("external_system"),
             )
             if getattr(args, "actor", None) is None:
                 setattr(args, "actor", info["actor"])

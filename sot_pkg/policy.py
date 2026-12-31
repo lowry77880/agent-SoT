@@ -108,6 +108,9 @@ def normalize_policy_dict(raw, source="log", event_id=None, seq=None):
         "allow_floor_waivers": bool(raw.get("allow_floor_waivers", False)),
         "policy_admins": admins,
     }
+    for k, v in raw.items():
+        if k not in out and k not in ("configured", "source", "event_id", "seq"):
+            out[k] = copy.deepcopy(v)
     if event_id is not None:
         out["event_id"] = event_id
     if seq is not None:

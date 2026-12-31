@@ -65,6 +65,7 @@ def bind_cli_principal_from_args(a):
         role=info["role"],
         known_parties=info.get("known_parties"),
         known_actors=info.get("known_actors"),
+        external_system=info.get("external_system"),
     )
     if getattr(a, "actor", None) is None:
         setattr(a, "actor", info["actor"])

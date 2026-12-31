@@ -161,7 +161,7 @@ def cmd_propose(a):
         payload = {"status": status}
     elif a.type == "entity.revised":
         if a.subject not in st["entities"]: raise SotError(f"cannot revise unknown entity {a.subject}")
-        opt = ("title", "refs", "tags", "field_provenance", "decision_ref")
+        opt = ("title", "refs", "tags", "field_provenance", "decision_ref", "source_pointer", "external_system")
         if isinstance(payload.get("data"), dict):
             payload = {"data": payload["data"], **{k: payload[k] for k in opt if k in payload}}
         elif from_data_flag:

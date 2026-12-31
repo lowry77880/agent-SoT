@@ -546,7 +546,7 @@ def evaluate_authority_table(st, ev, *, before=None, after=None, record_err=None
     pol_mode = _authority_policy_mode(st)
 
     # 1 & 2. Execute principal and strict roles (NO can_control_holds override!)
-    allowed_roles = rule["roles"]
+    allowed_roles = set((st.get("policy") or {}).get("policy_admins") or rule["roles"]) if (t == "approval.recorded" and sid == "policy.authority" and (st.get("policy") or {}).get("policy_admins")) else rule["roles"]
     if allowed_roles is not None and role not in allowed_roles:
         _emit(
             "FR-22.authority_role_denied",

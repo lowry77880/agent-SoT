@@ -52,7 +52,7 @@ KNOWN_MANIFEST_KEYS = frozenset({
     "lifecycle_stages", "stage_divergence_tolerance", "calibration_policy",
     "provenance_exempt_keys", "provenance_exempt_kinds",
     "authority_policy", "authority_policy_file", "change_control",
-    "atm_ref", "field_schemas", "schema_version", "v3_enabled", "store_id", "layers", "duplicate_fact_policy", "registered_property_classes",
+    "atm_ref", "field_schemas", "schema_version", "v3_enabled", "store_id", "layers", "duplicate_fact_policy", "registered_property_classes", "external_systems",
 })
 
 def _schema_dir():

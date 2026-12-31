@@ -230,10 +230,12 @@ def cmd_ext_model_status(a):
 # ---------- cad (Role b 3D CAD / plot-plan adapter) ----------
 
 def cmd_cad_write(a):
-    if not a.external_system:
-        raise SotError("cad write requires --external-system <registered_role_b_system_id>")
+    from .gov_principals import get_principal_context
+    eff_ext = a.external_system or get_principal_context().get("external_system")
+    if not eff_ext:
+        raise SotError("cad write requires an authenticated Role (b) external-system principal (or --external-system)")
     payload = {
-        "external_system": a.external_system,
+        "external_system": eff_ext,
         "geometry": _jparse(a.geometry, "--geometry"),
         "attributes": _jparse(a.attributes, "--attributes") if a.attributes else {},
     }
@@ -364,7 +366,7 @@ def _configure_subparser(ap, key):
         return cmd_ext_model_status
     if key == ("cad", "write"):
         ap.add_argument("entity_id")
-        ap.add_argument("--geometry", required=True, help="JSON 3D/plot-plan geometry (origin, bounds, envelope, centerline, nozzles, etc.)")
+        ap.add_argument("--geometry", required=True, help="JSON 3D/plot-plan geometry; allowed keys: origin, bounds, envelope, orientation, nozzles, ports, centerline, level, sheet, unit, coord_frame")
         ap.add_argument("--attributes", default=None, help="Optional JSON engineering attributes to write through the gate")
         ap.add_argument("--kind", default=None, help="Entity kind when creating a new plot/equipment object")
         ap.add_argument("--title", default=None)

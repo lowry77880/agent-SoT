@@ -279,6 +279,7 @@ def load_principals(principals_file):
         entry = {"actor": actor.strip(), "role": role.strip(), "principal_type": ptype}
         if info.get("party"): entry["party"] = str(info["party"]).strip()
         if info.get("revoked") is True: entry["revoked"] = True
+        if info.get("external_system"): entry["external_system"] = str(info["external_system"]).strip()
         out[tok] = entry
     if not out:
         raise SotError("mcp --http: --principals-file contains no token principals (fail-closed)")
@@ -617,7 +618,7 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
                 method = m.get("method") if isinstance(m, dict) else None
                 from .gov_principals import clear_principal_context, set_principal_context
                 if pr:
-                    set_principal_context(principal_type=pr.get("principal_type", "agent"), assurance="token_bound", party=pr.get("party"), actor=pr["actor"], role=pr["role"])
+                    set_principal_context(principal_type=pr.get("principal_type", "agent"), assurance="token_bound", party=pr.get("party"), actor=pr["actor"], role=pr["role"], external_system=pr.get("external_system"))
                 else:
                     clear_principal_context()
                 try:

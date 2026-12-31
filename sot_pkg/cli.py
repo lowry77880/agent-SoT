@@ -187,7 +187,7 @@ def main(argv=None):
     b.add_argument("--tool-version", required=True)
     b.add_argument("--purpose")
     b.add_argument("--input", dest="inputs", action="append", default=[], help="input selector: '*', 'id:<entity_id>', 'kind:<kind>', 'tag:<tag>', 'requirements', 'calc:<binding_id>', or JSON")
-    b.add_argument("--expect", dest="expects", action="append", default=[])
+    b.add_argument("--expect", dest="expects", action="append", default=[], help="expected input key 'entity_id:field' checked in bound input set (input keys, not output names)")
     b.add_argument("--result", help="JSON string or @file; if omitted, binding is pending")
     b.add_argument("--input-contracts", dest="input_contracts", help="JSON object or @file declaring typed calc input contracts (dimension, kind, unit)")
     b.add_argument("--output-contract", dest="output_contract", help="JSON object or @file declaring typed calc output unit/kind contract")

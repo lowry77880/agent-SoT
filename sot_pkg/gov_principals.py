@@ -37,7 +37,7 @@ def get_principal_context():
     return dict(ctx) if isinstance(ctx, dict) else {}
 
 
-def set_principal_context(principal_type=None, assurance=None, party=None, actor=None, role=None, token_id=None, known_parties=None, known_actors=None):
+def set_principal_context(principal_type=None, assurance=None, party=None, actor=None, role=None, token_id=None, known_parties=None, known_actors=None, external_system=None):
     """Set thread-local principal context and synchronize core actor_assurance."""
     if principal_type is not None and principal_type not in PRINCIPAL_TYPES:
         raise SotError(
@@ -61,6 +61,8 @@ def set_principal_context(principal_type=None, assurance=None, party=None, actor
         ctx["known_parties"] = tuple(known_parties)
     if known_actors is not None:
         ctx["known_actors"] = tuple(known_actors)
+    if external_system is not None:
+        ctx["external_system"] = str(external_system).strip()
     _PRINCIPAL_LOCAL.ctx = ctx
 
 
@@ -79,6 +81,21 @@ def apply_principal_defaults(event):
         if ctx.get("principal_type"): event["principal_type"] = ctx["principal_type"]
         if ctx.get("party"): event["party"] = ctx["party"]
         event["actor_assurance"] = "token_bound"
+        bound_ext = ctx.get("external_system")
+        p = event.get("payload") if isinstance(event.get("payload"), dict) else {}
+        claimed_ext = event.get("external_system") or p.get("external_system")
+        if bound_ext:
+            if claimed_ext and str(claimed_ext).strip() != bound_ext:
+                raise SotError(
+                    f"[INV-04.external_system_principal_mismatch] claimed external_system '{claimed_ext}' "
+                    f"does not match authenticated external system principal '{bound_ext}'"
+                )
+            event["external_system"] = bound_ext
+        elif claimed_ext and event.get("type") != "external_system.registered":
+            raise SotError(
+                f"[INV-04.external_system_principal_mismatch] payload claims external_system '{claimed_ext}' "
+                "but authenticated principal is not bound to that external system"
+            )
     else:
         event["actor_assurance"] = "self_asserted"
         if event.get("principal_type") == "human":

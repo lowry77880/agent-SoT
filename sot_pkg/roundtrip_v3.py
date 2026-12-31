@@ -4,6 +4,8 @@ import hashlib
 import json
 import os
 import re
+import shutil
+import subprocess
 
 from .core import SotError
 from .lifecycle_v3 import bump_entity_version, make_initial_entity
@@ -26,6 +28,23 @@ def open_import_debt(st):
                 "reason": d.get("reason"),
                 "target_schema_item": d.get("target_schema_item"),
                 "affected_entities": list(d.get("affected_entities") or []),
+                "source_passage": d.get("source_passage"),
+            })
+    return out
+
+
+def excluded_import_debt(st):
+    """Return list of import_debt items reconciled as excluded_non_engineering."""
+    out = []
+    for eid, ent in sorted(((st or {}).get("entities") or {}).items()):
+        if ent.get("kind") != "import_debt":
+            continue
+        d = ent.get("data") or {}
+        if d.get("status") == "excluded_non_engineering":
+            out.append({
+                "id": eid,
+                "reason": d.get("resolution_note") or d.get("reason"),
+                "target_schema_item": d.get("target_schema_item"),
                 "source_passage": d.get("source_passage"),
             })
     return out
@@ -145,6 +164,26 @@ def apply_import_debt_event(st, ev):
     return False
 
 
+def _read_document_text(path):
+    """Read plain text from a file, extracting PDF text via pdftotext when input is a PDF."""
+    if not os.path.exists(path):
+        raise SotError(f"roundtrip diff: file not found: {path}")
+    with open(path, "rb") as f:
+        head = f.read(8)
+    is_pdf = path.lower().endswith(".pdf") or head.startswith(b"%PDF-")
+    if is_pdf:
+        exe = shutil.which("pdftotext")
+        if not exe:
+            raise SotError(
+                "roundtrip diff: PDF input requires 'pdftotext' (poppler-utils), which is not installed on PATH"
+            )
+        proc = subprocess.run([exe, "-layout", path, "-"], capture_output=True, text=True)
+        if proc.returncode != 0:
+            raise SotError(f"roundtrip diff: pdftotext failed on '{path}': {proc.stderr.strip()}")
+        return proc.stdout
+    return open(path, "r", encoding="utf-8", errors="replace").read()
+
+
 def _flatten_json(obj, prefix=""):
     out = {}
     if isinstance(obj, dict):
@@ -159,23 +198,30 @@ def _flatten_json(obj, prefix=""):
     return out
 
 
-def _extract_structured_fields(path):
-    """Extract comparable field->value dict from JSON, Markdown key-value/table, or plain text."""
-    if not os.path.exists(path):
-        raise SotError(f"roundtrip diff: file not found: {path}")
-    text = open(path, "r", encoding="utf-8", errors="replace").read()
+def _norm_prose(s):
+    return re.sub(r"\s+", " ", str(s or "").strip()).lower()
+
+
+def _extract_document_items(path):
+    """Extract structured key-value fields AND prose clauses from JSON, Markdown, plain text, or PDF.
+    Unparsed prose is never silently dropped."""
+    text = _read_document_text(path)
     stripped = text.strip()
-    if path.endswith(".json") or (stripped.startswith("{") and stripped.endswith("}")):
+    if path.lower().endswith(".json") or (stripped.startswith("{") and stripped.endswith("}")):
         try:
             doc = json.loads(stripped)
             if isinstance(doc, dict):
-                return _flatten_json(doc)
+                return _flatten_json(doc), []
         except json.JSONDecodeError:
             pass
+
     fields = {}
-    for line in text.splitlines():
-        s = line.strip()
-        if not s or s.startswith("#") or set(s) <= {"-", "|", ":", " "}:
+    prose = []
+    for raw_line in text.splitlines():
+        s = raw_line.strip().replace("\f", "").strip()
+        if not s or s.startswith("#") or set(s) <= {"-", "|", ":", " ", "="}:
+            continue
+        if re.match(r"^page\s+\d+(\s+of\s+\d+)?$", s, re.IGNORECASE):
             continue
         # Markdown table row: | Key | Value |
         if s.startswith("|") and s.endswith("|"):
@@ -183,18 +229,17 @@ def _extract_structured_fields(path):
             if len(cells) >= 2 and cells[0] and cells[0].lower() not in ("field", "parameter", "key", "attribute"):
                 fields[cells[0]] = cells[1]
             continue
-        # Key: Value or - **Key**: Value
-        m = re.match(r"^(?:[-*]\s+)?(?:\*\*)?([A-Za-z0-9_.\-/ ]+?)(?:\*\*)?\s*:\s*(.+)$", s)
+        # Structured Key: Value (key is short identifier/label, not a long prose sentence with colon)
+        m = re.match(r"^(?:[-*]\s+)?(?:\*\*)?([A-Za-z0-9_.\-/ ]{1,48})(?:\*\*)?\s*:\s*(.+)$", s)
         if m:
             k = m.group(1).strip()
             v = m.group(2).strip()
-            if k:
+            # Keep short labels (<= 4 words) as structured KV; longer sentences stay prose clauses!
+            if k and len(k.split()) <= 4 and not k.lower().startswith(("note ", "clause ", "section ")):
                 fields[k] = v
-    if not fields:
-        # Fallback: line-by-line clause map
-        for idx, line in enumerate(ln.strip() for ln in text.splitlines() if ln.strip()):
-            fields[f"line.{idx + 1}"] = line
-    return fields
+                continue
+        prose.append(s)
+    return fields, prose
 
 
 def _norm_compare(val):
@@ -209,78 +254,108 @@ def _norm_compare(val):
         return s
 
 
-def _match_open_debt(field_key, src_val, debts):
-    """Return matching open import_debt ID if field_key is explicitly held as temporary import debt."""
-    fk_l = str(field_key).strip().lower()
-    sv_l = str(src_val).strip().lower()
-    for d in (debts or []):
-        tsi = str(d.get("target_schema_item") or "").strip().lower()
+def _match_debt_record(field_key, src_val, records):
+    """Return matching import_debt record dict if field_key/src_val is covered by that debt item."""
+    fk_l = _norm_prose(field_key)
+    sv_l = _norm_prose(src_val)
+    for d in (records or []):
+        tsi = _norm_prose(d.get("target_schema_item"))
         sp = d.get("source_passage") or {}
-        sp_field = str(sp.get("field") or "").strip().lower()
-        span = str(sp.get("span_text") or "").strip().lower()
-        if tsi and (tsi == fk_l or tsi.endswith("." + fk_l) or fk_l.endswith("." + tsi)):
-            return d["id"]
-        if sp_field and sp_field == fk_l:
-            return d["id"]
-        if fk_l and fk_l in span and (not sv_l or sv_l in span):
-            return d["id"]
+        sp_field = _norm_prose(sp.get("field"))
+        span = _norm_prose(sp.get("span_text"))
+        if tsi and fk_l and not fk_l.startswith("clause.") and (tsi == fk_l or tsi.endswith("." + fk_l) or fk_l.endswith("." + tsi)):
+            return d
+        if sp_field and fk_l and sp_field == fk_l:
+            return d
+        if span and sv_l and (sv_l in span or span in sv_l):
+            return d
+        if span and fk_l and not fk_l.startswith("clause.") and fk_l in span:
+            return d
     return None
 
 
 def roundtrip_diff(source_path, regenerated_path, st=None):
-    """Compare source brownfield document vs store-regenerated document; report modeled, debt-held, and lost separately."""
-    src = _extract_structured_fields(source_path)
-    reg = _extract_structured_fields(regenerated_path)
-    debts = open_import_debt(st) if st is not None else []
-    all_keys = sorted(set(src.keys()) | set(reg.keys()))
+    """Compare source brownfield document (including PDF & prose) vs store-regenerated document.
+    Reports modeled, debt-held, excluded, and lost as separate counts."""
+    src_kv, src_prose = _extract_document_items(source_path)
+    reg_kv, reg_prose = _extract_document_items(regenerated_path)
+    open_debts = open_import_debt(st) if st is not None else []
+    excl_debts = excluded_import_debt(st) if st is not None else []
+    reg_prose_norm = [_norm_prose(p) for p in reg_prose]
+    reg_full_norm = _norm_prose(" ".join(reg_prose + [f"{k}: {v}" for k, v in reg_kv.items()]))
+
     per_field = []
     modeled_n = 0
     debt_held_n = 0
+    excluded_n = 0
     lost_n = 0
     missing_n = 0
     extra_n = 0
-    for k in all_keys:
-        in_src = k in src
-        in_reg = k in reg
-        if in_src and in_reg:
-            if _norm_compare(src[k]) == _norm_compare(reg[k]):
-                modeled_n += 1
-                per_field.append({"field": k, "status": "lossless", "category": "modeled", "source": src[k], "regenerated": reg[k]})
+
+    for k in sorted(set(src_kv.keys()) | set(reg_kv.keys())):
+        in_src = k in src_kv
+        in_reg = k in reg_kv
+        if in_src and in_reg and _norm_compare(src_kv[k]) == _norm_compare(reg_kv[k]):
+            modeled_n += 1
+            per_field.append({"field": k, "status": "lossless", "category": "modeled", "source": src_kv[k], "regenerated": reg_kv[k]})
+        elif in_src:
+            ex = _match_debt_record(k, src_kv[k], excl_debts)
+            if ex:
+                excluded_n += 1
+                per_field.append({"field": k, "status": "excluded", "category": "excluded", "debt_id": ex["id"], "excluded_reason": ex["reason"], "source": src_kv[k], "regenerated": reg_kv.get(k)})
             else:
-                did = _match_open_debt(k, src[k], debts)
-                if did:
+                od = _match_debt_record(k, src_kv[k], open_debts)
+                if od:
                     debt_held_n += 1
-                    per_field.append({"field": k, "status": "debt_held", "category": "debt_held", "debt_id": did, "source": src[k], "regenerated": reg[k]})
+                    per_field.append({"field": k, "status": "debt_held", "category": "debt_held", "debt_id": od["id"], "source": src_kv[k], "regenerated": reg_kv.get(k)})
                 else:
                     lost_n += 1
-                    per_field.append({"field": k, "status": "lossy", "category": "lost", "source": src[k], "regenerated": reg[k]})
-        elif in_src:
-            did = _match_open_debt(k, src[k], debts)
-            if did:
-                debt_held_n += 1
-                per_field.append({"field": k, "status": "debt_held", "category": "debt_held", "debt_id": did, "reason": "held_as_import_debt", "source": src[k], "regenerated": None})
-            else:
-                lost_n += 1
-                missing_n += 1
-                per_field.append({"field": k, "status": "lossy", "category": "lost", "reason": "missing_in_regenerated", "source": src[k], "regenerated": None})
+                    if not in_reg:
+                        missing_n += 1
+                    per_field.append({"field": k, "status": "lossy", "category": "lost", "reason": "missing_in_regenerated" if not in_reg else "value_mismatch", "source": src_kv[k], "regenerated": reg_kv.get(k)})
         else:
             extra_n += 1
-            per_field.append({"field": k, "status": "extra", "category": "extra", "source": None, "regenerated": reg[k]})
-    total_src = len(src)
-    recovery_rate = round((modeled_n / total_src), 4) if total_src else 1.0
+            per_field.append({"field": k, "status": "extra", "category": "extra", "source": None, "regenerated": reg_kv[k]})
+
+    # Score every source prose clause so unparsed prose is never silently dropped
+    for idx, clause in enumerate(src_prose, start=1):
+        ckey = f"clause.{idx}"
+        cnorm = _norm_prose(clause)
+        if any(cnorm == rp or cnorm in rp for rp in reg_prose_norm) or (len(cnorm) >= 8 and cnorm in reg_full_norm):
+            modeled_n += 1
+            per_field.append({"field": ckey, "status": "lossless", "category": "modeled", "source": clause, "regenerated": clause})
+            continue
+        ex = _match_debt_record(ckey, clause, excl_debts)
+        if ex:
+            excluded_n += 1
+            per_field.append({"field": ckey, "status": "excluded", "category": "excluded", "debt_id": ex["id"], "excluded_reason": ex["reason"], "source": clause, "regenerated": None})
+            continue
+        od = _match_debt_record(ckey, clause, open_debts)
+        if od:
+            debt_held_n += 1
+            per_field.append({"field": ckey, "status": "debt_held", "category": "debt_held", "debt_id": od["id"], "source": clause, "regenerated": None})
+            continue
+        lost_n += 1
+        missing_n += 1
+        per_field.append({"field": ckey, "status": "lossy", "category": "lost", "reason": "unaccounted_prose_clause", "source": clause, "regenerated": None})
+
+    total_src = len(src_kv) + len(src_prose)
+    eng_total = total_src - excluded_n
+    recovery_rate = round((modeled_n / eng_total), 4) if eng_total > 0 else 1.0
     return {
         "source": source_path,
         "regenerated": regenerated_path,
         "source_field_count": total_src,
         "modeled_count": modeled_n,
         "debt_held_count": debt_held_n,
+        "excluded_count": excluded_n,
         "lost_count": lost_n,
         "lossless_count": modeled_n,
         "lossy_count": lost_n,
         "missing_count": missing_n,
         "extra_count": extra_n,
         "recovery_rate": recovery_rate,
-        "held_or_modeled_rate": round(((modeled_n + debt_held_n) / total_src), 4) if total_src else 1.0,
+        "held_or_modeled_rate": round(((modeled_n + debt_held_n) / eng_total), 4) if eng_total > 0 else 1.0,
         "all_lossless": (lost_n == 0 and debt_held_n == 0),
         "fields": per_field,
     }

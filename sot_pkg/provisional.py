@@ -57,6 +57,34 @@ def _find_provisional_roots(st):
                     "rationale": str(fmeta.get("rationale") or f"{basis} value on {eid}.{fk}"),
                     "affected_targets": [],
                 })
+        # 3. Open temporary brownfield import_debt entities
+        if kind == "import_debt":
+            if str(edata.get("status") or "open").lower() == "open":
+                roots.append({
+                    "root_id": eid,
+                    "root_entity": eid,
+                    "root_field": edata.get("target_schema_item"),
+                    "basis": "import_debt",
+                    "rationale": str(edata.get("reason") or "open brownfield import debt"),
+                    "affected_targets": list(edata.get("affected_entities") or []),
+                })
+        # 4. Suspect or provisional bound external_model results (mapped-input change, drift, or model-hash change)
+        if kind == "external_model":
+            if edata.get("suspect") or edata.get("provisional"):
+                omap = edata.get("output_map") if isinstance(edata.get("output_map"), dict) else {}
+                out_targets = sorted({
+                    str(spec["entity"]) for spec in omap.values()
+                    if isinstance(spec, dict) and spec.get("entity")
+                })
+                basis = "external_model_suspect" if edata.get("suspect") else "external_model_provisional"
+                roots.append({
+                    "root_id": eid,
+                    "root_entity": eid,
+                    "root_field": None,
+                    "basis": basis,
+                    "rationale": str(edata.get("suspect_reason") or "external model result is provisional/suspect"),
+                    "affected_targets": out_targets,
+                })
     return roots
 
 
@@ -71,20 +99,52 @@ def _build_dependency_graph(st):
         for target_eid in _iter_fact_refs(ent.get("data") or {}):
             if target_eid != eid:
                 adj.setdefault(target_eid, set()).add(eid)
+        # Document/deliverable data source pointers (sources/inputs/source_entities) -> deliverable entity
+        for rk in ("sources", "inputs", "source_entities", "depends_on"):
+            rv = (ent.get("data") or {}).get(rk)
+            vals = rv if isinstance(rv, list) else ([rv] if isinstance(rv, str) else [])
+            for rv_id in vals:
+                if isinstance(rv_id, str) and rv_id in ents and rv_id != eid:
+                    adj.setdefault(rv_id, set()).add(eid)
         # refs[] edges: referenced entity -> referencing entity (skip documents/requirements pointing upward)
         for ref_id in (ent.get("refs") or []):
             if isinstance(ref_id, str) and ref_id in ents and ref_id != eid:
                 if ents[ref_id].get("kind") not in ("document", "requirement"):
                     adj.setdefault(ref_id, set()).add(eid)
 
-    # Calc binding edges: input entities -> binding_id -> output target entities
+    # External model edges: mapped input entities -> model_id -> mapped output entities
+    for eid, ent in ents.items():
+        if isinstance(ent, dict) and ent.get("kind") == "external_model":
+            ed = ent.get("data") or {}
+            for spec in (ed.get("input_map") or {}).values():
+                if isinstance(spec, dict) and spec.get("entity"):
+                    adj.setdefault(str(spec["entity"]), set()).add(eid)
+            for spec in (ed.get("output_map") or {}).values():
+                if isinstance(spec, dict) and spec.get("entity"):
+                    adj.setdefault(eid, set()).add(str(spec["entity"]))
+
+    # Calc binding edges: input entities/selectors -> binding_id -> output target entities
     for bid, b in (st.get("bindings") or {}).items():
         if not isinstance(b, dict) or b.get("retired"):
             continue
         for inp in (b.get("inputs") or []):
-            ie = inp.get("entity") or inp.get("subject") if isinstance(inp, dict) else None
+            if not isinstance(inp, dict):
+                continue
+            ie = inp.get("entity") or inp.get("subject")
             if isinstance(ie, str) and ie:
                 adj.setdefault(ie, set()).add(bid)
+            sel = str(inp.get("selector") or "").strip()
+            if sel.startswith("id:"):
+                adj.setdefault(sel[3:], set()).add(bid)
+            elif sel.startswith("calc:"):
+                adj.setdefault(sel[5:], set()).add(bid)
+            elif sel.startswith("kind:"):
+                k = sel[5:]
+                for keid, kent in ents.items():
+                    if isinstance(kent, dict) and kent.get("kind") == k:
+                        adj.setdefault(keid, set()).add(bid)
+            elif sel in ents:
+                adj.setdefault(sel, set()).add(bid)
         for sel in (b.get("selectors") or []):
             if isinstance(sel, str) and sel in ents:
                 adj.setdefault(sel, set()).add(bid)
@@ -98,9 +158,17 @@ def _build_dependency_graph(st):
         for out_t in (b.get("outputs_to") or []):
             if isinstance(out_t, str) and out_t:
                 adj.setdefault(bid, set()).add(out_t)
-        # Check entities whose refs include bid
+        # Check entities/deliverables whose refs or data fields reference bid
         for eid, ent in ents.items():
-            if bid in (ent.get("refs") or []):
+            ed = ent.get("data") or {}
+            ref_pool = list(ent.get("refs") or [])
+            for rk in ("bindings", "sources", "inputs", "source_bindings", "source_entities"):
+                rv = ed.get(rk)
+                if isinstance(rv, list):
+                    ref_pool.extend(x for x in rv if isinstance(x, str))
+                elif isinstance(rv, str):
+                    ref_pool.append(rv)
+            if bid in ref_pool:
                 adj.setdefault(bid, set()).add(eid)
 
     # View edges: selected entities -> view_id
