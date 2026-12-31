@@ -2,7 +2,7 @@
 
 # agent-SoT v3 Use-Case Catalog
 
-This catalog defines **16 end-to-end physical engineering use cases** spanning initial concept evaluation through plant closure and abandonment. Each use case specifies actors, touchpoints (with external-system roles `(a)/(b)/(c)` where applicable), steps, expected store behavior, and explicit pass/fail checks.
+This catalog defines **17 end-to-end physical engineering use cases** spanning initial concept evaluation through plant closure and abandonment. Each use case specifies actors, touchpoints (with external-system roles `(a)/(b)/(c)` where applicable), steps, expected store behavior, and explicit pass/fail checks.
 
 ## First Thin Vertical Slice (Built First After Review)
 
@@ -36,6 +36,7 @@ All other use cases belong to Phases 2–4 (see `docs/v3/spec.md` §7) and are s
 | **UC-14** | Phase 3 | Contractual handover freeze (two-party signed baseline & stamped deliverables) | Handover |
 | **UC-15** | Phase 3 | Operations MOC: equipment replacement (serial-bound certs), rerate & tag rename | Operations |
 | **UC-16** | Phase 3 | Plant closure, decommissioning & abandonment (left-in-place record) | Decommissioning |
+| **UC-17** | Phase 5 | Geometry-based FEA on a nozzle load (dropped-feature vs. retained-feature invalidation) | Detailed Design |
 
 ---
 
@@ -287,3 +288,19 @@ All other use cases belong to Phases 2–4 (see `docs/v3/spec.md` §7) and are s
 - **Pass/Fail Checks:**
   - `PASS` if missing left-in-place evidence blocks decommissioning freeze, and final stamped register accounts for 100% of plant assets with disposition and full history.
   - `FAIL` if any active asset is omitted or left-in-place hazards are unrecorded.
+
+---
+
+### UC-17 — Geometry-Based FEA on a Nozzle Load *(Phase 5)*
+- **Actors:** Mechanical / Stress Calculation Agent, Piping Design Agent, Independent Verifier.
+- **Touchpoints:** Authoring & Calc Agents (MCP), Calculators & Simulators (FEA Calc Binding), Native Store Geometry (Phase 5).
+- **Steps:**
+  1. Vessel `asset.00010` (`V-101`) and connected pipe route exist as compact store geometry at `geom_v1`.
+  2. Calculation Agent records a versioned simplification derivation (`simp.v101-nozzle-fea.v1`) pinned to `geom_v1` that retains the vessel shell and Nozzle `N1` geometry/coordinates, treats `N1` flange bolts as rigid, and explicitly drops small-bore drain/vent fittings (`drain_boss_d1`, `vent_nipple_v1`).
+  3. Mesh and FEA solver setup are generated deterministically from `simp.v101-nozzle-fea.v1` (no hand-kept copies); FEA runs and records nozzle-stress results via `calc.run_recorded` bound to `(geom_v1, simp.v101-nozzle-fea.v1, load_inputs)`, feeding the ASME VIII nozzle-load requirement and margin.
+  4. **Case A (dropped feature changes):** Piping Design Agent moves `drain_boss_d1` (creating `geom_v2`). Because `drain_boss_d1` is listed as dropped in `simp.v101-nozzle-fea.v1`, the FEA result and its verification proof remain `valid`, with `geom_v2` logged against the result as an evaluated non-impacting change.
+  5. **Case B (retained feature changes):** Piping Design Agent shifts Nozzle `N1` elevation by `+150 mm` (creating `geom_v3`). Because `N1` is a retained feature in `simp.v101-nozzle-fea.v1`, the FEA result and dependent proof immediately flip `suspect` and require a rerun.
+- **Expected Store Behavior:** Simplification derivation is versioned and auditable; Case A keeps the calc result and proof `valid` while logging `geom_v2` against it; Case B flips the calc result and proof `suspect` (`INV-16`).
+- **Pass/Fail Checks:**
+  - `PASS` if Case A stays `valid` with `geom_v2` logged on the calc record, Case B flips `suspect` and blocks re-verification until rerun on `geom_v3`, and mesh/solver setup is regenerated solely from the derivation.
+  - `FAIL` if Case A spuriously invalidates the FEA, if Case B fails to mark the FEA `suspect`, or if a hand-edited mesh copy bypasses the derivation record.
