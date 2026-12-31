@@ -1001,6 +1001,9 @@ def resolve_requirement(req):
     out = {"requirement": req["id"], "title": req.get("title"), "applies_to": d.get("applies_to", []),
            "layer_order": order, "layers_present": [L["layer"] for L in layers], "parameters": {}, "conflicts": [], "resolved_overrides": []}
     for pname, pdef in params.items():
+        if not isinstance(pdef, dict):
+            out["parameters"][pname] = {"direction": "nominal", "unit": None, "description": None, "effective": {"value": pdef, "display": str(pdef), "winning_layer": "parameter", "status": req.get("status"), "source": None}, "code_floor": None, "trace": []}
+            continue
         direction = pdef.get("direction", "nominal")
         gov, floor, trace = None, None, []
         for L in layers:
@@ -1050,13 +1053,9 @@ def resolve_requirement(req):
             if lname in floors and (floor is None or _cmp(direction, c.get("value"), floor["value"]) == "stricter"):
                 floor = dict(entry)
             trace.append(entry)
-        out["parameters"][pname] = {
-            "direction": direction, "unit": pdef.get("unit"), "description": pdef.get("description"),
-            "effective": None if gov is None else {"value": gov["value"], "display": gov.get("display"),
-                                                    "winning_layer": gov["layer"], "status": gov.get("status"),
-                                                    "source": gov.get("source")},
-            "code_floor": None if floor is None else {"value": floor["value"], "display": floor.get("display"),
-                                                      "layer": floor["layer"]},
+        out["parameters"][pname] = {"direction": direction, "unit": pdef.get("unit"), "description": pdef.get("description"),
+            "effective": None if gov is None else {"value": gov["value"], "display": gov.get("display"), "winning_layer": gov["layer"], "status": gov.get("status"), "source": gov.get("source")},
+            "code_floor": None if floor is None else {"value": floor["value"], "display": floor.get("display"), "layer": floor["layer"]},
             "trace": trace}
     return out
 

@@ -264,22 +264,24 @@ def _check_nozzle_payload(ents, eid, p):
     return {"port_id": pid, "position_m": pos_m, "direction": d, "input_unit": p["unit"]}
 
 
-def _check_route_payload(frames, ents, rid, p):
+def _check_route_payload(frames, ents, rid, p, conns=None):
+    from .spatial_migrate import line_connected_ports
     _reject_forbidden_keys(p, f"pipe_route '{rid}'")
     line_id = str(p.get("line_id") or "").strip()
     line_ent = ents.get(line_id)
     if not line_ent or is_pid_deleted(line_ent):
         raise SotError(f"[INV-20.unknown_entity] pipe_route '{rid}' references unknown process_line '{line_id}'")
     if line_ent.get("kind") != "process_line":
-        raise SotError(
-            f"[INV-20.invalid_target_kind] pipe_route '{rid}' line_id '{line_id}' must be 'process_line', got '{line_ent.get('kind')}'"
-        )
+        raise SotError(f"[INV-20.invalid_target_kind] pipe_route '{rid}' line_id '{line_id}' must be 'process_line', got '{line_ent.get('kind')}'")
     fid = str(p.get("frame_id") or "").strip()
     resolve_frame_transform(frames, fid)
     if "unit" not in p:
         raise SotError(f"[INV-19.invalid_frame] pipe_route '{rid}' must declare 'unit'")
     sp = _validate_port_endpoint(ents, p.get("start_port"), f"pipe_route '{rid}'.start_port")
     ep = _validate_port_endpoint(ents, p.get("end_port"), f"pipe_route '{rid}'.end_port")
+    conn_ports = line_connected_ports(conns, line_id)
+    if (sp["entity_id"], sp["port_id"]) not in conn_ports or (ep["entity_id"], ep["port_id"]) not in conn_ports:
+        raise SotError(f"[INV-20.route_endpoint_not_connected] pipe_route '{rid}' ports ({sp['entity_id']}:{sp['port_id']}, {ep['entity_id']}:{ep['port_id']}) are not connected to '{line_id}'")
     segs = normalize_segments(p.get("segments"), p["unit"])
     return {
         "line_id": line_id, "frame_id": fid, "start_port": sp, "end_port": ep,
@@ -338,8 +340,10 @@ def check_spatial_events(base_st, sealed_list, mdoc=None):
         elif t == "spatial.nozzle_placed":
             _check_nozzle_payload(ents, sid, p)
             apply_spatial_event(sim, ev)
+        elif t in ("connectivity.linked", "connectivity.unlinked"):
+            from .v3_registry import apply_v3_event; apply_v3_event(sim, ev)
         elif t == "spatial.route_defined":
-            _check_route_payload(frames, ents, sid, p)
+            _check_route_payload(frames, ents, sid, p, sim.get("v3_connections"))
             apply_spatial_event(sim, ev)
         elif t == "spatial.route_confirmed":
             ent = ents.get(sid)
@@ -388,15 +392,13 @@ def check_spatial_events(base_st, sealed_list, mdoc=None):
             if kind == "coord_frame":
                 _check_frame_payload(frames, sid, data)
             elif kind == "pipe_route":
-                _check_route_payload(frames, ents, sid, data)
+                _check_route_payload(frames, ents, sid, data, sim.get("v3_connections"))
             elif kind == "reserved_zone":
                 _check_zone_payload(frames, ents, sid, data)
             elif "spatial" in data and isinstance(data["spatial"], dict):
                 sp = data["spatial"]
                 if str(sp.get("stage") or "design").lower() == "as_built":
-                    raise SotError(
-                        "[INV-20.as_built_overwrite_forbidden] as_built geometry cannot overwrite design data.spatial"
-                    )
+                    raise SotError("[INV-20.as_built_overwrite_forbidden] as_built geometry cannot overwrite design data.spatial")
                 if kind == "equipment":
                     _check_equipment_payload(frames, ents, sid, sp)
             elif "nozzle_geometry" in data and isinstance(data["nozzle_geometry"], dict):
@@ -523,7 +525,7 @@ def apply_spatial_event(st, ev):
         return True
 
     if t == "spatial.route_defined":
-        norm = _check_route_payload(collect_frames(st), ents, sid, p)
+        norm = _check_route_payload(collect_frames(st), ents, sid, p, st.get("v3_connections"))
         if sid not in ents:
             ents[sid] = make_initial_entity(sid, "pipe_route", p.get("title") or sid, ev.get("status", "Preliminary"), norm, ev)
         else:

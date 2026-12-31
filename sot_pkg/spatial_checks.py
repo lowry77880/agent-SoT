@@ -240,44 +240,71 @@ def derive_route_world(st, rid):
     }
 
 
+from .spatial_migrate import (
+    _has_clash_waiver,
+    line_connected_ports as _line_connected_ports_map,
+    open_clash_blockers as _open_clash_blockers_impl,
+    plan_spatial_migration,
+)
+
+
 def _line_connected_ports(st, line_id):
-    """Return set of (entity_id, port_id) pairs connected to line_id in the P&ID connectivity graph."""
-    connected = set()
-    conns = st.get("v3_connections") or {}
-    for conn in conns.values():
-        if not isinstance(conn, dict) or conn.get("unlinked"):
-            continue
-        fo, fp = conn.get("from_object"), conn.get("from_port")
-        to, tp = conn.get("to_object"), conn.get("to_port")
-        if conn.get("line_id") == line_id:
-            connected.add((fo, fp))
-            connected.add((to, tp))
-        if fo == line_id:
-            connected.add((to, tp))
-        elif to == line_id:
-            connected.add((fo, fp))
-    return connected
+    return _line_connected_ports_map(st.get("v3_connections") or {}, line_id)
 
 
-def run_route_connection_check(st, route_ids=None):
+def _norm_targets(targets):
+    if not targets:
+        return None
+    out = set()
+    for t in (targets if isinstance(targets, (list, tuple, set)) else [targets]):
+        for part in str(t).split(","):
+            s = part.strip()
+            if s:
+                out.add(s)
+    return out or None
+
+
+def _pin_obj(st, obj, feat_vers, frame_vers):
+    eid = obj["entity_id"]
+    feat_vers[eid] = entity_spatial_hash(st, eid)
+    if obj.get("line_id"):
+        feat_vers[obj["line_id"]] = entity_spatial_hash(st, obj["line_id"])
+    if obj.get("spec_id"):
+        feat_vers[obj["spec_id"]] = entity_spatial_hash(st, obj["spec_id"])
+    for fid in obj.get("frame_chain") or []:
+        frame_vers[fid] = entity_spatial_hash(st, fid)
+
+
+def _select_route_ids(st, route_ids=None, targets=None):
+    ents = st.get("entities") or {}
+    if route_ids:
+        return sorted(route_ids)
+    all_rids = sorted(k for k, v in ents.items() if v.get("kind") == "pipe_route")
+    tset = _norm_targets(targets)
+    if not tset:
+        return all_rids
+    out = []
+    for rid in all_rids:
+        d = (ents.get(rid) or {}).get("data") or {}
+        if rid in tset or d.get("line_id") in tset:
+            out.append(rid)
+    return out
+
+
+def run_route_connection_check(st, route_ids=None, targets=None):
     limits = resolve_spatial_limits(st)
     tol = limits["endpoint_tolerance_m"]
-    ents = st.get("entities") or {}
-    rids = sorted(route_ids) if route_ids else sorted(k for k, v in ents.items() if v.get("kind") == "pipe_route")
+    rids = _select_route_ids(st, route_ids=route_ids, targets=targets)
     results, feat_vers, frame_vers = [], {}, {}
     if not rids:
         return {
             "check_type": "route_connection",
-            "results": [{"subject": "store", "status": "not_applicable", "reason": "no_pipe_routes"}],
+            "results": [{"check": "route_connection", "subject": "store", "status": "not_applicable", "reason": "no_pipe_routes"}],
             "feature_versions": {}, "frame_versions": {}, "policy_version": spatial_policy_version(st),
         }
     for rid in rids:
         rw = derive_route_world(st, rid)
-        feat_vers[rid] = entity_spatial_hash(st, rid)
-        if rw.get("line_id"):
-            feat_vers[rw["line_id"]] = entity_spatial_hash(st, rw["line_id"])
-        for fid in rw.get("frame_chain") or []:
-            frame_vers[fid] = entity_spatial_hash(st, fid)
+        _pin_obj(st, rw, feat_vers, frame_vers)
         sp, ep = rw["start_port"], rw["end_port"]
         sp_key = (sp["entity_id"], sp["port_id"])
         ep_key = (ep["entity_id"], ep["port_id"])
@@ -291,10 +318,8 @@ def run_route_connection_check(st, route_ids=None):
             continue
         ew_s = derive_equipment_world(st, sp["entity_id"])
         ew_e = derive_equipment_world(st, ep["entity_id"])
-        feat_vers[sp["entity_id"]] = entity_spatial_hash(st, sp["entity_id"])
-        feat_vers[ep["entity_id"]] = entity_spatial_hash(st, ep["entity_id"])
-        for fid in (ew_s.get("frame_chain") or []) + (ew_e.get("frame_chain") or []):
-            frame_vers[fid] = entity_spatial_hash(st, fid)
+        _pin_obj(st, ew_s, feat_vers, frame_vers)
+        _pin_obj(st, ew_e, feat_vers, frame_vers)
         ns = (ew_s.get("nozzles") or {}).get(sp["port_id"])
         ne = (ew_e.get("nozzles") or {}).get(ep["port_id"])
         if ew_s.get("missing") or ew_e.get("missing") or ns is None or ne is None:
@@ -358,10 +383,11 @@ def _pair_clash_eval(a, b, min_gap):
     return "pass", "exact_primitive", "clear"
 
 
-def run_clash_check(st):
+def run_clash_check(st, targets=None):
     limits = resolve_spatial_limits(st)
     min_gap = limits["min_clash_gap_m"]
     ents = st.get("entities") or {}
+    tset = _norm_targets(targets)
     objs = []
     feat_vers, frame_vers = {}, {}
     for eid in sorted(ents):
@@ -373,25 +399,17 @@ def run_clash_check(st):
             w = derive_equipment_world(st, eid)
             w["kind"] = "equipment"
             objs.append(w)
-            feat_vers[eid] = entity_spatial_hash(st, eid)
-            for fid in w.get("frame_chain") or []:
-                frame_vers[fid] = entity_spatial_hash(st, fid)
         elif k == "pipe_route":
             w = derive_route_world(st, eid)
             w["kind"] = "pipe_route"
             objs.append(w)
-            feat_vers[eid] = entity_spatial_hash(st, eid)
-            if w.get("line_id"):
-                feat_vers[w["line_id"]] = entity_spatial_hash(st, w["line_id"])
-            if w.get("spec_id"):
-                feat_vers[w["spec_id"]] = entity_spatial_hash(st, w["spec_id"])
-            for fid in w.get("frame_chain") or []:
-                frame_vers[fid] = entity_spatial_hash(st, fid)
     results = []
     if len(objs) < 2:
-        # Still report unknown if the sole object has missing/unsupported geometry
         for o in objs:
+            if tset and o["entity_id"] not in tset:
+                continue
             if o.get("missing") or o.get("unsupported") or (o.get("kind") == "pipe_route" and o.get("outer_radius_m") is None):
+                _pin_obj(st, o, feat_vers, frame_vers)
                 results.append({"check": "clash", "subject": o["entity_id"], "status": "unknown", "method": "unknown", "reason": "incomplete_geometry"})
         if not results:
             results.append({"check": "clash", "subject": "store", "status": "not_applicable", "reason": "fewer_than_two_spatial_objects"})
@@ -403,13 +421,16 @@ def run_clash_check(st):
     for i in range(len(objs)):
         for j in range(i + 1, len(objs)):
             a, b = objs[i], objs[j]
-            # Skip a pipe route against its own connected endpoint equipment
+            if tset and a["entity_id"] not in tset and b["entity_id"] not in tset:
+                continue
             if a["kind"] == "pipe_route" and b["kind"] == "equipment":
                 if b["entity_id"] in ((a.get("start_port") or {}).get("entity_id"), (a.get("end_port") or {}).get("entity_id")):
                     continue
             if b["kind"] == "pipe_route" and a["kind"] == "equipment":
                 if a["entity_id"] in ((b.get("start_port") or {}).get("entity_id"), (b.get("end_port") or {}).get("entity_id")):
                     continue
+            _pin_obj(st, a, feat_vers, frame_vers)
+            _pin_obj(st, b, feat_vers, frame_vers)
             status, method, reason = _pair_clash_eval(a, b, min_gap)
             results.append({
                 "check": "clash",
@@ -420,6 +441,8 @@ def run_clash_check(st):
                 "reason": reason,
                 "min_gap_m": min_gap,
             })
+    if not results:
+        results.append({"check": "clash", "subject": "store", "status": "not_applicable", "reason": "no_matching_clash_pairs"})
     return {
         "check_type": "clash", "results": results,
         "feature_versions": feat_vers, "frame_versions": frame_vers,
@@ -427,10 +450,11 @@ def run_clash_check(st):
     }
 
 
-def run_clearance_check(st):
+def run_clearance_check(st, targets=None):
     limits = resolve_spatial_limits(st)
     min_gap = limits["min_clearance_gap_m"]
     ents = st.get("entities") or {}
+    tset = _norm_targets(targets)
     zids = sorted(
         k for k, v in ents.items()
         if v.get("kind") == "reserved_zone" and (v.get("data") or {}).get("zone_type") in ("maintenance", "lifting")
@@ -451,30 +475,21 @@ def run_clearance_check(st):
             w = derive_equipment_world(st, eid)
             w["kind"] = "equipment"
             actors.append(w)
-            feat_vers[eid] = entity_spatial_hash(st, eid)
-            for fid in w.get("frame_chain") or []:
-                frame_vers[fid] = entity_spatial_hash(st, fid)
         elif ent.get("kind") == "pipe_route":
             w = derive_route_world(st, eid)
             w["kind"] = "pipe_route"
             actors.append(w)
-            feat_vers[eid] = entity_spatial_hash(st, eid)
-            if w.get("line_id"):
-                feat_vers[w["line_id"]] = entity_spatial_hash(st, w["line_id"])
-            if w.get("spec_id"):
-                feat_vers[w["spec_id"]] = entity_spatial_hash(st, w["spec_id"])
-            for fid in w.get("frame_chain") or []:
-                frame_vers[fid] = entity_spatial_hash(st, fid)
     results = []
     for zid in zids:
         zw = derive_zone_world(st, zid)
-        zw["kind"] = "equipment"  # shares primitives interface for _pair_clash_eval
-        feat_vers[zid] = entity_spatial_hash(st, zid)
-        for fid in zw.get("frame_chain") or []:
-            frame_vers[fid] = entity_spatial_hash(st, fid)
+        zw["kind"] = "equipment"
         for act in actors:
+            if tset and zid not in tset and act["entity_id"] not in tset:
+                continue
             if zw.get("owner_entity_id") and act["entity_id"] == zw["owner_entity_id"]:
                 continue
+            _pin_obj(st, zw, feat_vers, frame_vers)
+            _pin_obj(st, act, feat_vers, frame_vers)
             status, method, reason = _pair_clash_eval(zw, act, min_gap)
             results.append({
                 "check": "clearance",
@@ -486,6 +501,8 @@ def run_clearance_check(st):
                 "method": method,
                 "reason": "clearance_intrusion" if status == "fail" else reason,
             })
+    if not results:
+        results.append({"check": "clearance", "subject": "store", "status": "not_applicable", "reason": "no_matching_clearance_pairs"})
     return {
         "check_type": "clearance", "results": results,
         "feature_versions": feat_vers, "frame_versions": frame_vers,
@@ -493,11 +510,11 @@ def run_clearance_check(st):
     }
 
 
-def run_slope_check(st, route_ids=None):
+def run_slope_check(st, route_ids=None, targets=None):
     limits = resolve_spatial_limits(st)
     grav = (st.get("v3_spatial") or {}).get("gravity")
     ents = st.get("entities") or {}
-    rids = sorted(route_ids) if route_ids else sorted(k for k, v in ents.items() if v.get("kind") == "pipe_route")
+    rids = _select_route_ids(st, route_ids=route_ids, targets=targets)
     if not rids:
         return {
             "check_type": "slope",
@@ -517,24 +534,19 @@ def run_slope_check(st, route_ids=None):
         return {
             "check_type": "slope",
             "results": [{"check": "slope", "subject": rid, "status": "not_applicable", "reason": "zero_gravity"} for rid in rids],
-            "feature_versions": {rid: entity_spatial_hash(st, rid) for rid in rids},
-            "frame_versions": {}, "policy_version": spatial_policy_version(st),
+            "feature_versions": {}, "frame_versions": {}, "policy_version": spatial_policy_version(st),
         }
     g_hat = v_scale(gvec, 1.0 / gmag)
     results, feat_vers, frame_vers = [], {}, {}
     for rid in rids:
         rw = derive_route_world(st, rid)
-        feat_vers[rid] = entity_spatial_hash(st, rid)
         line_ent = ents.get(rw["line_id"]) or {}
         ld = line_ent.get("data") or {}
-        if rw.get("line_id"):
-            feat_vers[rw["line_id"]] = entity_spatial_hash(st, rw["line_id"])
-        for fid in rw.get("frame_chain") or []:
-            frame_vers[fid] = entity_spatial_hash(st, fid)
         req_slope = ld.get("min_slope") if ld.get("min_slope") is not None else limits["min_slope"]
         if req_slope is None:
             results.append({"check": "slope", "subject": rid, "status": "not_applicable", "reason": "no_slope_requirement"})
             continue
+        _pin_obj(st, rw, feat_vers, frame_vers)
         req_slope = float(req_slope)
         bad_segs = []
         min_obs = None
@@ -543,7 +555,7 @@ def run_slope_check(st, route_ids=None):
             drop = v_dot(dv, g_hat)
             horiz = math.sqrt(max(0.0, v_dot(dv, dv) - drop * drop))
             if horiz < 1e-6:
-                continue  # vertical riser/drop
+                continue
             sl = drop / horiz
             min_obs = sl if min_obs is None else min(min_obs, sl)
             if sl + 1e-6 < req_slope:
@@ -561,12 +573,12 @@ def run_slope_check(st, route_ids=None):
     }
 
 
-def run_all_spatial_checks(st):
+def run_all_spatial_checks(st, targets=None):
     parts = [
-        run_route_connection_check(st),
-        run_clash_check(st),
-        run_clearance_check(st),
-        run_slope_check(st),
+        run_route_connection_check(st, targets=targets),
+        run_clash_check(st, targets=targets),
+        run_clearance_check(st, targets=targets),
+        run_slope_check(st, targets=targets),
     ]
     all_res, feat_vers, frame_vers = [], {}, {}
     for p in parts:
@@ -586,103 +598,5 @@ def run_all_spatial_checks(st):
     }
 
 
-def _has_clash_waiver(st, subject_id, entities=()):
-    waivers = st.get("waivers") or {}
-    targets = {subject_id, "spatial_clash", *entities}
-    for w in waivers.values():
-        if not isinstance(w, dict) or w.get("status") in ("closed", "revoked", "expired"):
-            continue
-        if w.get("target") in targets or w.get("subject") in targets or w.get("requirement") in targets:
-            return True
-    return False
-
-
 def open_clash_blockers(st):
-    """Return unaccepted/unwaived spatial clash blockers for handover_freeze (INV-21)."""
-    pol = st.get("policy") if isinstance(st.get("policy"), dict) else {}
-    if pol.get("allow_spatial_clashes_at_handover") is True:
-        return []
-    blockers = []
-    # 1. Open findings tagged as spatial_clash
-    for fid, ent in sorted((st.get("entities") or {}).items()):
-        if ent.get("kind") != "finding":
-            continue
-        d = ent.get("data") if isinstance(ent.get("data"), dict) else {}
-        if d.get("finding_type") != "spatial_clash":
-            continue
-        if d.get("state") in ("accepted", "closed"):
-            continue
-        if not _has_clash_waiver(st, fid, d.get("affected_entities") or ()):
-            blockers.append({"source": "finding", "id": fid, "subject": d.get("clash_subject") or fid})
-    # 2. Live clash check failures when spatial entities exist
-    has_spatial = any(
-        (e.get("kind") == "pipe_route") or (e.get("kind") == "equipment" and isinstance((e.get("data") or {}).get("spatial"), dict))
-        for e in (st.get("entities") or {}).values()
-    )
-    if has_spatial:
-        clash_rep = run_clash_check(st)
-        for r in clash_rep["results"]:
-            if r.get("status") == "fail":
-                if not _has_clash_waiver(st, r["subject"], r.get("entities") or ()):
-                    if not any(b["subject"] == r["subject"] for b in blockers):
-                        blockers.append({"source": "live_clash", "id": r["subject"], "subject": r["subject"]})
-    return blockers
-
-
-def plan_spatial_migration(st, default_doc_id="legacy.cad_geometry"):
-    """Inspect legacy v3 cad_geometry objects and classify each as convertible or import_debt (INV-22)."""
-    ents = st.get("entities") or {}
-    frames = collect_frames(st)
-    already = (st.get("v3_spatial") or {}).get("migrations") or {}
-    plan = []
-    for eid in sorted(ents):
-        if eid in already:
-            continue
-        ent = ents[eid]
-        d = ent.get("data") if isinstance(ent.get("data"), dict) else {}
-        cg = d.get("cad_geometry")
-        if not isinstance(cg, dict) or not cg:
-            continue
-        unit = cg.get("unit")
-        fid = cg.get("frame_id")
-        meaning = cg.get("meaning") or ("equipment_envelope" if ent.get("kind") == "equipment" and cg.get("shapes") else None)
-        can_convert = (
-            ent.get("kind") == "equipment"
-            and isinstance(unit, str) and bool(unit.strip())
-            and isinstance(fid, str) and fid in frames
-            and meaning == "equipment_envelope"
-            and isinstance(cg.get("shapes"), list) and bool(cg.get("shapes"))
-            and isinstance(cg.get("origin"), list) and len(cg["origin"]) == 3
-        )
-        if can_convert:
-            plan.append({
-                "entity_id": eid,
-                "outcome": "converted",
-                "placement_payload": {
-                    "frame_id": fid,
-                    "origin": cg["origin"],
-                    "rotation": cg.get("rotation") or {},
-                    "shapes": cg["shapes"],
-                    "unit": unit,
-                    "stage": "design",
-                },
-            })
-        else:
-            missing = []
-            if not unit:
-                missing.append("unit")
-            if not fid or fid not in frames:
-                missing.append("frame_id")
-            if not meaning or not cg.get("shapes"):
-                missing.append("geometric_meaning_or_shapes")
-            plan.append({
-                "entity_id": eid,
-                "outcome": "import_debt",
-                "debt_id": f"import_debt.spatial_mig_{eid.replace('.', '_')}",
-                "reason": f"Ambiguous legacy geometry cannot be safely converted without guessing (missing: {', '.join(missing)})",
-                "source_passage": {
-                    "doc_id": default_doc_id,
-                    "span_text": f"Legacy cad_geometry on {eid}: keys={sorted(cg.keys())}",
-                },
-            })
-    return plan
+    return _open_clash_blockers_impl(st, run_clash_fn=run_clash_check)

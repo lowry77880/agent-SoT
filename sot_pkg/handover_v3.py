@@ -188,7 +188,11 @@ def check_handover_and_co_events(base_st, sealed_list, mdoc=None):
         if t == "baseline.created":
             fk = str(p.get("freeze_kind") or "").strip().lower()
             if fk in FREEZE_LOCK_KINDS:
-                of = open_findings({"entities": sim_ents})
+                from .spatial_migrate import _parse_clash_finding_meta
+                of = [
+                    x for x in open_findings({"entities": sim_ents})
+                    if not _parse_clash_finding_meta(x["finding_id"], (sim_ents.get(x["finding_id"]) or {}).get("data") or {})[0]
+                ]
                 if of:
                     ids = ", ".join(x["finding_id"] for x in of[:5])
                     raise SotError(

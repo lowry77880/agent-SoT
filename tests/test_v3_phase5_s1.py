@@ -30,6 +30,7 @@ from sot_pkg.spatial_checks import (
 )
 from sot_pkg.spatial_v3 import SPATIAL_EVENT_TYPES, compute_check_staleness
 from sot_pkg.spatial_views import render_spatial_view
+from tests.rejection_helpers import assertRejected, assert_rejected_result
 from sot_pkg.store_init import init_store
 
 
@@ -118,9 +119,8 @@ class TestPhase5Slice1(unittest.TestCase):
         self._tmp.cleanup()
 
     def _assert_rejected(self, evs, code):
-        with self.assertRaises(SotError) as ctx:
+        with assertRejected(self, code):
             commit_events_locked(evs)
-        self.assertIn(code, str(ctx.exception), f"Expected rule code {code}, got: {ctx.exception}")
 
     # --- 1. Coordinate frames, rigid transforms, cycles, world coords, gravity ---
     def test_coordinate_frames_rigid_and_cycles(self):
@@ -170,7 +170,7 @@ class TestPhase5Slice1(unittest.TestCase):
             "parent_frame": "frame.skid1", "translation": [0, 0, 0], "unit": "m",
         })], "INV-19.frame_cycle")
         # Gravity: reject bad vector, accept zero-g and Earth-g
-        self._assert_rejected([_ev("spatial.gravity_set", "store", {"vector": [0, -9.8]})], "schema violation")
+        self._assert_rejected([_ev("spatial.gravity_set", "store", {"vector": [0, -9.8]})], "GATE.schema_validation_failed")
         commit_events_locked([_ev("spatial.gravity_set", "store", {"vector": [0, 0, 0]})])
         self.assertEqual(cached_state()["v3_spatial"]["gravity"]["magnitude"], 0.0)
 
@@ -470,18 +470,22 @@ class TestPhase5Slice1(unittest.TestCase):
         md = json.loads(mp.read_text(encoding="utf-8"))
         md.setdefault("external_systems", []).append({"id": "sys.cad_b", "role": "b", "name": "CAD-B"})
         mp.write_text(json.dumps(md, indent=2) + "\n", encoding="utf-8")
-        self._assert_rejected([_ev("cad.geometry_updated", "eq.cad1", {
-            "external_system": "sys.cad_b",
-            "geometry": {"frame_id": "frame.root", "rotation": {"matrix": [[-1, 0, 0], [0, 1, 0], [0, 0, 1]]}},
-        })], "INV-19.non_rigid_transform")
+        from sot_pkg.gov_principals import clear_principal_context, set_principal_context
+        set_principal_context(principal_type="agent", assurance="token_bound", actor="cad-bot", role="contributor", external_system="sys.cad_b")
+        try:
+            self._assert_rejected([_ev("cad.geometry_updated", "eq.cad1", {
+                "external_system": "sys.cad_b",
+                "geometry": {"frame_id": "frame.root", "rotation": {"matrix": [[-1, 0, 0], [0, 1, 0], [0, 0, 1]]}},
+            }, actor="cad-bot")], "INV-19.non_rigid_transform")
+        finally:
+            clear_principal_context()
         # (c) CLI trying to write negative box dimension
         p_cli = _run_cli(self.store, [
             "spatial", "place-equipment", "eq.v101", "--frame", "frame.root",
             "--origin", "[0,0,0]", "--shapes", '[{"type":"box","size":[-1,1,1]}]',
             "--unit", "m", "--role", "contributor", "--rationale", "bad cli write",
         ])
-        self.assertNotEqual(p_cli.returncode, 0)
-        self.assertIn("INV-19.invalid_dimension", p_cli.stderr + p_cli.stdout)
+        assert_rejected_result(self, p_cli, "INV-19.invalid_dimension")
         # (d) MCP tool argv translation -> CLI rejects unknown port with exact rule code
         mcp_tools = {t["name"] for t in build_v3_phase3_mcp_tools({"type": "string"})}
         self.assertIn("spatial_nozzle_place", mcp_tools)
@@ -490,8 +494,7 @@ class TestPhase5Slice1(unittest.TestCase):
             "direction": [1, 0, 0], "unit": "m", "role": "contributor", "rationale": "bad mcp write",
         })
         p_mcp = _run_cli(self.store, argv)
-        self.assertNotEqual(p_mcp.returncode, 0)
-        self.assertIn("INV-20.unknown_port", p_mcp.stderr + p_mcp.stdout)
+        assert_rejected_result(self, p_mcp, "INV-20.unknown_port")
 
     # --- 10. Structural: frame-equivalence (same layout in different frames & units gives identical world geometry & checks) ---
     def test_structural_frame_equivalence(self):

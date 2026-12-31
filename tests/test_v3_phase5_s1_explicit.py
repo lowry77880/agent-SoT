@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from sot_pkg.commit_gate import commit_events_locked
+from tests.rejection_helpers import assertRejected
 from sot_pkg.core import SotError, cached_state, load_events
 from sot_pkg.spatial_checks import derive_equipment_world, run_route_connection_check
 from tests.test_v3_phase5_s1 import _ev, _init_v3_store, _seed_pid_pair
@@ -55,9 +56,8 @@ class TestPhase5ExplicitRules(unittest.TestCase):
 
     def rejected(self, events, code):
         before = copy.deepcopy(load_events())
-        with self.assertRaises(SotError) as ctx:
+        with assertRejected(self, code):
             commit_events_locked(events)
-        self.assertIn(f"[{code}]", str(ctx.exception))
         self.assertEqual(load_events(), before)
 
     def statuses(self, rid="route.l101"):
@@ -149,13 +149,15 @@ class TestPhase5ExplicitRules(unittest.TestCase):
 
     def test_mismatched_route_stored_and_reported_failed(self):
         conn = copy.deepcopy(cached_state()["v3_connections"])
-        # Malformed writes are still rejected with their own rule codes.
+        # Malformed or topologically unconnected port references are rejected at write time.
         self.rejected([self.route(start_port="NOPE")], "INV-20.unknown_port")
+        self.rejected([self.route(start_port="N2")], "INV-20.route_endpoint_not_connected")
+        self.assertEqual(cached_state()["v3_connections"], conn)
 
+        # Geometric endpoint gaps on topologically connected ports are stored and reported failed by route_connection.
         cases = [
             (self.route(start=[0.7, 0, 1]), "endpoint_gap_exceeds_tolerance"),
             (self.route(end=[4.3, 0, 1]), "endpoint_gap_exceeds_tolerance"),
-            (self.route(start_port="N2"), "endpoint_not_connected_in_graph"),
         ]
         for ev, reason in cases:
             with self.subTest(reason=reason):
@@ -177,8 +179,11 @@ class TestPhase5ExplicitRules(unittest.TestCase):
             self.route(rid="route.second"),
             _ev("entity.created", "eq.other1", {"kind": "equipment", "title": "other1", "data": {"tag": "O-1", "nozzles": [{"port_id": "P"}]}}),
             _ev("entity.created", "eq.other2", {"kind": "equipment", "title": "other2", "data": {"tag": "O-2", "nozzles": [{"port_id": "P"}]}}),
+            _ev("entity.created", "line.l_other", {"kind": "process_line", "title": "L-OTHER", "data": {"line_number": "L-OTHER", "line_spec_ref": "spec.cs150"}}),
+            _ev("connectivity.linked", "conn.other1", {"conn_id": "conn.other1", "connection_type": "process", "from_object": "eq.other1", "from_port": "P", "to_object": "line.l_other", "to_port": "START"}),
+            _ev("connectivity.linked", "conn.other2", {"conn_id": "conn.other2", "connection_type": "process", "from_object": "line.l_other", "from_port": "END", "to_object": "eq.other2", "to_port": "P"}),
             _ev("spatial.route_defined", "route.unrelated", {
-                "line_id": "line.l101", "frame_id": "frame.root", "unit": "m",
+                "line_id": "line.l_other", "frame_id": "frame.root", "unit": "m",
                 "start_port": {"entity_id": "eq.other1", "port_id": "P"},
                 "end_port": {"entity_id": "eq.other2", "port_id": "P"},
                 "segments": [{"segment_id": "u1", "kind": "straight", "start": [0, 10, 0], "end": [1, 10, 0]}],

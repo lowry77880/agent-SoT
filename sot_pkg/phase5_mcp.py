@@ -1,5 +1,6 @@
 """v3 Phase 5 Slice 1 MCP tool definitions and argv dispatch (stdlib only)."""
 import json
+from .core import SotError
 
 
 def _jstr(val):
@@ -9,6 +10,13 @@ def _jstr(val):
 def _add_opt(argv, flag, val):
     if val is not None:
         argv.extend([flag, str(val)])
+
+
+def _req(args, key, *alts):
+    for k in (key, *alts):
+        if k in args and args[k] is not None:
+            return args[k]
+    raise SotError(f"[GATE.invalid_arguments] missing required argument '{key}'")
 
 
 def phase5_tool_definitions():
@@ -80,6 +88,7 @@ def phase5_tool_definitions():
             "description": "Run deterministic spatial checks (route_connection, clash, clearance, slope, or all).",
             "inputSchema": {"type": "object", "properties": {
                 "kind": {"type": "string", "enum": ["all", "route_connection", "clash", "clearance", "slope"]},
+                "target": {"type": ["array", "string"]}, "targets": {"type": ["array", "string"]},
                 "record": {"type": "boolean"}, "run_id": {"type": "string"}, "open_clash_findings": {"type": "boolean"}, **wprops}},
         },
         {
@@ -98,6 +107,12 @@ def phase5_tool_definitions():
             "name": "spatial_show",
             "description": "Derive and display world geometry for a spatial entity, or check staleness for a check_run_id.",
             "inputSchema": {"type": "object", "required": ["entity_id"], "properties": {"entity_id": {"type": "string"}}},
+        },
+        {
+            "name": "spatial_batch",
+            "description": "Commit multiple spatial operations atomically (e.g. equipment move + pipe reroute).",
+            "inputSchema": {"type": "object", "required": ["ops", "rationale"],
+                            "properties": {"ops": {"type": ["array", "string"]}, **wprops}},
         },
     ]
 
@@ -130,8 +145,8 @@ def phase5_tool_args_to_argv(name, args):
         _append_wopts(argv, args)
         return argv
     if name == "spatial_equipment_place":
-        argv = ["spatial", "place-equipment", str(args["equipment_id"]), "--frame", str(args["frame"]),
-                "--origin", _jstr(args["origin"]), "--shapes", _jstr(args["shapes"]), "--unit", str(args["unit"])]
+        argv = ["spatial", "place-equipment", str(_req(args, "equipment_id")), "--frame", str(_req(args, "frame", "frame_id")),
+                "--origin", _jstr(_req(args, "origin")), "--shapes", _jstr(_req(args, "shapes")), "--unit", str(_req(args, "unit"))]
         if args.get("rotation") is not None:
             argv.extend(["--rotation", _jstr(args["rotation"])])
         _add_opt(argv, "--stage", args.get("stage"))
@@ -167,6 +182,12 @@ def phase5_tool_args_to_argv(name, args):
     if name == "spatial_check":
         argv = ["spatial", "check"]
         _add_opt(argv, "--kind", args.get("kind"))
+        tval = args.get("targets") if args.get("targets") is not None else args.get("target")
+        if isinstance(tval, list):
+            for t in tval:
+                argv.extend(["--target", str(t)])
+        elif tval is not None:
+            argv.extend(["--target", str(tval)])
         if args.get("record"):
             argv.append("--record")
         _add_opt(argv, "--run-id", args.get("run_id"))
@@ -189,5 +210,9 @@ def phase5_tool_args_to_argv(name, args):
         _add_opt(argv, "--baseline", args.get("baseline"))
         return argv
     if name == "spatial_show":
-        return ["spatial", "show", str(args["entity_id"])]
+        return ["spatial", "show", str(_req(args, "entity_id"))]
+    if name == "spatial_batch":
+        argv = ["spatial", "batch", "--ops", _jstr(_req(args, "ops"))]
+        _append_wopts(argv, args)
+        return argv
     return None
