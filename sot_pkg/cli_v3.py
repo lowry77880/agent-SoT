@@ -13,7 +13,7 @@ from .provisional import compute_provisional_status
 from .req_quality import compute_requirement_margin
 from .source_diff import compute_coverage_report, diff_source_revisions, parse_source_document, sha256_file
 from .cli_pid import SLICE2_VERB_SUBS, build_slice2_subparser, register_pid_subparsers
-from .cli_phase3 import PHASE3_VERB_SUBS, build_phase3_subparser
+from .cli_phase3 import PHASE3_VERB_SUBS, build_phase3_subparser, register_phase3_subparsers
 from .pid_render import render_instrument_index, render_line_list
 from .views_v3 import (
     resolve_view_state,
@@ -241,7 +241,7 @@ def cmd_req_agree(a):
         "rationale": a.rationale,
         "status": "Preliminary",
         "evidence": [{"kind": "statement", "ref": a.client_ref or f"agree:{a.req_id}"}],
-        "payload": {"client_ref": a.client_ref} if a.client_ref else {},
+        "payload": {**({"client_ref": a.client_ref} if a.client_ref else {}), **({"change_order": a.change_order} if getattr(a, "change_order", None) else {})},
     }
     sealed = commit_events_locked([ev], dry_run=a.dry_run)
     _out({"ok": True, "event_id": sealed[0]["event_id"], "req_id": a.req_id, "lifecycle_state": "agreed"})
@@ -382,6 +382,7 @@ def register_v3_subparsers(sp):
     ra.add_argument("--actor")
     ra.add_argument("--rationale", required=True)
     ra.add_argument("--client-ref")
+    ra.add_argument("--change-order")
     ra.add_argument("--dry-run", action="store_true")
     ra.set_defaults(fn=cmd_req_agree)
 
@@ -391,7 +392,7 @@ def register_v3_subparsers(sp):
     rd.add_argument("--role", required=True)
     rd.add_argument("--actor")
     rd.add_argument("--superseded-by")
-    rd.add_argument("--change-request")
+    rd.add_argument("--change-request", "--change-order", dest="change_request")
     rd.add_argument("--dry-run", action="store_true")
     rd.set_defaults(fn=cmd_req_delete)
 
@@ -423,6 +424,7 @@ def register_v3_subparsers(sp):
     ps.add_argument("--json", action="store_true", default=True)
     ps.set_defaults(fn=cmd_provisional_status)
     register_pid_subparsers(sp)
+    register_phase3_subparsers(sp)
 
 
 def _strip_global_opts(argv):

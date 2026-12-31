@@ -1695,6 +1695,371 @@
           }
         }
       }
+    },
+    "payload_stage_transitioned": {
+      "type": "object",
+      "required": [
+        "to_stage"
+      ],
+      "properties": {
+        "to_stage": {
+          "type": "string",
+          "description": "Target lifecycle stage (concept|design|specified|purchased|as_built|as_operated|decommissioned or project-phase alias)."
+        },
+        "from_stage": {
+          "type": "string",
+          "description": "Optional explicit source lifecycle stage."
+        },
+        "scope": {
+          "type": "string",
+          "description": "Optional scope ('project' or entity)."
+        },
+        "allow_rollback": {
+          "type": "boolean"
+        },
+        "as_built_deviations": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "payload_option_set_down_selected": {
+      "type": "object",
+      "required": [
+        "selected_option"
+      ],
+      "properties": {
+        "selected_option": {
+          "type": "string",
+          "minLength": 1
+        },
+        "selection_rationale": {
+          "type": "string"
+        },
+        "rejected_options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "option_id",
+              "reason"
+            ],
+            "properties": {
+              "option_id": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "rejected_reasons": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "payload_asset_renamed": {
+      "type": "object",
+      "required": [
+        "new_tag"
+      ],
+      "properties": {
+        "new_tag": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effective_at": {
+          "type": "string"
+        },
+        "change_order": {
+          "type": "string"
+        }
+      }
+    },
+    "payload_asset_replaced": {
+      "type": "object",
+      "required": [
+        "new_serial"
+      ],
+      "properties": {
+        "new_serial": {
+          "type": "string",
+          "minLength": 1
+        },
+        "old_serial": {
+          "type": "string"
+        },
+        "manufacturer": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "required_cert_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "change_order": {
+          "type": "string"
+        }
+      }
+    },
+    "payload_asset_rerated": {
+      "type": "object",
+      "required": [
+        "design_updates"
+      ],
+      "properties": {
+        "design_updates": {
+          "type": "object",
+          "minProperties": 1
+        },
+        "change_request": {
+          "type": "string",
+          "minLength": 1
+        },
+        "justification": {
+          "type": "string"
+        },
+        "change_order": {
+          "type": "string"
+        }
+      }
+    },
+    "payload_asset_decommissioned": {
+      "type": "object",
+      "required": [
+        "disposition"
+      ],
+      "properties": {
+        "disposition": {
+          "type": "string",
+          "enum": [
+            "removed",
+            "left_in_place_inerted",
+            "left_in_place_buried",
+            "transferred"
+          ]
+        },
+        "residual_inventory": {
+          "type": "string"
+        },
+        "isolation_points": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "location_ref": {
+          "type": "string"
+        },
+        "regulatory_signoff_evidence": {
+          "type": "string"
+        },
+        "change_order": {
+          "type": "string"
+        }
+      }
+    },
+    "payload_finding_opened": {
+      "type": "object",
+      "required": [
+        "target_entity",
+        "claim"
+      ],
+      "properties": {
+        "target_entity": {
+          "type": "string",
+          "minLength": 1
+        },
+        "claim": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "evidence_id": {
+          "type": "string"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence_artifact": {
+          "type": "object",
+          "required": [
+            "sha256"
+          ],
+          "properties": {
+            "sha256": {
+              "type": "string"
+            },
+            "uri": {
+              "type": "string"
+            },
+            "mime": {
+              "type": "string"
+            }
+          }
+        },
+        "evidence_artifacts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "sha256"
+            ],
+            "properties": {
+              "sha256": {
+                "type": "string"
+              },
+              "uri": {
+                "type": "string"
+              },
+              "mime": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "payload_finding_fix_submitted": {
+      "type": "object",
+      "properties": {
+        "fix_summary": {
+          "type": "string"
+        },
+        "evidence_id": {
+          "type": "string"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence_artifact": {
+          "type": "object",
+          "required": [
+            "sha256"
+          ],
+          "properties": {
+            "sha256": {
+              "type": "string"
+            },
+            "uri": {
+              "type": "string"
+            },
+            "mime": {
+              "type": "string"
+            }
+          }
+        },
+        "evidence_artifacts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "sha256"
+            ],
+            "properties": {
+              "sha256": {
+                "type": "string"
+              },
+              "uri": {
+                "type": "string"
+              },
+              "mime": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "payload_finding_accepted": {
+      "type": "object",
+      "properties": {
+        "acceptance_note": {
+          "type": "string"
+        }
+      }
+    },
+    "payload_approval_dispositioned": {
+      "type": "object",
+      "required": [
+        "disposition"
+      ],
+      "properties": {
+        "disposition": {
+          "type": "string",
+          "enum": [
+            "still_covered",
+            "amend",
+            "resubmit"
+          ]
+        },
+        "rationale": {
+          "type": "string"
+        }
+      }
+    },
+    "payload_change_order_opened": {
+      "type": "object",
+      "required": [
+        "title"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "baseline_id": {
+          "type": "string"
+        },
+        "scope_summary": {
+          "type": "string"
+        },
+        "source_diff_ref": {
+          "type": "string"
+        },
+        "affected_entities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "potential",
+            "open"
+          ]
+        }
+      }
+    },
+    "payload_change_order_approved": {
+      "type": "object",
+      "properties": {
+        "approval_note": {
+          "type": "string"
+        }
+      }
     }
   },
   "allOf": [
@@ -1950,6 +2315,198 @@
         "properties": {
           "payload": {
             "$ref": "#/$defs/payload_checkpoint_sealed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "stage.transitioned"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_stage_transitioned"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "option_set.down_selected"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_option_set_down_selected"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "asset.renamed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_asset_renamed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "asset.replaced"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_asset_replaced"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "asset.rerated"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_asset_rerated"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "asset.decommissioned"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_asset_decommissioned"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "finding.opened"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_finding_opened"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "finding.fix_submitted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_finding_fix_submitted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "finding.accepted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_finding_accepted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "approval.dispositioned"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_approval_dispositioned"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "change_order.opened"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_change_order_opened"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "change_order.approved"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_change_order_approved"
           }
         }
       }

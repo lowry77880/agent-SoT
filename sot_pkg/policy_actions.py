@@ -138,6 +138,7 @@ ANY_PRINCIPAL_REASONS = {
     "asset.renamed": "History-preserving tag update on an immutable asset_id; prior tags remain in aliases[] and all references follow the asset.",
     "asset.replaced": "Records physical serial replacement while keeping serial-bound certificates tied to the retired serial and flagging missing new-serial evidence.",
     "asset.rerated": "Records a change-request-backed design rerate and automatically flags dependent calculations, proofs, and approvals as suspect.",
+    "asset.decommissioned": "History-preserving closure disposition; default template requires a token-bound human, while INV-17 allows project policy to delegate (e.g. contributor under an approved CO).",
     "finding.opened": "Any participant must be able to open an inspection finding with opening evidence; closure still requires an independent human reviewer.",
     "finding.fix_submitted": "Submits corrective-action evidence for an open finding; acceptance remains restricted to an independent token-bound human reviewer.",
     "change_order.opened": "Opens a potential or draft change order for post-freeze scope; post-freeze edits remain blocked until a token-bound human approves it.",

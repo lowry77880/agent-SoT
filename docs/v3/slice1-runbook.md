@@ -372,47 +372,91 @@ python3 sot.py --root <store> view diff-since-viewed PID-001 --from-milestone IF
 
 ## 8. Phase 3 — Lifecycle, Asset Continuity, Findings, Regulator Approvals & Handover (Toy Sample)
 
-Use the synthetic helper `fixtures/v3/toy/build_toy_phase3_store.py` to exercise the full physical engineering lifecycle on a small generic store:
+All Phase 3 command groups (`stage`, `option-set`, `asset`, `finding`, `approval`, `change-order`, `status`) appear in `python3 sot.py --help` and support group help (for example `python3 sot.py asset --help`). Every Phase 3 event type exposes its payload schema via `python3 sot.py schema --event <type>`.
+
+### Lifecycle stage & project-phase mapping
+
+Canonical stages (`V3_LIFECYCLE_STAGES`) accept common project-phase aliases on `stage transition --to`:
+
+| Canonical stage | Accepted aliases |
+|---|---|
+| `concept` | `pre_feed`, `fel1`, `fel2`, `select`, `feasibility` |
+| `design` | `feed`, `fel3`, `detailed_design`, `detail_design`, `engineering` |
+| `specified` | `spec`, `datasheet` |
+| `purchased` | `procurement`, `purchasing` |
+| `as_built` | `construction`, `fabrication`, `installation`, `commissioning` |
+| `as_operated` | `operations`, `operating`, `ops` |
+| `decommissioned` | `decommissioning`, `closure`, `abandonment`, `demolition` |
+
+### Post-freeze edit rule (handover / contract freeze)
+
+After a two-party signed `handover_freeze` or `contract_freeze`:
+- **Engineering baseline mutations** (`pid add/edit/remove`, `propose entity.revised`, `asset rename/replace/rerate/decommission`, requirement edits/agreement) require an **approved** `change_order` passed via `--change-order` (or `--change-request`), and the CO linkage is recorded on the change order and target entity version snapshot.
+- **Additive operational & source records** are allowed without a CO: `as_operated`-only stage readings, inspection findings (`finding open/submit-fix/accept`), evidence/governance records, and registering new controlled-source revisions (`source register`) so `source diff` can flag potential change orders.
+
+### Verified toy walkthrough
+
+Use `fixtures/v3/toy/build_toy_phase3_store.py` to exercise the Phase 3 CLI on a clean generic store:
 
 ```bash
 # 1. Initialize a clean v3 store in concept stage with toy token-bound principals
 python3 fixtures/v3/toy/build_toy_phase3_store.py /tmp/toy-p3
 PFILE=/tmp/toy-p3/principals.json
 
-# 2. Inspect lifecycle stage and transition concept -> design (token-bound human required)
+# 2. Inspect CLI help, event payload schema, and lifecycle stage map; transition concept -> design (using 'feed' alias)
+python3 sot.py --help
+python3 sot.py asset --help
+python3 sot.py --root /tmp/toy-p3 schema --event asset.rerated
 python3 sot.py --root /tmp/toy-p3 stage status
 python3 sot.py --root /tmp/toy-p3 --principals-file "$PFILE" --principal-token tok-owner-phase3 \
-  stage transition project.toy_phase3_v3 --to design --role admin --rationale "Gate 2 approved"
+  stage transition project.toy_phase3_v3 --to feed --role admin --rationale "Gate 2 approved"
 
-# 3. Create an equipment asset, rename its tag (immutable asset_id preserved), and replace its serial
+# 3. Create an equipment asset and rename its tag (immutable asset_id preserved; prior version immutable; old tag indexed as exact alias)
 python3 sot.py --root /tmp/toy-p3 --principals-file "$PFILE" --principal-token tok-agent-phase3 \
   pid add equipment.p101 --kind equipment --tag P-101 --sheet PID-001 \
   --data '{"asset_id":"asset.00101","serial_number":"SN-1001"}' --role contributor --actor design-agent
 python3 sot.py --root /tmp/toy-p3 --principals-file "$PFILE" --principal-token tok-agent-phase3 \
   asset rename equipment.p101 --new-tag P-101A --role contributor --rationale "Train A split"
-python3 sot.py --root /tmp/toy-p3 --principals-file "$PFILE" --principal-token tok-agent-phase3 \
-  asset replace equipment.p101 --old-serial SN-1001 --new-serial SN-2045 --role contributor --rationale "Spare pump installed"
 
-# 4. Run the inspection finding lifecycle (open -> fix_submitted -> accepted by independent human reviewer)
+# 4. Run the inspection finding lifecycle with multiple fix evidence artifacts and independent human reviewer acceptance
 python3 sot.py --root /tmp/toy-p3 --principals-file "$PFILE" --principal-token tok-agent-phase3 \
   finding open finding.f01 --target equipment.p101 --claim "Seal weep observed" \
   --evidence-artifact '{"sha256":"aaa111","uri":"file://open.jpg"}' --role contributor --rationale "Field walkdown"
 python3 sot.py --root /tmp/toy-p3 --principals-file "$PFILE" --principal-token tok-contractor-phase3 \
-  finding submit-fix finding.f01 --summary "Mechanical seal replaced" \
-  --evidence-artifact '{"sha256":"bbb222","uri":"file://fix.jpg"}' --role contributor --rationale "Seal replaced"
+  finding submit-fix finding.f01 --summary "Mechanical seal replaced and leak tested" \
+  --evidence-artifact '{"sha256":"bbb222","uri":"file://fix.jpg"}' \
+  --evidence-artifact '{"sha256":"ccc333","uri":"file://leaktest.pdf"}' \
+  --role contributor --rationale "Seal replaced"
 python3 sot.py --root /tmp/toy-p3 --principals-file "$PFILE" --principal-token tok-reviewer-phase3 \
   finding accept finding.f01 --role reviewer --rationale "Verified dry seal"
 
-# 5. Inspect expiry, finding, approval, replacement-certificate, and freeze alerts
+# 5. Create and two-party sign a handover freeze, then authorize and apply a post-freeze edit under an approved CO
+python3 sot.py --root /tmp/toy-p3 --principals-file "$PFILE" --principal-token tok-owner-phase3 \
+  baseline create baseline.ho1 --freeze-kind handover_freeze --required-parties contractor,owner \
+  --role admin --actor alice.owner --rationale "Handover freeze"
+python3 sot.py --root /tmp/toy-p3 --principals-file "$PFILE" --principal-token tok-contractor-phase3 \
+  baseline sign baseline.ho1 --party contractor --role contributor --actor carol.contractor --rationale "Contractor sign"
+python3 sot.py --root /tmp/toy-p3 --principals-file "$PFILE" --principal-token tok-owner-phase3 \
+  baseline sign baseline.ho1 --party owner --role admin --actor alice.owner --rationale "Owner sign"
+python3 sot.py --root /tmp/toy-p3 --principals-file "$PFILE" --principal-token tok-agent-phase3 \
+  change-order open change_order.co1 --title "Post-handover update" --baseline baseline.ho1 \
+  --role contributor --rationale "Post-freeze scope"
+python3 sot.py --root /tmp/toy-p3 --principals-file "$PFILE" --principal-token tok-owner-phase3 \
+  change-order approve change_order.co1 --role admin --actor alice.owner --rationale "Approved"
+python3 sot.py --root /tmp/toy-p3 --principals-file "$PFILE" --principal-token tok-agent-phase3 \
+  pid edit equipment.p101 --data '{"notes":"Updated under CO-1"}' --change-order change_order.co1 \
+  --role contributor --actor design-agent --rationale "Apply CO-1"
+
+# 6. Inspect operational alerts and run strict validation (0 errors, 0 warnings)
 python3 sot.py --root /tmp/toy-p3 status alerts
-python3 sot.py --root /tmp/toy-p3 validate
+python3 sot.py --root /tmp/toy-p3 validate --strict --json
 ```
 
 Additional Phase 3 commands (also exposed via MCP tools on v3 stores):
-- `option-set down-select <id> --selected <opt> --rejected '<json>'` — record concept down-selection and preserve losing options as `rejected_alternative` records.
-- `asset rerate <id> --updates '<json>' --change-request <cr>` — governed design rerate that flags dependent calculations, proofs, and approvals as suspect.
-- `asset decommission <id> --disposition <removed|left_in_place_inerted|left_in_place_buried|transferred>` — record closure disposition (left-in-place assets require isolation points, residual inventory, and regulatory sign-off evidence before `decommissioning_freeze`).
+- `option-set down-select <id> --selected <opt> --rejected '<json>'` — record concept down-selection and preserve losing options as complete, readable `rejected_alternative` records.
+- `asset replace <id> --old-serial <old> --new-serial <new>` — record serial replacement; certificate hashes bound to retired serials cannot be reused on replacement serials, and registering a genuinely new cert clears the `missing_replacement_cert` alert.
+- `asset rerate <id> --updates '<json>' --change-request <cr>` — validates the CR/CO exists (and is approved when required), flags dependent calculations/proofs suspect, and re-evaluates linked regulator approval conditions with unit-aware comparison.
+- `asset decommission <id> --disposition <removed|left_in_place_inerted|left_in_place_buried|transferred>` — default template requires a token-bound human; project policy (`policy update`, INV-17) may delegate decommissioning authority (for example to a contributor under an approved CO). Left-in-place assets require isolation points, residual inventory, and regulatory sign-off evidence before `decommissioning_freeze`.
 - `approval disposition <id> --disposition <still_covered|amend|resubmit>` — token-bound human disposition when a design change exceeds an approval's deterministic `approval_conditions[]`.
-- `change-order open <id> --title <txt> --baseline <bl>` / `change-order approve <id>` — authorize post-freeze edits after a two-party signed `handover_freeze` or `contract_freeze`.
 
 Scenario-level test material and detailed evaluation reports are kept in a separate development repository.

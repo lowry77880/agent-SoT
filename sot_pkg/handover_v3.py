@@ -5,7 +5,8 @@ from .approvals_v3 import unsettled_approvals
 from .asset_lineage import incomplete_decommissioned_assets, missing_replacement_certs
 from .core import SotError
 from .findings_v3 import open_findings
-from .lifecycle_v3 import bump_entity_version
+from .lifecycle_v3 import bump_entity_version, make_initial_entity
+from .stages import is_stage_envelope
 from .v3_registry import is_v3_store
 
 FREEZE_LOCK_KINDS = frozenset({"handover_freeze", "contract_freeze"})
@@ -26,7 +27,8 @@ POST_FREEZE_GATED_EVENTS = frozenset({
     "pid.removed",
 })
 
-# Entity kinds that represent governance/evidence/change-order records and may be created post-freeze without a CO.
+# Entity kinds that represent governance, evidence, operational findings, or controlled source revisions
+# and may be created or updated post-freeze without a change order (e.g. registering a client Rev B for source diff).
 POST_FREEZE_EXEMPT_KINDS = frozenset({
     "change_order",
     "change_request",
@@ -37,6 +39,68 @@ POST_FREEZE_EXEMPT_KINDS = frozenset({
     "approval",
     "issue",
 })
+
+OPERATIONAL_READING_KEYS = frozenset({
+    "as_operated_readings",
+    "operating_readings",
+    "operational_readings",
+    "operational_log",
+    "operating_history",
+})
+
+
+def extract_change_order_id(ev):
+    """Extract a referenced change_order ID from payload or top-level event fields."""
+    p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+    for candidate in (
+        p.get("change_order"),
+        p.get("change_request_ref"),
+        p.get("change_request"),
+        ev.get("change_order"),
+        ev.get("change_request_ref"),
+        ev.get("change_request"),
+    ):
+        s = str(candidate or "").strip()
+        if s:
+            return s
+    return ""
+
+
+def _is_as_operated_only_revision(ev, sim_ents):
+    """Return True if an entity.revised event only records additive as_operated operational data."""
+    if ev.get("type") != "entity.revised":
+        return False
+    p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+    if str(p.get("stage") or "").strip().lower() == "as_operated":
+        return True
+    data = p.get("data")
+    if not isinstance(data, dict) or not data:
+        return False
+    existing = (sim_ents.get(ev.get("subject")) or {}).get("data") or {}
+    for k, v in data.items():
+        if k in OPERATIONAL_READING_KEYS:
+            continue
+        if is_stage_envelope(v):
+            new_stages = v.get("stages") or {}
+            old_v = existing.get(k)
+            old_stages = (old_v.get("stages") or {}) if is_stage_envelope(old_v) else {}
+            changed_stages = [
+                sk for sk, sv in new_stages.items()
+                if old_stages.get(sk) != sv
+            ]
+            removed_stages = [sk for sk in old_stages if sk not in new_stages]
+            if removed_stages:
+                return False
+            if not changed_stages or all(sk == "as_operated" for sk in changed_stages):
+                # Do not allow silently changing governing away from design/as_built without CO
+                old_gov = old_v.get("governing") if is_stage_envelope(old_v) else None
+                new_gov = v.get("governing")
+                if old_gov and new_gov and new_gov != old_gov and new_gov != "as_operated":
+                    return False
+                continue
+            return False
+        return False
+    return True
 
 
 def active_frozen_baselines(st):
@@ -130,12 +194,25 @@ def check_handover_and_co_events(base_st, sealed_list, mdoc=None):
                     )
             continue
 
-        # Post-freeze guard on engineering mutations
+        # Post-freeze guard on engineering baseline mutations.
+        # Documented rule:
+        #   - Additive governance/evidence/finding/source-document records (POST_FREEZE_EXEMPT_KINDS)
+        #     and as_operated-only operational readings are allowed without a CO.
+        #   - Engineering baseline mutations (design/as_built/P&ID/requirements/assets) require an approved CO.
         if frozen_bls and t in POST_FREEZE_GATED_EVENTS:
-            if t == "entity.created" and p.get("kind") in POST_FREEZE_EXEMPT_KINDS:
-                sim_ents[sid] = {"id": sid, "kind": p.get("kind"), "data": copy.deepcopy(p.get("data") or {})}
+            existing_kind = (sim_ents.get(sid) or {}).get("kind")
+            eff_kind = p.get("kind") or existing_kind
+            if t in ("entity.created", "entity.revised") and eff_kind in POST_FREEZE_EXEMPT_KINDS:
+                if t == "entity.created":
+                    sim_ents[sid] = {"id": sid, "kind": eff_kind, "data": copy.deepcopy(p.get("data") or {})}
+                elif sid in sim_ents:
+                    sim_ents[sid].setdefault("data", {}).update(copy.deepcopy(p.get("data") or {}))
                 continue
-            co_id = str(p.get("change_order") or ev.get("change_request") or "").strip()
+            if _is_as_operated_only_revision(ev, sim_ents):
+                if sid in sim_ents:
+                    sim_ents[sid].setdefault("data", {}).update(copy.deepcopy(p.get("data") or {}))
+                continue
+            co_id = extract_change_order_id(ev)
             co_ent = sim_ents.get(co_id) if co_id else None
             if not co_ent or co_ent.get("kind") != "change_order" or (co_ent.get("data") or {}).get("status") != "approved":
                 bl_names = ", ".join(b["baseline_id"] for b in frozen_bls)
@@ -143,6 +220,41 @@ def check_handover_and_co_events(base_st, sealed_list, mdoc=None):
                     f"[INV-06.frozen_store_requires_change_order] store is frozen by {bl_names}; "
                     f"event '{t}' on '{sid}' requires an approved change_order"
                 )
+            if t == "entity.created":
+                sim_ents[sid] = {"id": sid, "kind": eff_kind, "data": copy.deepcopy(p.get("data") or {})}
+            elif t == "entity.revised" and sid in sim_ents:
+                sim_ents[sid].setdefault("data", {}).update(copy.deepcopy(p.get("data") or {}))
+
+
+def record_change_order_linkage(st, ev):
+    """Record CO linkage on state, on the change_order entity, and on the target entity's latest version snapshot."""
+    co_id = extract_change_order_id(ev)
+    if not co_id:
+        return
+    ents = st.get("entities") or {}
+    co_ent = ents.get(co_id)
+    if not co_ent or co_ent.get("kind") != "change_order":
+        return
+    ev_id = ev.get("event_id")
+    if ev_id:
+        links = st.setdefault("co_links", {}).setdefault(co_id, [])
+        if ev_id not in links:
+            links.append(ev_id)
+        co_data = copy.deepcopy(co_ent.get("data") or {})
+        co_ent["data"] = co_data
+        applied = co_data.setdefault("applied_events", [])
+        if ev_id not in applied:
+            applied.append(ev_id)
+        sid = ev.get("subject")
+        if sid and sid != co_id:
+            affected = co_data.setdefault("affected_entities", [])
+            if sid not in affected:
+                affected.append(sid)
+            tgt = ents.get(sid)
+            if isinstance(tgt, dict) and "versions" in tgt:
+                vkey = str(tgt.get("version", ""))
+                if vkey in tgt["versions"] and isinstance(tgt["versions"][vkey], dict):
+                    tgt["versions"][vkey]["change_order"] = co_id
 
 
 def apply_handover_co_event(st, ev):
@@ -153,28 +265,28 @@ def apply_handover_co_event(st, ev):
     ents = st.setdefault("entities", {})
 
     if t == "change_order.opened":
-        ents[sid] = {
-            "id": sid,
-            "kind": "change_order",
+        co_data = {
             "title": str(p.get("title") or sid),
-            "version": 1,
-            "status": "Draft",
-            "data": {
-                "title": str(p.get("title") or sid),
-                "baseline_id": str(p.get("baseline_id") or "").strip() or None,
-                "scope_summary": str(p.get("scope_summary") or ev.get("rationale") or "").strip(),
-                "source_diff_ref": p.get("source_diff_ref"),
-                "affected_entities": list(p.get("affected_entities") or []),
-                "status": str(p.get("status") or "potential"),
-                "opened_by": ev.get("actor"),
-                "opened_at": ev.get("timestamp"),
-                "approved_by": None,
-                "approved_at": None,
-            },
-            "versions": {"1": {"data": {"status": str(p.get("status") or "potential")}}},
-            "provenance": {"actor": ev.get("actor"), "role": ev.get("role"), "event_id": ev.get("event_id")},
-            "history": [ev.get("event_id")],
+            "baseline_id": str(p.get("baseline_id") or "").strip() or None,
+            "scope_summary": str(p.get("scope_summary") or ev.get("rationale") or "").strip(),
+            "source_diff_ref": p.get("source_diff_ref"),
+            "affected_entities": list(p.get("affected_entities") or []),
+            "applied_events": [],
+            "status": str(p.get("status") or "potential"),
+            "opened_by": ev.get("actor"),
+            "opened_at": ev.get("timestamp"),
+            "approved_by": None,
+            "approved_at": None,
         }
+        ents[sid] = make_initial_entity(
+            sid,
+            "change_order",
+            str(p.get("title") or sid),
+            "Draft",
+            co_data,
+            ev,
+            refs=[],
+        )
         return True
 
     if t == "change_order.approved":
@@ -182,7 +294,8 @@ def apply_handover_co_event(st, ev):
         if not ent:
             st.setdefault("errors", []).append(f"{ev.get('event_id')}: change_order.approved for unknown '{sid}'")
             return True
-        d = ent.setdefault("data", {})
+        d = copy.deepcopy(ent.get("data") or {})
+        ent["data"] = d
         d["status"] = "approved"
         d["approved_by"] = ev.get("actor")
         d["approved_at"] = ev.get("timestamp")

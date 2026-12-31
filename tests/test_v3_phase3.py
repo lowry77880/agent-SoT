@@ -436,13 +436,20 @@ class TestV3Phase3(unittest.TestCase):
                 "inputs": [{"selector": "equipment.v301"}],
             },
         })
+        # Register change_request entity first (Defect 5: rerate validates CR exists)
+        self._commit({
+            "type": "entity.created", "subject": "cr.042",
+            "actor": "design-agent", "role": "contributor", "rationale": "Open MOC-042 for V-301 rerate",
+            "evidence": [{"kind": "statement", "ref": "MOC-042"}],
+            "payload": {"kind": "change_request", "title": "MOC-042 V-301 Rerate", "data": {"cr_status": "proposed", "targets": ["equipment.v301"]}},
+        })
         # Governed rerate succeeds, archives prior design, keeps as_operated untouched, and flags dependent calc suspect
         self._commit({
             "type": "asset.rerated", "subject": "equipment.v301",
             "actor": "design-agent", "role": "contributor", "rationale": "MOC-042 pressure rerate",
-            "change_request": "CR-042",
+            "change_request": "cr.042",
             "evidence": [],
-            "payload": {"design_updates": {"design_pressure": 14}, "justification": "MOC-042 thickness verified", "change_request": "CR-042"},
+            "payload": {"design_updates": {"design_pressure": 14}, "justification": "MOC-042 thickness verified", "change_request": "cr.042"},
         })
         st_after = core.cached_state()
         v301 = st_after["entities"]["equipment.v301"]["data"]

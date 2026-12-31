@@ -53,6 +53,7 @@ def _attach_opt_fields(ev, evidence_raw=None, change_request=None):
     if evidence_raw:
         ev["evidence"] = parse_evidence_arg(evidence_raw)
     if change_request:
+        ev.setdefault("payload", {})["change_request_ref"] = change_request
         ev["change_request_ref"] = change_request
 
 
@@ -530,7 +531,7 @@ def _add_common_write_args(p):
     p.add_argument("--role", default="contributor")
     p.add_argument("--actor")
     p.add_argument("--rationale")
-    p.add_argument("--change-request")
+    p.add_argument("--change-request", "--change-order", dest="change_request")
     p.add_argument("--evidence", action="append", help="optional evidence 'kind:ref' (repeatable)")
     p.add_argument("--dry-run", action="store_true")
 

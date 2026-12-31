@@ -73,6 +73,25 @@ def cmd_baseline(a):
         }
         if cc_obj:
             payload["change_control"] = cc_obj
+        if getattr(a, "freeze_kind", None):
+            payload["freeze_kind"] = a.freeze_kind
+        req_parties = _csv_list(getattr(a, "required_parties", None))
+        if req_parties:
+            payload["required_parties"] = req_parties
+        raw_bs = getattr(a, "bound_sources", None)
+        if raw_bs:
+            s_bs = str(raw_bs).strip()
+            if s_bs.startswith("["):
+                payload["bound_sources"] = json.loads(s_bs)
+            else:
+                bs_list = []
+                for tok in _csv_list(s_bs):
+                    if "@" in tok:
+                        d_id, rev = tok.split("@", 1)
+                        bs_list.append({"doc_id": d_id.strip(), "revision": rev.strip()})
+                    else:
+                        bs_list.append({"doc_id": tok})
+                payload["bound_sources"] = bs_list
         ev = {
             "type": "baseline.created",
             "subject": bid,

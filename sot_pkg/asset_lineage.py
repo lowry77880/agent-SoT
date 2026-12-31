@@ -2,9 +2,9 @@
 import copy
 
 from .core import SotError
+from .lifecycle_v3 import bump_entity_version
 from .pid_graph import entity_tag, is_pid_deleted
 from .stages import is_stage_envelope, make_stage_entry
-from .lifecycle_v3 import bump_entity_version
 from .v3_registry import is_v3_store
 
 DECOMMISSION_DISPOSITIONS = (
@@ -24,6 +24,15 @@ def asset_id_of(ent):
     return str(d.get("asset_id") or ent.get("id") or "").strip() or None
 
 
+def _evidence_sha256(edata):
+    if not isinstance(edata, dict):
+        return ""
+    art = edata.get("artifact")
+    if isinstance(art, dict) and str(art.get("sha256") or "").strip():
+        return str(art["sha256"]).strip()
+    return str(edata.get("sha256") or "").strip()
+
+
 def _serial_bound_evidence_ids(st, aid, serial):
     out = []
     for eid, ent in (st.get("entities") or {}).items():
@@ -38,6 +47,65 @@ def _serial_bound_evidence_ids(st, aid, serial):
                     and str(b.get("serial_number") or "") == str(serial)):
                 out.append(eid)
     return out
+
+
+def _retired_serial_hashes(sim_ents, aid, exclude_serial=None):
+    """Return {sha256: (evidence_id, serial_number)} for certificates bound to retired/other serials of aid."""
+    retired = set()
+    for ent in sim_ents.values():
+        if asset_id_of(ent) == str(aid):
+            for rs in ((ent.get("data") or {}).get("retired_serials") or []):
+                if isinstance(rs, dict) and rs.get("serial_number"):
+                    retired.add(str(rs["serial_number"]))
+                elif isinstance(rs, str) and rs.strip():
+                    retired.add(rs.strip())
+    hashes = {}
+    for eid, ent in sim_ents.items():
+        if ent.get("kind") != "evidence":
+            continue
+        edata = ent.get("data") or {}
+        sha = _evidence_sha256(edata)
+        if not sha:
+            continue
+        for b in (edata.get("bindings") or []):
+            if not isinstance(b, dict) or b.get("kind") != "asset_serial":
+                continue
+            if str(b.get("asset_id") or "") != str(aid):
+                continue
+            bser = str(b.get("serial_number") or "")
+            if not bser or (exclude_serial is not None and bser == str(exclude_serial)):
+                continue
+            if bser in retired or exclude_serial is not None:
+                hashes[sha] = (eid, bser)
+    return hashes
+
+
+def _policy_governs_decommission(policy):
+    """Return True when an enforced project policy explicitly governs asset.decommissioned or remove."""
+    if not isinstance(policy, dict) or str(policy.get("mode", "off")).lower() != "enforce":
+        return False
+    for r in (policy.get("rules") or []):
+        if not isinstance(r, dict):
+            continue
+        acts = r.get("actions") or []
+        if isinstance(acts, str):
+            acts = [acts]
+        for a in acts:
+            if str(a).strip() in ("asset.decommissioned", "asset.*", "remove"):
+                return True
+    return False
+
+
+def _has_enforcing_change_control(base_st):
+    for bl in (base_st.get("baselines") or {}).values():
+        if isinstance(bl, dict):
+            cc = bl.get("change_control")
+            if isinstance(cc, dict) and str(cc.get("mode") or "").lower() == "enforce":
+                return True
+    pol = base_st.get("policy")
+    if isinstance(pol, dict) and (pol.get("require_approved_cr") or pol.get("require_approved_cr_for_rerate")):
+        return True
+    return False
 
 
 def missing_replacement_certs(st):
@@ -79,10 +147,12 @@ def incomplete_decommissioned_assets(st):
 
 
 def check_asset_events(base_st, sealed_list, mdoc=None):
-    """Commit-gate checks for asset continuity events and immutable asset_id."""
+    """Commit-gate checks for asset continuity events, certificate hash reuse, CR validation, and immutable asset_id."""
     if not is_v3_store(base_st, mdoc):
         return
     sim_ents = copy.deepcopy(base_st.get("entities") or {})
+    enforcing_cc = _has_enforcing_change_control(base_st)
+    policy = base_st.get("policy")
 
     for ev in sealed_list:
         t = ev.get("type")
@@ -102,6 +172,24 @@ def check_asset_events(base_st, sealed_list, mdoc=None):
                     )
                 ent.setdefault("data", {}).update(copy.deepcopy(new_data))
         elif t == "entity.created":
+            if p.get("kind") == "evidence":
+                edata = p.get("data") if isinstance(p.get("data"), dict) else {}
+                sha = _evidence_sha256(edata)
+                if sha:
+                    for b in (edata.get("bindings") or []):
+                        if not isinstance(b, dict) or b.get("kind") != "asset_serial":
+                            continue
+                        baid = str(b.get("asset_id") or "").strip()
+                        bser = str(b.get("serial_number") or "").strip()
+                        if baid and bser:
+                            prior = _retired_serial_hashes(sim_ents, baid, exclude_serial=bser)
+                            if sha in prior:
+                                old_eid, old_ser = prior[sha]
+                                raise SotError(
+                                    f"[INV-08.certificate_hash_reused] evidence '{sid}' cannot bind certificate hash "
+                                    f"'{sha}' to serial '{bser}' on asset '{baid}': hash is already bound to "
+                                    f"retired/prior serial '{old_ser}' ({old_eid})"
+                                )
             sim_ents[sid] = {"id": sid, "kind": p.get("kind"), "data": copy.deepcopy(p.get("data") or {})}
 
         elif t == "asset.renamed":
@@ -140,7 +228,10 @@ def check_asset_events(base_st, sealed_list, mdoc=None):
                 )
             if old_serial and new_serial == old_serial:
                 raise SotError(f"[INV-08.same_serial] asset.replaced new_serial '{new_serial}' must differ from old_serial")
-            ent.setdefault("data", {})["serial_number"] = new_serial
+            d = ent.setdefault("data", {})
+            if old_serial:
+                d.setdefault("retired_serials", []).append({"serial_number": old_serial})
+            d["serial_number"] = new_serial
 
         elif t == "asset.rerated":
             ent = sim_ents.get(sid)
@@ -154,15 +245,43 @@ def check_asset_events(base_st, sealed_list, mdoc=None):
             justification = str(p.get("justification") or ev.get("rationale") or "").strip()
             if not justification:
                 raise SotError(f"[INV-08.missing_justification] asset.rerated on '{sid}' requires justification")
-            cr = str(p.get("change_request") or ev.get("change_request") or "").strip()
+            cr = str(
+                p.get("change_request") or ev.get("change_request")
+                or p.get("change_order") or ev.get("change_order") or ""
+            ).strip()
             if not cr:
                 raise SotError(f"[INV-08.change_request_required] asset.rerated on '{sid}' requires a change_request")
+            cr_ent = sim_ents.get(cr)
+            if not cr_ent or cr_ent.get("kind") not in ("change_request", "change_order"):
+                raise SotError(
+                    f"[INV-08.unknown_change_request] asset.rerated change_request '{cr}' "
+                    "does not exist as a registered change_request or change_order entity"
+                )
+            if cr_ent.get("kind") == "change_request":
+                cr_status = str((cr_ent.get("data") or {}).get("cr_status") or "proposed").lower()
+                if cr_status in ("rejected", "closed"):
+                    raise SotError(
+                        f"[INV-08.change_request_not_active] change_request '{cr}' is '{cr_status}' and cannot authorize rerate"
+                    )
+                if enforcing_cc and cr_status not in ("approved", "implemented"):
+                    raise SotError(
+                        f"[INV-08.change_request_not_approved] change_request '{cr}' has status '{cr_status}'; "
+                        "approved change_request required by project policy / change control"
+                    )
+            elif cr_ent.get("kind") == "change_order":
+                co_status = str((cr_ent.get("data") or {}).get("status") or "potential").lower()
+                if co_status != "approved":
+                    raise SotError(
+                        f"[INV-08.change_order_not_approved] change_order '{cr}' has status '{co_status}'; "
+                        "approved change_order required to authorize rerate"
+                    )
 
         elif t == "asset.decommissioned":
-            if not is_human:
+            # INV-17: project policy governs decommission authority; default template requires token-bound human
+            if not _policy_governs_decommission(policy) and not is_human:
                 raise SotError(
                     f"[INV-08.human_decommission_required] asset.decommissioned on '{sid}' "
-                    "requires a token-bound human principal"
+                    "requires a token-bound human principal under default policy (configure project policy per INV-17 to delegate)"
                 )
             ent = sim_ents.get(sid)
             if not ent or is_pid_deleted(ent):
@@ -194,7 +313,8 @@ def apply_asset_event(st, ev):
         if not ent:
             st.setdefault("errors", []).append(f"{ev.get('event_id')}: asset.renamed for unknown '{sid}'")
             return True
-        d = ent.setdefault("data", {})
+        d = copy.deepcopy(ent.get("data") or {})
+        ent["data"] = d
         d.setdefault("asset_id", sid)
         old_tag = entity_tag(ent)
         new_tag = str(p.get("new_tag") or "").strip()
@@ -222,7 +342,8 @@ def apply_asset_event(st, ev):
         if not ent:
             st.setdefault("errors", []).append(f"{ev.get('event_id')}: asset.replaced for unknown '{sid}'")
             return True
-        d = ent.setdefault("data", {})
+        d = copy.deepcopy(ent.get("data") or {})
+        ent["data"] = d
         aid = d.setdefault("asset_id", sid)
         old_serial = str(p.get("old_serial") or d.get("serial_number") or "").strip()
         new_serial = str(p.get("new_serial") or "").strip()
@@ -238,7 +359,6 @@ def apply_asset_event(st, ev):
             d["manufacturer"] = p["manufacturer"]
         if p.get("model"):
             d["model"] = p["model"]
-        # Mark vv_results citing old_serial certificates as suspect (certs stay bound to old_serial!)
         old_certs = set(_serial_bound_evidence_ids(st, aid, old_serial)) if old_serial else set()
         if old_certs:
             for vv in (ent.get("vv_results") or {}).values():
@@ -265,7 +385,8 @@ def apply_asset_event(st, ev):
         if not ent:
             st.setdefault("errors", []).append(f"{ev.get('event_id')}: asset.rerated for unknown '{sid}'")
             return True
-        d = ent.setdefault("data", {})
+        d = copy.deepcopy(ent.get("data") or {})
+        ent["data"] = d
         d.setdefault("asset_id", sid)
         updates = copy.deepcopy(p.get("design_updates") or {})
         prior = {}
@@ -276,21 +397,21 @@ def apply_asset_event(st, ev):
                 d[k]["governing"] = "design"
             else:
                 d[k] = v
+        cr_ref = p.get("change_request") or ev.get("change_request") or p.get("change_order") or ev.get("change_order")
         d.setdefault("rerate_history", []).append({
             "event_id": ev.get("event_id"),
             "timestamp": ev.get("timestamp"),
             "actor": ev.get("actor"),
-            "change_request": p.get("change_request") or ev.get("change_request"),
+            "change_request": cr_ref,
             "justification": p.get("justification") or ev.get("rationale"),
             "prior_design": prior,
             "new_design": updates,
         })
         d.setdefault("asset_history", []).append({
             "event_type": t, "event_id": ev.get("event_id"), "timestamp": ev.get("timestamp"),
-            "fields": sorted(updates.keys()), "change_request": p.get("change_request") or ev.get("change_request"),
+            "fields": sorted(updates.keys()), "change_request": cr_ref,
             "actor": ev.get("actor"), "rationale": ev.get("rationale"),
         })
-        # Mark dependent proofs and calcs suspect
         for vv in (ent.get("vv_results") or {}).values():
             vv["v3_suspect"] = True
             vv["v3_suspect_reason"] = f"asset {sid} rerated ({ev.get('event_id')})"
@@ -303,7 +424,6 @@ def apply_asset_event(st, ev):
                     calc["suspect"] = True
                     calc["suspect_reason"] = f"asset {sid} rerated ({ev.get('event_id')})"
         bump_entity_version(ent, ev)
-        # Re-evaluate regulator approvals against new design values
         from .approvals_v3 import evaluate_approvals_for_entity_change
         evaluate_approvals_for_entity_change(st, sid, ev)
         return True
@@ -313,7 +433,8 @@ def apply_asset_event(st, ev):
         if not ent:
             st.setdefault("errors", []).append(f"{ev.get('event_id')}: asset.decommissioned for unknown '{sid}'")
             return True
-        d = ent.setdefault("data", {})
+        d = copy.deepcopy(ent.get("data") or {})
+        ent["data"] = d
         d.setdefault("asset_id", sid)
         d["lifecycle_stage"] = "decommissioned"
         d["decommissioning"] = {
@@ -344,7 +465,14 @@ def apply_asset_evidence_post_event(st, ev):
     if p.get("kind") != "evidence":
         return
     edata = p.get("data") if isinstance(p.get("data"), dict) else {}
-    etype = str(edata.get("evidence_type") or "")
+    etypes = set()
+    for k in ("evidence_type", "cert_type"):
+        v = str(edata.get(k) or "").strip()
+        if v:
+            etypes.add(v)
+    for ct in (edata.get("satisfies_cert_types") or []):
+        if str(ct or "").strip():
+            etypes.add(str(ct).strip())
     for b in (edata.get("bindings") or []):
         if not isinstance(b, dict) or b.get("kind") != "asset_serial":
             continue
@@ -354,8 +482,13 @@ def apply_asset_evidence_post_event(st, ev):
             d = ent.get("data") or {}
             if asset_id_of(ent) == baid and str(d.get("serial_number") or "") == bser:
                 missing = list(d.get("missing_serial_certs") or [])
-                if etype in missing:
-                    missing.remove(etype)
-                elif missing and not etype:
-                    missing.clear()
-                d["missing_serial_certs"] = missing
+                if not missing:
+                    continue
+                if etypes:
+                    new_missing = [m for m in missing if m not in etypes]
+                else:
+                    new_missing = []
+                if new_missing != missing:
+                    d_copy = copy.deepcopy(d)
+                    ent["data"] = d_copy
+                    d_copy["missing_serial_certs"] = new_missing

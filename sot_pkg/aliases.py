@@ -48,6 +48,8 @@ def entity_aliases(entity):
             if isinstance(tv, str) and tv.strip():
                 sources.append(tv)
     for raw in sources:
+        if isinstance(raw, dict):
+            raw = raw.get("tag") or raw.get("alias") or raw.get("name")
         if isinstance(raw, str) and raw.strip():
             norm = normalize_alias_term(raw)
             if norm not in seen:

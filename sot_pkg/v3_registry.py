@@ -115,7 +115,7 @@ def extend_v3_authority_table(tbl, make_rule, all_scopes):
     tbl[("asset.renamed", "store")] = make_rule(principal="any")
     tbl[("asset.replaced", "store")] = make_rule(principal="any")
     tbl[("asset.rerated", "store")] = make_rule(principal="any")
-    tbl[("asset.decommissioned", "store")] = make_rule(principal="token_bound_human")
+    tbl[("asset.decommissioned", "store")] = make_rule(principal="any")
     tbl[("finding.opened", "store")] = make_rule(principal="any")
     tbl[("finding.fix_submitted", "store")] = make_rule(principal="any")
     tbl[("finding.accepted", "store")] = make_rule(principal="token_bound_human")
@@ -472,7 +472,7 @@ def apply_v3_event(st, ev):
         snap = {
             "version": ver,
             "status": ev.get("status", e.get("status", "Preliminary")),
-            "data": data,
+            "data": copy.deepcopy(data),
             "title": e.get("title"),
             "refs": list(e.get("refs") or []),
             "tags": list(e.get("tags") or []),
@@ -503,7 +503,11 @@ def apply_v3_event(st, ev):
         return apply_lifecycle_event(st, ev)
     if t in ("asset.renamed", "asset.replaced", "asset.rerated", "asset.decommissioned"):
         from .asset_lineage import apply_asset_event
-        return apply_asset_event(st, ev)
+        from .handover_v3 import record_change_order_linkage
+        ok = apply_asset_event(st, ev)
+        if ok:
+            record_change_order_linkage(st, ev)
+        return ok
     if t in ("finding.opened", "finding.fix_submitted", "finding.accepted"):
         from .findings_v3 import apply_finding_event
         return apply_finding_event(st, ev)
@@ -536,12 +540,16 @@ def apply_v3_post_event(st, ev):
                 bl["bound_sources"] = copy.deepcopy(p["bound_sources"])
             if p.get("rendered_deliverables"):
                 bl["rendered_deliverables"] = copy.deepcopy(p["rendered_deliverables"])
-    elif t == "entity.created":
+    elif t in ("entity.created", "requirement.defined"):
         from .asset_lineage import apply_asset_evidence_post_event
+        from .handover_v3 import record_change_order_linkage
         apply_asset_evidence_post_event(st, ev)
+        record_change_order_linkage(st, ev)
     elif t == "entity.revised":
         from .approvals_v3 import evaluate_approvals_for_entity_change
+        from .handover_v3 import record_change_order_linkage
         evaluate_approvals_for_entity_change(st, sid, ev)
+        record_change_order_linkage(st, ev)
         # Propagate suspect to any evidence entity whose version-bound fields were modified
         changed_fields = set((p.get("data") or {}).keys())
         if changed_fields:
@@ -557,6 +565,8 @@ def apply_v3_post_event(st, ev):
                     if b.get("kind") == "entity_version" and b.get("entity_id") == sid:
                         bfields = set(b.get("fields") or [])
                         if not bfields or (bfields & changed_fields):
+                            edata = copy.deepcopy(edata)
+                            ent["data"] = edata
                             edata["state"] = "suspect"
                             edata["suspect_reason"] = f"bound entity {sid} revised ({ev.get('event_id')})"
                             for ent2 in st.get("entities", {}).values():

@@ -1031,7 +1031,7 @@ def check_change_control_events(base_st, sealed_events, mdoc=None):
             })
             continue
         cr_ent = cr_ents.get(cr_ref)
-        if not cr_ent or cr_ent.get("kind") != "change_request":
+        if not cr_ent or cr_ent.get("kind") not in ("change_request", "change_order"):
             target_bucket.append({
                 "event_id": ev.get("event_id"),
                 "subject": sid,
@@ -1040,7 +1040,7 @@ def check_change_control_events(base_st, sealed_events, mdoc=None):
                 "message": f"{sid}: change_request_ref '{cr_ref}' does not reference a change_request entity",
             })
             continue
-        cr_status = cr_states.get(cr_ref)
+        cr_status = cr_states.get(cr_ref) or ((cr_ent.get("data") or {}).get("status") if cr_ent.get("kind") == "change_order" else None)
         if cr_status not in ("approved", "implemented"):
             target_bucket.append({
                 "event_id": ev.get("event_id"),

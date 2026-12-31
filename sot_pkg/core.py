@@ -395,9 +395,9 @@ def apply_event(st, ev):
             default_kind = {"project.defined": "project", "requirement.defined": "requirement"}.get(t, "decision")
             e = {"id": sid, "kind": p.get("kind", default_kind), "history": [], "versions": {}}
             ents[sid] = e
-        snap = {"version": ver, "status": ev["status"], "data": data,
-                "title": p.get("title", e.get("title")), "refs": p.get("refs", e.get("refs", [])),
-                "tags": p.get("tags", e.get("tags", [])), "provenance": _prov_of(ev),
+        snap = {"version": ver, "status": ev["status"], "data": copy.deepcopy(data),
+                "title": p.get("title", e.get("title")), "refs": list(p.get("refs", e.get("refs", []))),
+                "tags": list(p.get("tags", e.get("tags", []))), "provenance": copy.deepcopy(_prov_of(ev)),
                 "event_id": ev["event_id"]}
         if fp:
             snap["field_provenance"] = fp
@@ -709,7 +709,7 @@ def apply_event(st, ev):
         from .v3_registry import apply_v3_event
         if not apply_v3_event(st, ev): st["errors"].append(f"{ev.get('event_id')}: unknown event type {t}")
     if t in ("entity.revised", "calc.bound", "calc.run_recorded") and st.get("review_state"): from .review import on_content_event; on_content_event(st, ev)
-    if t in ("baseline.created", "entity.created", "entity.revised"): from .v3_registry import apply_v3_post_event; apply_v3_post_event(st, ev)
+    if t in ("baseline.created", "entity.created", "entity.revised", "requirement.defined"): from .v3_registry import apply_v3_post_event; apply_v3_post_event(st, ev)
     st["event_count"] = st.get("event_count", 0) + 1
     st["head_event_id"] = ev.get("event_id")
     st["head_hash"] = ev.get("hash")

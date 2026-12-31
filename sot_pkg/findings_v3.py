@@ -2,30 +2,58 @@
 import copy
 
 from .core import SotError
-from .lifecycle_v3 import bump_entity_version
+from .lifecycle_v3 import bump_entity_version, make_initial_entity
 from .v3_registry import is_v3_store
 
 
-def _resolve_evidence_payload(p, sim_ents, label):
-    ev_id = str(p.get("evidence_id") or "").strip()
-    if ev_id:
-        ent = sim_ents.get(ev_id)
-        if not ent or ent.get("kind") != "evidence":
-            raise SotError(f"[INV-09.invalid_evidence] {label} evidence_id '{ev_id}' is not a registered evidence entity")
-        art = (ent.get("data") or {}).get("artifact") or {}
-        sha = str(art.get("sha256") or "").strip()
-        if not sha:
-            raise SotError(f"[INV-09.missing_evidence_hash] evidence entity '{ev_id}' has no artifact sha256")
-        return {"evidence_id": ev_id, "sha256": sha, "uri": art.get("uri")}
+def _resolve_one_evidence_id(ev_id, sim_ents, label):
+    ent = sim_ents.get(ev_id)
+    if not ent or ent.get("kind") != "evidence":
+        raise SotError(f"[INV-09.invalid_evidence] {label} evidence_id '{ev_id}' is not a registered evidence entity")
+    art = (ent.get("data") or {}).get("artifact") or {}
+    sha = str(art.get("sha256") or "").strip()
+    if not sha:
+        raise SotError(f"[INV-09.missing_evidence_hash] evidence entity '{ev_id}' has no artifact sha256")
+    return {"evidence_id": ev_id, "sha256": sha, "uri": art.get("uri")}
+
+
+def _resolve_one_artifact(art, label):
+    if not isinstance(art, dict) or not str(art.get("sha256") or "").strip():
+        raise SotError(f"[INV-09.evidence_required] {label} evidence_artifact must be an object with non-empty sha256")
+    return {
+        "evidence_id": None,
+        "sha256": str(art["sha256"]).strip(),
+        "uri": str(art.get("uri") or "").strip(),
+        "mime": art.get("mime"),
+    }
+
+
+def _resolve_evidence_list(p, sim_ents, label):
+    """Resolve one or more evidence items from evidence_id(s) and/or evidence_artifact(s)."""
+    items = []
+    ev_id = p.get("evidence_id")
+    if isinstance(ev_id, str) and ev_id.strip():
+        items.append(_resolve_one_evidence_id(ev_id.strip(), sim_ents, label))
+    elif isinstance(ev_id, list):
+        for eid in ev_id:
+            if str(eid or "").strip():
+                items.append(_resolve_one_evidence_id(str(eid).strip(), sim_ents, label))
+    for eid in (p.get("evidence_ids") or []):
+        if str(eid or "").strip():
+            items.append(_resolve_one_evidence_id(str(eid).strip(), sim_ents, label))
     art = p.get("evidence_artifact")
-    if isinstance(art, dict) and str(art.get("sha256") or "").strip():
-        return {
-            "evidence_id": None,
-            "sha256": str(art["sha256"]).strip(),
-            "uri": str(art.get("uri") or "").strip(),
-            "mime": art.get("mime"),
-        }
-    raise SotError(f"[INV-09.evidence_required] {label} requires evidence_id or evidence_artifact with sha256")
+    if isinstance(art, dict):
+        items.append(_resolve_one_artifact(art, label))
+    elif isinstance(art, list):
+        for a in art:
+            items.append(_resolve_one_artifact(a, label))
+    arts = p.get("evidence_artifacts")
+    if isinstance(arts, list):
+        for a in arts:
+            items.append(_resolve_one_artifact(a, label))
+    if not items:
+        raise SotError(f"[INV-09.evidence_required] {label} requires evidence_id or evidence_artifact with sha256")
+    return items
 
 
 def open_findings(st):
@@ -71,29 +99,33 @@ def check_finding_events(base_st, sealed_list, mdoc=None):
             claim = str(p.get("claim") or "").strip()
             if not claim:
                 raise SotError(f"[INV-09.missing_claim] finding.opened on '{sid}' requires a non-empty claim")
-            ev_rec = _resolve_evidence_payload(p, sim_ents, "finding.opened")
+            ev_items = _resolve_evidence_list(p, sim_ents, "finding.opened")
             sim_ents[sid] = {
                 "id": sid,
                 "kind": "finding",
-                "data": {"state": "open", "target_entity": target, "claim": claim, "opening_evidence": ev_rec, "fix_evidence": None},
+                "data": {
+                    "state": "open", "target_entity": target, "claim": claim,
+                    "opening_evidence": ev_items[0], "opening_evidence_artifacts": ev_items,
+                    "fix_evidence": None, "fix_evidence_artifacts": [],
+                },
             }
         elif t == "finding.fix_submitted":
             ent = sim_ents.get(sid)
             if not ent or ent.get("kind") != "finding":
                 raise SotError(f"[INV-09.unknown_finding] finding.fix_submitted targets unknown finding '{sid}'")
             edata = ent.get("data") or {}
-            if edata.get("state") != "open":
-                raise SotError(
-                    f"[INV-09.invalid_finding_state] finding '{sid}' is in state '{edata.get('state')}', expected 'open'"
-                )
-            ev_rec = _resolve_evidence_payload(p, sim_ents, "finding.fix_submitted")
+            if edata.get("state") == "accepted":
+                raise SotError(f"[INV-09.finding_already_accepted] finding '{sid}' is already accepted")
+            ev_items = _resolve_evidence_list(p, sim_ents, "finding.fix_submitted")
             edata["state"] = "fix_submitted"
-            edata["fix_evidence"] = ev_rec
+            edata["fix_evidence"] = ev_items[0]
+            edata["fix_evidence_artifacts"] = ev_items
             edata["fix_submitter"] = ev.get("actor")
         elif t == "finding.accepted":
             if not is_human:
                 raise SotError(
-                    f"[INV-09.human_reviewer_required] finding.accepted on '{sid}' requires a token-bound human reviewer"
+                    f"[INV-09.human_acceptance_required] finding.accepted on '{sid}' "
+                    "requires a token-bound human reviewer"
                 )
             ent = sim_ents.get(sid)
             if not ent or ent.get("kind") != "finding":
@@ -101,12 +133,13 @@ def check_finding_events(base_st, sealed_list, mdoc=None):
             edata = ent.get("data") or {}
             if edata.get("state") != "fix_submitted" or not edata.get("fix_evidence"):
                 raise SotError(
-                    f"[INV-09.fix_evidence_required] finding '{sid}' cannot be accepted without submitted fix evidence "
-                    f"(current state: '{edata.get('state')}')"
+                    f"[INV-09.fix_evidence_required] finding '{sid}' cannot be accepted before fix evidence is submitted"
                 )
-            if str(ev.get("actor") or "") == str(edata.get("fix_submitter") or ""):
+            submitter = str(edata.get("fix_submitter") or "").strip()
+            actor = str(ev.get("actor") or "").strip()
+            if submitter and actor and submitter == actor:
                 raise SotError(
-                    f"[INV-09.sod_reviewer_is_submitter] reviewer '{ev.get('actor')}' cannot accept their own fix on '{sid}'"
+                    f"[INV-09.sod_reviewer_is_submitter] reviewer '{actor}' cannot accept their own fix submission on '{sid}'"
                 )
             edata["state"] = "accepted"
 
@@ -120,33 +153,32 @@ def apply_finding_event(st, ev):
 
     if t == "finding.opened":
         target = str(p.get("target_entity") or "").strip()
-        tent = ents.get(target) or {}
-        ev_rec = _resolve_evidence_payload(p, ents, "finding.opened")
-        ents[sid] = {
-            "id": sid,
-            "kind": "finding",
-            "title": p.get("title") or f"Finding {sid}",
-            "version": 1,
-            "status": "Draft",
-            "data": {
-                "target_entity": target,
-                "target_version": p.get("target_version") or tent.get("version", 1),
-                "claim": str(p.get("claim") or "").strip(),
-                "opening_evidence": ev_rec,
-                "fix_evidence": None,
-                "fix_summary": None,
-                "opened_by": ev.get("actor"),
-                "opened_at": ev.get("timestamp"),
-                "fix_submitter": None,
-                "fix_submitted_at": None,
-                "accepted_by": None,
-                "accepted_at": None,
-                "state": "open",
-            },
-            "versions": {"1": {"data": {"state": "open", "target_entity": target}}},
-            "provenance": {"actor": ev.get("actor"), "role": ev.get("role"), "event_id": ev.get("event_id")},
-            "history": [ev.get("event_id")],
+        ev_items = _resolve_evidence_list(p, ents, "finding.opened")
+        fdata = {
+            "target_entity": target,
+            "claim": str(p.get("claim") or "").strip(),
+            "opening_evidence": ev_items[0],
+            "opening_evidence_artifacts": ev_items,
+            "fix_evidence": None,
+            "fix_evidence_artifacts": [],
+            "fix_summary": None,
+            "opened_by": ev.get("actor"),
+            "opened_at": ev.get("timestamp"),
+            "fix_submitter": None,
+            "fix_submitted_at": None,
+            "accepted_by": None,
+            "accepted_at": None,
+            "state": "open",
         }
+        ents[sid] = make_initial_entity(
+            sid,
+            "finding",
+            str(p.get("title") or f"Finding on {target}"),
+            "Preliminary",
+            fdata,
+            ev,
+            refs=[target] if target else [],
+        )
         return True
 
     if t == "finding.fix_submitted":
@@ -154,9 +186,11 @@ def apply_finding_event(st, ev):
         if not ent:
             st.setdefault("errors", []).append(f"{ev.get('event_id')}: finding.fix_submitted for unknown '{sid}'")
             return True
-        ev_rec = _resolve_evidence_payload(p, ents, "finding.fix_submitted")
-        d = ent.setdefault("data", {})
-        d["fix_evidence"] = ev_rec
+        ev_items = _resolve_evidence_list(p, ents, "finding.fix_submitted")
+        d = copy.deepcopy(ent.get("data") or {})
+        ent["data"] = d
+        d["fix_evidence"] = ev_items[0]
+        d["fix_evidence_artifacts"] = ev_items
         d["fix_summary"] = str(p.get("fix_summary") or ev.get("rationale") or "").strip()
         d["fix_submitter"] = ev.get("actor")
         d["fix_submitted_at"] = ev.get("timestamp")
@@ -169,7 +203,8 @@ def apply_finding_event(st, ev):
         if not ent:
             st.setdefault("errors", []).append(f"{ev.get('event_id')}: finding.accepted for unknown '{sid}'")
             return True
-        d = ent.setdefault("data", {})
+        d = copy.deepcopy(ent.get("data") or {})
+        ent["data"] = d
         d["accepted_by"] = ev.get("actor")
         d["accepted_at"] = ev.get("timestamp")
         d["acceptance_note"] = str(p.get("acceptance_note") or ev.get("rationale") or "").strip()

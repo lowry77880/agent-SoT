@@ -15,17 +15,123 @@ V3_LIFECYCLE_STAGES = (
     "decommissioned",
 )
 
+STAGE_ALIASES = {
+    "concept": "concept",
+    "pre_feed": "concept",
+    "pre-feed": "concept",
+    "fel1": "concept",
+    "fel-1": "concept",
+    "fel2": "concept",
+    "fel-2": "concept",
+    "select": "concept",
+    "feasibility": "concept",
+    "design": "design",
+    "feed": "design",
+    "fel3": "design",
+    "fel-3": "design",
+    "detailed_design": "design",
+    "detailed-design": "design",
+    "detail_design": "design",
+    "detail-design": "design",
+    "engineering": "design",
+    "specified": "specified",
+    "spec": "specified",
+    "datasheet": "specified",
+    "purchased": "purchased",
+    "procurement": "purchased",
+    "purchasing": "purchased",
+    "as_built": "as_built",
+    "as-built": "as_built",
+    "construction": "as_built",
+    "fabrication": "as_built",
+    "installation": "as_built",
+    "commissioning": "as_built",
+    "as_operated": "as_operated",
+    "as-operated": "as_operated",
+    "operations": "as_operated",
+    "operating": "as_operated",
+    "ops": "as_operated",
+    "decommissioned": "decommissioned",
+    "decommissioning": "decommissioned",
+    "closure": "decommissioned",
+    "abandonment": "decommissioned",
+    "demolition": "decommissioned",
+}
+
+STAGE_PHASE_MAP = {
+    "concept": ["pre-FEED", "FEL-1", "FEL-2", "select", "feasibility"],
+    "design": ["FEED", "FEL-3", "detailed design", "engineering"],
+    "specified": ["specification", "datasheet issue"],
+    "purchased": ["procurement", "purchasing"],
+    "as_built": ["construction", "fabrication", "installation", "commissioning"],
+    "as_operated": ["operations", "operating"],
+    "decommissioned": ["decommissioning", "closure", "abandonment"],
+}
+
 STAGE_ORDER = {s: i for i, s in enumerate(V3_LIFECYCLE_STAGES)}
 
 POST_CONCEPT_STAGES = frozenset(V3_LIFECYCLE_STAGES[1:])
 
 
+def normalize_stage_name(raw):
+    """Map canonical stage names or common project phase aliases to a canonical v3 lifecycle stage."""
+    key = str(raw or "").strip().lower().replace(" ", "_")
+    return STAGE_ALIASES.get(key, str(raw or "").strip())
+
+
+def _ev_provenance(ev):
+    return {
+        "event_id": ev.get("event_id"),
+        "actor": ev.get("actor"),
+        "role": ev.get("role"),
+        "timestamp": ev.get("timestamp"),
+        "rationale": ev.get("rationale"),
+        "evidence": copy.deepcopy(ev.get("evidence") or []),
+    }
+
+
+def make_initial_entity(eid, kind, title, status, data, ev, refs=None, tags=None):
+    """Create a complete entity dict with a full, independent versions['1'] snapshot."""
+    data_copy = copy.deepcopy(data or {})
+    refs_list = list(refs or [])
+    tags_list = list(tags or [])
+    prov = _ev_provenance(ev)
+    snap = {
+        "version": 1,
+        "event_id": ev.get("event_id"),
+        "timestamp": ev.get("timestamp"),
+        "actor": ev.get("actor"),
+        "role": ev.get("role"),
+        "title": title or eid,
+        "status": status or "Preliminary",
+        "data": copy.deepcopy(data_copy),
+        "refs": list(refs_list),
+        "tags": list(tags_list),
+        "provenance": copy.deepcopy(prov),
+    }
+    return {
+        "id": eid,
+        "kind": kind,
+        "title": snap["title"],
+        "version": 1,
+        "status": snap["status"],
+        "data": data_copy,
+        "refs": refs_list,
+        "tags": tags_list,
+        "provenance": prov,
+        "history": [ev.get("event_id")],
+        "versions": {"1": snap},
+    }
+
+
 def bump_entity_version(ent, ev):
-    """Increment entity version and record snapshot in ent['versions'] so resolve_head/time-travel work cleanly."""
+    """Increment entity version and record a complete, independent snapshot in ent['versions']."""
     new_ver = int(ent.get("version", 1)) + 1
     ent["version"] = new_ver
+    prov = _ev_provenance(ev)
+    ent["provenance"] = prov
     ent.setdefault("history", []).append(ev.get("event_id"))
-    ent.setdefault("versions", {})[str(new_ver)] = {
+    snap = {
         "version": new_ver,
         "event_id": ev.get("event_id"),
         "timestamp": ev.get("timestamp"),
@@ -36,8 +142,13 @@ def bump_entity_version(ent, ev):
         "data": copy.deepcopy(ent.get("data") or {}),
         "refs": list(ent.get("refs") or []),
         "tags": list(ent.get("tags") or []),
-        "provenance": copy.deepcopy(ent.get("provenance") or {}),
+        "provenance": copy.deepcopy(prov),
     }
+    p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+    co_ref = p.get("change_order") or p.get("change_request_ref") or ev.get("change_order") or ev.get("change_request_ref") or ev.get("change_request")
+    if co_ref:
+        snap["change_order"] = str(co_ref)
+    ent.setdefault("versions", {})[str(new_ver)] = snap
 
 
 def is_concept_range(val):
@@ -50,7 +161,7 @@ def is_concept_range(val):
 
 
 def _find_ranges_in_data(data, prefix="", inside_concept_stage=False):
-    """Yield (field_path, val) for every concept range found in entity data."""
+    """Yield (field_path, val, historical_only) for every concept range found in entity data."""
     if not isinstance(data, dict):
         return
     for k, v in data.items():
@@ -77,7 +188,7 @@ def current_project_stage(st, mdoc=None):
         if ent.get("kind") == "project":
             s = (ent.get("data") or {}).get("lifecycle_stage")
             if s:
-                return str(s)
+                return normalize_stage_name(s)
     return "design"
 
 
@@ -172,15 +283,15 @@ def check_lifecycle_events(base_st, sealed_list, mdoc=None):
                     f"[INV-07.human_stage_transition_required] stage.transitioned on '{sid}' "
                     "requires a token-bound human principal"
                 )
-            to_stage = str(p.get("to_stage") or "").strip()
+            to_stage = normalize_stage_name(p.get("to_stage"))
             if to_stage not in STAGE_ORDER:
                 raise SotError(
-                    f"[INV-07.invalid_stage] unknown lifecycle stage '{to_stage}' "
+                    f"[INV-07.invalid_stage] unknown lifecycle stage '{p.get('to_stage')}' "
                     f"(allowed: {', '.join(V3_LIFECYCLE_STAGES)})"
                 )
-            from_stage = str(p.get("from_stage") or sim_stage).strip()
+            from_stage = normalize_stage_name(p.get("from_stage") or sim_stage)
             if from_stage not in STAGE_ORDER:
-                raise SotError(f"[INV-07.invalid_stage] unknown from_stage '{from_stage}'")
+                raise SotError(f"[INV-07.invalid_stage] unknown from_stage '{p.get('from_stage')}'")
             if STAGE_ORDER[to_stage] < STAGE_ORDER[from_stage] and not p.get("allow_rollback"):
                 raise SotError(
                     f"[INV-07.stage_regression] cannot transition backward from '{from_stage}' to '{to_stage}'"
@@ -215,11 +326,11 @@ def check_lifecycle_events(base_st, sealed_list, mdoc=None):
             kind = p.get("kind") or (sim_ents.get(sid) or {}).get("kind")
             data = p.get("data") if isinstance(p.get("data"), dict) else {}
             if kind == "project" and data.get("lifecycle_stage"):
-                ls = str(data["lifecycle_stage"])
+                ls = normalize_stage_name(data["lifecycle_stage"])
                 if ls in STAGE_ORDER:
                     sim_stage = ls
             if kind not in ("option_set", "rejected_alternative"):
-                ent_stage = str(data.get("lifecycle_stage") or sim_stage)
+                ent_stage = normalize_stage_name(data.get("lifecycle_stage") or sim_stage)
                 if ent_stage in POST_CONCEPT_STAGES:
                     bad = [fp for fp, _rv, hist in _find_ranges_in_data(data) if not hist]
                     if bad:
@@ -240,8 +351,8 @@ def apply_lifecycle_event(st, ev):
     p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
 
     if t == "stage.transitioned":
-        to_stage = str(p.get("to_stage") or "").strip()
-        from_stage = str(p.get("from_stage") or current_project_stage(st)).strip()
+        to_stage = normalize_stage_name(p.get("to_stage"))
+        from_stage = normalize_stage_name(p.get("from_stage") or current_project_stage(st))
         rec = {
             "event_id": ev.get("event_id"),
             "subject": sid,
@@ -257,9 +368,11 @@ def apply_lifecycle_event(st, ev):
         if ent is None or ent.get("kind") == "project" or p.get("scope") == "project":
             st["v3_lifecycle_stage"] = to_stage
         if ent is not None:
-            ent.setdefault("data", {})["lifecycle_stage"] = to_stage
+            edata = copy.deepcopy(ent.get("data") or {})
+            ent["data"] = edata
+            edata["lifecycle_stage"] = to_stage
             if p.get("as_built_deviations"):
-                ent["data"].setdefault("as_built_deviations", []).extend(copy.deepcopy(p["as_built_deviations"]))
+                edata.setdefault("as_built_deviations", []).extend(copy.deepcopy(p["as_built_deviations"]))
             bump_entity_version(ent, ev)
         return True
 
@@ -268,7 +381,8 @@ def apply_lifecycle_event(st, ev):
         if not ent:
             st.setdefault("errors", []).append(f"{ev.get('event_id')}: option_set.down_selected for unknown '{sid}'")
             return True
-        edata = ent.setdefault("data", {})
+        edata = copy.deepcopy(ent.get("data") or {})
+        ent["data"] = edata
         selected = str(p.get("selected_option") or "").strip()
         rationale = str(p.get("selection_rationale") or ev.get("rationale") or "").strip()
         rej_map = {}
@@ -288,7 +402,7 @@ def apply_lifecycle_event(st, ev):
             {"option_id": oid, "reason": rsn}
             for oid, rsn in sorted(rej_map.items())
         ]
-        # Retain losing options as first-class rejected_alternative records (never erased)
+        # Retain losing options as first-class rejected_alternative records (complete versions["1"])
         options_by_id = {}
         for o in (edata.get("options") or []):
             if isinstance(o, dict) and o.get("id"):
@@ -299,23 +413,22 @@ def apply_lifecycle_event(st, ev):
             base_slug = "".join(c if c.isalnum() or c in "_-" else "_" for c in sid.lower().replace("option_set.", ""))
             ra_id = f"rejected_alternative.{base_slug}_{slug}"
             rej_ids.append(ra_id)
-            st.setdefault("entities", {})[ra_id] = {
-                "id": ra_id,
-                "kind": "rejected_alternative",
-                "title": f"Rejected option {oid} from {sid}",
-                "version": 1,
-                "status": "Verified",
-                "data": {
-                    "option_set_id": sid,
-                    "option_id": oid,
-                    "selected_option": selected,
-                    "reason": rsn,
-                    "option_snapshot": options_by_id.get(oid, {"id": oid}),
-                },
-                "versions": {"1": {"data": {"option_id": oid, "reason": rsn}}},
-                "provenance": {"actor": ev.get("actor"), "role": ev.get("role"), "event_id": ev.get("event_id")},
-                "history": [ev.get("event_id")],
+            ra_data = {
+                "option_set_id": sid,
+                "option_id": oid,
+                "selected_option": selected,
+                "reason": rsn,
+                "option_snapshot": options_by_id.get(oid, {"id": oid}),
             }
+            st.setdefault("entities", {})[ra_id] = make_initial_entity(
+                ra_id,
+                "rejected_alternative",
+                f"Rejected option {oid} from {sid}",
+                "Verified",
+                ra_data,
+                ev,
+                refs=[sid],
+            )
         edata["rejected_alternative_ids"] = rej_ids
         bump_entity_version(ent, ev)
         return True

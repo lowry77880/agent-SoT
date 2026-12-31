@@ -106,7 +106,6 @@ from .cli_governance import cmd_baseline, cmd_cr, cmd_approve, cmd_impact, cmd_c
 from .cli_transport import cmd_lease, cmd_release, cmd_export_bundle, cmd_export_delta, cmd_context_pack, cmd_lineage, cmd_import_delta, cmd_sync, cmd_import_bundle, cmd_mcp  # noqa: F401
 from .signing import cmd_anchor, cmd_verify  # noqa: F401
 
-
 def main(argv=None):
     from .cli_v3 import maybe_dispatch_v3; _v3rc = maybe_dispatch_v3(argv)
     if _v3rc is not None: return _v3rc
@@ -165,7 +164,7 @@ def main(argv=None):
     p.add_argument("--title")
     p.add_argument("--data", dest="data", help="entity/event data JSON string or @file (wrapped into payload.data for entity creation/revision)")
     p.add_argument("--payload", dest="payload", help="full raw event payload JSON string or @file (alternative to --data)")
-    p.add_argument("--change-request", "--cr", dest="change_request", help="approved change_request ID (required under post-baseline change control)")
+    p.add_argument("--change-request", "--cr", "--change-order", dest="change_request", help="approved change_request or change_order ID (required under post-baseline change control / handover freeze)")
     p.add_argument("--field-provenance", dest="field_provenance", help="per-field provenance JSON object or @file ({field: {basis: cited|derived|measured|decided|assumed|inherited|projected, sources:[{document,page?,table?,ref?}], competing:[{value,source}], rationale?, decision_ref?}})")
     p.add_argument("--conflict-resolution", dest="conflict_resolution", help="explicit conflict resolution JSON object or @file ({resolved_by, basis, source}) required to resolve an open competing-value conflict")
     p.add_argument("--supersedes-calc", dest="supersedes_calc", action="append", default=None, help="record calc basis on a specified field: '<binding>:<output>' or '<field>=<binding>:<output>'")
@@ -414,6 +413,7 @@ def main(argv=None):
     blc.add_argument("--fields", help="comma-separated controlled field patterns (default: *)")
     blc.add_argument("--subjects", help="comma-separated controlled subject glob patterns (default: *)")
     blc.add_argument("--discipline", help="optional discipline label for composable baselines")
+    for _f, _h in (("--freeze-kind", "v3 freeze kind"), ("--required-parties", "CSV signing parties"), ("--bound-sources", "bound doc_id@rev list/JSON")): blc.add_argument(_f, help=_h)
     blc.add_argument("--expected-head")
     blc.add_argument("--dry-run", action="store_true")
     bll = blsp.add_parser("list", help="list frozen baselines")
@@ -476,7 +476,6 @@ def main(argv=None):
     cs_p.add_argument("--actor")
     cs_p.add_argument("--rationale", required=True)
     cs_p.add_argument("--dry-run", action="store_true")
-
 
     wv_p = sp.add_parser("waiver", help="manage scoped requirement waivers: grant, close, list")
     wv_sp = wv_p.add_subparsers(dest="waiver_cmd", required=True)

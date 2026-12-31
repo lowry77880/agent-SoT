@@ -8,7 +8,14 @@ from .commit_gate import commit_events_locked
 from .core import SotError, cached_state
 from .findings_v3 import open_findings
 from .handover_v3 import active_frozen_baselines
-from .lifecycle_v3 import V3_LIFECYCLE_STAGES, compute_as_built_deviations, current_project_stage
+from .lifecycle_v3 import (
+    STAGE_ALIASES,
+    STAGE_PHASE_MAP,
+    V3_LIFECYCLE_STAGES,
+    compute_as_built_deviations,
+    current_project_stage,
+    normalize_stage_name,
+)
 
 PHASE3_VERB_SUBS = (
     ("stage", "transition"),
@@ -27,6 +34,8 @@ PHASE3_VERB_SUBS = (
     ("change-order", "approve"),
 )
 
+_STAGE_CHOICES = sorted(set(V3_LIFECYCLE_STAGES) | set(STAGE_ALIASES.keys()))
+
 
 def _out(obj):
     print(json.dumps(obj, indent=2, ensure_ascii=False))
@@ -41,6 +50,45 @@ def _parse_json_arg(raw, label):
         return json.loads(raw)
     except json.JSONDecodeError as exc:
         raise SotError(f"invalid JSON for {label}: {exc}")
+
+
+def _collect_evidence_args(a, payload):
+    """Populate evidence_id(s) and evidence_artifact(s) on payload from repeatable CLI flags."""
+    eids = []
+    raw_eids = getattr(a, "evidence_id", None)
+    if isinstance(raw_eids, list):
+        for item in raw_eids:
+            for part in str(item or "").split(","):
+                if part.strip():
+                    eids.append(part.strip())
+    elif isinstance(raw_eids, str) and raw_eids.strip():
+        for part in raw_eids.split(","):
+            if part.strip():
+                eids.append(part.strip())
+    if len(eids) == 1:
+        payload["evidence_id"] = eids[0]
+    elif len(eids) > 1:
+        payload["evidence_ids"] = eids
+
+    arts = []
+    raw_arts = getattr(a, "evidence_artifact", None)
+    if isinstance(raw_arts, list):
+        for item in raw_arts:
+            parsed = _parse_json_arg(item, "--evidence-artifact")
+            if isinstance(parsed, list):
+                arts.extend(parsed)
+            elif parsed is not None:
+                arts.append(parsed)
+    elif raw_arts is not None:
+        parsed = _parse_json_arg(raw_arts, "--evidence-artifact")
+        if isinstance(parsed, list):
+            arts.extend(parsed)
+        elif parsed is not None:
+            arts.append(parsed)
+    if len(arts) == 1:
+        payload["evidence_artifact"] = arts[0]
+    elif len(arts) > 1:
+        payload["evidence_artifacts"] = arts
 
 
 def _commit_one(ev_type, subject, payload, a, extra_ev=None):
@@ -68,9 +116,9 @@ def _commit_one(ev_type, subject, payload, a, extra_ev=None):
 
 
 def cmd_stage_transition(a):
-    payload = {"to_stage": a.to_stage}
+    payload = {"to_stage": normalize_stage_name(a.to_stage)}
     if a.from_stage:
-        payload["from_stage"] = a.from_stage
+        payload["from_stage"] = normalize_stage_name(a.from_stage)
     if a.as_built_deviations:
         payload["as_built_deviations"] = _parse_json_arg(a.as_built_deviations, "--as-built-deviations")
     return _commit_one("stage.transitioned", a.subject, payload, a)
@@ -90,6 +138,8 @@ def cmd_stage_status(a):
             devs[eid] = d
     _out({
         "current_stage": current_project_stage(st),
+        "canonical_stages": list(V3_LIFECYCLE_STAGES),
+        "stage_phase_map": STAGE_PHASE_MAP,
         "stage_history": st.get("v3_stage_history") or [],
         "option_sets": open_sets,
         "as_built_deviations": devs,
@@ -149,19 +199,13 @@ def cmd_asset_decommission(a):
 
 def cmd_finding_open(a):
     payload = {"target_entity": a.target, "claim": a.claim}
-    if a.evidence_id:
-        payload["evidence_id"] = a.evidence_id
-    if a.evidence_artifact:
-        payload["evidence_artifact"] = _parse_json_arg(a.evidence_artifact, "--evidence-artifact")
+    _collect_evidence_args(a, payload)
     return _commit_one("finding.opened", a.finding_id, payload, a)
 
 
 def cmd_finding_submit_fix(a):
     payload = {"fix_summary": a.summary or a.rationale}
-    if a.evidence_id:
-        payload["evidence_id"] = a.evidence_id
-    if a.evidence_artifact:
-        payload["evidence_artifact"] = _parse_json_arg(a.evidence_artifact, "--evidence-artifact")
+    _collect_evidence_args(a, payload)
     return _commit_one("finding.fix_submitted", a.finding_id, payload, a)
 
 
@@ -213,47 +257,46 @@ def _add_write_args(ap, include_co=False):
     ap.add_argument("--actor")
     ap.add_argument("--rationale", required=True)
     if include_co:
-        ap.add_argument("--change-order")
+        ap.add_argument("--change-order", help="approved change_order ID (required after handover/contract freeze)")
     ap.add_argument("--dry-run", action="store_true")
 
 
-def build_phase3_subparser(key):
-    verb, sub = key
-    ap = argparse.ArgumentParser(prog=f"sot.py {verb} {sub}")
+def _configure_subparser(ap, key):
     if key == ("stage", "transition"):
         ap.add_argument("subject")
-        ap.add_argument("--to", dest="to_stage", required=True, choices=list(V3_LIFECYCLE_STAGES))
-        ap.add_argument("--from", dest="from_stage", choices=list(V3_LIFECYCLE_STAGES))
+        ap.add_argument("--to", dest="to_stage", required=True, choices=_STAGE_CHOICES,
+                        help="target stage (canonical or project-phase alias: pre_feed/feed/detailed_design/construction/operations/closure)")
+        ap.add_argument("--from", dest="from_stage", choices=_STAGE_CHOICES)
         ap.add_argument("--as-built-deviations")
         _add_write_args(ap)
-        return ap, cmd_stage_transition
+        return cmd_stage_transition
     if key == ("stage", "status"):
         ap.add_argument("--json", action="store_true", default=True)
-        return ap, cmd_stage_status
+        return cmd_stage_status
     if key == ("option-set", "down-select"):
         ap.add_argument("option_set_id")
         ap.add_argument("--selected", required=True)
-        ap.add_argument("--rejected", required=True)
+        ap.add_argument("--rejected", required=True, help="JSON object {option_id: reason} or array [{option_id, reason}]")
         _add_write_args(ap)
-        return ap, cmd_option_set_down_select
+        return cmd_option_set_down_select
     if key == ("asset", "rename"):
         ap.add_argument("entity_id")
         ap.add_argument("--new-tag", required=True)
         _add_write_args(ap, include_co=True)
-        return ap, cmd_asset_rename
+        return cmd_asset_rename
     if key == ("asset", "replace"):
         ap.add_argument("entity_id")
         ap.add_argument("--new-serial", required=True)
         ap.add_argument("--old-serial")
         ap.add_argument("--required-certs")
         _add_write_args(ap, include_co=True)
-        return ap, cmd_asset_replace
+        return cmd_asset_replace
     if key == ("asset", "rerate"):
         ap.add_argument("entity_id")
         ap.add_argument("--updates", required=True)
         ap.add_argument("--change-request", required=True)
         _add_write_args(ap, include_co=True)
-        return ap, cmd_asset_rerate
+        return cmd_asset_rerate
     if key == ("asset", "decommission"):
         ap.add_argument("entity_id")
         ap.add_argument("--disposition", required=True, choices=list(DECOMMISSION_DISPOSITIONS))
@@ -262,35 +305,35 @@ def build_phase3_subparser(key):
         ap.add_argument("--location-ref")
         ap.add_argument("--signoff-evidence")
         _add_write_args(ap, include_co=True)
-        return ap, cmd_asset_decommission
+        return cmd_asset_decommission
     if key == ("finding", "open"):
         ap.add_argument("finding_id")
         ap.add_argument("--target", required=True)
         ap.add_argument("--claim", required=True)
-        ap.add_argument("--evidence-id")
-        ap.add_argument("--evidence-artifact")
+        ap.add_argument("--evidence-id", action="append", default=None, help="registered evidence entity ID (repeatable)")
+        ap.add_argument("--evidence-artifact", action="append", default=None, help="evidence artifact JSON object or array (repeatable)")
         _add_write_args(ap)
-        return ap, cmd_finding_open
+        return cmd_finding_open
     if key == ("finding", "submit-fix"):
         ap.add_argument("finding_id")
         ap.add_argument("--summary")
-        ap.add_argument("--evidence-id")
-        ap.add_argument("--evidence-artifact")
+        ap.add_argument("--evidence-id", action="append", default=None, help="registered evidence entity ID (repeatable)")
+        ap.add_argument("--evidence-artifact", action="append", default=None, help="evidence artifact JSON object or array (repeatable)")
         _add_write_args(ap)
-        return ap, cmd_finding_submit_fix
+        return cmd_finding_submit_fix
     if key == ("finding", "accept"):
         ap.add_argument("finding_id")
         _add_write_args(ap)
-        return ap, cmd_finding_accept
+        return cmd_finding_accept
     if key == ("approval", "disposition"):
         ap.add_argument("approval_id")
         ap.add_argument("--disposition", required=True, choices=list(VALID_DISPOSITIONS))
         _add_write_args(ap)
-        return ap, cmd_approval_disposition
+        return cmd_approval_disposition
     if key == ("status", "alerts"):
         ap.add_argument("--as-of")
         ap.add_argument("--json", action="store_true", default=True)
-        return ap, cmd_status_alerts
+        return cmd_status_alerts
     if key == ("change-order", "open"):
         ap.add_argument("co_id")
         ap.add_argument("--title", required=True)
@@ -299,8 +342,34 @@ def build_phase3_subparser(key):
         ap.add_argument("--source-diff-ref")
         ap.add_argument("--status", default="potential", choices=["potential", "open"])
         _add_write_args(ap)
-        return ap, cmd_change_order_open
-    # ("change-order", "approve")
+        return cmd_change_order_open
     ap.add_argument("co_id")
     _add_write_args(ap)
-    return ap, cmd_change_order_approve
+    return cmd_change_order_approve
+
+
+def build_phase3_subparser(key):
+    verb, sub = key
+    ap = argparse.ArgumentParser(prog=f"sot.py {verb} {sub}")
+    fn = _configure_subparser(ap, key)
+    return ap, fn
+
+
+def register_phase3_subparsers(sp):
+    """Register v3 Phase 3 command groups on the main CLI parser so --help and group help list them."""
+    groups = {
+        "stage": ("v3 lifecycle stage status & gate transitions", [("transition", "transition project/entity lifecycle stage"), ("status", "show current stage, phase mapping, option sets, and as-built deviations")]),
+        "option-set": ("v3 concept option-set down-selection", [("down-select", "record human down-selection and preserve losing options as rejected_alternative records")]),
+        "asset": ("v3 asset continuity: rename, replace, rerate, decommission", [("rename", "history-preserving tag rename on an immutable asset_id"), ("replace", "record physical serial replacement and flag missing replacement certs"), ("rerate", "CR-backed design rerate with suspect propagation and approval re-evaluation"), ("decommission", "record decommissioning disposition (policy-governed per INV-17)")]),
+        "finding": ("v3 inspection finding lifecycle: open, submit-fix, accept", [("open", "open an inspection finding with opening evidence"), ("submit-fix", "submit corrective-action fix with one or more evidence artifacts"), ("accept", "independent human reviewer acceptance of submitted fix")]),
+        "approval": ("v3 regulator approval disposition", [("disposition", "human disposition (still_covered|amend|resubmit) for a suspect approval")]),
+        "change-order": ("v3 post-freeze change orders: open, approve", [("open", "open a potential or draft change order"), ("approve", "human approval authorizing post-freeze engineering edits")]),
+        "status": ("v3 store operational & compliance alerts", [("alerts", "list expiry, open findings, unsettled approvals, missing certs, and frozen baselines")]),
+    }
+    for verb, (ghelp, subs) in groups.items():
+        gp = sp.add_parser(verb, help=ghelp)
+        gsp = gp.add_subparsers(dest=f"{verb.replace('-', '_')}_cmd", required=True)
+        for sub, shelp in subs:
+            sub_ap = gsp.add_parser(sub, help=shelp)
+            fn = _configure_subparser(sub_ap, (verb, sub))
+            sub_ap.set_defaults(fn=fn)
