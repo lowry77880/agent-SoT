@@ -27,6 +27,13 @@ POST_FREEZE_GATED_EVENTS = frozenset({
     "connectivity.linked",
     "connectivity.unlinked",
     "pid.removed",
+    "spatial.frame_defined",
+    "spatial.gravity_set",
+    "spatial.equipment_placed",
+    "spatial.nozzle_placed",
+    "spatial.route_defined",
+    "spatial.route_confirmed",
+    "spatial.zone_defined",
 })
 
 # Entity kinds that represent governance, evidence, operational findings, or controlled source revisions
@@ -202,6 +209,20 @@ def check_handover_and_co_events(base_st, sealed_list, mdoc=None):
                         f"[INV-08.missing_replacement_certs_block_freeze] {fk} '{sid}' blocked: "
                         f"replacement serial(s) missing certificates ({ids})"
                     )
+                from .spatial_checks import open_clash_blockers
+                clashes = open_clash_blockers({
+                    "entities": sim_ents,
+                    "policy": base_st.get("policy") or {},
+                    "waivers": base_st.get("waivers") or {},
+                    "v3_spatial": base_st.get("v3_spatial") or {},
+                    "v3_connections": base_st.get("v3_connections") or {},
+                })
+                if clashes:
+                    ids = ", ".join(x["id"] for x in clashes[:5])
+                    raise SotError(
+                        f"[INV-21.clash_blocks_handover] {fk} '{sid}' blocked: "
+                        f"{len(clashes)} unaccepted/unwaived spatial clash(es) remain ({ids})"
+                    )
                 debts = open_import_debt({"entities": sim_ents})
                 if debts:
                     ids = ", ".join(x["id"] for x in debts[:5])
@@ -249,6 +270,17 @@ def check_handover_and_co_events(base_st, sealed_list, mdoc=None):
                 sim_ents[sid] = {"id": sid, "kind": eff_kind, "data": copy.deepcopy(p.get("data") or {})}
             elif t == "entity.revised" and sid in sim_ents:
                 sim_ents[sid].setdefault("data", {}).update(copy.deepcopy(p.get("data") or {}))
+        else:
+            if t == "entity.created":
+                sim_ents[sid] = {"id": sid, "kind": p.get("kind"), "data": copy.deepcopy(p.get("data") or {})}
+            elif t == "entity.revised" and sid in sim_ents:
+                sim_ents[sid].setdefault("data", {}).update(copy.deepcopy(p.get("data") or {}))
+        if t and t.startswith("spatial."):
+            try:
+                from .spatial_v3 import apply_spatial_event
+                apply_spatial_event({"entities": sim_ents, "v3_spatial": copy.deepcopy(base_st.get("v3_spatial") or {})}, ev)
+            except SotError:
+                pass
 
 
 def record_change_order_linkage(st, ev):

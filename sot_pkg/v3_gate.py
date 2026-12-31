@@ -7,6 +7,7 @@ from .handover_v3 import check_handover_and_co_events
 from .external_systems_v3 import check_external_system_events, validate_external_systems_manifest
 from .external_models_v3 import check_external_model_events
 from .roundtrip_v3 import check_import_debt_events
+from .spatial_v3 import check_spatial_events, validate_spatial_state
 from .lifecycle_v3 import check_lifecycle_events
 from .pid_graph import check_pid_graph_events, validate_pid_graph
 from .provisional import check_evidence_references, compute_provisional_status
@@ -96,6 +97,7 @@ def run_v3_precommit_checks(base_st, sealed_list, mdoc=None):
     check_external_system_events(base_st, sealed_list, mdoc=mdoc)
     check_external_model_events(base_st, sealed_list, mdoc=mdoc)
     check_import_debt_events(base_st, sealed_list, mdoc=mdoc)
+    check_spatial_events(base_st, sealed_list, mdoc=mdoc)
     check_human_only_field_bypass(base_st, sealed_list, mdoc=mdoc)
 
 
@@ -132,6 +134,9 @@ def validate_v3_state(st, mdoc=None):
     pid_errs, pid_warns = validate_pid_graph(st, mdoc=mdoc)
     errors.extend(pid_errs)
     warnings.extend(pid_warns)
+    sp_errs, sp_warns = validate_spatial_state(st, mdoc=mdoc)
+    errors.extend(sp_errs)
+    warnings.extend(sp_warns)
     for mc in missing_replacement_certs(st):
         warnings.append(
             f"[INV-08.missing_replacement_cert] {mc['entity_id']} serial '{mc['serial_number']}' "

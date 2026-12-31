@@ -34,6 +34,15 @@ V3_EVENT_TYPES = (
     "cad.geometry_updated",
     "import_debt.opened",
     "import_debt.reconciled",
+    "spatial.frame_defined",
+    "spatial.gravity_set",
+    "spatial.equipment_placed",
+    "spatial.nozzle_placed",
+    "spatial.route_defined",
+    "spatial.route_confirmed",
+    "spatial.zone_defined",
+    "spatial.check_recorded",
+    "spatial.migrated",
 )
 
 V3_ENTITY_KINDS = (
@@ -52,6 +61,9 @@ V3_ENTITY_KINDS = (
     "external_model",
     "import_debt",
     "plot_object",
+    "coord_frame",
+    "pipe_route",
+    "reserved_zone",
 )
 
 V3_STORE_SCOPED_EVENTS = frozenset({
@@ -84,6 +96,15 @@ V3_STORE_SCOPED_EVENTS = frozenset({
     "cad.geometry_updated",
     "import_debt.opened",
     "import_debt.reconciled",
+    "spatial.frame_defined",
+    "spatial.gravity_set",
+    "spatial.equipment_placed",
+    "spatial.nozzle_placed",
+    "spatial.route_defined",
+    "spatial.route_confirmed",
+    "spatial.zone_defined",
+    "spatial.check_recorded",
+    "spatial.migrated",
 })
 
 V3_DEFAULT_LAYERS = [
@@ -146,6 +167,15 @@ def extend_v3_authority_table(tbl, make_rule, all_scopes):
     tbl[("cad.geometry_updated", "store")] = make_rule(principal="any")
     tbl[("import_debt.opened", "store")] = make_rule(principal="any")
     tbl[("import_debt.reconciled", "store")] = make_rule(principal="any")
+    tbl[("spatial.frame_defined", "store")] = make_rule(principal="any")
+    tbl[("spatial.gravity_set", "store")] = make_rule(principal="any")
+    tbl[("spatial.equipment_placed", "store")] = make_rule(principal="any")
+    tbl[("spatial.nozzle_placed", "store")] = make_rule(principal="any")
+    tbl[("spatial.route_defined", "store")] = make_rule(principal="any")
+    tbl[("spatial.route_confirmed", "store")] = make_rule(principal="any")
+    tbl[("spatial.zone_defined", "store")] = make_rule(principal="any")
+    tbl[("spatial.check_recorded", "store")] = make_rule(principal="any")
+    tbl[("spatial.migrated", "store")] = make_rule(principal="any")
     for kind in all_scopes:
         tbl[("requirement.agreed", kind)] = make_rule(principal="token_bound_human")
         tbl[("requirement.deleted", kind)] = make_rule(principal="token_bound_human")
@@ -533,6 +563,9 @@ def apply_v3_event(st, ev):
             record_change_order_linkage(st, ev)
             from .external_models_v3 import propagate_external_model_suspect
             propagate_external_model_suspect(st, ev)
+            if t == "asset.replaced":
+                from .spatial_v3 import flag_equipment_spatial_on_replace
+                flag_equipment_spatial_on_replace(st, sid, ev.get("event_id"))
         return ok
     if t in ("finding.opened", "finding.fix_submitted", "finding.accepted"):
         from .findings_v3 import apply_finding_event
@@ -556,6 +589,9 @@ def apply_v3_event(st, ev):
     if t in ("import_debt.opened", "import_debt.reconciled"):
         from .roundtrip_v3 import apply_import_debt_event
         return apply_import_debt_event(st, ev)
+    if t and t.startswith("spatial."):
+        from .spatial_v3 import apply_spatial_event
+        return apply_spatial_event(st, ev)
     return False
 
 

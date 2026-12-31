@@ -572,3 +572,43 @@ The CLI writes classification errors as JSON to stderr. Rejected simulations inc
 ```
 
 The event-log write lock waits up to 30 seconds by default. Set `SOT_LOCK_TIMEOUT` to change this in seconds; a negative value waits indefinitely. After an infrastructure failure, resolve the underlying I/O, lock, or data problem and retry the same request. After a rejection, correct the request or obtain the required authorization.
+
+## 10. Phase 5 Slice 1 — Native Spatial Geometry, Checks, Migration & Views (Toy Sample)
+
+Phase 5 Slice 1 stores typed spatial facts directly in the store (`INV-19`–`INV-22`): rigid root/child coordinate frames, explicit gravity vector (may be zero), equipment primitive shapes (`box`, `cylinder`, `cone`, `sphere`), nozzle positions/directions on declared P&ID ports, pipe routes (`straight`/`arc` segments) linked to connectivity with OD/insulation from `line_spec`/`process_line`, reserved zones, four deterministic checks (`route_connection`, `clash`, `clearance`, `slope`), opt-in migration with `import_debt` for ambiguous legacy geometry, and stamped Plan + Isometric SVG/table views.
+
+### Verified toy walkthrough
+
+```bash
+ROOT=/tmp/sot-phase5-toy
+rm -rf "$ROOT"
+
+# 1. Initialize a clean v3 store and seed P&ID connectivity (line_spec with OD+insulation, equipment, process_line)
+python3 sot.py init --v3 --name phase5-toy --title "Phase 5 Spatial Toy" "$ROOT"
+python3 sot.py --root "$ROOT" pid add spec.cs150 --kind line_spec --data '{"class_code":"CS150","od_m":0.10,"insulation_m":0.02}' --role contributor --rationale "line spec"
+python3 sot.py --root "$ROOT" pid add eq.v101 --kind equipment --tag V-101 --sheet PID-001 --data '{"nozzles":[{"port_id":"N1"}]}' --role contributor --rationale "vessel"
+python3 sot.py --root "$ROOT" pid add eq.p101 --kind equipment --tag P-101 --sheet PID-001 --data '{"nozzles":[{"port_id":"SUC"}]}' --role contributor --rationale "pump"
+python3 sot.py --root "$ROOT" pid add line.l101 --kind process_line --sheet PID-001 --data '{"line_number":"L-101","line_spec_ref":"spec.cs150","min_slope":0.01}' --role contributor --rationale "line"
+python3 sot.py --root "$ROOT" pid connect conn.1 --type process --from-object eq.v101 --from-port N1 --to-object line.l101 --to-port START --role contributor --rationale "link start"
+python3 sot.py --root "$ROOT" pid connect conn.2 --type process --from-object line.l101 --from-port END --to-object eq.p101 --to-port SUC --role contributor --rationale "link end"
+
+# 2. Define root + child coordinate frames and explicit gravity vector
+python3 sot.py --root "$ROOT" spatial frame frame.root --translation '[0,0,0]' --unit m --role contributor --rationale "root frame"
+python3 sot.py --root "$ROOT" spatial frame frame.unit1 --parent frame.root --translation '[10000,0,0]' --unit mm --role contributor --rationale "unit 1 frame"
+python3 sot.py --root "$ROOT" spatial gravity --vector '[0,0,-9.80665]' --role contributor --rationale "Earth gravity"
+
+# 3. Place equipment, nozzles, pipe route, and a lifting reserved zone
+python3 sot.py --root "$ROOT" spatial place-equipment eq.v101 --frame frame.unit1 --origin '[0,0,1]' --shapes '[{"type":"cylinder","radius":0.5,"height":2,"axis":"z"}]' --unit m --role contributor --rationale "place V-101"
+python3 sot.py --root "$ROOT" spatial place-nozzle eq.v101 --port N1 --position '[0.5,0,0]' --direction '[1,0,0]' --unit m --role contributor --rationale "V-101 N1"
+python3 sot.py --root "$ROOT" spatial place-equipment eq.p101 --frame frame.unit1 --origin '[5,0,0.8]' --shapes '[{"type":"box","size":[1,1,1]}]' --unit m --role contributor --rationale "place P-101"
+python3 sot.py --root "$ROOT" spatial place-nozzle eq.p101 --port SUC --position '[-0.5,0,0]' --direction '[-1,0,0]' --unit m --role contributor --rationale "P-101 SUC"
+python3 sot.py --root "$ROOT" spatial define-route route.l101 --line line.l101 --frame frame.unit1 --start-port '{"entity_id":"eq.v101","port_id":"N1"}' --end-port '{"entity_id":"eq.p101","port_id":"SUC"}' --segments '[{"segment_id":"s1","kind":"straight","start":[0.5,0,1.0],"end":[4.5,0,0.8]}]' --unit m --role contributor --rationale "route L-101"
+python3 sot.py --root "$ROOT" spatial define-zone zone.lift1 --zone-type lifting --frame frame.unit1 --origin '[0,3,1]' --shapes '[{"type":"box","size":[1,1,2]}]' --unit m --role contributor --rationale "lifting zone"
+
+# 4. Run and record all four spatial checks, render stamped Plan + Isometric views, and validate strictly
+python3 sot.py --root "$ROOT" spatial check --kind all --record --run-id chk.toy --role contributor --rationale "record spatial checks"
+python3 sot.py --root "$ROOT" spatial view --kind plan --out-svg "$ROOT/plan.svg" --out-table "$ROOT/plan.md"
+python3 sot.py --root "$ROOT" spatial view --kind iso --out-svg "$ROOT/iso.svg" --out-table "$ROOT/iso.md"
+python3 sot.py --root "$ROOT" spatial show route.l101
+python3 sot.py --root "$ROOT" validate --strict --json
+```

@@ -40,6 +40,15 @@ PHASE3_SELF_EVIDENCING_RULES = {
     "cad.geometry_updated": "Role (b) 3D CAD / plot-plan adapter write of store-owned geometry through the commit gate.",
     "import_debt.opened": "Temporary brownfield import debt carrying its own linked source_passage and quote_sha256.",
     "import_debt.reconciled": "Reconciliation of brownfield import debt with recorded resolution_note and modeled_in pointers.",
+    "spatial.frame_defined": "Coordinate frame definition carrying explicit unit and rigid transform.",
+    "spatial.gravity_set": "Explicit project gravity vector configuration in root frame.",
+    "spatial.equipment_placed": "Typed equipment spatial placement and primitive envelope written through the commit gate.",
+    "spatial.nozzle_placed": "Typed nozzle position and direction attached to a declared P&ID port.",
+    "spatial.route_defined": "Typed pipe route segments linked to an existing process_line and connected ports.",
+    "spatial.route_confirmed": "Confirmation of attached pipe route segments after an equipment move.",
+    "spatial.zone_defined": "Spatial reserved zone definition (maintenance, lifting, access, hazardous_area).",
+    "spatial.check_recorded": "Deterministic spatial check run pinned to feature, frame, and policy versions.",
+    "spatial.migrated": "Opt-in migration record of legacy v3 geometry (converted or linked as import_debt).",
 }
 
 

@@ -121,7 +121,7 @@ def build_v3_phase3_mcp_tools(role_prop):
             "inputSchema": {"type": "object", "required": ["co_id", "role", "rationale"],
                             "properties": {"co_id": {"type": "string"}, **wprops}},
         },
-    ] + __import__("sot_pkg.phase4_mcp", fromlist=["phase4_tool_definitions"]).phase4_tool_definitions()
+    ] + __import__("sot_pkg.phase4_mcp", fromlist=["phase4_tool_definitions"]).phase4_tool_definitions() + __import__("sot_pkg.phase5_mcp", fromlist=["phase5_tool_definitions"]).phase5_tool_definitions()
 
 
 def phase3_tool_args_to_argv(name, args):
@@ -211,4 +211,8 @@ def phase3_tool_args_to_argv(name, args):
     if name == "change_order_approve":
         return _w(["change-order", "approve", str(a["co_id"])])
     from .phase4_mcp import phase4_tool_args_to_argv
-    return phase4_tool_args_to_argv(name, args)
+    r4 = phase4_tool_args_to_argv(name, args)
+    if r4 is not None:
+        return r4
+    from .phase5_mcp import phase5_tool_args_to_argv
+    return phase5_tool_args_to_argv(name, args)
