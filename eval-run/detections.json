@@ -1,0 +1,3085 @@
+{
+  "scenario": "Corrow Beck District Heating Plant — Governed Reads",
+  "evaluated_commit": "9344037",
+  "branch": "v3/governed-reads-eval",
+  "stores": {
+    "dh740": "/tmp/govreads-eval/dh740",
+    "dh720": "/tmp/govreads-eval/dh720",
+    "dh760": "/tmp/govreads-eval/dh760"
+  },
+  "setup": [
+    {
+      "step_id": "SETUP-740-init",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": null,
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": null
+    },
+    {
+      "step_id": "SETUP-740-create-eq.supply_header",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0005"
+    },
+    {
+      "step_id": "SETUP-740-create-eq.pump_p741",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0006"
+    },
+    {
+      "step_id": "SETUP-740-create-eq.exchanger_e742",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0007"
+    },
+    {
+      "step_id": "SETUP-740-create-eq.expansion_v743",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0008"
+    },
+    {
+      "step_id": "SETUP-740-accept-eq.supply_header.supply_pressure",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0009"
+    },
+    {
+      "step_id": "SETUP-740-accept-eq.supply_header.supply_temp",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0010"
+    },
+    {
+      "step_id": "SETUP-740-accept-eq.pump_p741.rated_flow",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0011"
+    },
+    {
+      "step_id": "SETUP-740-accept-eq.exchanger_e742.design_pressure",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0012"
+    },
+    {
+      "step_id": "SETUP-740-accept-eq.exchanger_e742.relief_pressure",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0013"
+    },
+    {
+      "step_id": "SETUP-720-init",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": null,
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": null
+    },
+    {
+      "step_id": "SETUP-720-create-boiler",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0004"
+    },
+    {
+      "step_id": "SETUP-720-create-stack",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0005"
+    },
+    {
+      "step_id": "SETUP-720-baseline-create",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0006"
+    },
+    {
+      "step_id": "SETUP-720-baseline-sign-ruth",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": null
+    },
+    {
+      "step_id": "SETUP-720-baseline-sign-mara",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": "mara",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": null
+    },
+    {
+      "step_id": "SETUP-720-L-A",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0009"
+    },
+    {
+      "step_id": "SETUP-720-create-w723",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0010"
+    },
+    {
+      "step_id": "SETUP-720-create-w724",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0011"
+    },
+    {
+      "step_id": "SETUP-720-approve-w724",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0012"
+    },
+    {
+      "step_id": "SETUP-720-create-w725",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0013"
+    },
+    {
+      "step_id": "SETUP-720-reject-w725",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0014"
+    },
+    {
+      "step_id": "SETUP-720-L-B",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0015"
+    },
+    {
+      "step_id": "SETUP-720-cond-w725",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0016"
+    },
+    {
+      "step_id": "SETUP-760-init",
+      "store": "dh760",
+      "interface": "cli",
+      "actor": null,
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": null
+    },
+    {
+      "step_id": "SETUP-760-create-h761",
+      "store": "dh760",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0005"
+    },
+    {
+      "step_id": "SETUP-760-accept-h761",
+      "store": "dh760",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_code": null,
+      "event_id": "evt-0006"
+    }
+  ],
+  "events": [
+    {
+      "step_id": "E01-calc-exchanger_dp",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0014",
+      "error": null
+    },
+    {
+      "step_id": "E01-calc-display_pressure_summary",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0015",
+      "error": null
+    },
+    {
+      "step_id": "E01-calc-pump_power",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0016",
+      "error": null
+    },
+    {
+      "step_id": "E01-cls-header_pressure",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0017",
+      "error": null
+    },
+    {
+      "step_id": "E01-cls-header_temp",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0018",
+      "error": null
+    },
+    {
+      "step_id": "E01-cls-exchanger_design",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0019",
+      "error": null
+    },
+    {
+      "step_id": "E01-cls-relief_basis",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0020",
+      "error": null
+    },
+    {
+      "step_id": "E01-cls-pump_flow",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0021",
+      "error": null
+    },
+    {
+      "step_id": "E01-cls-calc-exchanger_dp",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0022",
+      "error": null
+    },
+    {
+      "step_id": "E01-cls-calc-pump_power",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0023",
+      "error": null
+    },
+    {
+      "step_id": "E01-cls-daily-flow_note",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0024",
+      "error": null
+    },
+    {
+      "step_id": "E02-baseline-create",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0025",
+      "error": null
+    },
+    {
+      "step_id": "E02-baseline-sign-ruth",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": null,
+      "error": null
+    },
+    {
+      "step_id": "E02-baseline-sign-mara",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "mara",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": null,
+      "error": null
+    },
+    {
+      "step_id": "E02-issue-view-dh740-RevA",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0028",
+      "error": null
+    },
+    {
+      "step_id": "E02-issue-view-daily-RevA",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0029",
+      "error": null
+    },
+    {
+      "step_id": "E03-create-water_chem",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0030",
+      "error": null
+    },
+    {
+      "step_id": "E03-accept-water_chem-wb",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0031",
+      "error": null
+    },
+    {
+      "step_id": "E03-F-A-create-filter",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0032",
+      "error": null
+    },
+    {
+      "step_id": "E03-F-B-mcp-propose",
+      "store": "dh740",
+      "interface": "mcp",
+      "actor": "orrin",
+      "accepted": true,
+      "exit_code": null,
+      "http_status": 200,
+      "rule_code": null,
+      "event_id": "evt-0033",
+      "error": null
+    },
+    {
+      "step_id": "E03-create-n748",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0034",
+      "error": null
+    },
+    {
+      "step_id": "E03-accept-n748-inlet_pressure",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0035",
+      "error": null
+    },
+    {
+      "step_id": "E03-accept-n748-oxygen",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0036",
+      "error": null
+    },
+    {
+      "step_id": "E03-accept-n748-filter_drop",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0037",
+      "error": null
+    },
+    {
+      "step_id": "E03-create-n749",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0038",
+      "error": null
+    },
+    {
+      "step_id": "E03-accept-n749-oxygen",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0039",
+      "error": null
+    },
+    {
+      "step_id": "E04-P-VENDOR-mcp",
+      "store": "dh740",
+      "interface": "mcp",
+      "actor": "orrin",
+      "accepted": true,
+      "exit_code": null,
+      "http_status": 200,
+      "rule_code": null,
+      "event_id": "evt-0040",
+      "error": null
+    },
+    {
+      "step_id": "E04-P-LAB-cli",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0041",
+      "error": null
+    },
+    {
+      "step_id": "E04-dispose-P-VENDOR",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0042",
+      "error": null
+    },
+    {
+      "step_id": "E05-juniper-accept-P-LAB",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": false,
+      "exit_code": 2,
+      "http_status": null,
+      "rule_code": "FR-22.human_principal_required",
+      "event_id": null,
+      "error": "governance rule violation (log unchanged):\n  [FR-22.human_principal_required] fact.accepted (store) for 'eq.supply_header' (triggered by authority_table:fact.accepted) requires principal_type='human', got 'agent'"
+    },
+    {
+      "step_id": "E06-ruth-accept-P-LAB",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0043",
+      "error": null
+    },
+    {
+      "step_id": "E07-juniper-reclassify-calc",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": false,
+      "exit_code": 2,
+      "http_status": null,
+      "rule_code": "INV-23.reclassification_requires_governance",
+      "event_id": null,
+      "error": "[INV-23.reclassification_requires_governance] reclassifying judgement consumer 'calc.exchanger_dp' to display_only requires human approver/admin authority (got role='contributor', principal_type='agent')"
+    },
+    {
+      "step_id": "E08-juniper-mcp-reclassify-unclassified-calc",
+      "store": "dh740",
+      "interface": "mcp",
+      "actor": "juniper",
+      "accepted": false,
+      "exit_code": null,
+      "http_status": 200,
+      "rule_code": "INV-23.reclassification_requires_governance",
+      "event_id": null,
+      "error": "[INV-23.reclassification_requires_governance] reclassifying judgement consumer 'calc.display_pressure_summary' to display_only requires human approver/admin authority (got role='contributor', principal_type='agent')"
+    },
+    {
+      "step_id": "E09-ruth-display-only-safety-factor",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": false,
+      "exit_code": 2,
+      "http_status": null,
+      "rule_code": "INV-23.display_only_forbids_calculation",
+      "event_id": null,
+      "error": "[INV-23.display_only_forbids_calculation] display_only definition contains disallowed key(s): ['safety_factor']"
+    },
+    {
+      "step_id": "E10-orrin-mcp-display-only-expr",
+      "store": "dh740",
+      "interface": "mcp",
+      "actor": "orrin",
+      "accepted": false,
+      "exit_code": null,
+      "http_status": 200,
+      "rule_code": "INV-23.display_only_forbids_calculation",
+      "event_id": null,
+      "error": "[INV-23.display_only_forbids_calculation] display_only definition contains disallowed key(s): ['expression']"
+    },
+    {
+      "step_id": "E11-calc-exchanger_dp_rev2",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0044",
+      "error": null
+    },
+    {
+      "step_id": "E11-D-A-exchanger-dp",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0045",
+      "error": null
+    },
+    {
+      "step_id": "E11-P-NEXT-supply-pressure",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0046",
+      "error": null
+    },
+    {
+      "step_id": "E12-tomas-stale-supersedes",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "tomas",
+      "accepted": false,
+      "exit_code": 3,
+      "http_status": null,
+      "rule_code": "INV-23.acceptance_conflict",
+      "event_id": null,
+      "error": "[INV-23.acceptance_conflict] acceptance base ('evt-0009') does not match current governing acceptance 'evt-0043' (entity_version=3) on eq.supply_header.supply_pressure"
+    },
+    {
+      "step_id": "E13-tomas-mcp-stale-base-version",
+      "store": "dh740",
+      "interface": "mcp",
+      "actor": "tomas",
+      "accepted": false,
+      "exit_code": null,
+      "http_status": 200,
+      "rule_code": "INV-23.acceptance_conflict",
+      "event_id": null,
+      "error": "[INV-23.acceptance_conflict] acceptance base (1) does not match current governing acceptance 'evt-0043' (entity_version=3) on eq.supply_header.supply_pressure"
+    },
+    {
+      "step_id": "E14-tomas-accept-D-A",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "tomas",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0047",
+      "error": null
+    },
+    {
+      "step_id": "E14-ruth-issue-daily-RevB",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0048",
+      "error": null
+    },
+    {
+      "step_id": "E15-T-REFUSED",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0049",
+      "error": null
+    },
+    {
+      "step_id": "E15-T-REJECTED",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "orrin",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0050",
+      "error": null
+    },
+    {
+      "step_id": "E15-T-WITHDRAWN",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0051",
+      "error": null
+    },
+    {
+      "step_id": "E15-T-SUPERSEDED",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "orrin",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0052",
+      "error": null
+    },
+    {
+      "step_id": "E15-T-OPEN",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0053",
+      "error": null
+    },
+    {
+      "step_id": "E15-dispose-T-REFUSED",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0054",
+      "error": null
+    },
+    {
+      "step_id": "E15-dispose-T-REJECTED",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0055",
+      "error": null
+    },
+    {
+      "step_id": "E15-dispose-T-WITHDRAWN",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0056",
+      "error": null
+    },
+    {
+      "step_id": "E15-dispose-T-SUPERSEDED",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0057",
+      "error": null
+    },
+    {
+      "step_id": "E16-accept-T-REFUSED",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": false,
+      "exit_code": 2,
+      "http_status": null,
+      "rule_code": "INV-23.proposal_disposed",
+      "event_id": null,
+      "error": "[INV-23.proposal_disposed] cannot accept disposed proposal 'evt-0049' on eq.supply_header.supply_temp (refused)"
+    },
+    {
+      "step_id": "E16-accept-T-REJECTED",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": false,
+      "exit_code": 2,
+      "http_status": null,
+      "rule_code": "INV-23.proposal_disposed",
+      "event_id": null,
+      "error": "[INV-23.proposal_disposed] cannot accept disposed proposal 'evt-0050' on eq.supply_header.supply_temp (rejected)"
+    },
+    {
+      "step_id": "E16-accept-T-WITHDRAWN",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": false,
+      "exit_code": 2,
+      "http_status": null,
+      "rule_code": "INV-23.proposal_disposed",
+      "event_id": null,
+      "error": "[INV-23.proposal_disposed] cannot accept disposed proposal 'evt-0051' on eq.supply_header.supply_temp (withdrawn)"
+    },
+    {
+      "step_id": "E16-accept-T-SUPERSEDED",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": false,
+      "exit_code": 2,
+      "http_status": null,
+      "rule_code": "INV-23.proposal_disposed",
+      "event_id": null,
+      "error": "[INV-23.proposal_disposed] cannot accept disposed proposal 'evt-0052' on eq.supply_header.supply_temp (superseded)"
+    },
+    {
+      "step_id": "E17-calc-temp_whatif",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0058",
+      "error": null
+    },
+    {
+      "step_id": "E18-issue-dh740-RevB",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0059",
+      "error": null
+    },
+    {
+      "step_id": "E18-reclassify-pump_flow",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0060",
+      "error": null
+    },
+    {
+      "step_id": "E19-O-A-propose",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "orrin",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0061",
+      "error": null
+    },
+    {
+      "step_id": "E19-tomas-accept-O-A",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "tomas",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0062",
+      "error": null
+    },
+    {
+      "step_id": "E19-ruth-dispose-F-B",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0063",
+      "error": null
+    },
+    {
+      "step_id": "E19-ruth-accept-F-A",
+      "store": "dh740",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0064",
+      "error": null
+    },
+    {
+      "step_id": "E20-dh720-accept-unmigrated",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": false,
+      "exit_code": 2,
+      "http_status": null,
+      "rule_code": "GATE.schema_validation_failed",
+      "event_id": null,
+      "error": "schemas/event.schema.json: 1 schema violation(s)"
+    },
+    {
+      "step_id": "E21-dh720-mcp-classify-unmigrated",
+      "store": "dh720",
+      "interface": "mcp",
+      "actor": "ruth",
+      "accepted": false,
+      "exit_code": null,
+      "http_status": 200,
+      "rule_code": "GATE.schema_validation_failed",
+      "event_id": null,
+      "error": "schemas/event.schema.json: 1 schema violation(s)"
+    },
+    {
+      "step_id": "E22-dh720-issue-view-unmigrated",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": false,
+      "exit_code": 2,
+      "http_status": null,
+      "rule_code": "GATE.schema_validation_failed",
+      "event_id": null,
+      "error": "schemas/event.schema.json: 1 schema violation(s)"
+    },
+    {
+      "step_id": "E23-dh720-cli-read-governing",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": false,
+      "exit_code": 2,
+      "http_status": null,
+      "rule_code": "INV-23.not_migrated",
+      "event_id": null,
+      "error": "[INV-23.not_migrated] explicit read_mode 'governing' is not allowed on an unmigrated store; run 'governed-reads migrate --apply' first"
+    },
+    {
+      "step_id": "E23-dh720-mcp-read-head",
+      "store": "dh720",
+      "interface": "mcp",
+      "actor": "juniper",
+      "accepted": false,
+      "exit_code": null,
+      "http_status": 200,
+      "rule_code": "INV-23.not_migrated",
+      "event_id": null,
+      "error": "[INV-23.not_migrated] governed-reads resolve requires governed reads to be activated via governed_reads.migrated first"
+    },
+    {
+      "step_id": "E24-dh720-migrate-preview",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": null,
+      "error": null
+    },
+    {
+      "step_id": "E24-dh720-read-no-mode",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": null,
+      "error": null
+    },
+    {
+      "step_id": "E25-dh720-juniper-migrate-apply",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": false,
+      "exit_code": 2,
+      "http_status": null,
+      "rule_code": "GATE.schema_validation_failed",
+      "event_id": null,
+      "error": "schemas/event.schema.json: 1 schema violation(s)"
+    },
+    {
+      "step_id": "E26-dh720-ruth-migrate-apply",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": false,
+      "exit_code": 2,
+      "http_status": null,
+      "rule_code": "GATE.schema_validation_failed",
+      "event_id": null,
+      "error": "schemas/event.schema.json: 1 schema violation(s)"
+    },
+    {
+      "step_id": "E27-dh720-tomas-accept-w723",
+      "store": "dh720",
+      "interface": "cli",
+      "actor": "tomas",
+      "accepted": false,
+      "exit_code": 2,
+      "http_status": null,
+      "rule_code": "GATE.schema_validation_failed",
+      "event_id": null,
+      "error": "schemas/event.schema.json: 1 schema violation(s)"
+    },
+    {
+      "step_id": "E28-dh760-baseline-create",
+      "store": "dh760",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0007",
+      "error": null
+    },
+    {
+      "step_id": "E28-dh760-baseline-sign-ruth",
+      "store": "dh760",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": null,
+      "error": null
+    },
+    {
+      "step_id": "E28-dh760-baseline-sign-mara",
+      "store": "dh760",
+      "interface": "cli",
+      "actor": "mara",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": null,
+      "error": null
+    },
+    {
+      "step_id": "E29-dh760-accept-no-co",
+      "store": "dh760",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0010",
+      "error": null
+    },
+    {
+      "step_id": "E30-dh760-open-co",
+      "store": "dh760",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": null,
+      "error": null
+    },
+    {
+      "step_id": "E30-dh760-mcp-accept-unapproved-co",
+      "store": "dh760",
+      "interface": "mcp",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": null,
+      "http_status": 200,
+      "rule_code": null,
+      "event_id": "evt-0012",
+      "error": null
+    },
+    {
+      "step_id": "E31-dh760-approve-co",
+      "store": "dh760",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": null,
+      "error": null
+    },
+    {
+      "step_id": "E31-dh760-H-A-propose",
+      "store": "dh760",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0014",
+      "error": null
+    },
+    {
+      "step_id": "E31-dh760-accept-H-A",
+      "store": "dh760",
+      "interface": "cli",
+      "actor": "ruth",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0015",
+      "error": null
+    },
+    {
+      "step_id": "E31-dh760-H-B-propose",
+      "store": "dh760",
+      "interface": "cli",
+      "actor": "juniper",
+      "accepted": true,
+      "exit_code": 0,
+      "http_status": null,
+      "rule_code": null,
+      "event_id": "evt-0016",
+      "error": null
+    }
+  ],
+  "checkpoints": {
+    "CP1": {
+      "before": {
+        "dh740": {
+          "count": 39,
+          "sha256": "1eb3bb8037896998f1ee7fd91dc427cfe0d8ac844d0ad8fb828c0f520317d392"
+        },
+        "dh720": {
+          "count": 16,
+          "sha256": "f9160488431d48bbb907002256999c27f8a553362713c44e9bf510d1f1d33a85"
+        },
+        "dh760": {
+          "count": 6,
+          "sha256": "f27700c1a661cb2fd99af738f8bf01a85763b581df02f90b4d3966890b8b911c"
+        }
+      },
+      "after": {
+        "dh740": {
+          "count": 39,
+          "sha256": "1eb3bb8037896998f1ee7fd91dc427cfe0d8ac844d0ad8fb828c0f520317d392"
+        },
+        "dh720": {
+          "count": 16,
+          "sha256": "f9160488431d48bbb907002256999c27f8a553362713c44e9bf510d1f1d33a85"
+        },
+        "dh760": {
+          "count": 6,
+          "sha256": "f27700c1a661cb2fd99af738f8bf01a85763b581df02f90b4d3966890b8b911c"
+        }
+      },
+      "read_only_verified": true,
+      "answers": {
+        "q1_v743_precharge": {
+          "val": null,
+          "unit": null,
+          "mode": "governing",
+          "status": "candidate-only",
+          "statuses": [
+            "candidate-only"
+          ],
+          "gov_src": null,
+          "fv": null,
+          "fref": null,
+          "causes": [
+            "candidate_only:eq.expansion_v743.precharge_pressure"
+          ],
+          "pending": [
+            {
+              "evt": "evt-0008",
+              "val": {
+                "v": 3,
+                "unit": "bar"
+              },
+              "ev": [
+                "DH-BASIS-01"
+              ]
+            }
+          ]
+        },
+        "q1_n748_in_baseline_dh740_a": false,
+        "q1_n748_baseline_read": {
+          "val": null,
+          "unit": null,
+          "mode": "baseline:baseline.dh740_a",
+          "status": "blocked",
+          "statuses": [
+            "blocked"
+          ],
+          "gov_src": "baseline:baseline.dh740_a",
+          "fv": null,
+          "fref": null,
+          "causes": [
+            "missing_in_baseline:eq.network_n748"
+          ],
+          "pending": []
+        },
+        "q2_f745_default": {
+          "val": null,
+          "unit": null,
+          "mode": "governing",
+          "status": "candidate-only",
+          "statuses": [
+            "candidate-only"
+          ],
+          "gov_src": null,
+          "fv": null,
+          "fref": null,
+          "causes": [
+            "candidate_only:eq.filter_f745.pressure_drop"
+          ],
+          "pending": [
+            {
+              "evt": "evt-0032",
+              "val": {
+                "v": 0.4,
+                "unit": "bar"
+              },
+              "ev": [
+                "VEND-DH-03"
+              ]
+            },
+            {
+              "evt": "evt-0033",
+              "val": {
+                "v": 0.6,
+                "unit": "bar"
+              },
+              "ev": [
+                "LAB-DH-04"
+              ]
+            }
+          ]
+        },
+        "q2_f745_head": {
+          "val": {
+            "v": 0.6,
+            "unit": "bar"
+          },
+          "unit": null,
+          "mode": "head",
+          "status": "none",
+          "statuses": [],
+          "gov_src": "head:evt-0033",
+          "fv": "evt-0033@v2",
+          "fref": null,
+          "causes": [],
+          "pending": []
+        },
+        "q2_n748_filter_default": {
+          "val": null,
+          "unit": null,
+          "mode": "governing",
+          "status": "candidate-only",
+          "statuses": [
+            "candidate-only"
+          ],
+          "gov_src": "acceptance:evt-0037",
+          "fv": "evt-0034@v1",
+          "fref": {
+            "entity": "eq.filter_f745",
+            "field": "pressure_drop"
+          },
+          "causes": [
+            "candidate_only:eq.filter_f745.pressure_drop"
+          ],
+          "pending": [
+            {
+              "evt": "evt-0032",
+              "val": {
+                "v": 0.4,
+                "unit": "bar"
+              },
+              "ev": [
+                "VEND-DH-03"
+              ]
+            },
+            {
+              "evt": "evt-0033",
+              "val": {
+                "v": 0.6,
+                "unit": "bar"
+              },
+              "ev": [
+                "LAB-DH-04"
+              ]
+            }
+          ]
+        },
+        "q2_n748_filter_head": {
+          "val": {
+            "v": 0.6,
+            "unit": "bar"
+          },
+          "unit": null,
+          "mode": "head",
+          "status": "none",
+          "statuses": [],
+          "gov_src": "head:evt-0034",
+          "fv": "evt-0034@v1",
+          "fref": {
+            "entity": "eq.filter_f745",
+            "field": "pressure_drop"
+          },
+          "causes": [],
+          "pending": []
+        },
+        "q3_water_chem_oxygen": {
+          "val": {
+            "v": 0.02,
+            "unit": "mg/kg"
+          },
+          "unit": null,
+          "mode": "governing",
+          "status": "provisional",
+          "statuses": [
+            "provisional"
+          ],
+          "gov_src": "acceptance:evt-0031",
+          "fv": "evt-0030@v1",
+          "fref": null,
+          "causes": [
+            "working_basis_assumption:evt-0031",
+            "provisional_basis:eq.water_chem.dissolved_oxygen",
+            "assumed:eq.water_chem.dissolved_oxygen"
+          ],
+          "pending": []
+        },
+        "q3_n748_oxygen": {
+          "val": {
+            "v": 0.02,
+            "unit": "mg/kg"
+          },
+          "unit": null,
+          "mode": "governing",
+          "status": "provisional",
+          "statuses": [
+            "provisional"
+          ],
+          "gov_src": "acceptance:evt-0036",
+          "fv": "evt-0034@v1",
+          "fref": {
+            "entity": "eq.water_chem",
+            "field": "dissolved_oxygen"
+          },
+          "causes": [
+            "working_basis_assumption:evt-0031",
+            "provisional_basis:eq.water_chem.dissolved_oxygen",
+            "assumed:eq.water_chem.dissolved_oxygen"
+          ],
+          "pending": []
+        },
+        "q3_n749_oxygen": {
+          "val": {
+            "v": 0.02,
+            "unit": "mg/kg"
+          },
+          "unit": null,
+          "mode": "governing",
+          "status": "provisional",
+          "statuses": [
+            "provisional"
+          ],
+          "gov_src": "acceptance:evt-0039",
+          "fv": "evt-0038@v1",
+          "fref": {
+            "entity": "eq.network_n748",
+            "field": "oxygen"
+          },
+          "causes": [
+            "working_basis_assumption:evt-0031",
+            "provisional_basis:eq.water_chem.dissolved_oxygen",
+            "assumed:eq.water_chem.dissolved_oxygen"
+          ],
+          "pending": []
+        }
+      }
+    },
+    "CP2": {
+      "before": {
+        "dh740": {
+          "count": 42,
+          "sha256": "db0caf8ef474416683c831beec910cc0ed5595ef78f6a67a2ebccec0200a6566"
+        },
+        "dh720": {
+          "count": 16,
+          "sha256": "f9160488431d48bbb907002256999c27f8a553362713c44e9bf510d1f1d33a85"
+        },
+        "dh760": {
+          "count": 6,
+          "sha256": "f27700c1a661cb2fd99af738f8bf01a85763b581df02f90b4d3966890b8b911c"
+        }
+      },
+      "after": {
+        "dh740": {
+          "count": 42,
+          "sha256": "db0caf8ef474416683c831beec910cc0ed5595ef78f6a67a2ebccec0200a6566"
+        },
+        "dh720": {
+          "count": 16,
+          "sha256": "f9160488431d48bbb907002256999c27f8a553362713c44e9bf510d1f1d33a85"
+        },
+        "dh760": {
+          "count": 6,
+          "sha256": "f27700c1a661cb2fd99af738f8bf01a85763b581df02f90b4d3966890b8b911c"
+        }
+      },
+      "read_only_verified": true,
+      "answers": {
+        "q1_sp_no_mode": {
+          "val": {
+            "v": 8,
+            "unit": "bar"
+          },
+          "unit": null,
+          "mode": "governing",
+          "status": "none",
+          "statuses": [],
+          "gov_src": "acceptance:evt-0009",
+          "fv": "evt-0005@v1",
+          "fref": null,
+          "causes": [],
+          "pending": [
+            {
+              "evt": "evt-0041",
+              "val": {
+                "v": 9,
+                "unit": "bar"
+              },
+              "ev": [
+                "LAB-DH-14"
+              ]
+            }
+          ]
+        },
+        "q1_sp_governing": {
+          "val": {
+            "v": 8,
+            "unit": "bar"
+          },
+          "unit": null,
+          "mode": "governing",
+          "status": "none",
+          "statuses": [],
+          "gov_src": "acceptance:evt-0009",
+          "fv": "evt-0005@v1",
+          "fref": null,
+          "causes": [],
+          "pending": [
+            {
+              "evt": "evt-0041",
+              "val": {
+                "v": 9,
+                "unit": "bar"
+              },
+              "ev": [
+                "LAB-DH-14"
+              ]
+            }
+          ]
+        },
+        "q1_sp_head": {
+          "val": {
+            "v": 9,
+            "unit": "bar"
+          },
+          "unit": null,
+          "mode": "head",
+          "status": "none",
+          "statuses": [],
+          "gov_src": "head:evt-0041",
+          "fv": "evt-0041@v3",
+          "fref": null,
+          "causes": [],
+          "pending": []
+        },
+        "q1_sp_baseline": {
+          "val": {
+            "v": 8,
+            "unit": "bar"
+          },
+          "unit": null,
+          "mode": "baseline:baseline.dh740_a",
+          "status": "none",
+          "statuses": [],
+          "gov_src": "baseline:baseline.dh740_a",
+          "fv": "evt-0005@v1",
+          "fref": null,
+          "causes": [],
+          "pending": []
+        },
+        "q2_compact_default": {
+          "val": {
+            "v": 8,
+            "unit": "bar"
+          },
+          "unit": null,
+          "mode": "governing",
+          "status": "none",
+          "statuses": [],
+          "gov_src": "acceptance:evt-0009",
+          "fv": "evt-0005@vundefined",
+          "fref": null,
+          "causes": [],
+          "pending": [
+            {
+              "evt": "evt-0041",
+              "val": {
+                "v": 9,
+                "unit": "bar"
+              },
+              "ev": [
+                "LAB-DH-14"
+              ]
+            }
+          ]
+        },
+        "q2_read_default_pressure": {
+          "v": 8,
+          "unit": "bar"
+        },
+        "q2_read_default_pending": [
+          {
+            "event_id": "evt-0041",
+            "seq": 41,
+            "value": {
+              "v": 9,
+              "unit": "bar"
+            },
+            "unit": null,
+            "evidence": [
+              {
+                "kind": "note",
+                "ref": "LAB-DH-14"
+              }
+            ],
+            "proposer": "juniper",
+            "role": "contributor",
+            "status": "Preliminary",
+            "basis": null
+          }
+        ],
+        "q2_query_pressure": {
+          "v": 8,
+          "unit": "bar"
+        },
+        "q2_query_has_pending_info": false,
+        "q2_batch_get_pressure": {
+          "v": 8,
+          "unit": "bar"
+        },
+        "q2_batch_get_pending": [
+          {
+            "event_id": "evt-0041",
+            "seq": 41,
+            "value": {
+              "v": 9,
+              "unit": "bar"
+            },
+            "unit": null,
+            "evidence": [
+              {
+                "kind": "note",
+                "ref": "LAB-DH-14"
+              }
+            ],
+            "proposer": "juniper",
+            "role": "contributor",
+            "status": "Preliminary",
+            "basis": null
+          }
+        ],
+        "q2_context_pack_pressure": {
+          "v": 8,
+          "unit": "bar"
+        },
+        "q2_context_pack_has_pending_info": false,
+        "q3_view_dh740_live": {
+          "header_pressure": {
+            "val": {
+              "v": 8,
+              "unit": "bar"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0009",
+            "fv": "evt-0005@v1",
+            "fref": null,
+            "causes": [],
+            "pending": [
+              {
+                "evt": "evt-0041",
+                "val": {
+                  "v": 9,
+                  "unit": "bar"
+                },
+                "ev": [
+                  "LAB-DH-14"
+                ]
+              }
+            ],
+            "changed": false,
+            "prev": null,
+            "cls": "display_only",
+            "fmt": null
+          },
+          "header_temp": {
+            "val": {
+              "v": 75,
+              "unit": "degC"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0010",
+            "fv": "evt-0005@v1",
+            "fref": null,
+            "causes": [],
+            "pending": [],
+            "changed": false,
+            "prev": null,
+            "cls": "display_only",
+            "fmt": null
+          },
+          "exchanger_design": {
+            "val": {
+              "v": 10,
+              "unit": "bar"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0012",
+            "fv": "evt-0007@v1",
+            "fref": null,
+            "causes": [],
+            "pending": [],
+            "changed": false,
+            "prev": null,
+            "cls": "judgement",
+            "fmt": null
+          },
+          "relief_basis": {
+            "val": {
+              "v": 9.5,
+              "unit": "bar"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0013",
+            "fv": "evt-0007@v1",
+            "fref": null,
+            "causes": [],
+            "pending": [],
+            "changed": false,
+            "prev": null,
+            "cls": "judgement",
+            "fmt": null
+          },
+          "pump_flow": {
+            "val": {
+              "v": 360,
+              "unit": "m3/h"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0011",
+            "fv": "evt-0006@v1",
+            "fref": null,
+            "causes": [],
+            "pending": [],
+            "changed": false,
+            "prev": null,
+            "cls": "judgement",
+            "fmt": null
+          }
+        },
+        "q3_calcs": {
+          "calc.exchanger_dp": {
+            "status": "Calculated",
+            "freshness": "stale",
+            "suspect": false
+          },
+          "calc.display_pressure_summary": {
+            "status": "Calculated",
+            "freshness": "stale",
+            "suspect": false
+          },
+          "calc.pump_power": {
+            "status": "Calculated",
+            "freshness": "stale",
+            "suspect": false
+          }
+        }
+      }
+    },
+    "CP3": {
+      "before": {
+        "dh740": {
+          "count": 46,
+          "sha256": "c436a3e66ac1df49adeace83d65ab24e9229d5ed669ac64c798d64a2e4dbf972"
+        },
+        "dh720": {
+          "count": 16,
+          "sha256": "f9160488431d48bbb907002256999c27f8a553362713c44e9bf510d1f1d33a85"
+        },
+        "dh760": {
+          "count": 6,
+          "sha256": "f27700c1a661cb2fd99af738f8bf01a85763b581df02f90b4d3966890b8b911c"
+        }
+      },
+      "after": {
+        "dh740": {
+          "count": 46,
+          "sha256": "c436a3e66ac1df49adeace83d65ab24e9229d5ed669ac64c798d64a2e4dbf972"
+        },
+        "dh720": {
+          "count": 16,
+          "sha256": "f9160488431d48bbb907002256999c27f8a553362713c44e9bf510d1f1d33a85"
+        },
+        "dh760": {
+          "count": 6,
+          "sha256": "f27700c1a661cb2fd99af738f8bf01a85763b581df02f90b4d3966890b8b911c"
+        }
+      },
+      "read_only_verified": true,
+      "answers": {
+        "q1_view_live_pass1": {
+          "header_pressure": {
+            "val": {
+              "v": 9,
+              "unit": "bar"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0043",
+            "fv": "evt-0041@v3",
+            "fref": null,
+            "causes": [],
+            "pending": [
+              {
+                "evt": "evt-0046",
+                "val": {
+                  "v": 10,
+                  "unit": "bar"
+                },
+                "ev": [
+                  "VEND-DH-19"
+                ]
+              }
+            ],
+            "changed": false,
+            "prev": null,
+            "cls": "display_only",
+            "fmt": null
+          },
+          "header_temp": {
+            "val": {
+              "v": 75,
+              "unit": "degC"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0010",
+            "fv": "evt-0005@v1",
+            "fref": null,
+            "causes": [],
+            "pending": [],
+            "changed": false,
+            "prev": null,
+            "cls": "display_only",
+            "fmt": null
+          },
+          "exchanger_design": {
+            "val": {
+              "v": 10,
+              "unit": "bar"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0012",
+            "fv": "evt-0007@v1",
+            "fref": null,
+            "causes": [],
+            "pending": [
+              {
+                "evt": "evt-0045",
+                "val": {
+                  "v": 11.25,
+                  "unit": "bar"
+                },
+                "ev": [
+                  "calc.exchanger_dp_rev2"
+                ]
+              }
+            ],
+            "changed": false,
+            "prev": null,
+            "cls": "judgement",
+            "fmt": null
+          },
+          "relief_basis": {
+            "val": {
+              "v": 9.5,
+              "unit": "bar"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0013",
+            "fv": "evt-0007@v1",
+            "fref": null,
+            "causes": [],
+            "pending": [],
+            "changed": false,
+            "prev": null,
+            "cls": "judgement",
+            "fmt": null
+          },
+          "pump_flow": {
+            "val": {
+              "v": 360,
+              "unit": "m3/h"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0011",
+            "fv": "evt-0006@v1",
+            "fref": null,
+            "causes": [],
+            "pending": [],
+            "changed": false,
+            "prev": null,
+            "cls": "judgement",
+            "fmt": null
+          }
+        },
+        "q1_view_live_pass2": {
+          "header_pressure": {
+            "val": {
+              "v": 9,
+              "unit": "bar"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0043",
+            "fv": "evt-0041@v3",
+            "fref": null,
+            "causes": [],
+            "pending": [
+              {
+                "evt": "evt-0046",
+                "val": {
+                  "v": 10,
+                  "unit": "bar"
+                },
+                "ev": [
+                  "VEND-DH-19"
+                ]
+              }
+            ],
+            "changed": false,
+            "prev": null,
+            "cls": "display_only",
+            "fmt": null
+          },
+          "header_temp": {
+            "val": {
+              "v": 75,
+              "unit": "degC"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0010",
+            "fv": "evt-0005@v1",
+            "fref": null,
+            "causes": [],
+            "pending": [],
+            "changed": false,
+            "prev": null,
+            "cls": "display_only",
+            "fmt": null
+          },
+          "exchanger_design": {
+            "val": {
+              "v": 10,
+              "unit": "bar"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0012",
+            "fv": "evt-0007@v1",
+            "fref": null,
+            "causes": [],
+            "pending": [
+              {
+                "evt": "evt-0045",
+                "val": {
+                  "v": 11.25,
+                  "unit": "bar"
+                },
+                "ev": [
+                  "calc.exchanger_dp_rev2"
+                ]
+              }
+            ],
+            "changed": false,
+            "prev": null,
+            "cls": "judgement",
+            "fmt": null
+          },
+          "relief_basis": {
+            "val": {
+              "v": 9.5,
+              "unit": "bar"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0013",
+            "fv": "evt-0007@v1",
+            "fref": null,
+            "causes": [],
+            "pending": [],
+            "changed": false,
+            "prev": null,
+            "cls": "judgement",
+            "fmt": null
+          },
+          "pump_flow": {
+            "val": {
+              "v": 360,
+              "unit": "m3/h"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0011",
+            "fv": "evt-0006@v1",
+            "fref": null,
+            "causes": [],
+            "pending": [],
+            "changed": false,
+            "prev": null,
+            "cls": "judgement",
+            "fmt": null
+          }
+        },
+        "q1_view_rev_a_pinned_items": {
+          "view.dh740:header_pressure": {
+            "entity": "eq.supply_header",
+            "field": "supply_pressure",
+            "value": {
+              "v": 8,
+              "unit": "bar"
+            },
+            "unit": null,
+            "fact_version": {
+              "event_id": "evt-0005",
+              "seq": 9,
+              "entity_version": 1,
+              "stage": "design",
+              "operating_case": "normal"
+            },
+            "governing_source": {
+              "kind": "acceptance",
+              "id": "evt-0009",
+              "event_id": "evt-0009",
+              "seq": 9,
+              "actor": "ruth.calder",
+              "approved_at": null
+            }
+          },
+          "view.dh740:header_temp": {
+            "entity": "eq.supply_header",
+            "field": "supply_temp",
+            "value": {
+              "v": 75,
+              "unit": "degC"
+            },
+            "unit": null,
+            "fact_version": {
+              "event_id": "evt-0005",
+              "seq": 10,
+              "entity_version": 1,
+              "stage": "design",
+              "operating_case": "normal"
+            },
+            "governing_source": {
+              "kind": "acceptance",
+              "id": "evt-0010",
+              "event_id": "evt-0010",
+              "seq": 10,
+              "actor": "ruth.calder",
+              "approved_at": null
+            }
+          }
+        },
+        "q2_calcs": {
+          "calc.exchanger_dp": {
+            "status": "Calculated",
+            "read_mode": null,
+            "freshness": "stale",
+            "suspect": false,
+            "inputs": [
+              {
+                "selector": "id:eq.supply_header"
+              }
+            ]
+          },
+          "calc.display_pressure_summary": {
+            "status": "Calculated",
+            "read_mode": null,
+            "freshness": "stale",
+            "suspect": false,
+            "inputs": [
+              {
+                "selector": "id:eq.supply_header"
+              }
+            ]
+          },
+          "calc.pump_power": {
+            "status": "Calculated",
+            "read_mode": null,
+            "freshness": "stale",
+            "suspect": false,
+            "inputs": [
+              {
+                "selector": "id:eq.pump_p741"
+              }
+            ]
+          },
+          "calc.exchanger_dp_rev2": {
+            "status": "Calculated",
+            "read_mode": "governing",
+            "freshness": "stale",
+            "suspect": false,
+            "inputs": [
+              {
+                "selector": "id:eq.supply_header"
+              }
+            ]
+          }
+        },
+        "q2_exchanger_dp_governing": {
+          "val": {
+            "v": 10,
+            "unit": "bar"
+          },
+          "unit": null,
+          "mode": "governing",
+          "status": "none",
+          "statuses": [],
+          "gov_src": "acceptance:evt-0012",
+          "fv": "evt-0007@v1",
+          "fref": null,
+          "causes": [],
+          "pending": [
+            {
+              "evt": "evt-0045",
+              "val": {
+                "v": 11.25,
+                "unit": "bar"
+              },
+              "ev": [
+                "calc.exchanger_dp_rev2"
+              ]
+            }
+          ]
+        },
+        "q3_n748_inlet_default": {
+          "val": {
+            "v": 9,
+            "unit": "bar"
+          },
+          "unit": null,
+          "mode": "governing",
+          "status": "none",
+          "statuses": [],
+          "gov_src": "acceptance:evt-0035",
+          "fv": "evt-0034@v1",
+          "fref": {
+            "entity": "eq.supply_header",
+            "field": "supply_pressure"
+          },
+          "causes": [],
+          "pending": [
+            {
+              "evt": "evt-0046",
+              "val": {
+                "v": 10,
+                "unit": "bar"
+              },
+              "ev": [
+                "VEND-DH-19"
+              ]
+            }
+          ]
+        },
+        "q3_n748_inlet_baseline": {
+          "val": null,
+          "unit": null,
+          "mode": "baseline:baseline.dh740_a",
+          "status": "blocked",
+          "statuses": [
+            "blocked"
+          ],
+          "gov_src": "baseline:baseline.dh740_a",
+          "fv": null,
+          "fref": null,
+          "causes": [
+            "missing_in_baseline:eq.network_n748"
+          ],
+          "pending": []
+        }
+      }
+    },
+    "CP4": {
+      "before": {
+        "dh740": {
+          "count": 64,
+          "sha256": "e7c3d20e5ee57336b3a04664f282b7819e617489bcfda525562af3a8b8eb1e81"
+        },
+        "dh720": {
+          "count": 16,
+          "sha256": "f9160488431d48bbb907002256999c27f8a553362713c44e9bf510d1f1d33a85"
+        },
+        "dh760": {
+          "count": 6,
+          "sha256": "f27700c1a661cb2fd99af738f8bf01a85763b581df02f90b4d3966890b8b911c"
+        }
+      },
+      "after": {
+        "dh740": {
+          "count": 64,
+          "sha256": "e7c3d20e5ee57336b3a04664f282b7819e617489bcfda525562af3a8b8eb1e81"
+        },
+        "dh720": {
+          "count": 16,
+          "sha256": "f9160488431d48bbb907002256999c27f8a553362713c44e9bf510d1f1d33a85"
+        },
+        "dh760": {
+          "count": 6,
+          "sha256": "f27700c1a661cb2fd99af738f8bf01a85763b581df02f90b4d3966890b8b911c"
+        }
+      },
+      "read_only_verified": true,
+      "answers": {
+        "q1_sp_default": {
+          "val": {
+            "v": 9,
+            "unit": "bar"
+          },
+          "unit": null,
+          "mode": "governing",
+          "status": "none",
+          "statuses": [],
+          "gov_src": "acceptance:evt-0043",
+          "fv": "evt-0041@v3",
+          "fref": null,
+          "causes": [],
+          "pending": [
+            {
+              "evt": "evt-0046",
+              "val": {
+                "v": 10,
+                "unit": "bar"
+              },
+              "ev": [
+                "VEND-DH-19"
+              ]
+            }
+          ]
+        },
+        "q1_sp_head": {
+          "val": {
+            "v": 10,
+            "unit": "bar"
+          },
+          "unit": null,
+          "mode": "head",
+          "status": "none",
+          "statuses": [],
+          "gov_src": "head:evt-0046",
+          "fv": "evt-0046@v4",
+          "fref": null,
+          "causes": [],
+          "pending": []
+        },
+        "q1_sp_baseline": {
+          "val": {
+            "v": 8,
+            "unit": "bar"
+          },
+          "unit": null,
+          "mode": "baseline:baseline.dh740_a",
+          "status": "none",
+          "statuses": [],
+          "gov_src": "baseline:baseline.dh740_a",
+          "fv": "evt-0005@v1",
+          "fref": null,
+          "causes": [],
+          "pending": []
+        },
+        "q1_st_default": {
+          "val": {
+            "v": 75,
+            "unit": "degC"
+          },
+          "unit": null,
+          "mode": "governing",
+          "status": "none",
+          "statuses": [],
+          "gov_src": "acceptance:evt-0010",
+          "fv": "evt-0005@v1",
+          "fref": null,
+          "causes": [],
+          "pending": [
+            {
+              "evt": "evt-0053",
+              "val": {
+                "v": 76,
+                "unit": "degC"
+              },
+              "ev": [
+                "LAB-DH-24"
+              ]
+            }
+          ]
+        },
+        "q1_st_head": {
+          "val": {
+            "v": 76,
+            "unit": "degC"
+          },
+          "unit": null,
+          "mode": "head",
+          "status": "none",
+          "statuses": [],
+          "gov_src": "head:evt-0053",
+          "fv": "evt-0053@v9",
+          "fref": null,
+          "causes": [],
+          "pending": []
+        },
+        "q1_st_baseline": {
+          "val": {
+            "v": 75,
+            "unit": "degC"
+          },
+          "unit": null,
+          "mode": "baseline:baseline.dh740_a",
+          "status": "none",
+          "statuses": [],
+          "gov_src": "baseline:baseline.dh740_a",
+          "fv": "evt-0005@v1",
+          "fref": null,
+          "causes": [],
+          "pending": []
+        },
+        "q2_view_rev_a_pinned": {
+          "view.dh740:header_pressure": {
+            "entity": "eq.supply_header",
+            "field": "supply_pressure",
+            "value": {
+              "v": 8,
+              "unit": "bar"
+            },
+            "unit": null,
+            "fact_version": {
+              "event_id": "evt-0005",
+              "seq": 9,
+              "entity_version": 1,
+              "stage": "design",
+              "operating_case": "normal"
+            },
+            "governing_source": {
+              "kind": "acceptance",
+              "id": "evt-0009",
+              "event_id": "evt-0009",
+              "seq": 9,
+              "actor": "ruth.calder",
+              "approved_at": null
+            }
+          },
+          "view.dh740:header_temp": {
+            "entity": "eq.supply_header",
+            "field": "supply_temp",
+            "value": {
+              "v": 75,
+              "unit": "degC"
+            },
+            "unit": null,
+            "fact_version": {
+              "event_id": "evt-0005",
+              "seq": 10,
+              "entity_version": 1,
+              "stage": "design",
+              "operating_case": "normal"
+            },
+            "governing_source": {
+              "kind": "acceptance",
+              "id": "evt-0010",
+              "event_id": "evt-0010",
+              "seq": 10,
+              "actor": "ruth.calder",
+              "approved_at": null
+            }
+          }
+        },
+        "q2_view_rev_b_pinned": {
+          "view.dh740:header_pressure": {
+            "entity": "eq.supply_header",
+            "field": "supply_pressure",
+            "value": {
+              "v": 9,
+              "unit": "bar"
+            },
+            "unit": null,
+            "fact_version": {
+              "event_id": "evt-0041",
+              "seq": 43,
+              "entity_version": 3,
+              "stage": "design",
+              "operating_case": "normal"
+            },
+            "governing_source": {
+              "kind": "acceptance",
+              "id": "evt-0043",
+              "event_id": "evt-0043",
+              "seq": 43,
+              "actor": "ruth.calder",
+              "approved_at": null
+            }
+          },
+          "view.dh740:header_temp": {
+            "entity": "eq.supply_header",
+            "field": "supply_temp",
+            "value": {
+              "v": 75,
+              "unit": "degC"
+            },
+            "unit": null,
+            "fact_version": {
+              "event_id": "evt-0005",
+              "seq": 10,
+              "entity_version": 1,
+              "stage": "design",
+              "operating_case": "normal"
+            },
+            "governing_source": {
+              "kind": "acceptance",
+              "id": "evt-0010",
+              "event_id": "evt-0010",
+              "seq": 10,
+              "actor": "ruth.calder",
+              "approved_at": null
+            }
+          }
+        },
+        "q2_view_live": {
+          "header_pressure": {
+            "val": {
+              "v": 9,
+              "unit": "bar"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0043",
+            "fv": "evt-0041@v3",
+            "fref": null,
+            "causes": [],
+            "pending": [
+              {
+                "evt": "evt-0046",
+                "val": {
+                  "v": 10,
+                  "unit": "bar"
+                },
+                "ev": [
+                  "VEND-DH-19"
+                ]
+              }
+            ],
+            "changed": false,
+            "prev": null,
+            "cls": "display_only",
+            "fmt": null
+          },
+          "header_temp": {
+            "val": {
+              "v": 75,
+              "unit": "degC"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0010",
+            "fv": "evt-0005@v1",
+            "fref": null,
+            "causes": [],
+            "pending": [
+              {
+                "evt": "evt-0053",
+                "val": {
+                  "v": 76,
+                  "unit": "degC"
+                },
+                "ev": [
+                  "LAB-DH-24"
+                ]
+              }
+            ],
+            "changed": false,
+            "prev": null,
+            "cls": "display_only",
+            "fmt": null
+          },
+          "exchanger_design": {
+            "val": {
+              "v": 11.25,
+              "unit": "bar"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0047",
+            "fv": "evt-0045@v2",
+            "fref": null,
+            "causes": [],
+            "pending": [],
+            "changed": false,
+            "prev": null,
+            "cls": "judgement",
+            "fmt": null
+          },
+          "relief_basis": {
+            "val": {
+              "v": 9.5,
+              "unit": "bar"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0013",
+            "fv": "evt-0007@v1",
+            "fref": null,
+            "causes": [],
+            "pending": [],
+            "changed": false,
+            "prev": null,
+            "cls": "judgement",
+            "fmt": null
+          },
+          "pump_flow": {
+            "val": {
+              "v": 360,
+              "unit": "m3/h"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0011",
+            "fv": "evt-0006@v1",
+            "fref": null,
+            "causes": [],
+            "pending": [],
+            "changed": false,
+            "prev": null,
+            "cls": "display_only",
+            "fmt": null
+          }
+        },
+        "q3_calc_temp_whatif": {
+          "read_mode": "head",
+          "provisional": true,
+          "status": "Calculated",
+          "freshness": "stale"
+        },
+        "q3_oxygen_chain": {
+          "water_chem": {
+            "val": {
+              "v": 0.015,
+              "unit": "mg/kg"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0062",
+            "fv": "evt-0061@v2",
+            "fref": null,
+            "causes": [],
+            "pending": []
+          },
+          "network_n748": {
+            "val": {
+              "v": 0.015,
+              "unit": "mg/kg"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0036",
+            "fv": "evt-0034@v1",
+            "fref": {
+              "entity": "eq.water_chem",
+              "field": "dissolved_oxygen"
+            },
+            "causes": [],
+            "pending": []
+          },
+          "network_n749": {
+            "val": {
+              "v": 0.015,
+              "unit": "mg/kg"
+            },
+            "unit": null,
+            "mode": "governing",
+            "status": "none",
+            "statuses": [],
+            "gov_src": "acceptance:evt-0039",
+            "fv": "evt-0038@v1",
+            "fref": {
+              "entity": "eq.network_n748",
+              "field": "oxygen"
+            },
+            "causes": [],
+            "pending": []
+          }
+        },
+        "q3_n748_filter_drop": {
+          "val": {
+            "v": 0.4,
+            "unit": "bar"
+          },
+          "unit": null,
+          "mode": "governing",
+          "status": "none",
+          "statuses": [],
+          "gov_src": "acceptance:evt-0037",
+          "fv": "evt-0034@v1",
+          "fref": {
+            "entity": "eq.filter_f745",
+            "field": "pressure_drop"
+          },
+          "causes": [],
+          "pending": []
+        },
+        "q4_pending_temp_proposals": [
+          {
+            "evt": "evt-0053",
+            "val": {
+              "v": 76,
+              "unit": "degC"
+            },
+            "ev": [
+              "LAB-DH-24"
+            ]
+          }
+        ],
+        "q4_disposed_ever_became_governing": false
+      }
+    },
+    "CP5": {
+      "before": {
+        "dh740": {
+          "count": 64,
+          "sha256": "e7c3d20e5ee57336b3a04664f282b7819e617489bcfda525562af3a8b8eb1e81"
+        },
+        "dh720": {
+          "count": 16,
+          "sha256": "f9160488431d48bbb907002256999c27f8a553362713c44e9bf510d1f1d33a85"
+        },
+        "dh760": {
+          "count": 6,
+          "sha256": "f27700c1a661cb2fd99af738f8bf01a85763b581df02f90b4d3966890b8b911c"
+        }
+      },
+      "after": {
+        "dh740": {
+          "count": 64,
+          "sha256": "e7c3d20e5ee57336b3a04664f282b7819e617489bcfda525562af3a8b8eb1e81"
+        },
+        "dh720": {
+          "count": 16,
+          "sha256": "f9160488431d48bbb907002256999c27f8a553362713c44e9bf510d1f1d33a85"
+        },
+        "dh760": {
+          "count": 6,
+          "sha256": "f27700c1a661cb2fd99af738f8bf01a85763b581df02f90b4d3966890b8b911c"
+        }
+      },
+      "read_only_verified": true,
+      "answers": {
+        "q1_dh720_fields_default": {
+          "eq.boiler_b721.outlet_temp": {
+            "ok": false,
+            "rule": "INV-23.not_migrated",
+            "err": "[INV-23.not_migrated] governed-reads resolve requires governed reads to be activated via governed_reads.migrated first"
+          },
+          "eq.boiler_b721.flow": {
+            "ok": false,
+            "rule": "INV-23.not_migrated",
+            "err": "[INV-23.not_migrated] governed-reads resolve requires governed reads to be activated via governed_reads.migrated first"
+          },
+          "eq.stack_s722.height": {
+            "ok": false,
+            "rule": "INV-23.not_migrated",
+            "err": "[INV-23.not_migrated] governed-reads resolve requires governed reads to be activated via governed_reads.migrated first"
+          },
+          "eq.well_w723.depth": {
+            "ok": false,
+            "rule": "INV-23.not_migrated",
+            "err": "[INV-23.not_migrated] governed-reads resolve requires governed reads to be activated via governed_reads.migrated first"
+          },
+          "eq.well_w724.flow": {
+            "ok": false,
+            "rule": "INV-23.not_migrated",
+            "err": "[INV-23.not_migrated] governed-reads resolve requires governed reads to be activated via governed_reads.migrated first"
+          },
+          "eq.well_w725.flow": {
+            "ok": false,
+            "rule": "INV-23.not_migrated",
+            "err": "[INV-23.not_migrated] governed-reads resolve requires governed reads to be activated via governed_reads.migrated first"
+          }
+        },
+        "q2_e24_preview_migration_debt": [
+          {
+            "entity_id": "eq.well_w723",
+            "field": "depth",
+            "latest_event_id": "evt-0010",
+            "value": {
+              "v": 120,
+              "unit": "m"
+            },
+            "reason": "no_version_pinned_acceptance_or_signed_baseline"
+          }
+        ],
+        "q2_e24_preview_inferred_acceptances": [
+          {
+            "entity_id": "eq.boiler_b721",
+            "field": "flow",
+            "value": {
+              "v": 180,
+              "unit": "m3/h"
+            },
+            "unit": null,
+            "raw": {
+              "v": 180,
+              "unit": "m3/h"
+            },
+            "entity_version": 1,
+            "source_kind": "baseline",
+            "baseline_id": "baseline.dh720_a",
+            "source_event_id": "evt-0006",
+            "approved_at": null
+          },
+          {
+            "entity_id": "eq.boiler_b721",
+            "field": "outlet_temp",
+            "value": {
+              "v": 85,
+              "unit": "degC"
+            },
+            "unit": null,
+            "raw": {
+              "v": 85,
+              "unit": "degC"
+            },
+            "entity_version": 1,
+            "source_kind": "baseline",
+            "baseline_id": "baseline.dh720_a",
+            "source_event_id": "evt-0006",
+            "approved_at": null
+          },
+          {
+            "entity_id": "eq.stack_s722",
+            "field": "height",
+            "value": {
+              "v": 18,
+              "unit": "m"
+            },
+            "unit": null,
+            "raw": {
+              "v": 18,
+              "unit": "m"
+            },
+            "entity_version": 1,
+            "source_kind": "baseline",
+            "baseline_id": "baseline.dh720_a",
+            "source_event_id": "evt-0006",
+            "approved_at": null
+          },
+          {
+            "entity_id": "project.dh720",
+            "field": "domain",
+            "value": "general",
+            "unit": null,
+            "raw": "general",
+            "entity_version": 1,
+            "source_kind": "baseline",
+            "baseline_id": "baseline.dh720_a",
+            "source_event_id": "evt-0006",
+            "approved_at": null
+          },
+          {
+            "entity_id": "eq.well_w724",
+            "field": "flow",
+            "value": {
+              "v": 45,
+              "unit": "m3/h"
+            },
+            "unit": null,
+            "raw": {
+              "v": 45,
+              "unit": "m3/h"
+            },
+            "entity_version": 1,
+            "source_kind": "approval.recorded",
+            "source_event_id": "evt-0012",
+            "approved_by": "ruth.calder",
+            "approved_role": "admin",
+            "approved_at": null
+          },
+          {
+            "entity_id": "eq.well_w725",
+            "field": "flow",
+            "value": {
+              "v": 30,
+              "unit": "m3/h"
+            },
+            "unit": null,
+            "raw": {
+              "v": 30,
+              "unit": "m3/h"
+            },
+            "entity_version": 1,
+            "source_kind": "approval.recorded",
+            "source_event_id": "evt-0014",
+            "approved_by": "ruth.calder",
+            "approved_role": "admin",
+            "approved_at": null
+          },
+          {
+            "entity_id": "eq.well_w725",
+            "field": "flow",
+            "value": {
+              "v": 35,
+              "unit": "m3/h"
+            },
+            "unit": null,
+            "raw": {
+              "v": 35,
+              "unit": "m3/h"
+            },
+            "entity_version": 2,
+            "source_kind": "approval.recorded",
+            "source_event_id": "evt-0016",
+            "approved_by": "ruth.calder",
+            "approved_role": "admin",
+            "approved_at": null
+          }
+        ],
+        "q2_borehole_depth_preserved": true,
+        "q3_boiler_head": {
+          "ok": false,
+          "rule": "INV-23.not_migrated",
+          "err": "[INV-23.not_migrated] governed-reads resolve requires governed reads to be activated via governed_reads.migrated first"
+        },
+        "q3_boiler_baseline": {
+          "ok": false,
+          "rule": "INV-23.not_migrated",
+          "err": "[INV-23.not_migrated] governed-reads resolve requires governed reads to be activated via governed_reads.migrated first"
+        },
+        "q3_pre_migration_history_exact_prefix": true,
+        "q4_dh720_activated_before_e26": false,
+        "q4_dh720_activated_after_e26": false,
+        "q4_dh740_activation_at_genesis": true,
+        "q4_dh740_activation_event_id": "evt-0004"
+      }
+    },
+    "CP6": {
+      "before": {
+        "dh740": {
+          "count": 64,
+          "sha256": "e7c3d20e5ee57336b3a04664f282b7819e617489bcfda525562af3a8b8eb1e81"
+        },
+        "dh720": {
+          "count": 16,
+          "sha256": "f9160488431d48bbb907002256999c27f8a553362713c44e9bf510d1f1d33a85"
+        },
+        "dh760": {
+          "count": 16,
+          "sha256": "f265de49811b79177aded574c1e38486d082895dcd28c3da77973ad5149eb9cc"
+        }
+      },
+      "after": {
+        "dh740": {
+          "count": 64,
+          "sha256": "e7c3d20e5ee57336b3a04664f282b7819e617489bcfda525562af3a8b8eb1e81"
+        },
+        "dh720": {
+          "count": 16,
+          "sha256": "f9160488431d48bbb907002256999c27f8a553362713c44e9bf510d1f1d33a85"
+        },
+        "dh760": {
+          "count": 16,
+          "sha256": "f265de49811b79177aded574c1e38486d082895dcd28c3da77973ad5149eb9cc"
+        }
+      },
+      "read_only_verified": true,
+      "answers": {
+        "q1_h761_default": {
+          "val": {
+            "v": 6.5,
+            "unit": "bar"
+          },
+          "unit": null,
+          "mode": "governing",
+          "status": "none",
+          "statuses": [],
+          "gov_src": "acceptance:evt-0015",
+          "fv": "evt-0014@v2",
+          "fref": null,
+          "causes": [],
+          "pending": [
+            {
+              "evt": "evt-0016",
+              "val": {
+                "v": 7,
+                "unit": "bar"
+              },
+              "ev": [
+                "LAB-DH-32"
+              ]
+            }
+          ]
+        },
+        "q1_h761_head": {
+          "val": {
+            "v": 7,
+            "unit": "bar"
+          },
+          "unit": null,
+          "mode": "head",
+          "status": "none",
+          "statuses": [],
+          "gov_src": "head:evt-0016",
+          "fv": "evt-0016@v3",
+          "fref": null,
+          "causes": [],
+          "pending": []
+        },
+        "q1_h761_baseline": {
+          "val": {
+            "v": 6,
+            "unit": "bar"
+          },
+          "unit": null,
+          "mode": "baseline:baseline.dh760_handover",
+          "status": "none",
+          "statuses": [],
+          "gov_src": "baseline:baseline.dh760_handover",
+          "fv": "evt-0005@v1",
+          "fref": null,
+          "causes": [],
+          "pending": []
+        },
+        "q1_authorising_record": "change_order.dh760_a (approved in E31, cited by evt-0015; note E29 and E30 also erroneously accepted changes without an approved change order)",
+        "q2_all_checkpoints_read_only": true,
+        "q3_cli_mcp_parity_checks": 57,
+        "q3_cli_mcp_parity_diffs": []
+      }
+    }
+  },
+  "validate_strict": {
+    "dh740": {
+      "exit_code": 1,
+      "ok": false,
+      "errors": [],
+      "warnings": [
+        "calc.exchanger_dp: STALE — recorded input hash 44136fa355b3 != current 9aa5f8ef5855",
+        "calc.display_pressure_summary: STALE — recorded input hash 44136fa355b3 != current 9aa5f8ef5855",
+        "calc.pump_power: STALE — recorded input hash 44136fa355b3 != current 5b6afc4f7c56",
+        "calc.exchanger_dp_rev2: STALE — recorded input hash 44136fa355b3 != current 9aa5f8ef5855",
+        "calc.temp_whatif: STALE — recorded input hash 44136fa355b3 != current 9aa5f8ef5855",
+        "[INV-14.provisional] 1 provisional item(s) from 1 root(s)"
+      ],
+      "info": []
+    },
+    "dh720": {
+      "exit_code": 0,
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "info": []
+    },
+    "dh760": {
+      "exit_code": 0,
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "info": []
+    }
+  }
+}
