@@ -4,6 +4,17 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [3.2.0] - 2026-12-31
+
+Governed Reads (`§3.12`, `INV-23`) release: explicit human acceptance as the governing read basis, read-mode semantics (`governing`, `head`, `baseline:<id>`), consumer classification (`display_only` vs. `judgement`), issued view snapshots, opt-in legacy store migration, and a single canonical role registry for physical engineering stores. All 477 automated tests pass on stdlib-only Python.
+
+### Added
+- **Governed reads & explicit acceptance (`§3.12`, `INV-23`):** Default `governing` reads return only explicitly accepted facts (or signed-baseline facts), keeping unaccepted proposals visible as pending metadata without altering governing values; `head` reads surface newest recorded non-disposed proposals; `baseline:<id>` reads evaluate against immutable baseline replay state and return an explicit `absent_from_baseline` status for post-baseline entities across CLI and MCP read surfaces.
+- **Proposal dispositions, consumer classification & issued views:** Support `fact.proposal_disposed` (`refused`, `rejected`, `withdrawn`, `superseded`) blocking later acceptance; per-item consumer classification (`display_only` restricted to unit conversion/formatting vs. `judgement` requiring review on governing changes, with governance-gated reclassification); and immutable `view.issued` revision snapshots with `changed_since_last_issue` tracking.
+- **Opt-in legacy migration & handover gating:** `governed-reads migrate` previews and explicitly applies `governed_reads.migrated` on pre-3.2 stores, inferring acceptances from signed baselines and approved/closed-conditional records while preserving unverified fields as `migration_debt`; post-handover acceptances require an approved change order.
+- **Single role registry (`sot_pkg/role_registry.py`):** Removed hard-coded role `enum` lists from `schemas/event.schema.json` and MCP tool schemas; routed all role lookups and commit-gate validation (`GATE.unknown_role`) through one registry plus store policy (`governed_reads.acceptor_roles`, including `approver`).
+- **Field-scoped calculation binding invalidation & CLI/MCP polish:** Whole-entity and field-scoped (`{"id": ..., "fields": [...]}` / `{"selector": ..., "fields": [...]}`) calculation bindings flip `suspect` and `freshness` on governed changes to selected fields while ignoring unselected fields; schema validation errors on `propose` name offending field paths; CLI `read --principal-token` derives role from token identity when `--role` is omitted.
+
 ## [3.1.0] - 2026-12-31
 
 Phase 5 Slice 1 release: native spatial geometry, deterministic spatial checks, opt-in migration, and stamped Plan/Isometric views for physical engineering stores. All 455 automated tests pass on stdlib-only Python.
