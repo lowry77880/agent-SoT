@@ -469,3 +469,67 @@ Scenario-level test material and detailed evaluation reports are kept in a separ
 - **`bind-calc --input` selector syntax:** `*`, `id:<entity_id>`, `kind:<kind>`, `tag:<tag>`, `requirements`, `calc:<binding_id>`, or JSON set-query selectors. Explicit selectors that resolve to 0 items in the target input set are rejected rather than hashing an empty dict.
 - **Query by entity kind & global `--as-of`:** `python3 sot.py query --kind equipment --full` filters directly by entity kind; pass `--as-of YYYY-MM-DD[THH:MM:SSZ]` before the subcommand to stamp event timestamps for deterministic backdated/replay workflows.
 - **Decommission sign-off evidence:** `asset decommission <id> --signoff-evidence <evidence_id | '{"sha256":"...","uri":"..."}'>` accepts either an existing `evidence` entity ID or an inline JSON artifact (auto-registered atomically).
+
+---
+
+## 9. Phase 4 — External-System Adapters, Bound Models, Role (b) 3D CAD & Brownfield Round-Trip (Toy Sample)
+
+Phase 4 adds five command groups (`ext-system`, `ext-model`, `cad`, `import-debt`, `roundtrip`) plus matching MCP tools, all routed through the single commit gate.
+
+### External-system role taxonomy (INV-04) & project policy (INV-17)
+
+- **Role `(a)`** — Generated view (read-only; writes are rejected).
+- **Role `(b)`** — Authoring tool writing through the gate with no private copy (3D CAD / plot-plan tools, or bound external models when enabled with `--bound-external-model` and allowed by project policy).
+- **Role `(c)`** — Non-engineering / high-volume system of record (historian, ERP, CMMS); direct engineering mutations are rejected, and only derived `as_operated` readings, evidence, or findings carrying a `source_pointer` are accepted.
+- Any external system with no registered role is treated as read-only (writes rejected), and registering a system without a role is rejected.
+
+### Verified toy walkthrough
+
+```bash
+# 1. Initialize a clean v3 store in design stage with toy principals
+python3 fixtures/v3/toy/build_toy_phase3_store.py /tmp/toy-p4
+PFILE=/tmp/toy-p4/principals.json
+python3 sot.py --root /tmp/toy-p4 --principals-file "$PFILE" --principal-token tok-owner-phase3 \
+  stage transition project.toy_phase3_v3 --to design --role admin --rationale "Enter design stage"
+
+# 2. Register external systems (Role b bound simulator + Role b 3D CAD adapter)
+python3 sot.py --root /tmp/toy-p4 --principals-file "$PFILE" --principal-token tok-owner-phase3 \
+  ext-system register sim.hx --system-role b --bound-external-model \
+  --deliverable-classes process_simulation --role admin --rationale "Register bound simulator"
+python3 sot.py --root /tmp/toy-p4 --principals-file "$PFILE" --principal-token tok-owner-phase3 \
+  ext-system register cad.plot3d --system-role b --role admin --rationale "Register 3D plot-plan adapter"
+python3 sot.py --root /tmp/toy-p4 ext-system list
+
+# 3. Write store-owned 3D geometry & attributes via Role (b) CAD adapter (no private copy)
+python3 sot.py --root /tmp/toy-p4 --principals-file "$PFILE" --principal-token tok-agent-phase3 \
+  cad write equipment.hx101 --external-system cad.plot3d --kind equipment --title "HX-101" \
+  --geometry '{"origin":[12.5,8.0,0.0],"bounds":{"min":[10,6.5,0],"max":[15,9.5,4.2]},"unit":"m"}' \
+  --attributes '{"tag":"HX-101","mass_flow_kg_s":10.0,"t_in_c":20.0,"t_out_c":80.0,"p_in_bar":12.0}' \
+  --role contributor --actor design-agent --rationale "Place HX-101 on plot plan"
+python3 sot.py --root /tmp/toy-p4 cad show equipment.hx101
+
+# 4. Bind external simulator by model hash, push stamped inputs, pull results with read-back drift check (INV-18)
+python3 sot.py --root /tmp/toy-p4 --principals-file "$PFILE" --principal-token tok-agent-phase3 \
+  ext-model register external_model.hx101 --system sim.hx --model-sha256 "$(printf 'hx101-v1' | sha256sum | awk '{print $1}')" \
+  --input-map '{"mass_flow_kg_s":{"entity":"equipment.hx101","field":"mass_flow_kg_s"}}' \
+  --output-map '{"duty_kw":{"entity":"equipment.hx101","field":"duty_kw"}}' \
+  --role contributor --actor design-agent --rationale "Bind HX-101 simulator"
+python3 sot.py --root /tmp/toy-p4 --principals-file "$PFILE" --principal-token tok-agent-phase3 \
+  ext-model push external_model.hx101 --transport manual_sheet --out-sheet /tmp/toy-p4/hx101-sheet.json \
+  --role contributor --actor design-agent --rationale "Push stamped inputs"
+python3 sot.py --root /tmp/toy-p4 ext-model status external_model.hx101
+
+# 5. Track temporary brownfield import_debt, score round-trip recovery (modeled / debt-held / lost), and reconcile
+python3 sot.py --root /tmp/toy-p4 --principals-file "$PFILE" --principal-token tok-agent-phase3 \
+  import-debt open import_debt.hx101_paint --doc-id doc.legacy_ds --field legacy_paint_spec \
+  --span-text "legacy_paint_spec: Epoxy-9000" --reason "Paint spec not yet modeled" \
+  --target-schema-item legacy_paint_spec --affected-entities equipment.hx101 \
+  --role contributor --actor design-agent --rationale "Record brownfield import debt"
+python3 sot.py --root /tmp/toy-p4 roundtrip diff /tmp/src_ds.md /tmp/reg_ds.md
+python3 sot.py --root /tmp/toy-p4 --principals-file "$PFILE" --principal-token tok-agent-phase3 \
+  import-debt reconcile import_debt.hx101_paint --status modeled \
+  --resolution-note "Modeled legacy_paint_spec on equipment.hx101" \
+  --modeled-in equipment.hx101.legacy_paint_spec \
+  --role contributor --actor design-agent --rationale "Reconcile debt"
+python3 sot.py --root /tmp/toy-p4 validate --strict --json
+```

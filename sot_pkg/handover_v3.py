@@ -5,6 +5,7 @@ from .approvals_v3 import unsettled_approvals
 from .asset_lineage import incomplete_decommissioned_assets, missing_replacement_certs
 from .core import SotError
 from .findings_v3 import open_findings
+from .roundtrip_v3 import open_import_debt
 from .lifecycle_v3 import bump_entity_version, make_initial_entity
 from .stages import is_stage_envelope
 from .v3_registry import is_v3_store
@@ -22,6 +23,7 @@ POST_FREEZE_GATED_EVENTS = frozenset({
     "asset.replaced",
     "asset.rerated",
     "asset.decommissioned",
+    "cad.geometry_updated",
     "connectivity.linked",
     "connectivity.unlinked",
     "pid.removed",
@@ -199,6 +201,13 @@ def check_handover_and_co_events(base_st, sealed_list, mdoc=None):
                     raise SotError(
                         f"[INV-08.missing_replacement_certs_block_freeze] {fk} '{sid}' blocked: "
                         f"replacement serial(s) missing certificates ({ids})"
+                    )
+                debts = open_import_debt({"entities": sim_ents})
+                if debts:
+                    ids = ", ".join(x["id"] for x in debts[:5])
+                    raise SotError(
+                        f"[INV-09.open_import_debt_blocks_freeze] {fk} '{sid}' blocked: "
+                        f"{len(debts)} open import_debt item(s) remain ({ids})"
                     )
             elif fk == "decommissioning_freeze":
                 inc = incomplete_decommissioned_assets({"entities": sim_ents})

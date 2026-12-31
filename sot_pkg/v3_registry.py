@@ -27,6 +27,13 @@ V3_EVENT_TYPES = (
     "approval.dispositioned",
     "change_order.opened",
     "change_order.approved",
+    "external_system.registered",
+    "external_model.registered",
+    "external_model.pushed",
+    "external_model.pulled",
+    "cad.geometry_updated",
+    "import_debt.opened",
+    "import_debt.reconciled",
 )
 
 V3_ENTITY_KINDS = (
@@ -42,6 +49,9 @@ V3_ENTITY_KINDS = (
     "finding",
     "approval",
     "change_order",
+    "external_model",
+    "import_debt",
+    "plot_object",
 )
 
 V3_STORE_SCOPED_EVENTS = frozenset({
@@ -67,6 +77,13 @@ V3_STORE_SCOPED_EVENTS = frozenset({
     "approval.dispositioned",
     "change_order.opened",
     "change_order.approved",
+    "external_system.registered",
+    "external_model.registered",
+    "external_model.pushed",
+    "external_model.pulled",
+    "cad.geometry_updated",
+    "import_debt.opened",
+    "import_debt.reconciled",
 })
 
 V3_DEFAULT_LAYERS = [
@@ -122,6 +139,13 @@ def extend_v3_authority_table(tbl, make_rule, all_scopes):
     tbl[("approval.dispositioned", "store")] = make_rule(principal="token_bound_human")
     tbl[("change_order.opened", "store")] = make_rule(principal="any")
     tbl[("change_order.approved", "store")] = make_rule(principal="token_bound_human")
+    tbl[("external_system.registered", "store")] = make_rule(principal="token_bound_human")
+    tbl[("external_model.registered", "store")] = make_rule(principal="any")
+    tbl[("external_model.pushed", "store")] = make_rule(principal="any")
+    tbl[("external_model.pulled", "store")] = make_rule(principal="any")
+    tbl[("cad.geometry_updated", "store")] = make_rule(principal="any")
+    tbl[("import_debt.opened", "store")] = make_rule(principal="any")
+    tbl[("import_debt.reconciled", "store")] = make_rule(principal="any")
     for kind in all_scopes:
         tbl[("requirement.agreed", kind)] = make_rule(principal="token_bound_human")
         tbl[("requirement.deleted", kind)] = make_rule(principal="token_bound_human")
@@ -507,6 +531,8 @@ def apply_v3_event(st, ev):
         ok = apply_asset_event(st, ev)
         if ok:
             record_change_order_linkage(st, ev)
+            from .external_models_v3 import propagate_external_model_suspect
+            propagate_external_model_suspect(st, ev)
         return ok
     if t in ("finding.opened", "finding.fix_submitted", "finding.accepted"):
         from .findings_v3 import apply_finding_event
@@ -517,6 +543,19 @@ def apply_v3_event(st, ev):
     if t in ("change_order.opened", "change_order.approved"):
         from .handover_v3 import apply_handover_co_event
         return apply_handover_co_event(st, ev)
+    if t in ("external_system.registered", "cad.geometry_updated"):
+        from .external_systems_v3 import apply_external_system_event
+        from .external_models_v3 import propagate_external_model_suspect
+        ok = apply_external_system_event(st, ev)
+        if ok and t == "cad.geometry_updated":
+            propagate_external_model_suspect(st, ev)
+        return ok
+    if t in ("external_model.registered", "external_model.pushed", "external_model.pulled"):
+        from .external_models_v3 import apply_external_model_event
+        return apply_external_model_event(st, ev)
+    if t in ("import_debt.opened", "import_debt.reconciled"):
+        from .roundtrip_v3 import apply_import_debt_event
+        return apply_import_debt_event(st, ev)
     return False
 
 
@@ -552,6 +591,8 @@ def apply_v3_post_event(st, ev):
         from .handover_v3 import record_change_order_linkage
         evaluate_approvals_for_entity_change(st, sid, ev)
         record_change_order_linkage(st, ev)
+        from .external_models_v3 import propagate_external_model_suspect
+        propagate_external_model_suspect(st, ev)
         # Propagate suspect to any evidence entity whose version-bound fields were modified
         changed_fields = set((p.get("data") or {}).keys())
         if changed_fields:

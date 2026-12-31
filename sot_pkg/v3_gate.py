@@ -4,6 +4,9 @@ from .asset_lineage import check_asset_events, missing_replacement_certs
 from .fact_once import audit_facts, check_duplicate_fact_events
 from .findings_v3 import check_finding_events, open_findings
 from .handover_v3 import check_handover_and_co_events
+from .external_systems_v3 import check_external_system_events, validate_external_systems_manifest
+from .external_models_v3 import check_external_model_events
+from .roundtrip_v3 import check_import_debt_events
 from .lifecycle_v3 import check_lifecycle_events
 from .pid_graph import check_pid_graph_events, validate_pid_graph
 from .provisional import check_evidence_references, compute_provisional_status
@@ -90,6 +93,9 @@ def run_v3_precommit_checks(base_st, sealed_list, mdoc=None):
     check_finding_events(base_st, sealed_list, mdoc=mdoc)
     check_approval_events(base_st, sealed_list, mdoc=mdoc)
     check_handover_and_co_events(base_st, sealed_list, mdoc=mdoc)
+    check_external_system_events(base_st, sealed_list, mdoc=mdoc)
+    check_external_model_events(base_st, sealed_list, mdoc=mdoc)
+    check_import_debt_events(base_st, sealed_list, mdoc=mdoc)
     check_human_only_field_bypass(base_st, sealed_list, mdoc=mdoc)
 
 
@@ -100,6 +106,7 @@ def validate_v3_state(st, mdoc=None):
     errors = []
     warnings = []
     errors.extend(check_contradictory_requirements(st, mdoc=mdoc))
+    errors.extend(validate_external_systems_manifest(st, mdoc=mdoc))
     fa = audit_facts(st, mdoc=mdoc)
     for col in fa["registered_collisions"]:
         sk = col["semantic_key"]

@@ -51,6 +51,13 @@ EVENT_POLICY_ACTIONS = {
     "approval.dispositioned": "approve",
     "change_order.opened": "assert",
     "change_order.approved": "approve",
+    "external_system.registered": "policy",
+    "external_model.registered": "calculate",
+    "external_model.pushed": "calculate",
+    "external_model.pulled": "calculate",
+    "cad.geometry_updated": "assert",
+    "import_debt.opened": "assert",
+    "import_debt.reconciled": "assert",
     "milestone.labeled": "baseline",
 
     # Sources, requirements, facts, and baselines
@@ -142,6 +149,12 @@ ANY_PRINCIPAL_REASONS = {
     "finding.opened": "Any participant must be able to open an inspection finding with opening evidence; closure still requires an independent human reviewer.",
     "finding.fix_submitted": "Submits corrective-action evidence for an open finding; acceptance remains restricted to an independent token-bound human reviewer.",
     "change_order.opened": "Opens a potential or draft change order for post-freeze scope; post-freeze edits remain blocked until a token-bound human approves it.",
+    "external_model.registered": "Registers a bound external model file hash and field map; only permitted for Role (b) systems approved by project policy.",
+    "external_model.pushed": "Exports a stamped snapshot of store-owned inputs for an external model run without mutating engineering facts.",
+    "external_model.pulled": "Pulls external model outputs through the INV-18 read-back drift check; drifted inputs are rejected or marked provisional.",
+    "cad.geometry_updated": "Role (b) 3D CAD / plot-plan adapter write of store-owned geometry and attributes through the commit gate (no private copy).",
+    "import_debt.opened": "Records temporary brownfield import_debt linked to a source passage and marks affected entities provisional.",
+    "import_debt.reconciled": "Reconciles temporary brownfield import_debt once modeled in the store or excluded as non-engineering content.",
 }
 
 _KIND_DEFAULTS = {
@@ -176,6 +189,13 @@ _KIND_DEFAULTS = {
     "approval.dispositioned": "approval",
     "change_order.opened": "change_order",
     "change_order.approved": "change_order",
+    "external_system.registered": "policy",
+    "external_model.registered": "external_model",
+    "external_model.pushed": "external_model",
+    "external_model.pulled": "external_model",
+    "cad.geometry_updated": "plot_object",
+    "import_debt.opened": "import_debt",
+    "import_debt.reconciled": "import_debt",
 }
 
 _PID_KINDS = frozenset({"equipment", "line_spec", "process_line", "valve", "instrument", "control_loop"})

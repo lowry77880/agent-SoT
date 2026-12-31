@@ -88,7 +88,14 @@
         "finding.accepted",
         "approval.dispositioned",
         "change_order.opened",
-        "change_order.approved"
+        "change_order.approved",
+        "external_system.registered",
+        "external_model.registered",
+        "external_model.pushed",
+        "external_model.pulled",
+        "cad.geometry_updated",
+        "import_debt.opened",
+        "import_debt.reconciled"
       ]
     },
     "subject": {
@@ -224,6 +231,13 @@
       "type": "string",
       "minLength": 1,
       "description": "Optional client idempotency key; retried writes with the same tx_id return the original event without appending."
+    },
+    "external_system": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Optional registered external system ID (INV-04 role taxonomy)."
     }
   },
   "$defs": {
@@ -2516,6 +2530,351 @@
         "properties": {
           "payload": {
             "$ref": "#/$defs/payload_change_order_approved"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "external_system.registered"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": [
+              "system_id",
+              "system_role"
+            ],
+            "properties": {
+              "system_id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "bound_external_model": {
+                "type": "boolean"
+              },
+              "deliverable_classes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "description": {
+                "type": "string"
+              },
+              "system_role": {
+                "type": "string",
+                "enum": [
+                  "a",
+                  "b",
+                  "c"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "external_model.registered"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": [
+              "system_id",
+              "model_file",
+              "input_map",
+              "output_map"
+            ],
+            "properties": {
+              "system_id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "model_file": {
+                "type": "object",
+                "required": [
+                  "sha256"
+                ],
+                "properties": {
+                  "sha256": {
+                    "type": "string"
+                  },
+                  "uri": {
+                    "type": "string"
+                  }
+                }
+              },
+              "input_map": {
+                "type": "object"
+              },
+              "output_map": {
+                "type": "object"
+              },
+              "deliverable_class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "metadata": {
+                "type": "object"
+              },
+              "external_system": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "external_model.pushed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": [
+              "stamp",
+              "pushed_inputs"
+            ],
+            "properties": {
+              "stamp": {
+                "type": "object",
+                "required": [
+                  "baseline_id",
+                  "event_seq",
+                  "state_hash"
+                ]
+              },
+              "input_set": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "transport": {
+                "type": "string",
+                "enum": [
+                  "mcp",
+                  "manual_sheet"
+                ]
+              },
+              "pushed_inputs": {
+                "type": "object"
+              },
+              "sheet_sha256": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "external_system": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "external_model.pulled"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": [
+              "stamp",
+              "model_sha256",
+              "readback_inputs",
+              "outputs"
+            ],
+            "properties": {
+              "stamp": {
+                "type": "object",
+                "required": [
+                  "state_hash"
+                ]
+              },
+              "model_sha256": {
+                "type": "string"
+              },
+              "readback_inputs": {
+                "type": "object"
+              },
+              "outputs": {
+                "type": "object"
+              },
+              "drift_mode": {
+                "type": "string",
+                "enum": [
+                  "reject",
+                  "provisional"
+                ]
+              },
+              "allow_model_update": {
+                "type": "boolean"
+              },
+              "external_system": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "cad.geometry_updated"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": [
+              "external_system",
+              "geometry"
+            ],
+            "properties": {
+              "external_system": {
+                "type": "string"
+              },
+              "geometry": {
+                "type": "object"
+              },
+              "attributes": {
+                "type": "object"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "import_debt.opened"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": [
+              "source_passage",
+              "reason"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "source_passage": {
+                "type": "object",
+                "required": [
+                  "doc_id",
+                  "span_text"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              },
+              "target_schema_item": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "affected_entities": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "external_system": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "import_debt.reconciled"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": [
+              "status",
+              "resolution_note"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "modeled",
+                  "excluded_non_engineering"
+                ]
+              },
+              "resolution_note": {
+                "type": "string"
+              },
+              "modeled_in": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "external_system": {
+                "type": "string"
+              }
+            }
           }
         }
       }

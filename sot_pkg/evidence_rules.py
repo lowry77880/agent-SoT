@@ -33,6 +33,13 @@ PHASE3_SELF_EVIDENCING_RULES = {
     "approval.dispositioned": "Token-bound human regulatory disposition with recorded rationale.",
     "change_order.opened": "Change order draft/potential record; authorizes no frozen-store edits until approved.",
     "change_order.approved": "Token-bound human approval of a post-freeze change order.",
+    "external_system.registered": "Administrative external-system role registration recorded by a token-bound human administrator.",
+    "external_model.registered": "Bound external model registration carrying content SHA-256 hash and explicit input/output mapping.",
+    "external_model.pushed": "Stamped store input export for an external model run carrying deterministic state_hash.",
+    "external_model.pulled": "External model result pull carrying input stamp, model SHA-256 hash, and input read-back.",
+    "cad.geometry_updated": "Role (b) 3D CAD / plot-plan adapter write of store-owned geometry through the commit gate.",
+    "import_debt.opened": "Temporary brownfield import debt carrying its own linked source_passage and quote_sha256.",
+    "import_debt.reconciled": "Reconciliation of brownfield import debt with recorded resolution_note and modeled_in pointers.",
 }
 
 

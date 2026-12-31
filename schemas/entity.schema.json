@@ -48,7 +48,10 @@
         "option_set",
         "finding",
         "approval",
-        "change_order"
+        "change_order",
+        "external_model",
+        "import_debt",
+        "plot_object"
       ]
     },
     "version": {
