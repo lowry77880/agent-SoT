@@ -29,7 +29,16 @@ def _parse_iso_dt(val):
     if not isinstance(val, str) or not val:
         return None
     try:
-        parsed = dt.datetime.fromisoformat(val)
+        try:
+            parsed = dt.datetime.fromisoformat(val)
+        except ValueError:
+            # Python 3.10 does not accept a trailing UTC "Z" in fromisoformat.
+            if not re.fullmatch(
+                r"[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}"
+                r"(?::[0-9]{2}(?:\.[0-9]{1,6})?)?Z", val
+            ):
+                raise
+            parsed = dt.datetime.fromisoformat(val[:-1]).replace(tzinfo=dt.timezone.utc)
         if parsed.tzinfo is None:
             parsed = parsed.replace(tzinfo=ZoneInfo("America/Chicago"))
         return parsed

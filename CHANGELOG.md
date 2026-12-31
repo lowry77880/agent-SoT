@@ -4,6 +4,12 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- Python 3.10 now accepts UTC timestamps ending in `Z` for event records and advisory leases, matching Python 3.11 and later.
+- CI installs `poppler-utils` so PDF tests run instead of failing or being skipped.
+
 ## [3.0.0] - 2026-12-31
 
 Major release of **agent-SoT v3**: an open-source, agent-operated Source of Truth data architecture for physical engineering projects covering design-basis ingestion, P&ID connectivity, full-lifecycle asset governance, token-bound external-system adapters, bound external models, store-owned 3D geometry, and brownfield import reconciliation. All 417 automated tests pass on stdlib-only Python (plus optional `pdftotext` for PDF round-trip scoring).
