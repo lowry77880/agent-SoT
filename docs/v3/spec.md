@@ -43,8 +43,9 @@ flowchart LR
     AG_CAL["Calculation Agent"]
   end
 
-  subgraph Compute["Calculators & Simulators"]
+  subgraph Compute["Calculators, Simulators & Spatial Checks"]
     CALC["Deterministic Engines<br/>(via Calc Bindings)"]
+    SPATIAL["[Future Roadmap] Spatial Checker<br/>Clashes, Clearances, Slope,<br/>Supports, Access, Haz-Area Sep."]
   end
 
   subgraph Human["Human Review & Approval"]
@@ -60,10 +61,11 @@ flowchart LR
   subgraph Views["Generated Views (Stamped Outputs)"]
     V_DOC["Datasheets, Req Specs,<br/>Traceability Matrix, Schedules"]
     V_PID["P&ID Sheets, PFD View,<br/>Line List, Instrument Index,<br/>Cause & Effect Tables"]
+    V_3D["[Future Roadmap] On-Demand<br/>2D Drawings, 3D Views & Animations<br/>(Human Checking + Highlighted Fails)"]
   end
 
   subgraph Ext["External Systems — Role (a), (b), or (c)"]
-    EXT_CAD["3D CAD & Plot-Plan<br/>Role (b): Authoring via Gate<br/>(Geometry = Referenced File)"]
+    EXT_CAD["[Near-Term Only] 3D CAD & Plot-Plan<br/>Role (b): Authoring via Gate<br/>(Removed in End State — No CAD Tool)"]
     EXT_DC["Document Control<br/>Role (a): Generated View<br/>+ Evidence Archive"]
     EXT_PROC["Procurement<br/>Role (a): Specs View<br/>Role (c): POs & Costs"]
     EXT_CMMS["Maintenance / CMMS<br/>Role (a): Equipment View<br/>Role (c): Work-Order History"]
@@ -83,6 +85,9 @@ flowchart LR
 
   LOG -->|pinned input_set| CALC
   CALC -->|calc.run_recorded| GATE
+  LOG -.->|"future: compact geometry"| SPATIAL
+  SPATIAL -.->|"check results"| GATE
+  LOG -.->|"future: human check views"| V_3D
 
   LOG -->|review queue| REV
   REV -->|check / approve / agree / waive| GATE
@@ -213,7 +218,7 @@ flowchart TD
 
 ### 1.2 Non-Goals
 
-1. **Not a 3D CAD kernel or geometric modeler.** 3D piping/equipment geometry and plot-plan coordinates stay in CAD tools as referenced `$artifact` files. The store owns the engineering attributes (tags, sizes, ratings, design conditions, materials), not B-rep solids or clash geometry.
+1. **Not a traditional interactive CAD GUI.** In the near term, 3D piping/equipment models and plot-plan geometry stay in external CAD tools as referenced `$artifact` files while the store owns engineering attributes. In the long-term roadmap (Phase 5, after the P&ID connectivity model proves out), the end state eliminates external CAD authoring tools altogether by storing compact spatial data directly in the store and rendering 2D/3D human-checking views on demand.
 2. **Not a process historian, ERP, or CMMS replacement.** High-volume time-series telemetry, purchase-order accounting/costs, and maintenance work-order logs remain in their respective Role `(c)` systems of record. The store extracts only the engineering facts that matter (e.g., as-operated duty envelope, delivered serial number, failure event triggering an MOC) with a pointer back to the source record.
 3. **Not a general document management system (DMS).** Static narrative documents and superseded PDFs are not stored as primary authorities. Only evidence records (signed contracts, vendor certificates, regulator approvals, inspection photos, controlled client inputs) and referenced 3D/plot-plan geometry files are stored as content-addressed artifacts.
 4. **Not proven against a determined adversary.** Consistent with `CHANGELOG.md` (2.0.0) and `docs/security/KNOWN-ISSUES.md`, v3 inherits v2's commit-gate governance, which stops cooperative mistakes and all previously reported bypasses, but has open Round 5 findings (items 2–7 in `docs/security/KNOWN-ISSUES.md`) and is not claimed to be adversarially hardened. The clean-room kernel (`kernel/STATUS.md` on `kernel/cleanroom`, paused after Round 8) is a separate track and is not a prerequisite for v3's data-architecture work.
@@ -234,7 +239,7 @@ By default, every external system is a view of the store. Every external system 
 
 **Only two exceptions exist outside store-owned facts:**
 1. **Evidence documents:** Signed contracts, regulator approvals, vendor test certificates, inspection photos, and controlled client input documents (stored as hash-addressed evidence records; attested values extracted into store facts).
-2. **3D and plot-plan geometry:** 3D model files and plot-plan geometry files stay in CAD as referenced `$artifact` files while the store owns all engineering attributes.
+2. **3D and plot-plan geometry (near-term only):** Until the Phase 5 spatial roadmap lands, 3D model files and plot-plan geometry files stay in CAD as referenced `$artifact` files while the store owns all engineering attributes. In the end state, CAD is removed from the Role `(b)` authoring roster and compact spatial geometry lives inside the store.
 
 *(Note: P&ID tools are intentionally absent. P&ID engineering data is stored natively in the SoT connectivity model and rendered on demand.)*
 
@@ -581,3 +586,9 @@ No code is written until the owner reviews this draft. After sign-off, build pro
 1. External-system role registry (`(a)/(b)/(c)`) enforced in manifest & commit gate.
 2. Role `(b)` 3D CAD / plot-plan attribute sync adapter (geometry stays `$artifact`).
 3. `import_debt` entity kind + `sot.py roundtrip diff` scorer for brownfield PDFs.
+
+### Phase 5 — Roadmap (Post-P&ID Proof): Native Spatial Geometry & End State Without CAD
+*Begins only after the Phase 2 P&ID connectivity model proves out in practice. In the end state, there is **no external CAD authoring tool** (CAD GUIs exist for humans; agents operate directly on structured data).*
+1. **Compact spatial engineering data in the store:** Store equipment envelopes with exact nozzle coordinates, pipe routes as 3D centerlines with fittings, and structural members as first-class store entities—eliminating the near-term referenced-geometry exception and removing CAD from the Role `(b)` authoring-tool roster.
+2. **Deterministic spatial checks:** Agents edit spatial data through the single commit gate and run deterministic spatial checkers for clashes, maintenance and lifting clearances, line slope, support spacing, operator access paths, and hazardous-area separation.
+3. **On-demand human-checking visuals:** Render 2D orthographic/isometric drawings, 3D views, and walk-through/lifting animations on demand from the store—purely for human checking—with failed spatial checks highlighted directly on the rendered view.
