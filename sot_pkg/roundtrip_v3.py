@@ -181,7 +181,8 @@ def _read_document_text(path):
         if proc.returncode != 0:
             raise SotError(f"roundtrip diff: pdftotext failed on '{path}': {proc.stderr.strip()}")
         return proc.stdout
-    return open(path, "r", encoding="utf-8", errors="replace").read()
+    with open(path, "r", encoding="utf-8", errors="replace") as fh:
+        return fh.read()
 
 
 def _flatten_json(obj, prefix=""):
@@ -202,8 +203,42 @@ def _norm_prose(s):
     return re.sub(r"\s+", " ", str(s or "").strip()).lower()
 
 
+def _is_kv_line(s):
+    if s.startswith("|") and s.endswith("|"):
+        return True
+    m = re.match(r"^(?:[-*]\s+)?(?:\*\*)?([A-Za-z0-9_.\-/ ]{1,48})(?:\*\*)?\s*:\s*(.+)$", s)
+    if m:
+        k = m.group(1).strip()
+        if k and len(k.split()) <= 4 and not k.lower().startswith(("note ", "clause ", "section ")):
+            return True
+    return False
+
+
+def _join_wrapped_prose(lines):
+    """Join wrapped PDF prose lines into whole sentences/clauses without merging distinct bullets or KV rows."""
+    joined = []
+    buf = ""
+    for item in lines:
+        if item is None:
+            if buf:
+                joined.append(buf)
+                buf = ""
+            continue
+        starts_new = bool(re.match(r"^(?:[-*•]|\d+[.)]|note\b|clause\b|section\b)", item, re.IGNORECASE))
+        if not buf:
+            buf = item
+        elif starts_new or re.search(r"[.!?;:]\s*$", buf):
+            joined.append(buf)
+            buf = item
+        else:
+            buf = buf.rstrip() + " " + item.lstrip()
+    if buf:
+        joined.append(buf)
+    return joined
+
+
 def _extract_document_items(path):
-    """Extract structured key-value fields AND prose clauses from JSON, Markdown, plain text, or PDF.
+    """Extract structured key-value fields, whole joined prose clauses, and deduped per-page title-block lines.
     Unparsed prose is never silently dropped."""
     text = _read_document_text(path)
     stripped = text.strip()
@@ -211,35 +246,68 @@ def _extract_document_items(path):
         try:
             doc = json.loads(stripped)
             if isinstance(doc, dict):
-                return _flatten_json(doc), []
+                return _flatten_json(doc), [], []
         except json.JSONDecodeError:
             pass
 
+    # Detect repeated per-page title-block / header / footer lines across multi-page PDFs (split on \f)
+    pages = [p for p in text.split("\f") if p.strip()]
+    title_block_norms = set()
+    title_block_lines = []
+    if len(pages) >= 2:
+        page_line_sets = []
+        for pg in pages:
+            pnorms = set()
+            for rl in pg.splitlines():
+                s = rl.strip()
+                if s and not re.match(r"^page\s+\d+(\s+of\s+\d+)?$", s, re.IGNORECASE):
+                    pnorms.add(_norm_prose(s))
+            page_line_sets.append(pnorms)
+        counts = {}
+        for pset in page_line_sets:
+            for nl in pset:
+                counts[nl] = counts.get(nl, 0) + 1
+        title_block_norms = {nl for nl, c in counts.items() if c >= 2}
+
     fields = {}
-    prose = []
-    for raw_line in text.splitlines():
-        s = raw_line.strip().replace("\f", "").strip()
-        if not s or s.startswith("#") or set(s) <= {"-", "|", ":", " ", "="}:
-            continue
-        if re.match(r"^page\s+\d+(\s+of\s+\d+)?$", s, re.IGNORECASE):
-            continue
-        # Markdown table row: | Key | Value |
-        if s.startswith("|") and s.endswith("|"):
-            cells = [c.strip() for c in s.strip("|").split("|")]
-            if len(cells) >= 2 and cells[0] and cells[0].lower() not in ("field", "parameter", "key", "attribute"):
-                fields[cells[0]] = cells[1]
-            continue
-        # Structured Key: Value (key is short identifier/label, not a long prose sentence with colon)
-        m = re.match(r"^(?:[-*]\s+)?(?:\*\*)?([A-Za-z0-9_.\-/ ]{1,48})(?:\*\*)?\s*:\s*(.+)$", s)
-        if m:
-            k = m.group(1).strip()
-            v = m.group(2).strip()
-            # Keep short labels (<= 4 words) as structured KV; longer sentences stay prose clauses!
-            if k and len(k.split()) <= 4 and not k.lower().startswith(("note ", "clause ", "section ")):
-                fields[k] = v
+    raw_prose = []
+    seen_tb = set()
+    for pg in (pages if pages else [text]):
+        for raw_line in pg.splitlines():
+            s = raw_line.strip()
+            if not s:
+                raw_prose.append(None)  # paragraph break
                 continue
-        prose.append(s)
-    return fields, prose
+            if s.startswith("#") or set(s) <= {"-", "|", ":", " ", "="}:
+                raw_prose.append(None)
+                continue
+            if re.match(r"^page\s+\d+(\s+of\s+\d+)?$", s, re.IGNORECASE):
+                continue
+            ns = _norm_prose(s)
+            if ns in title_block_norms:
+                if ns not in seen_tb:
+                    seen_tb.add(ns)
+                    title_block_lines.append(s)
+                raw_prose.append(None)
+                continue
+            # Markdown table row: | Key | Value |
+            if s.startswith("|") and s.endswith("|"):
+                raw_prose.append(None)
+                cells = [c.strip() for c in s.strip("|").split("|")]
+                if len(cells) >= 2 and cells[0] and cells[0].lower() not in ("field", "parameter", "key", "attribute"):
+                    fields[cells[0]] = cells[1]
+                continue
+            m = re.match(r"^(?:[-*]\s+)?(?:\*\*)?([A-Za-z0-9_.\-/ ]{1,48})(?:\*\*)?\s*:\s*(.+)$", s)
+            if m:
+                k = m.group(1).strip()
+                v = m.group(2).strip()
+                if k and len(k.split()) <= 4 and not k.lower().startswith(("note ", "clause ", "section ")):
+                    raw_prose.append(None)
+                    fields[k] = v
+                    continue
+            raw_prose.append(s)
+        raw_prose.append(None)
+    return fields, _join_wrapped_prose(raw_prose), title_block_lines
 
 
 def _norm_compare(val):
@@ -277,8 +345,8 @@ def _match_debt_record(field_key, src_val, records):
 def roundtrip_diff(source_path, regenerated_path, st=None):
     """Compare source brownfield document (including PDF & prose) vs store-regenerated document.
     Reports modeled, debt-held, excluded, and lost as separate counts."""
-    src_kv, src_prose = _extract_document_items(source_path)
-    reg_kv, reg_prose = _extract_document_items(regenerated_path)
+    src_kv, src_prose, src_tb = _extract_document_items(source_path)
+    reg_kv, reg_prose, _reg_tb = _extract_document_items(regenerated_path)
     open_debts = open_import_debt(st) if st is not None else []
     excl_debts = excluded_import_debt(st) if st is not None else []
     reg_prose_norm = [_norm_prose(p) for p in reg_prose]
@@ -357,5 +425,7 @@ def roundtrip_diff(source_path, regenerated_path, st=None):
         "recovery_rate": recovery_rate,
         "held_or_modeled_rate": round(((modeled_n + debt_held_n) / eng_total), 4) if eng_total > 0 else 1.0,
         "all_lossless": (lost_n == 0 and debt_held_n == 0),
+        "title_block_count": len(src_tb),
+        "title_block": src_tb,
         "fields": per_field,
     }

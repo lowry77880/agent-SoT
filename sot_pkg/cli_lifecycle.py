@@ -110,6 +110,9 @@ def cmd_stage_write(a):
         payload["governing_switch"] = True
     if getattr(a, "allow_expired_calibration", False):
         payload["allow_expired_calibration"] = True
+    if getattr(a, "source_pointer", None):
+        sp_val = _parse_json_or_scalar(a.source_pointer)
+        payload["source_pointer"] = sp_val if isinstance(sp_val, dict) else {"record_ref": str(sp_val)}
     ev = {
         "type": "entity.revised",
         "subject": a.subject,
@@ -287,6 +290,7 @@ def register_lifecycle_subparsers(sp):
     sw.add_argument("--effective-until", dest="effective_until", help="optional valid-time expiry ISO-8601 date or timestamp")
     sw.add_argument("--change-request", dest="change_request", help="approved change request id")
     sw.add_argument("--allow-expired-calibration", dest="allow_expired_calibration", action="store_true")
+    sw.add_argument("--source-pointer", dest="source_pointer", help="Role (c) source pointer JSON or ref string for as_operated readings")
     sw.add_argument("--status", help="entity status override")
     sw.add_argument("--role", required=True)
     sw.add_argument("--actor")

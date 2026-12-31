@@ -20,6 +20,7 @@ from .views_v3 import (
     resolve_view_state,
     check_file_not_generated_view,
     render_equipment_datasheet,
+    render_geometry_layout,
     render_requirements_spec,
     render_traceability_matrix,
     verify_stamp,
@@ -342,8 +343,10 @@ def cmd_view_render_v3(a):
         text, payload = render_line_list(render_st, view_id=a.view_id or "view.line_list", baseline_id=res_bl, milestone_label=res_ms, fmt=a.format)
     elif doc_cls == "instrument_index":
         text, payload = render_instrument_index(render_st, view_id=a.view_id or "view.instrument_index", baseline_id=res_bl, milestone_label=res_ms, fmt=a.format)
+    elif doc_cls == "geometry_layout":
+        text, payload = render_geometry_layout(render_st, kind=getattr(a, "kind", None), view_id=a.view_id or "view.geometry_layout", baseline_id=res_bl, milestone_label=res_ms, fmt=a.format)
     else:
-        raise SotError(f"unsupported v3 view class '{doc_cls}'")
+        raise SotError(f"unsupported v3 view class '{doc_cls}'. Supported: requirements_spec | traceability_matrix | equipment_datasheet | line_list | instrument_index | geometry_layout")
     if a.output:
         os.makedirs(os.path.dirname(os.path.abspath(a.output)), exist_ok=True)
         with open(a.output, "w", encoding="utf-8") as f:
@@ -526,6 +529,7 @@ def maybe_dispatch_v3(argv):
         ap.add_argument("--baseline")
         ap.add_argument("--milestone")
         ap.add_argument("--entity")
+        ap.add_argument("--kind", help="optional entity kind filter (e.g. for geometry_layout)")
         ap.add_argument("--format", choices=["markdown", "json"], default="markdown")
         ap.add_argument("--output", "-o")
         fn = cmd_view_render_v3

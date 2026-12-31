@@ -480,7 +480,7 @@ def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None
             errors.append(f"{eid}: hash mismatch (event altered after append?)")
         iset = ev.get("input_set")
         is_view_default = iset == "default" and ev.get("type") in ("view.defined", "view.updated")
-        if iset and not is_view_default and iset not in st["input_sets"]:
+        if iset and iset != "@head" and not is_view_default and iset not in st["input_sets"]:
             errors.append(f"{eid}: references unknown input set {iset}")
         if ev.get("type") in ("calc.bound", "view.defined") and not iset:
             errors.append(f"{eid}: {ev['type']} must be bound to a named input set")
@@ -522,7 +522,7 @@ def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None
         except SotError as ex:
             errors.append(str(ex))
     for bid, b in st["bindings"].items():
-        if b["input_set"] not in st["input_sets"]:
+        if b["input_set"] != "@head" and b["input_set"] not in st["input_sets"]:
             errors.append(f"{bid}: bound to unknown input set {b['input_set']}")
             continue
         if not b.get("engine", {}).get("name") or not b.get("engine", {}).get("version"):
@@ -553,7 +553,8 @@ def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None
         elif v["input_set"] not in st["input_sets"]:
             errors.append(f"{vid}: bound to unknown input set {v['input_set']}")
         for s in v.get("select", []):
-            if s not in st["entities"]:
+            if isinstance(s, dict): continue
+            if s not in st["entities"] and s not in st["bindings"] and not (isinstance(s, str) and s.startswith("calc:") and s[5:] in st["bindings"]):
                 errors.append(f"{vid}: selects unknown entity {s}")
     for rel_path, vfn in load_plugin_validators():
         try:

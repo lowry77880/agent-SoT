@@ -76,7 +76,7 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
     if role not in _allowed_roles():
         raise SotError(f"unknown role '{role}' for this store. Known roles: {', '.join(_allowed_roles())}")
     check_role(role, "propose" if commit else "read")
-    actor = patch.get("actor") or f"{role}.agent"
+    actor = patch.get("actor") or (__import__("sot_pkg.gov_principals", fromlist=["get_principal_context"]).get_principal_context().get("actor")) or f"{role}.agent"
     leases_enforced = respect_leases_enabled(respect_leases or patch.get("respect_leases"))
     item_actors = {}
     for _it in (patch.get("entities") or []) + (patch.get("revisions") or []):

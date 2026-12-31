@@ -57,4 +57,54 @@ Remaining limits:
 - Approval condition evaluation checks single-field scalar/quantity comparisons on target entities; compound multi-entity or temporal regulatory conditions require an explicit human disposition.
 - Historical `--as-of` event dating is optional and caller-supplied; it does not enforce monotonic wall-clock ordering against prior events.
 
+## v3 Phase 4 — External-System Adapters, Bound Models, 3D Geometry & Brownfield Round-Trip
+
+Two independent blind runs evaluated Phase 4 on physical engineering scenarios covering external-system role enforcement (Role `(a)/(b)/(c)`), bound external models, client-mandated CAD policy, store-owned 3D/plot-plan geometry, brownfield `import_debt`, and `roundtrip diff`.
+
+### Blind Run 1 (`5e64e95`)
+
+- **Verdict:** FAIL (17 / 30 events passed, 56.7%)
+- **Category scores:** `must_reject` 5/7 (71.4%), `role` 4/7 (57.1%), `binding` 6/10 (60.0%), `cad_policy` 2/4 (50.0%), `geometry` 3/3 (100.0%), `brownfield` 3/7 (42.9%), `checkpoints` 0/6 (0.0%), `strict validation` FAIL (4 warnings).
+- **Defects found:**
+  - External-system identity was read from event payloads rather than bound to an authenticated principal, allowing role checks to be bypassed on generic write commands.
+  - Open `import_debt` and suspect bound external-model results did not propagate provisional status downstream, and model-hash re-registration did not cascade suspicion.
+  - `roundtrip diff` lacked PDF text extraction, dropped unstructured prose clauses, and did not separate explicitly excluded non-engineering items from lost content.
+  - `external_systems` was missing from `KNOWN_MANIFEST_KEYS`, causing `validate --strict` warnings.
+  - Multiple CLI friction points (`policy_admins` on `approve policy.authority`, custom sections dropped by `policy show`, empty `output_map` rejected on verification-only bindings).
+
+### Architectural Fix Between Runs
+
+- **External systems are token-bound principals:** Registered external systems authenticate via token-bound identities carrying `external_system` in the principals registry. Every write made under that identity passes through Role `(a)/(b)/(c)` gate checks across CLI and MCP commands; `external_system` is derived from the authenticated principal and payload spoofing is rejected.
+- Added multi-root provisional propagation (open `import_debt`, suspect/provisional bound models, and model-hash changes), stamped-value drift comparison, PDF text extraction with non-dropping prose clause scoring and separate `modeled`/`debt_held`/`excluded`/`lost` counts, and `external_systems` in `KNOWN_MANIFEST_KEYS`.
+
+### Blind Run 2 (`abb8dc6`)
+
+- **Verdict:** FAIL (24 / 30 events passed, 80.0%)
+- **Category scores:** `must_reject` 7/7 (100.0%), `role` 8/8 (100.0%), `binding` 6/6 (100.0%), `cad_policy` 5/6 (83.3%), `geometry` 1/3 (33.3%), `brownfield` 5/8 (62.5%), `checkpoints` 3/6 (50.0%), `strict validation` PASS (0 errors, 0 warnings).
+- **Remaining defects found:**
+  - `import_debt` provisional propagation was entity-level rather than field-scoped (`entity.field`), over-attributing roots across unrelated fields on the same physical engineering asset and blocking selective clearing.
+  - `roundtrip diff` split wrapped PDF prose lines into multiple clauses and counted repeated per-page title-block/header/footer lines in body recovery totals.
+  - `ext-model push --input-set <baseline>` silently pushed `null` for mapped inputs absent from an earlier baseline, `bind-calc --input-set @head` was unsupported, and `check-stale` hashed `{}` for baselines predating bound entities.
+  - Role `(c)` `stage-write --stage as_operated` lacked `--source-pointer` and rejected updates alongside preserved design stages; `simulate --commit` did not inherit `actor` from `--principal-token`.
+  - No generic stamped `view render-v3` class existed for store-owned 3D/plot-plan geometry, and `view.defined` `select` rejected calc binding IDs.
+  - `status alerts` did not honor global `--as-of`, and `baseline.signed`'s `baseline` policy-action requirement was undocumented.
+
+### Final Hardening Pass (Unverified by a Blind Run)
+
+Per the two-run stopping rule, no third blind run was executed; the following fixes were implemented and covered by unit and structural tests only:
+
+- **Field-scoped provisional roots:** `import_debt` roots, bound-model outputs, and dependency edges now scope at `entity.field` (with entity-level fallback when no field is given), so calcs and deliverables inherit only roots on fields they actually read and clear selectively as those roots reconcile.
+- **PDF round-trip scoring:** `roundtrip diff` joins wrapped PDF prose lines into whole sentences/clauses, deduplicates repeated per-page title-block/header/footer lines out of body counts, and reports `title_block` items separately.
+- **No silent nulls on push / live-head bindings:** `ext-model push --input-set <baseline>` rejects missing or null mapped inputs explicitly; `bind-calc --input-set @head` resolves live head state; `check-stale` avoids hashing `{}` for baselines that predate bound entities.
+- **Role `(c)` `stage-write` & `simulate` principal actor:** Added `--source-pointer` to `stage-write`, allowed Role `(c)` `as_operated` writes alongside unchanged design stages, and wired `simulate --commit` to inherit `actor` from `--principal-token`.
+- **Store-owned geometry rendering & view selectors:** Added the stamped `geometry_layout` class to `view render-v3`, documented all supported classes in `--help`, and accepted calc binding IDs in `view.defined` `select`.
+- **Operational ergonomics:** Wired `status alerts` to honor global `--as-of` and documented the `baseline` policy action required for `baseline.signed` co-signers in runbook §9.
+
+Remaining limits:
+
+- This final hardening pass has not been verified by a third independent blind run.
+- `roundtrip diff` PDF prose joining and title-block deduplication rely on `pdftotext` text extraction and heuristic line-wrap/repeat detection; scanned/image-only PDFs (requiring OCR) and multi-column or complex drawing callout layouts are out of scope.
+- `geometry_layout` renders a plain stamped tabular summary of store-owned `geometry_3d` coordinates and attributes; full 3D/CAD graphical drawing rendering is out of scope.
+- External model adapters are verified against a deterministic fake simulator rather than live proprietary physical engineering simulators.
+
 Scenario-level test material and detailed evaluation reports are kept in a separate development repository.

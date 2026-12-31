@@ -127,12 +127,27 @@ def _is_role_c_derived_write(ev, sim_ents):
             return True
         data = p.get("data")
         if isinstance(data, dict) and data:
-            for v in data.values():
+            prev_data = (ent.get("data") or {}) if isinstance(ent, dict) else {}
+            for fk, v in data.items():
                 if not is_stage_envelope(v):
                     return False
                 stgs = v.get("stages") or {}
-                if not stgs or set(stgs.keys()) != {"as_operated"}:
+                if "as_operated" not in stgs:
                     return False
+                prev_v = prev_data.get(fk)
+                if is_stage_envelope(prev_v):
+                    if v.get("governing") != prev_v.get("governing"):
+                        return False
+                    prev_stgs = prev_v.get("stages") or {}
+                    for sk, sv in stgs.items():
+                        if sk != "as_operated" and sv != prev_stgs.get(sk):
+                            return False
+                else:
+                    if prev_v is not None and v.get("governing") == "as_operated":
+                        return False
+                    for sk, sv in stgs.items():
+                        if sk != "as_operated" and not (sv == prev_v or (isinstance(sv, dict) and sv.get("value") == prev_v)):
+                            return False
             return True
     return False
 

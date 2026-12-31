@@ -20,6 +20,7 @@ GENERATED_DOCUMENT_CLASSES = frozenset({
     "pfd_view",
     "calc_sheet",
     "handover_manifest",
+    "geometry_layout",
 })
 
 _STAMP_RE = re.compile(r"<!--\s*SOT_STAMP_JSON:\s*(\{.*?\})\s*-->", re.DOTALL)
@@ -573,3 +574,50 @@ def check_anti_hoarding(ev):
     art = pdata.get("artifact")
     if isinstance(art, dict):
         check_file_not_generated_view(art.get("uri"), subject=sid)
+
+
+def render_geometry_layout(st, kind=None, view_id=None, baseline_id=None, milestone_label=None, fmt="markdown", mdoc=None):
+    """Render a stamped store-owned Geometry & Plot-Plan Layout table for any entity kind with geometry_3d."""
+    vid = view_id or "view.geometry_layout"
+    stamp = build_stamp(st, vid, "geometry_layout", baseline_id=baseline_id, milestone_label=milestone_label, mdoc=mdoc)
+    ents = st.get("entities") or {}
+    prov_rep = compute_provisional_status(st)
+    rows = []
+    for eid, ent in sorted(ents.items()):
+        if not isinstance(ent, dict):
+            continue
+        if kind and ent.get("kind") != kind:
+            continue
+        edata = ent.get("data") or {}
+        geom = edata.get("geometry_3d")
+        if not isinstance(geom, dict):
+            continue
+        attrs = {k: v for k, v in sorted(edata.items()) if k not in ("geometry_3d", "v3_flags")}
+        rows.append({
+            "entity_id": eid,
+            "kind": ent.get("kind"),
+            "title": ent.get("title") or eid,
+            "status": ent.get("status"),
+            "version": ent.get("version"),
+            "origin": geom.get("origin"),
+            "bounds": geom.get("bounds"),
+            "unit": geom.get("unit") or "",
+            "sheet": geom.get("sheet") or "",
+            "authored_by_system": geom.get("authored_by_system") or "",
+            "attributes": attrs,
+            "provisional": eid in prov_rep["provisional_items"],
+        })
+    payload = {"stamp": stamp, "kind_filter": kind, "rows": rows, "count": len(rows)}
+    if fmt == "json":
+        return json.dumps(payload, indent=2, ensure_ascii=False) + "\n", payload
+    lines = [f"# Store Geometry & Plot-Plan Layout — {stamp['store_id']}", "", _stamp_md_header(stamp)]
+    lines.append("| Entity ID | Kind | Title | Origin | Bounds | Unit | Sheet | System | Provisional |")
+    lines.append("|---|---|---|---|---|---|---|---|---|")
+    for r in rows:
+        lines.append(
+            f"| `{r['entity_id']}` | {r['kind']} | {r['title']} | {r['origin']} | "
+            f"{r['bounds']} | {r['unit'] or '-'} | {r['sheet'] or '-'} | "
+            f"{r['authored_by_system'] or '-'} | {'YES' if r['provisional'] else 'NO'} |"
+        )
+    lines.append("")
+    return "\n".join(lines), payload

@@ -76,6 +76,8 @@ def select_inputs(snap, selectors, st=None, exclude_binding_id=None):
     picked = {}
     set_ents = st["entities"] if (st is not None and isinstance(st.get("entities"), dict)) else ents
     for idx, sel in enumerate(selectors or [{"selector": "*"}]):
+        if isinstance(sel, str):
+            sel = {"selector": sel}
         if is_set_query_selector(sel):
             res = resolve_set_members(set_ents, sel)
             norm = res["selector"]
@@ -91,9 +93,9 @@ def select_inputs(snap, selectors, st=None, exclude_binding_id=None):
             continue
         s = sel.get("selector", "*")
         fields = sel.get("fields")
-        if s.startswith("calc:"):
+        if s.startswith("calc:") or (st is not None and s in (st.get("bindings") or {})):
             if st is not None:
-                target = s[5:]
+                target = s[5:] if s.startswith("calc:") else s
                 for mb in _match_calc_bindings(st, snap["input_set"], target, exclude_id=exclude_binding_id):
                     res = mb.get("result")
                     res_val = {f: _get_path(res or {}, f) for f in fields} if fields else res
@@ -143,9 +145,11 @@ def binding_state(st, b, _seen=None):
             "missing_expected_inputs": [],
         }
     snap = resolve(st, b["input_set"])
-    cur_in = sha(select_inputs(snap, b["inputs"], st=st, exclude_binding_id=b["id"]))
+    picked_snap = select_inputs(snap, b["inputs"], st=st, exclude_binding_id=b["id"])
     live_snap = resolve_head(st)
-    live_in = sha(select_inputs(live_snap, b["inputs"], st=st, exclude_binding_id=b["id"]))
+    picked_live = select_inputs(live_snap, b["inputs"], st=st, exclude_binding_id=b["id"])
+    cur_in = sha(picked_snap) if picked_snap or not picked_live else sha(picked_live)
+    live_in = sha(picked_live)
     missing = [x for x in b.get("expects", []) if not _expected_present(snap, x)]
     dep_ids, unresolved = calc_dependencies(st, b)
     stale_upstream = []

@@ -141,7 +141,7 @@ def cmd_ext_model_push(a):
     if not ent or ent.get("kind") != "external_model":
         raise SotError(f"[INV-18.unknown_model] unknown external_model '{a.model_id}'")
     d = ent.get("data") or {}
-    pushed_inputs = extract_mapped_inputs(st, d.get("input_map") or {}, input_set=a.input_set)
+    pushed_inputs = extract_mapped_inputs(st, d.get("input_map") or {}, input_set=a.input_set, strict=True)
     stamp = compute_push_stamp(st, baseline_id=a.baseline or a.input_set or "head")
     sheet_doc = {
         "model_id": a.model_id,

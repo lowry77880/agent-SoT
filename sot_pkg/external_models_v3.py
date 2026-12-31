@@ -54,17 +54,29 @@ def _validate_field_map(fmap, label, allow_empty=False):
             )
 
 
-def extract_mapped_inputs(st, input_map, input_set=None):
-    """Resolve current (or input_set-pinned) store values for every mapped model input."""
+def extract_mapped_inputs(st, input_map, input_set=None, strict=False):
+    """Resolve current (or input_set-pinned) store values for every mapped model input.
+    When strict=True (e.g. ext-model push), missing entities or null fields are rejected explicitly."""
     ents = (st or {}).get("entities") or {}
-    if input_set and input_set in ((st or {}).get("input_sets") or {}):
+    if input_set and input_set != "@head":
+        if input_set not in ((st or {}).get("input_sets") or {}):
+            raise SotError(f"[INV-18.unknown_input_set] unknown input_set '{input_set}'")
         from .calcs_dag import resolve
         snap = resolve(st, input_set)
-        ents = snap.get("entities") or ents
+        ents = snap.get("entities") or {}
     out = {}
+    missing = []
     for mkey, spec in sorted((input_map or {}).items()):
         ent = ents.get(spec["entity"])
-        out[mkey] = copy.deepcopy(_get_field(ent, spec["field"]))
+        val = _get_field(ent, spec["field"]) if ent is not None else None
+        if strict and (ent is None or val is None):
+            missing.append(f"{mkey} ({spec['entity']}.{spec['field']})")
+        out[mkey] = copy.deepcopy(val)
+    if strict and missing:
+        scope = f"input_set '{input_set}'" if input_set else "current store"
+        raise SotError(
+            f"[INV-18.missing_mapped_input] cannot push null mapped input(s) missing from {scope}: {', '.join(missing)}"
+        )
     return out
 
 

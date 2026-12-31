@@ -636,5 +636,250 @@ class TestV3Phase4(unittest.TestCase):
         self.assertEqual(vdoc["warnings"], [])
 
 
+
+
+    def _ev(self, etype, subject, payload, role="admin", actor="alice.owner"):
+        pl = dict(payload)
+        ev = {
+            "type": etype, "subject": subject, "actor": actor, "role": role,
+            "timestamp": core.now_iso(), "rationale": "phase4 hardening test", "parents": [], "evidence": [],
+            "payload": pl,
+        }
+        if "input_set" in pl:
+            ev["input_set"] = pl.pop("input_set")
+        return self._commit(ev)
+
+    def test_structural_field_scoped_provisional_roots_and_selective_clearing(self):
+        """Item 1: field-scoped provisional roots propagate only to consumers reading that field, and clear selectively."""
+        from sot_pkg.provisional import compute_provisional_status
+
+        self._ev("entity.created", "equipment.tk245", {
+            "kind": "equipment", "title": "TK-245 Brine Feed Tank",
+            "data": {"working_capacity_m3": 120.0, "material": "CS-rubber-lined", "service": "brine"},
+        })
+        self._ev("import_debt.opened", "import_debt.tk_cap", {
+            "title": "Crust softening on working_capacity_m3",
+            "reason": "capacity needs verification",
+            "source_passage": {"doc_id": "OLD.pdf", "field": "working_capacity_m3", "span_text": "120 m3"},
+            "affected_entities": ["equipment.tk245"],
+        })
+        self._ev("import_debt.opened", "import_debt.tk_mat", {
+            "title": "Roof curtain on material",
+            "reason": "lining check",
+            "source_passage": {"doc_id": "OLD.pdf", "field": "material", "span_text": "rubber lined"},
+            "affected_entities": ["equipment.tk245"],
+        })
+        self._ev("calc.bound", "calc.hold_time", {
+            "input_set": "@head",
+            "tool": "hold_calc", "engine": {"name": "hold", "version": "1.0"}, "input_hash": "h1",
+            "inputs": [{"selector": "id:equipment.tk245", "fields": ["working_capacity_m3"]}],
+            "expects": ["equipment.tk245:working_capacity_m3"],
+        })
+        self._ev("entity.created", "doc.tank_sheet", {
+            "kind": "document", "title": "Tank Material Datasheet",
+            "data": {"source_fields": ["equipment.tk245.material"]},
+        })
+        self._ev("entity.created", "doc.feed_summary", {
+            "kind": "document", "title": "Feed Summary",
+            "data": {"sources": ["calc.hold_time"]},
+        })
+        self._ev("entity.created", "doc.whole_tank", {
+            "kind": "document", "title": "Whole Tank Ref",
+            "data": {"sources": ["equipment.tk245"]},
+        })
+
+        st = core.replay(core.load_events())
+        rep = compute_provisional_status(st)
+        self.assertEqual({r["root_id"] for r in rep["provisional_items"]["calc.hold_time"]["provisional_roots"]}, {"import_debt.tk_cap"})
+        self.assertEqual({r["root_id"] for r in rep["provisional_items"]["doc.feed_summary"]["provisional_roots"]}, {"import_debt.tk_cap"})
+        self.assertEqual({r["root_id"] for r in rep["provisional_items"]["doc.tank_sheet"]["provisional_roots"]}, {"import_debt.tk_mat"})
+        self.assertEqual({r["root_id"] for r in rep["provisional_items"]["doc.whole_tank"]["provisional_roots"]}, {"import_debt.tk_cap", "import_debt.tk_mat"})
+
+        self._ev("import_debt.reconciled", "import_debt.tk_cap", {
+            "status": "modeled",
+            "resolution_note": "capacity verified and modeled",
+        })
+        rep2 = compute_provisional_status(core.replay(core.load_events()))
+        self.assertNotIn("calc.hold_time", rep2["provisional_items"])
+        self.assertNotIn("doc.feed_summary", rep2["provisional_items"])
+        self.assertIn("doc.tank_sheet", rep2["provisional_items"])
+        self.assertEqual({r["root_id"] for r in rep2["provisional_items"]["doc.tank_sheet"]["provisional_roots"]}, {"import_debt.tk_mat"})
+
+    def test_roundtrip_diff_two_page_pdf_wrapped_prose_and_title_block(self):
+        """Item 2: two-page PDF with wrapped prose sentences and repeated per-page title block."""
+        import shutil
+        if not shutil.which("pdftotext"):
+            self.skipTest("pdftotext not installed")
+
+        def _esc(s):
+            return s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+        def _page_stream(lines):
+            parts = ["BT", "/F1 11 Tf", "50 750 Td", "15 TL"]
+            for i, ln in enumerate(lines):
+                parts.append(f"({_esc(ln)}) Tj" if i == 0 else f"T* ({_esc(ln)}) Tj")
+            parts.append("ET")
+            return "\n".join(parts).encode("latin-1")
+
+        p1 = _page_stream([
+            "Alder Quay Minerals",
+            "Document: AQ-OLD-32 Rev B",
+            "Tag: TK-245",
+            "Working Capacity: 120 m3",
+            "Inspection hatch on roof must remain accessible for",
+            "annual ultrasonic thickness gauging.",
+        ])
+        p2 = _page_stream([
+            "Alder Quay Minerals",
+            "Document: AQ-OLD-32 Rev B",
+            "Material: CS-rubber-lined",
+            "Blue cabinet near pump bay holds spare gaskets and",
+            "is non-engineering site housekeeping.",
+        ])
+        objs = [
+            b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+            b"2 0 obj << /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >> endobj\n",
+            b"3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R >> endobj\n",
+            b"4 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 7 0 R >> endobj\n",
+            b"5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
+            f"6 0 obj << /Length {len(p1)} >> stream\n".encode("latin-1") + p1 + b"\nendstream endobj\n",
+            f"7 0 obj << /Length {len(p2)} >> stream\n".encode("latin-1") + p2 + b"\nendstream endobj\n",
+        ]
+        pdf = bytearray(b"%PDF-1.4\n")
+        offs = []
+        for o in objs:
+            offs.append(len(pdf))
+            pdf.extend(o)
+        xref_off = len(pdf)
+        pdf.extend(f"xref\n0 {len(objs)+1}\n0000000000 65535 f \n".encode("latin-1"))
+        for off in offs:
+            pdf.extend(f"{off:010d} 00000 n \n".encode("latin-1"))
+        pdf.extend(f"trailer << /Size {len(objs)+1} /Root 1 0 R >>\nstartxref\n{xref_off}\n%%EOF\n".encode("latin-1"))
+        pdf_path = Path(self.td.name) / "two_page.pdf"
+        pdf_path.write_bytes(bytes(pdf))
+
+        reg_path = Path(self.td.name) / "regen.md"
+        reg_path.write_text("Tag: TK-245\nWorking Capacity: 120 m3\nMaterial: CS-rubber-lined\n", encoding="utf-8")
+
+        self._ev("import_debt.opened", "import_debt.blue_cab", {
+            "title": "Blue cabinet housekeeping",
+            "reason": "housekeeping",
+            "source_passage": {"doc_id": "two_page.pdf", "span_text": "Blue cabinet near pump bay holds spare gaskets and is non-engineering site housekeeping."},
+            "affected_entities": [],
+        })
+        self._ev("import_debt.reconciled", "import_debt.blue_cab", {
+            "status": "excluded_non_engineering",
+            "resolution_note": "site housekeeping only",
+        })
+
+        from sot_pkg.roundtrip_v3 import roundtrip_diff
+        res = roundtrip_diff(str(pdf_path), str(reg_path), st=core.replay(core.load_events()))
+        self.assertEqual(res["title_block_count"], 2)
+        self.assertEqual(res["source_field_count"], 5)
+        self.assertEqual(res["modeled_count"], 3)
+        self.assertEqual(res["excluded_count"], 1)
+        self.assertEqual(res["lost_count"], 1)
+
+    def test_no_silent_nulls_on_push_head_bind_calc_and_check_stale(self):
+        """Item 3: ext-model push rejects missing/null mapped inputs; bind-calc --input-set @head works; check-stale doesn't hash {}."""
+        from sot_pkg.external_models_v3 import extract_mapped_inputs
+        from sot_pkg.calcs_dag import binding_state
+
+        self._ev("input_set.defined", "is.early", {"kind": "baseline", "title": "Early", "members": {}, "overrides": {}})
+        self._ev("entity.created", "equipment.p1", {"kind": "equipment", "title": "P-1", "data": {"flow_m3h": 42.0}})
+        st = core.replay(core.load_events())
+
+        with self.assertRaises(core.SotError) as ctx:
+            extract_mapped_inputs(st, {"Q": {"entity": "equipment.p1", "field": "flow_m3h"}}, input_set="is.early", strict=True)
+        self.assertIn("INV-18.missing_mapped_input", str(ctx.exception))
+        self.assertIn("equipment.p1.flow_m3h", str(ctx.exception))
+
+        snap_head = core.resolve(st, "@head")
+        self.assertIn("equipment.p1", snap_head["entities"])
+
+        self._ev("calc.bound", "calc.head_calc", {
+            "input_set": "@head", "tool": "test_calc", "engine": {"name": "t", "version": "1"}, "input_hash": "h2",
+            "inputs": [{"selector": "id:equipment.p1", "fields": ["flow_m3h"]}],
+        })
+        self._ev("calc.bound", "calc.early_calc", {
+            "input_set": "is.early", "tool": "test_calc", "engine": {"name": "t", "version": "1"}, "input_hash": "h2",
+            "inputs": [{"selector": "id:equipment.p1", "fields": ["flow_m3h"]}],
+        })
+        st2 = core.replay(core.load_events())
+        bs_early = binding_state(st2, st2["bindings"]["calc.early_calc"])
+        self.assertNotEqual(bs_early["current_input_hash"], core.sha({}))
+
+    def test_role_c_stage_write_source_pointer_simulate_actor_geometry_view_and_status_alerts_as_of(self):
+        """Items 4, 5, 6: stage-write --source-pointer, simulate principal actor, geometry_layout view, view.defined calc select, status alerts --as-of."""
+        from sot_pkg.views_v3 import render_geometry_layout
+
+        set_principal_context(principal_type="human", assurance="token_bound", party="owner", actor="alice.owner", role="admin")
+        self._ev("external_system.registered", "ext.hist", {
+            "system_id": "ext.hist", "system_role": "c", "name": "Plant Historian",
+        })
+        self._ev("external_system.registered", "ext.cad", {
+            "system_id": "ext.cad", "system_role": "b", "name": "Plot CAD",
+        })
+        self._ev("entity.created", "equipment.hx1", {
+            "kind": "equipment", "title": "HX-1",
+            "data": {
+                "temp_c": 80.0,
+                "geometry_3d": {"origin": [10.0, 20.0, 0.0], "bounds": [2.0, 1.0, 1.5], "unit": "m", "sheet": "PP-01", "authored_by_system": "ext.cad"},
+            },
+        })
+        clear_principal_context()
+        tok_hist = _add_ext_principal(self.pfile, "tok-hist-c", "hist.svc", "contributor", "ext.hist")
+
+        # Item 4a: Role (c) stage-write as_operated WITH --source-pointer succeeds!
+        r_sw = _cli(
+            self.store_dir, "stage-write", "equipment.hx1", "temp_c", "--stage", "as_operated",
+            "--value", "82.5", "--source-pointer", '{"system":"ext.hist","record_ref":"PI:HX1.TI"}',
+            "--role", "contributor", "--rationale", "historian reading",
+            principals_file=self.pfile, token=tok_hist,
+        )
+        self.assertEqual(r_sw.returncode, 0, r_sw.stdout + r_sw.stderr)
+
+        # Item 4b: simulate --commit takes actor from --principal-token when patch omits actor
+        patch_p = Path(self.td.name) / "sim_patch.json"
+        patch_p.write_text(json.dumps({
+            "role": "admin", "rationale": "sim commit test",
+            "entities": [{"subject": "equipment.sim1", "kind": "equipment", "title": "SIM-1", "data": {"p": 1}}],
+        }), encoding="utf-8")
+        r_sim = _cli(
+            self.store_dir, "simulate", "--patch", str(patch_p), "--commit", "--allow-warnings",
+            principals_file=self.pfile, token=self.tokens["owner"],
+        )
+        self.assertEqual(r_sim.returncode, 0, r_sim.stdout + r_sim.stderr)
+        ev_sim = [e for e in core.load_events() if e.get("subject") == "equipment.sim1"][-1]
+        self.assertEqual(ev_sim["actor"], "alice.owner")
+
+        # Item 5a: render geometry_layout with v3 stamp + CLI --help lists geometry_layout
+        st = core.replay(core.load_events())
+        md_text, payload = render_geometry_layout(st, fmt="markdown")
+        self.assertEqual(payload["count"], 1)
+        self.assertIn("equipment.hx1", md_text)
+        self.assertIn("SOT_STAMP_JSON", md_text)
+        r_help = _cli(self.store_dir, "view", "render-v3", "--help")
+        self.assertIn("geometry_layout", r_help.stdout)
+
+        # Item 5b: view.defined select accepts calc IDs cleanly under validate --strict!
+        self._ev("calc.bound", "calc.hx_duty", {
+            "input_set": "@head", "tool": "hx_calc", "engine": {"name": "hx", "version": "1"}, "input_hash": "h3",
+            "inputs": [{"selector": "id:equipment.hx1"}],
+        })
+        self._ev("view.defined", "view.hx_bundle", {
+            "input_set": "default", "renderer": "agent_brief", "title": "HX Bundle", "select": ["equipment.hx1", "calc.hx_duty"], "format": "json",
+        })
+        r_val = _cli(self.store_dir, "validate")
+        self.assertEqual(r_val.returncode, 0, r_val.stdout + r_val.stderr)
+        self.assertIn("0 errors", r_val.stdout)
+
+        # Item 6: status alerts honors global --as-of
+        r_al = _cli(self.store_dir, "--as-of", "2028-06-15", "status", "alerts")
+        self.assertEqual(r_al.returncode, 0, r_al.stdout + r_al.stderr)
+        al_out = json.loads(r_al.stdout)
+        self.assertTrue(al_out["as_of"].startswith("2028-06-15"), al_out["as_of"])
+
+
 if __name__ == "__main__":
     unittest.main()

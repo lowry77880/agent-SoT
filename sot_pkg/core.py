@@ -854,6 +854,7 @@ def _entity_at(e, ver):
 
 
 def resolve(st, set_id, _stack=()):
+    if set_id == "@head": return resolve_head(st)
     if set_id not in st["input_sets"]:
         raise SotError(f"unknown input set '{set_id}'. Known: {', '.join(sorted(st['input_sets'])) or '(none)'}")
     if set_id in _stack:

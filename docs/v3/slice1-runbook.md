@@ -483,7 +483,11 @@ Phase 4 adds five command groups (`ext-system`, `ext-model`, `cad`, `import-debt
 - **Role `(c)`** — Non-engineering / high-volume system of record (historian, ERP, CMMS); direct engineering mutations are rejected, and only derived `as_operated` readings, evidence, or findings carrying a `source_pointer` are accepted.
 - Any external system with no registered role is treated as read-only (writes rejected), and registering a system without a role is rejected.
 - **External systems are token-bound principals:** Bind `"external_system": "<system_id>"` on the system's token in `principals.json`. Every write made under that token goes through the Role `(a)/(b)/(c)` gate checks regardless of CLI/MCP command, and any payload claiming a non-matching `external_system` is rejected.
-- **Deterministic event dates (`--as-of`):** Pass `--as-of 2027-05-03` (or ISO-8601 UTC timestamp) before any subcommand to stamp event timestamps for replay or dated scenarios.
+- **Deterministic event dates (`--as-of`):** Pass `--as-of 2027-05-03` (or ISO-8601 UTC timestamp) before any subcommand to stamp event timestamps for replay or dated scenarios (also honored by `status alerts`).
+- **Baseline co-signing policy action:** `baseline.signed` maps to the `baseline` policy action in `policy_actions.py`; when configuring a custom `enforce` policy, grant `"baseline"` to every role that will co-sign baselines.
+- **Role `(c)` `as_operated` stage writes:** Pass `--source-pointer '{"system":"hist","record_ref":"tag:123"}'` on `sot.py stage-write ... --stage as_operated` when writing under a Role `(c)` principal.
+- **Store-owned geometry rendering:** Run `sot.py view render-v3 --class geometry_layout [--kind plot_object]` to render a stamped table of store-owned `geometry_3d` and attributes.
+- **Live-head calc bindings:** `sot.py bind-calc ... --input-set @head` resolves live head state directly; `ext-model push --input-set <baseline>` rejects any mapped input missing or null in that baseline instead of pushing `null`.
 
 ### Verified toy walkthrough
 

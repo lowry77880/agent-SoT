@@ -1,6 +1,7 @@
 """CLI subcommands for agent-SoT v3 Phase 3 (lifecycle stages, option sets, assets, findings, approvals, change orders, alerts; stdlib only)."""
 import argparse
 import json
+import os
 
 from .approvals_v3 import VALID_DISPOSITIONS, compute_expiry_alerts, unsettled_approvals
 from .asset_lineage import DECOMMISSION_DISPOSITIONS, missing_replacement_certs
@@ -292,7 +293,8 @@ def cmd_approval_disposition(a):
 
 def cmd_status_alerts(a):
     st = cached_state()
-    exp = compute_expiry_alerts(st, as_of=a.as_of)
+    as_of_val = a.as_of or os.environ.get("SOT_AS_OF")
+    exp = compute_expiry_alerts(st, as_of=as_of_val)
     _out({
         "as_of": exp["as_of"],
         "expired": exp["expired"],
