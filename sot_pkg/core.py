@@ -59,12 +59,12 @@ ROLES = ["architect", "structural_engineer", "energy_modeler", "homeowner",
          "admin", "contributor", "reviewer", "observer", "system"]
 # Domain-neutral core kinds; domain plugins add their own via ENTITY_KINDS (house: wall/opening/space).
 ENTITY_KINDS = ["project", "site", "assembly", "material",
-                "system", "requirement", "decision", "issue", "document", "change_request", "instrument", "rejected_alternative", "hold_item", "interface_boundary", "missing_input", "equipment", "evidence", "clarification_query", "stakeholder_need", "process_line", "line_spec", "valve", "control_loop", "option_set", "finding", "approval", "change_order", "external_model", "import_debt", "plot_object"]
+                "system", "requirement", "decision", "issue", "document", "change_request", "instrument", "rejected_alternative", "hold_item", "interface_boundary", "missing_input", "equipment", "evidence", "clarification_query", "stakeholder_need", "process_line", "line_spec", "valve", "control_loop", "option_set", "finding", "approval", "change_order", "external_model", "import_debt", "plot_object", "coord_frame", "pipe_route", "reserved_zone"]
 EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requirement.defined",
                "input_set.defined", "input_set.promoted", "calc.bound", "calc.run_recorded", "calc.retired",
                "view.defined", "view.updated", "status.changed", "decision.recorded",
                "issue.raised", "issue.resolved", "checkpoint.sealed",
-               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined", "calibration.drift_discovered", "policy.updated", "vv.recorded", "principal.revoked", "conflict.resolved", "store.governance_enabled", "reference.recorded", "review.checked", "review.issued_for_review", "review.approved", "review.issued", "review.assumption_dispositioned", "requirement.agreed", "requirement.deleted", "baseline.signed", "fact.merged", "source.diff_recorded", "source.section_dispositioned", "source.uncovered_change_dispositioned", "requirement.clause_moved", "connectivity.linked", "connectivity.unlinked", "layout.updated", "milestone.labeled", "pid.removed", "stage.transitioned", "option_set.down_selected", "asset.renamed", "asset.replaced", "asset.rerated", "asset.decommissioned", "finding.opened", "finding.fix_submitted", "finding.accepted", "approval.dispositioned", "change_order.opened", "change_order.approved", "external_system.registered", "external_model.registered", "external_model.pushed", "external_model.pulled", "cad.geometry_updated", "import_debt.opened", "import_debt.reconciled"]
+               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined", "calibration.drift_discovered", "policy.updated", "vv.recorded", "principal.revoked", "conflict.resolved", "store.governance_enabled", "reference.recorded", "review.checked", "review.issued_for_review", "review.approved", "review.issued", "review.assumption_dispositioned", "requirement.agreed", "requirement.deleted", "baseline.signed", "fact.merged", "source.diff_recorded", "source.section_dispositioned", "source.uncovered_change_dispositioned", "requirement.clause_moved", "connectivity.linked", "connectivity.unlinked", "layout.updated", "milestone.labeled", "pid.removed", "stage.transitioned", "option_set.down_selected", "asset.renamed", "asset.replaced", "asset.rerated", "asset.decommissioned", "finding.opened", "finding.fix_submitted", "finding.accepted", "approval.dispositioned", "change_order.opened", "change_order.approved", "external_system.registered", "external_model.registered", "external_model.pushed", "external_model.pulled", "cad.geometry_updated", "import_debt.opened", "import_debt.reconciled", "spatial.frame_defined", "spatial.gravity_set", "spatial.equipment_placed", "spatial.nozzle_placed", "spatial.route_defined", "spatial.route_confirmed", "spatial.zone_defined", "spatial.check_recorded", "spatial.migrated"]
 BUILTIN_RENDERERS = ["agent_brief", "requirements", "status_board",
                      "assumptions", "schedule", "staleness",
                      "traceability", "suspect", "changes", "baselines", "authority", "waivers"]
@@ -1001,6 +1001,9 @@ def resolve_requirement(req):
     out = {"requirement": req["id"], "title": req.get("title"), "applies_to": d.get("applies_to", []),
            "layer_order": order, "layers_present": [L["layer"] for L in layers], "parameters": {}, "conflicts": [], "resolved_overrides": []}
     for pname, pdef in params.items():
+        if not isinstance(pdef, dict):
+            out["parameters"][pname] = {"direction": "nominal", "unit": None, "description": None, "effective": {"value": pdef, "display": str(pdef), "winning_layer": "parameter", "status": req.get("status"), "source": None}, "code_floor": None, "trace": []}
+            continue
         direction = pdef.get("direction", "nominal")
         gov, floor, trace = None, None, []
         for L in layers:
@@ -1050,13 +1053,9 @@ def resolve_requirement(req):
             if lname in floors and (floor is None or _cmp(direction, c.get("value"), floor["value"]) == "stricter"):
                 floor = dict(entry)
             trace.append(entry)
-        out["parameters"][pname] = {
-            "direction": direction, "unit": pdef.get("unit"), "description": pdef.get("description"),
-            "effective": None if gov is None else {"value": gov["value"], "display": gov.get("display"),
-                                                    "winning_layer": gov["layer"], "status": gov.get("status"),
-                                                    "source": gov.get("source")},
-            "code_floor": None if floor is None else {"value": floor["value"], "display": floor.get("display"),
-                                                      "layer": floor["layer"]},
+        out["parameters"][pname] = {"direction": direction, "unit": pdef.get("unit"), "description": pdef.get("description"),
+            "effective": None if gov is None else {"value": gov["value"], "display": gov.get("display"), "winning_layer": gov["layer"], "status": gov.get("status"), "source": gov.get("source")},
+            "code_floor": None if floor is None else {"value": floor["value"], "display": floor.get("display"), "layer": floor["layer"]},
             "trace": trace}
     return out
 

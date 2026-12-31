@@ -58,6 +58,15 @@ EVENT_POLICY_ACTIONS = {
     "cad.geometry_updated": "assert",
     "import_debt.opened": "assert",
     "import_debt.reconciled": "assert",
+    "spatial.frame_defined": "assert",
+    "spatial.gravity_set": "assert",
+    "spatial.equipment_placed": "assert",
+    "spatial.nozzle_placed": "assert",
+    "spatial.route_defined": "assert",
+    "spatial.route_confirmed": "assert",
+    "spatial.zone_defined": "assert",
+    "spatial.check_recorded": "assert",
+    "spatial.migrated": "assert",
     "milestone.labeled": "baseline",
 
     # Sources, requirements, facts, and baselines
@@ -155,6 +164,15 @@ ANY_PRINCIPAL_REASONS = {
     "cad.geometry_updated": "Role (b) 3D CAD / plot-plan adapter write of store-owned geometry and attributes through the commit gate (no private copy).",
     "import_debt.opened": "Records temporary brownfield import_debt linked to a source passage and marks affected entities provisional.",
     "import_debt.reconciled": "Reconciles temporary brownfield import_debt once modeled in the store or excluded as non-engineering content.",
+    "spatial.frame_defined": "Defines or updates a rigid root or child coordinate frame (translation in metres + proper rotation).",
+    "spatial.gravity_set": "Sets the explicit project gravity 3-vector in root frame (m/s^2; may be zero).",
+    "spatial.equipment_placed": "Places or moves an equipment entity with primitive shapes (box/cylinder/cone/sphere) in its frame.",
+    "spatial.nozzle_placed": "Sets local nozzle position and outward direction on a declared P&ID port.",
+    "spatial.route_defined": "Defines or updates a pipe_route with ordered straight/arc segments tied to a process_line and ports.",
+    "spatial.route_confirmed": "Confirms attached pipe_route segments after an equipment move, clearing needs_review flags.",
+    "spatial.zone_defined": "Defines or updates a spatial reserved_zone (maintenance, lifting, access, hazardous_area).",
+    "spatial.check_recorded": "Records deterministic spatial check results pinned to feature, frame, and policy versions.",
+    "spatial.migrated": "Records opt-in migration of legacy v3 geometry (converted or linked as import_debt).",
 }
 
 _KIND_DEFAULTS = {
@@ -196,6 +214,15 @@ _KIND_DEFAULTS = {
     "cad.geometry_updated": "plot_object",
     "import_debt.opened": "import_debt",
     "import_debt.reconciled": "import_debt",
+    "spatial.frame_defined": "coord_frame",
+    "spatial.gravity_set": "project",
+    "spatial.equipment_placed": "equipment",
+    "spatial.nozzle_placed": "equipment",
+    "spatial.route_defined": "pipe_route",
+    "spatial.route_confirmed": "pipe_route",
+    "spatial.zone_defined": "reserved_zone",
+    "spatial.check_recorded": "project",
+    "spatial.migrated": "equipment",
 }
 
 _PID_KINDS = frozenset({"equipment", "line_spec", "process_line", "valve", "instrument", "control_loop"})

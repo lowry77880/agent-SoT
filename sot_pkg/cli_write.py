@@ -408,7 +408,7 @@ def cmd_validate(a):
     as_json = bool(getattr(a, "json", False))
     materialized = False
     if not errors and not getattr(a, "as_of", None) and not getattr(a, "effective_at", None): materialize(st); materialized = True
-    _ip = ("[info:legacy-provenance] ", "[info:unitless] ", "[info:artifact-unverified] ")
+    _ip = ("[info:legacy-provenance] ", "[info:unitless] ", "[info:artifact-unverified] ", "[info:governed] ")
     _strip_info = lambda w: next((w[len(p):] for p in _ip if w.startswith(p)), w)
     info_notices, blocking_warnings = [w for w in warnings if w.startswith(_ip)], [w for w in warnings if not w.startswith(_ip)]
     ok = (not errors) and (not strict or not blocking_warnings)

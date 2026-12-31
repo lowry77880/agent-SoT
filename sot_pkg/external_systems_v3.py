@@ -156,7 +156,7 @@ def _validate_cad_geometry(geom):
     """Validate Role (b) 3D CAD / plot-plan store-owned geometry payload."""
     if not isinstance(geom, dict) or not geom:
         raise SotError("[INV-04.invalid_cad_geometry] cad.geometry_updated requires non-empty geometry object")
-    allowed = {"origin", "bounds", "envelope", "orientation", "nozzles", "ports", "centerline", "level", "sheet", "unit", "coord_frame"}
+    allowed = {"origin", "bounds", "envelope", "orientation", "nozzles", "ports", "centerline", "level", "sheet", "unit", "coord_frame", "frame_id", "rotation", "shapes", "segments", "stage"}
     unknown = sorted(k for k in geom if k not in allowed)
     if unknown:
         raise SotError(f"[INV-04.invalid_cad_geometry] unknown geometry key(s): {', '.join(unknown)}")
