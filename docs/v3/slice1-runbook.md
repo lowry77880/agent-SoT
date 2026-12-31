@@ -621,3 +621,39 @@ python3 sot.py --root "$ROOT" spatial view --kind iso --out-svg "$ROOT/iso.svg" 
 python3 sot.py --root "$ROOT" spatial show route.l101
 python3 sot.py --root "$ROOT" validate --strict --json
 ```
+
+## 11. Governed Reads — Shared Resolver, Consumer Classification & Issued Revisions
+
+Governed reads route every read path (CLI `read`, `query`, `batch-get`, `context-pack`, MCP, calculators, spatial checks, and live views) through one shared read resolver (`sot_pkg/governed_reads.py`). Reading never mutates store state.
+
+```bash
+# 1. Opt in on an existing v3 store (dry-run preview, then apply)
+# Infers acceptance ONLY from existing version-pinned approvals/acceptances/signed baselines; ambiguous fields become migration_debt.
+python3 sot.py --root "$ROOT" governed-reads migrate
+python3 sot.py --root "$ROOT" --principals-file "$PFILE" --principal-token tok-admin \
+  governed-reads migrate --apply --role admin --rationale "opt in to governed reads"
+
+# 2. Accept a specific field value as governing (human approver/admin)
+python3 sot.py --root "$ROOT" --principals-file "$PFILE" --principal-token tok-admin \
+  governed-reads accept eq.v101 --field operating_pressure --role admin --rationale "approve initial 100 bar basis"
+
+# 3. Read in each mode (governing is default once governed reads are active)
+python3 sot.py --root "$ROOT" read eq.v101 --read-mode governing
+python3 sot.py --root "$ROOT" read eq.v101 --read-mode head
+python3 sot.py --root "$ROOT" read eq.v101 --read-mode baseline:base.rev_a
+
+# 4. Classify consumers (unclassified defaults to judgement; display_only forbids calculations; judgement->display_only is governed)
+python3 sot.py --root "$ROOT" --principals-file "$PFILE" --principal-token tok-admin \
+  governed-reads classify view.pid_01:callout_v101_op --class display_only \
+  --fact-ref '{"entity":"eq.v101","field":"operating_pressure"}' --transform unit_convert --unit bar \
+  --role admin --rationale "P&ID callout repeats operating pressure"
+
+# 5. Issue a revision of a view/drawing (pins governing values at issue; clears changed_since_last_issue)
+python3 sot.py --root "$ROOT" --principals-file "$PFILE" --principal-token tok-admin \
+  governed-reads issue-view view.pid_01 --revision "Rev A" --role admin --rationale "issue Rev A P&ID"
+
+# 6. Dispose of a refused/rejected/withdrawn proposal so it never becomes governing
+python3 sot.py --root "$ROOT" --principals-file "$PFILE" --principal-token tok-admin \
+  governed-reads dispose eq.v101 --field operating_pressure --event-id evt-0012 --disposition rejected \
+  --role admin --rationale "lab sample contaminated"
+```

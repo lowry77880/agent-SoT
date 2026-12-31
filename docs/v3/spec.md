@@ -586,6 +586,42 @@ Phase 5 replaces loosely typed v3.0.0 geometry objects with typed spatial facts 
 - **Opt-In Migration:** Existing v2/v3 stores replay unchanged and signed baselines are never rewritten. When a project opts in (`sot.py spatial migrate`), legacy `cad.geometry_updated` / `plot_object` geometry is converted into typed Phase 5 spatial facts only when `unit`, `frame_id`, and geometric meaning are explicitly known; ambiguous or unmodelable legacy geometry is left intact and linked as `import_debt` (`import_debt.opened` + `spatial.migrated` with `outcome: "import_debt"`).
 - **Stamped Spatial Views:** `sot.py spatial view --kind plan|iso` generates deterministic SVG plus a structured summary table directly from derived world geometry, stamped with `(baseline_id, event_seq, state_hash)` per `INV-03`, with failed check items highlighted.
 
+### 3.12 Governed Reads, Shared Read Resolver & Consumer Classification
+
+Earlier phases routed every write through one commit gate, while normal reads still returned the newest recorded value—including preliminary proposals—leaving callers to gather warnings separately. Governed reads introduce **one shared read resolver** (`sot_pkg/governed_reads.py`) used by the CLI, MCP, context packs, bulk queries, calculators, spatial checks, and views. The append-only event log remains the only primary record, and **reading never writes engineering state**.
+
+- **Read Modes (`--read-mode` / `read_mode`):**
+  1. **`governing` (default when governed reads are enabled):** For each `(entity_id, field, stage, operating_case)`, returns the latest value accepted through the approval process (`fact.accepted`, version-pinned `review.approved` / `approval.recorded`, or a signed baseline `baseline.signed`). A value accepted after the latest baseline governs immediately upon acceptance without waiting for the next baseline. A signed baseline supplies the governing value for each field it froze until an approved change replaces that field.
+  2. **`head` (explicit):** Returns the newest recorded value with its inline status. Intended for authoring and exploratory what-if work. Any calculation, binding, or output produced from `head` records `read_mode: "head"` and is marked `provisional`.
+  3. **`baseline:<id>` (explicit):** Returns the values and status captured by that immutable baseline snapshot. Later events never alter historical baseline reads.
+  - **Non-governing proposals:** Refused, rejected, withdrawn, or superseded proposals (`fact.proposal_disposed`) never become governing.
+  - **Conflicting accepted values:** If two distinct accepted values conflict for the same `(entity_id, field, stage, operating_case)` under project policy (no superseding resolution), the resolver returns no single governing value (`value: null`), sets inline status `conflicted`, and lists both conflicting accepted items in `root_causes`.
+  - **Post-handover acceptance:** After a `handover_freeze` baseline is signed, accepting a change (`fact.accepted`) requires an approved `change_order` (`INV-23.change_order_required_after_handover`).
+
+- **Per-Field Response Shape:**
+  Every resolved field carries:
+  - `value` and `unit` (or `null` when `candidate-only`, `conflicted`, or `blocked`);
+  - `read_mode`, `fact_version` (`event_id`, `seq`, `entity_version`, `stage`, `operating_case`), and `governing_source` (the acceptance or signed baseline that makes it governing);
+  - `fact_ref` (`{"entity", "field"}` when resolved through a `$fact_ref` pointer, else `null`);
+  - `status` (primary inline status) and `statuses` (all active flags from `none`, `provisional`, `suspect`, `stale`, `conflicted`, `held`, `blocked`, `candidate-only`) with `root_causes[]` pointing to each root cause;
+  - `pending_proposals[]` listing every newer unaccepted proposal with its `value`, `unit`, `evidence`, `proposer`, and `event_id`.
+  - **Compact mode (`--compact`):** May shorten provenance fields, but never omits `status`, `statuses`, `root_causes`, or `pending_proposals`.
+  - **`$fact_ref` resolution & error handling:** References resolve under the active `read_mode` and propagate provisional/suspect/conflicted/held root causes from the target. Reference cycles (`INV-23.fact_ref_cycle`) and missing targets (`INV-23.fact_ref_missing`) return `status: "blocked"` with an explicit root cause (never a silent fallback).
+  - **No accepted value yet (`candidate-only`):** Under `governing` mode, a field with only unaccepted proposals returns `value: null`, `status: "candidate-only"`, and exposes the preliminary value(s) in `pending_proposals[]`. An assumption explicitly accepted by a human as a working basis governs (`value` returned) while remaining marked `provisional`.
+
+- **Consumer Classification (`display_only` vs. `judgement`):**
+  Because one fact can feed both kinds of consumer, classification is stored per consumer (or per item within a mixed view/entity) in the store via `consumer.classified`, with defaults by kind from versioned project policy (`policy.governed_reads.consumer_defaults`). Unclassified consumers default to `judgement`.
+  - **`display_only`:** `$fact_ref` rendering with no stored copy and no physical engineering transformation beyond unit conversion and formatting (e.g., PFD/P&ID callouts, line-list entries, H&MB report figures repeating a stored fact). A `display_only` definition cannot contain a calculation, formula, or engine transform (`INV-23.display_only_forbids_calculation`). Live views follow the governing value and mark items `changed_since_last_issue: true` with `previous_issued_value` whenever the governing value differs from the last issued revision. Viewing a change never clears this marker; only issuing a new revision (`view.issued` / `review.issued`) clears it.
+  - **`judgement`:** Design decisions or calculations that produce a new physical engineering value (e.g., vessel design pressure, relief sizing, H&MB calculations, CFD/FEA results). Bindings pin exact input versions and `read_mode`. When a governing input changes, only dependent judgement bindings become `suspect`. An agent may propose a revision or rerun a deterministic calculator as a candidate proposal; the result governs only after approval.
+  - **Reclassification governance:** Changing a `judgement` consumer to `display_only` is a governed change requiring token-bound human approver/admin authority (`INV-23.reclassification_requires_governance`) so review cannot be bypassed.
+
+- **Issued Revisions & External Bindings:**
+  - Issuing a revision (`view.issued` or `review.issued`) pins the resolved governing values and fact versions at issue. Issued revisions remain permanently pinned; only live views auto-follow later governing acceptances. Reissuing follows the normal review chain.
+  - External-system pulls enter as candidates unless project policy explicitly defines an acceptance procedure. Drift checks compare external data against the same `read_mode` recorded in the binding stamp.
+
+- **Opt-In Migration (`governed_reads.migrated`):**
+  - Existing v3 stores adopt governed reads via an explicit opt-in migration (`sot.py governed-reads migrate --apply`). Migration infers acceptance **only** from existing approval, acceptance, and signed baseline records tied to exact versions—never treating a value as accepted merely because it is current. Ambiguous unaccepted values are preserved and reported as `migration_debt`. Existing pinned baselines and issued revisions remain unchanged. Older non-v3 (v1/v2) read behavior is unchanged.
+
 ---
 
 ## 4. Invariants (Stated Precisely)
@@ -616,6 +652,7 @@ Every invariant below is machine-checked at the commit gate (`commit_gate.py`) a
 | **INV-20** | **Spatial facts tied to connectivity & equipment-move review propagation:** Equipment shapes, nozzles, and pipe routes bind to existing P&ID entities/ports; routes never alter connectivity; OD and insulation resolve from `line_spec`/`process_line`. Moving equipment moves its nozzles and field-scopes attached route segments as `needs_review` until confirmed or rerouted (atomic batch supported). As-built geometry never overwrites design geometry. | Commit gate + `spatial_v3.py` (Phase 5 Slice 1) |
 | **INV-21** | **Honest deterministic spatial checks, feature-scoped invalidation & handover clash gate:** Checks (`route_connection`, `clash`, `clearance`, `slope`) return `pass | fail | unknown | not_applicable` (never a false pass; `slope` returns `not_applicable` at zero g). Limits come from versioned requirements. Recorded checks pin exact feature, frame, and policy versions so unrelated edits do not invalidate them. Active clash findings block `handover_freeze` unless policy-accepted or waived. | `spatial_checks.py` + `handover_v3.py` (Phase 5 Slice 1) |
 | **INV-22** | **Opt-in spatial migration without history rewrite or guessing:** Legacy v3 geometry replays unchanged and signed baselines are never rewritten. Opt-in migration converts legacy geometry only when unit, frame, and meaning are known; ambiguous or unmodelable geometry is preserved and linked as `import_debt`. | `spatial_checks.py` + commit gate (Phase 5 Slice 1) |
+| **INV-23** | **Governed reads, shared read resolver & consumer classification:** Every read path (CLI, MCP, context packs, bulk queries, calculators, spatial checks, views) resolves through one read-only shared resolver supporting `governing` (default), `head`, and `baseline:<id>` modes with inline status, root causes, and pending proposals. `display_only` consumers forbid calculations beyond unit conversion/formatting, `judgement`→`display_only` reclassification is governed, `head` outputs are marked `provisional`, issued revisions stay pinned, and opt-in migration infers acceptance only from real version-pinned approval/baseline records. | `governed_reads.py` + commit gate (v3 Governed Reads) |
 
 ---
 
