@@ -229,8 +229,13 @@ def check_external_system_events(base_st, sealed_list, mdoc=None):
                 f"[INV-04.external_system_principal_mismatch] payload claims external_system '{claimed_ext}' "
                 "but authenticated principal is not bound to that external system"
             )
+        elif claimed_ext and t != "external_system.registered":
+            raise SotError(
+                f"[INV-04.external_system_auth_required] write declaring external_system '{claimed_ext}' "
+                "requires a token-bound principal bound to that external system (fail-closed)"
+            )
         else:
-            ext_id = claimed_ext
+            ext_id = None
         if ext_id is not None:
             ext_id = str(ext_id).strip()
             if ext_id not in sim_reg:

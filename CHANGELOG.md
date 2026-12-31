@@ -4,6 +4,15 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [3.0.2] - 2026-12-31
+
+Security release: fail-closed authentication for external-system writes and governed stores. All 430 automated tests pass.
+
+### Security
+- **Fail-closed external-system write authentication (`INV-04.external_system_auth_required`):** Any write declaring `--external-system` or a payload `external_system` without a token-bound principal bound to that external system is now rejected fail-closed at the commit gate and external-system validator instead of falling back to an unauthenticated contributor role.
+- **Fail-closed unauthenticated writes under enforced governance (`FR-22.auth_required`):** When `store.governance_enabled` is active and authority policy `mode` is `enforce`, any write without a token-bound principal is rejected fail-closed unless the policy explicitly grants that action to role `anonymous` (wildcard `*` rules do not grant anonymous access).
+- Added structural test suite (`tests/test_security_auth_fail_closed.py`) sweeping CLI and MCP write paths.
+
 ## [3.0.1] - 2026-12-31
 
 Hardening release: rejection tests check specific rule codes, and CLI and MCP report infrastructure failures separately. All 427 automated tests pass.

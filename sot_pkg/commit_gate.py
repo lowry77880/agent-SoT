@@ -178,7 +178,14 @@ def enforce_principal_identity(ev, base_st, *, is_import=False):
         ev_out["actor_assurance"] = "token_bound"
         return ev_out, ev_out
 
-    # Unauthenticated write path (no --principal-token): strictly self_asserted, cannot forge human/token_bound
+    # Unauthenticated write path (no --principal-token): fail closed on external_system and enforced governance
+    claimed_ext = ev_out.get("external_system") or payload.get("external_system")
+    if claimed_ext and ev_out.get("type") != "external_system.registered":
+        _deny(
+            "INV-04.external_system_auth_required", ev_out,
+            f"[INV-04.external_system_auth_required] write declaring external_system '{claimed_ext}' "
+            "requires a token-bound principal bound to that external system (fail-closed)",
+        )
     if ev_out.get("actor_assurance") == "token_bound":
         _deny(
             "FR-22.identity_binding", ev_out,
@@ -197,6 +204,47 @@ def enforce_principal_identity(ev, base_st, *, is_import=False):
     ev_out["actor_assurance"] = "self_asserted"
     ev_out.pop("principal_type", None)
     return ev_out, ev_out
+
+
+def _policy_explicitly_grants_anonymous(policy, ev, base_st):
+    """Return True iff policy explicitly grants this event's action to role 'anonymous' (wildcards do not count)."""
+    from .governance import _as_list, _match_any
+    from .policy_actions import EVENT_POLICY_ACTIONS, _granting_rule
+    ev_type = ev.get("type")
+    action = EVENT_POLICY_ACTIONS.get(ev_type)
+    if not action:
+        return False
+    actions = list(action) if isinstance(action, (list, tuple, set)) else [action]
+    p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+    sid = str(ev.get("subject") or "")
+    ent = (base_st.get("entities") or {}).get(sid) if isinstance(base_st, dict) else None
+    kind = str(p.get("kind") or (ent.get("kind") if isinstance(ent, dict) else None) or "*")
+    rules = policy.get("rules") or []
+    for act in actions:
+        for r in rules:
+            if not isinstance(r, dict) or str(r.get("effect", "allow")).lower() != "deny":
+                continue
+            r_roles = _as_list(r.get("role", r.get("roles")), ("*",))
+            if _match_any("anonymous", r_roles) and _match_any(act, _as_list(r.get("actions", r.get("action")), ("*",))):
+                if _match_any(kind, _as_list(r.get("kinds", r.get("kind")), ("*",))) and _match_any(sid, _as_list(r.get("subjects", r.get("subject")), ("*",))):
+                    return False
+        granted = False
+        for r in rules:
+            if not isinstance(r, dict) or str(r.get("effect", "allow")).lower() == "deny":
+                continue
+            r_roles = _as_list(r.get("role", r.get("roles")), ())
+            if "anonymous" not in r_roles:
+                continue
+            if not _granting_rule(r):
+                continue
+            if (_match_any(act, _as_list(r.get("actions", r.get("action")), ("*",)))
+                    and _match_any(kind, _as_list(r.get("kinds", r.get("kind")), ("*",)))
+                    and _match_any(sid, _as_list(r.get("subjects", r.get("subject")), ("*",)))):
+                granted = True
+                break
+        if not granted:
+            return False
+    return True
 
 
 def prepare_and_gate_events(base_st, event_list, *, expected_head=None, expected_subject_versions=None,
@@ -260,6 +308,20 @@ def prepare_and_gate_events(base_st, event_list, *, expected_head=None, expected
 
     run_v2_precommit_checks(base_st, gov_eval_list, mdoc)
     from .v3_gate import run_v3_precommit_checks; run_v3_precommit_checks(base_st, gov_eval_list, mdoc)
+
+    if not is_import and isinstance(base_st, dict) and base_st.get("governance_enabled") is True:
+        ctx = get_principal_context()
+        if ctx.get("actor_assurance") != "token_bound":
+            from .governance import load_authority_policy
+            pol = load_authority_policy(mdoc=mdoc, st=base_st)
+            if isinstance(pol, dict) and pol.get("mode") == "enforce":
+                for _ev in gov_eval_list:
+                    if not _policy_explicitly_grants_anonymous(pol, _ev, base_st):
+                        _deny(
+                            "FR-22.auth_required", _ev,
+                            f"[FR-22.auth_required] unauthenticated write '{_ev.get('type')}' rejected: "
+                            "governance is enabled with policy mode 'enforce' and no token-bound principal was provided (fail-closed)",
+                        )
 
     base_req_viols = evaluate_requirement_predicates(base_st["entities"], st=base_st)
     touched_subjects = {s["subject"] for s in sealed_list}
