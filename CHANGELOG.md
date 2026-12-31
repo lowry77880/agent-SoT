@@ -4,7 +4,11 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
-## [Unreleased] - 2026-12-30
+## [2.0.0] - 2026-12-30
+
+v2 is frozen with this release, and new feature work moves to v3. v2 shows that governance of a shared physical engineering record can be enforced at write time: there is a single commit gate, provenance and claim states, a missing-input register (FR-28), a deliverable review chain with an assumption queue (FR-29), change control (CRs, holds, interfaces, waivers, baselines, suspect propagation), and token-bound identity.
+
+**Honest limits:** governance reliably stops mistakes by cooperative agents and has stopped every reported bypass, but it is not proven against a determined adversary (see `docs/security/KNOWN-ISSUES.md`). The clean-room kernel on branch `kernel/cleanroom` is paused after red-team rounds 6 to 8 (`kernel/STATUS.md`). v3's thesis is that the store is the record: each fact is stored once, documents are generated views, and contractual handover is a signed store freeze, proven by lifecycle round-trip tests.
 
 ### Security & Bug Fixes
 - **Round 5 CRITICAL fixed (`FR-22.tier_key_candidate_forbidden`):** Candidate-posture writes to `TIER_DATA_KEYS` (`approval_tier`, `governance_tier`, `criticality`, `safety_critical`, `commercial_commitment`) are now rejected in `AUTHORITY_TABLE` and excluded from `_is_candidate_only_revision()`; `ent_human_trigger()` and `tier_protection` unwrap `governing_value` / stage envelopes as defense in depth. Added regression test replaying the exact two-event batch from `docs/security/redteam-round5.md` Finding 1 and marked item 1 fixed in `docs/security/KNOWN-ISSUES.md`.
@@ -28,9 +32,7 @@ All notable changes to `agent-SoT` are documented in this file.
 - **Orientation, Handover & Coverage:** `handover` and `discover` list open missing inputs first with citing document and page (preserving 0-byte v1 golden compatibility when none exist); `coverage` and `artifact-coverage list` report documents referenced but not provided.
 - **Peterhead CCS Testbed:** Scanned all 20 Peterhead PDFs (1,888 pp) and recorded 21 verified unprovided external deliverables (17 KKD reports + 4 standalone PCCS reports) as open `missing_input` items in `experiments/peterhead-ccs/store` on `testbed/peterhead-ccs`.
 
-## [Unreleased]
-
-### Fixed
+### Fixed (carried from Unreleased)
 - **Independent requirement verification (SE-1):** new verification writes require a separate `vv.recorded` event from an independent verifier, with evidence matching the declared method and no unwaived failing predicates. Later evidence changes make the result suspect. Historical ledgers replay unchanged.
 - **Holds and seals enforced at write time:** all governed write paths share the `may-write` hold/seal checks and recheck current state at commit. Only roles with `propose` and `verify` permissions can place or release holds, in separate control-only writes. `stage-write` and `set-governing` reject concurrent changes to the same entity instead of overwriting them. Historical ledgers remain replayable.
 

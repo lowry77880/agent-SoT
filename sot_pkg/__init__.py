@@ -1,5 +1,5 @@
 """agent-SoT zero-dependency Python stdlib package."""
-__version__ = "2.0.0a4"
+__version__ = "2.0.0"
 
 from .core import *
 from .quantities import *
