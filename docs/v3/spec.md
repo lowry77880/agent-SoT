@@ -1,0 +1,583 @@
+> **Status: DRAFT FOR REVIEW** — Prepared for owner architecture review. No v3 code has been written; implementation begins only after review and sign-off.
+
+# agent-SoT v3 Specification
+
+**Scope:** Open-source, agent-operated Source of Truth (data architecture) for physical engineering projects, from initial concept evaluation through plant closure and abandonment.
+
+**Baseline reference:** `agent-SoT v2.0.0` (`main` at commit `dfb1668`, frozen 2026-12-30). Every "reused" or "extended" claim below is grounded in the v2.0.0 schemas (`schemas/*.schema.json`), core package (`sot_pkg/`), and architecture docs (`ARCHITECTURE.md`, `docs/paper.md`, `docs/known-gaps.md`, `docs/security/KNOWN-ISSUES.md`).
+
+---
+
+## Architecture Overview (Review Summary)
+
+### Core Idea
+
+In v2, `agent-SoT` proved that write-time governance of a shared physical engineering record works for cooperative agents and humans: one commit gate, an append-only SHA-256 hash-chained event log (`events/events.jsonl`), token-bound identity, a missing-input register (FR-28), a deliverable review chain with an assumption queue (FR-29), and change control. However, v2 still operated alongside static source documents as a governed index over them (`docs/paper.md` §2.1, §4.7).
+
+v3 changes the center of gravity:
+
+1. **The store is the record.** Every physical engineering fact is stored once. Everything else references it. A duplicate-fact check flags the same physical quantity held in two places so agents never synchronize copies across documents and drawings.
+2. **Documents are generated views, never stored authorities.** Datasheets, calculations, schedules, requirement specifications, traceability matrices, line lists, instrument indices, cause-and-effect tables, and P&ID sheets are rendered from the store and stamped with the baseline version and event sequence they came from. Any stale printout is detectable on sight.
+3. **Contractual handover is a signed store freeze.** Handover is a baseline signed by both parties; handed-over documents are generated from that freeze.
+4. **There is no external P&ID authoring tool.** P&ID engineering content lives in the store as a connectivity graph (equipment, nozzles/ports, lines, valves, instruments, connections, control loops, line specs). Sheet layout (symbol positions, routing hints) is stored separately as non-authoritative presentation metadata with zero engineering meaning.
+5. **Every external system has one explicit role.** Outside systems are views of the store by default. Each external system is assigned exactly one of three roles: **(a) Generated view**, **(b) Authoring tool writing through the single commit gate with no private copy**, or **(c) System of record for non-engineering or high-volume data** that the store references but does not copy. The only two exceptions to store-owned facts are **evidence documents** (signed contracts, vendor certificates, regulator approvals, inspection photos) and **3D model / plot-plan geometry** (referenced binary files whose engineering attributes live in the store).
+6. **Governance stays intact—with honest limits.** The single commit gate, token-bound identity, FR-29 review chain, FR-28 missing-input register, and change control carry forward unchanged in principle. As documented in `docs/security/KNOWN-ISSUES.md`, the v2 commit gate reliably stops mistakes by cooperative agents and humans, but is not proven against a determined adversary; the clean-room kernel on branch `kernel/cleanroom` remains paused after red-team rounds 6–8 (`kernel/STATUS.md`).
+
+### Diagram 1: Full Physical Engineering Workflow & Touchpoints
+
+Every write enters through the single commit gate. No touchpoint keeps a private copy of an engineering fact. External systems carry their mandatory role tag `(a)`, `(b)`, or `(c)`.
+
+```mermaid
+flowchart LR
+  subgraph Inputs["Inputs (Read / Ingest / Evidence)"]
+    IN_BOD["Client Design Basis<br/>(Rev A / Rev B)<br/>[Evidence + Import]"]
+    IN_STD["Codes & Standards<br/>[Evidence + Import]"]
+    IN_VDR["Vendor Data & Certs<br/>[Evidence + Import]"]
+    IN_FLD["Field & Inspection Data<br/>[Evidence + Import]"]
+    IN_OPS["Operating Data<br/>(from Historian)<br/>[Fact Extract + Pointer]"]
+  end
+
+  subgraph Agents["Authoring Agents (MCP / CLI)"]
+    AG_EXT["Extraction Agent"]
+    AG_DES["Design Agent"]
+    AG_CAL["Calculation Agent"]
+  end
+
+  subgraph Compute["Calculators & Simulators"]
+    CALC["Deterministic Engines<br/>(via Calc Bindings)"]
+  end
+
+  subgraph Human["Human Review & Approval"]
+    REV["Review Queue (FR-29)<br/>Checker / Approver / Owner"]
+  end
+
+  subgraph Core["agent-SoT Hub"]
+    GATE{{"Single Commit Gate<br/>(Auth + Authority Table +<br/>Invariants + Duplicate-Fact Check)"}}
+    LOG[("Append-Only Hash-Chained Log<br/>events/events.jsonl<br/>+ Materialized State<br/>+ Connectivity Graph")]
+    GATE --> LOG
+  end
+
+  subgraph Views["Generated Views (Stamped Outputs)"]
+    V_DOC["Datasheets, Req Specs,<br/>Traceability Matrix, Schedules"]
+    V_PID["P&ID Sheets, PFD View,<br/>Line List, Instrument Index,<br/>Cause & Effect Tables"]
+  end
+
+  subgraph Ext["External Systems — Role (a), (b), or (c)"]
+    EXT_CAD["3D CAD & Plot-Plan<br/>Role (b): Authoring via Gate<br/>(Geometry = Referenced File)"]
+    EXT_DC["Document Control<br/>Role (a): Generated View<br/>+ Evidence Archive"]
+    EXT_PROC["Procurement<br/>Role (a): Specs View<br/>Role (c): POs & Costs"]
+    EXT_CMMS["Maintenance / CMMS<br/>Role (a): Equipment View<br/>Role (c): Work-Order History"]
+    EXT_HIST["Process Historian<br/>Role (c): Time-Series SoR"]
+    EXT_REG["Regulators & Contractual Parties<br/>Role (a): Handover / Submittal Views<br/>+ Signed Evidence Intake"]
+  end
+
+  IN_BOD -->|evidence + import| GATE
+  IN_STD -->|evidence + import| GATE
+  IN_VDR -->|evidence + import| GATE
+  IN_FLD -->|evidence + import| GATE
+  IN_OPS -->|attested facts + ptr| GATE
+
+  AG_EXT <-->|read / propose via MCP| GATE
+  AG_DES <-->|read / propose via MCP| GATE
+  AG_CAL <-->|read / bind via MCP| GATE
+
+  LOG -->|pinned input_set| CALC
+  CALC -->|calc.run_recorded| GATE
+
+  LOG -->|review queue| REV
+  REV -->|check / approve / agree / waive| GATE
+
+  LOG -->|baseline-stamped render| V_DOC
+  LOG -->|graph + layout hints| V_PID
+
+  LOG -->|read attrs| EXT_CAD
+  EXT_CAD -->|write attr changes| GATE
+  V_DOC -->|stamped deliverables| EXT_DC
+  V_PID -->|stamped sheets| EXT_DC
+  V_DOC -->|generated specs| EXT_PROC
+  EXT_PROC -.->|PO / serial ref| IN_VDR
+  V_DOC -->|equipment master| EXT_CMMS
+  EXT_CMMS -.->|failure trigger| IN_FLD
+  EXT_HIST -.->|as-operated summary| IN_OPS
+  V_DOC -->|frozen handover pack| EXT_REG
+  EXT_REG -->|approvals / signed freeze| IN_BOD
+```
+
+### Diagram 2: Core Data Model (Including Connectivity Graph)
+
+```mermaid
+erDiagram
+  PROJECT ||--o{ ASSET : contains
+  ASSET ||--o{ FACT_CLAIM : "owns (fact-once)"
+  ASSET ||--o{ STAGE_VALUE : "concept..decommissioned"
+  ASSET ||--o{ ASSET_LINEAGE : "replace / rerate / rename"
+
+  STAKEHOLDER_NEED ||--o{ REQUIREMENT : "validates / derives"
+  CONTROLLED_SOURCE ||--o{ CLAUSE_POINTER : "Rev A / Rev B spans"
+  CLAUSE_POINTER ||--o{ REQUIREMENT : "sources"
+  REQUIREMENT ||--o{ VERIFICATION_RECORD : "proven by"
+  REQUIREMENT ||--o{ CLARIFICATION_QUERY : "raises on ambiguity"
+  REQUIREMENT ||--o{ WAIVER : "deviates via authority"
+
+  EVIDENCE_RECORD ||--o{ FACT_CLAIM : "attests value"
+  EVIDENCE_RECORD ||--o{ VERIFICATION_RECORD : "supports proof"
+  EVIDENCE_RECORD ||--o{ FINDING : "opens / fixes"
+  EVIDENCE_RECORD ||--o{ REQUIREMENT : "approval conditions"
+
+  CONNECTIVITY_NODE ||--o{ PORT_NOZZLE : has
+  PORT_NOZZLE ||--o{ LINE_EDGE : connects
+  LINE_EDGE ||--o{ INLINE_COMPONENT : contains
+  LINE_EDGE }o--|| LINE_SPEC : "references"
+  INSTRUMENT ||--o{ CONTROL_LOOP : "measures / actuates"
+  SHEET_LAYOUT_HINT }o--o{ CONNECTIVITY_NODE : "non-authoritative XY"
+
+  BASELINE ||--o{ GENERATED_VIEW : "stamps version & hash"
+  BASELINE ||--o{ EVIDENCE_RECORD : "bound approvals / freeze"
+  CALC_BINDING ||--o{ FACT_CLAIM : "derives / checks margin"
+```
+
+### Diagram 3: How a Write Flows
+
+```mermaid
+flowchart TD
+  A["Actor (Agent, Human, or Role-(b) Tool)<br/>CLI / MCP + Bearer Token"] --> B["Optional Preflight:<br/>may-write & simulate"]
+  B --> C["Single Commit Gate (commit_gate.py)"]
+  C --> D{"Token-Bound Identity &<br/>Authority Table Check"}
+  D -->|Deny| X1["Reject (fail-closed)"]
+  D -->|Allow| E{"Governance Rules:<br/>Holds, CRs, FR-28 Missing Inputs,<br/>FR-29 Review / SoD, Waiver Authority"}
+  E -->|Violation| X2["Reject with Rule Code"]
+  E -->|Pass| F{"v3 Data Invariants:<br/>Typed Units, Duplicate-Fact Check,<br/>Req Quality, Evidence Bindings"}
+  F -->|Violation| X3["Reject or Flag (per policy)"]
+  F -->|Pass| G["Append Canonical JSON Event<br/>to events/events.jsonl<br/>(seq, prev_hash, sha256)"]
+  G --> H["Deterministic Materialization<br/>(Entities, Graph, Baselines)"]
+  H --> I["Suspect Propagation:<br/>Calcs, Proofs, Evidence,<br/>Approval Conditions, Views"]
+```
+
+### Diagram 4: How a Document Is Generated from the Store
+
+```mermaid
+flowchart LR
+  S[("Materialized Store State")] --> P["Pin Selection:<br/>Signed Baseline OR Named Input Set<br/>(records baseline_id, head_seq, head_hash)"]
+  P --> R["Deterministic View Renderer<br/>(Datasheet / Req Spec / RTM /<br/>Line List / Instrument Index / P&ID)"]
+  LH["Non-Authoritative Layout Hints<br/>(P&ID sheet XY / routing only)"] -.->|optional, zero eng. meaning| R
+  R --> OUT["Rendered Deliverable<br/>(Markdown / JSON / SVG / PDF)"]
+  OUT --> ST["Mandatory Provenance Stamp:<br/>baseline_id, event_seq, state_hash,<br/>rendered_at, view_spec_id"]
+  ST --> CHK["Staleness Check:<br/>Compare stamp against current head<br/>or target baseline -> Fresh / Stale"]
+```
+
+### Diagram 5: Design-Basis Rev A to Rev B Flow
+
+```mermaid
+flowchart TD
+  R1["Client submits Design Basis Rev A<br/>at Contract Award"] --> R2["Register Controlled Source (Rev A)<br/>SHA-256 hash + Bind to Contract Freeze"]
+  R2 --> R3["Extraction Agent:<br/>1 Requirement per Obligation<br/>+ Clause Pointer (doc, rev, sec, page, line, quote, hash)"]
+  R3 --> R4["Coverage Report (sections with 0 reqs)<br/>+ Clarification Queries (ambiguous clauses -> Client)"]
+  R4 --> R5["Owner Agrees (human only)<br/>+ Client Confirms -> Requirements Baseline 0"]
+  R5 --> R6["Design & Verification:<br/>Live Calc Margin OR Version-Bound Evidence<br/>(Independent Verifier)"]
+  R6 --> R7["Client issues Design Basis Rev B"]
+  R7 --> R8["Clause-by-Clause Diff (Rev A vs Rev B)"]
+  R8 --> C1["Changed Clauses -> Flag Linked Reqs + Suspect Proofs"]
+  R8 --> C2["New Clauses -> Flag as Uncovered"]
+  R8 --> C3["Deleted Clauses -> Propose Deletion (never erase)"]
+  C1 & C2 & C3 --> CR["Change Request + Impact Analysis<br/>(Scope Change -> Flag Potential Commercial Change Order)"]
+  CR --> CO["Two-Party Sign-Off (Commercial CO if scope changed)<br/>-> Requirements Baseline 1"]
+```
+
+### Summary of v3 Decisions Mapped to v2
+
+| # | v3 Decision / Capability | v2.0.0 Status (`dfb1668`) | v3 Status | Concrete Mapping |
+|---|---|---|---|---|
+| 1 | **Store is the record (fact-once + duplicate-fact check)** | `FieldClaim` (`claims.py`), typed quantities (`quantities.py`), single primary log | **Extended + New** | Reuse `FieldClaim` & `quantities.py`; add canonical `fact_ref` pointers and write-time duplicate-fact detector. |
+| 2 | **Documents are generated views with baseline stamps** | `views.py` (14 renderers), `view-spec.schema.json`, `projections/` | **Extended** | Extend `view-spec.schema.json` and renderers with mandatory baseline/seq/hash stamp, staleness verifier, and document-class contracts; forbid storing generated deliverables as primary authorities. |
+| 3 | **Contractual handover as signed store freeze** | `baseline.created` event, `handover.py` summary, `approval.recorded` | **Extended** | Extend `baseline.created` with `freeze_kind`, dual-party cryptographic/token sign-off, immutable freeze lock, and rendered handover manifest. |
+| 4 | **Full lifecycle (concept through abandonment) & asset continuity** | `stages.py` (`design/specified/purchased/as_built`), `rejected_alternative`, `aliases.py`, bi-temporal `effective_at` | **Extended + New** | Extend stages (`concept`, `as_operated`, `decommissioned`); add concept ranges/option sets; add asset continuity lineage (replace, rerate, rename, left-in-place abandonment) keeping design basis vs as-operated distinct. |
+| 5 | **Lossless round-trip per document class & import debt** | `coverage.py` (per-page extraction states), `missing_inputs.py` | **New** | Add document-class round-trip specs, greenfield/brownfield diff scorer, and `import_debt` source-passage ledger paid down to zero. |
+| 6 | **Connectivity model (P&ID in SoT, no external P&ID tool)** | None (v2 had flat entities + `refs[]`) | **New** | Add connectivity graph (equipment, nozzles/ports, lines, valves, instruments, connections, loops, line specs) + P&ID/PFD/line-list/instrument-index/C&E renderers + separate non-authoritative sheet layout hints. |
+| 7 | **External-system role model `(a)/(b)/(c)` + exceptions** | Partial (`artifacts.py` `$artifact`, MCP/CLI transports) | **New** | Codify external-system registry with mandatory role `(a)` view, `(b)` gate-writing authoring tool, or `(c)` non-engineering/high-volume SoR; geometry exception scoped to 3D models and plot plans only. |
+| 8 | **Evidence model (bindings, findings, approval conditions, expiry)** | `$artifact` (`artifacts.py`), `vv.py`, `temporal.py` calibration windows, `issue.raised`/`resolved` | **Extended + New** | Promote `evidence` to first-class entity kind with claim/version/serial/baseline bindings, finding->fix->acceptance lifecycle, approval conditions stored as requirements with human disposition on breach, and pre-expiry alerts. |
+| 9 | **Requirements management (5 neutral levels, quality, needs, margins, contradictions)** | `requirement.schema.json` (4 layers), `predicates.py`, `waivers.py`, `vv.py` | **Extended + New** | Replace default layers with 5 neutral authority levels + per-level deviation authority; add write-time quality checks, `stakeholder_need` kind, margin trend tracking, applicability/effectivity, contradiction detector, and full owner-agreed lifecycle. |
+| 10 | **Design-basis Rev A -> Rev B storyboard & change orders** | `document` entity, `change_request`, `impact`, `vv.py` suspect | **Extended + New** | Add clause-pointer schema with quote hash, extraction coverage report, `clarification_query`, clause-level Rev A/B diff engine, and commercial change-order linkage. |
+| 11 | **Governance (single gate, identity, FR-28, FR-29, change control)** | `commit_gate.py`, `authority.py`, `gov_principals.py`, `missing_inputs.py`, `review.py` | **Reused + Extended** | Reuse gate, identity, FR-28, FR-29, holds, interfaces, CRs; register new v3 event types and entity kinds in `AUTHORITY_TABLE` fail-closed. |
+
+---
+
+## 1. Goals and Non-Goals
+
+### 1.1 Goals
+
+1. **Single-entry physical engineering record.** Eliminate manual synchronization of engineering values across datasheets, calculations, schedules, specifications, and P&IDs by storing each fact once and generating all document views from the store.
+2. **Full-asset lifecycle continuity.** Track a physical asset continuously from initial concept ranges and down-selected options through FEED, detailed design, procurement, construction, as-built, operations (rerates, replacements, renames), and decommissioning/abandonment.
+3. **Verifiable contractual and regulatory traceability.** Bind requirements to exact source clauses, bind proofs to live calculations or version-pinned evidence, bind approvals to reviewed baselines and explicit conditions, and execute contractual handover as a two-party signed store freeze.
+4. **Measurable lossless round-trip.** Define per-document-class regeneration tests so greenfield generation and brownfield ingestion are verified quantitatively rather than assumed.
+5. **Zero-dependency core preserved.** Keep core `sot_pkg/` pure Python 3.10+ stdlib (preserving `test_stdlib_only_imports` and `sot_pkg/` module discipline from `AGENTS.md`). Optional renderers (e.g., SVG/PDF P&ID layout or PDF export) may emit standard text formats (SVG, HTML, Markdown, JSON, CSV) using stdlib alone, with external format converters kept strictly outside the core store.
+
+### 1.2 Non-Goals
+
+1. **Not a 3D CAD kernel or geometric modeler.** 3D piping/equipment geometry and plot-plan coordinates stay in CAD tools as referenced `$artifact` files. The store owns the engineering attributes (tags, sizes, ratings, design conditions, materials), not B-rep solids or clash geometry.
+2. **Not a process historian, ERP, or CMMS replacement.** High-volume time-series telemetry, purchase-order accounting/costs, and maintenance work-order logs remain in their respective Role `(c)` systems of record. The store extracts only the engineering facts that matter (e.g., as-operated duty envelope, delivered serial number, failure event triggering an MOC) with a pointer back to the source record.
+3. **Not a general document management system (DMS).** Static narrative documents and superseded PDFs are not stored as primary authorities. Only evidence records (signed contracts, vendor certificates, regulator approvals, inspection photos, controlled client inputs) and referenced 3D/plot-plan geometry files are stored as content-addressed artifacts.
+4. **Not proven against a determined adversary.** Consistent with `CHANGELOG.md` (2.0.0) and `docs/security/KNOWN-ISSUES.md`, v3 inherits v2's commit-gate governance, which stops cooperative mistakes and all previously reported bypasses, but has open Round 5 findings (items 2–7 in `docs/security/KNOWN-ISSUES.md`) and is not claimed to be adversarially hardened. The clean-room kernel (`kernel/STATUS.md` on `kernel/cleanroom`, paused after Round 8) is a separate track and is not a prerequisite for v3's data-architecture work.
+
+---
+
+## 2. Full Physical Engineering Workflow & Touchpoint Model
+
+The store and its single commit gate sit at the center of the physical engineering workflow. Every internal component and external system interacts with the store as a client.
+
+### 2.1 External-System Role Taxonomy
+
+By default, every external system is a view of the store. Every external system must be registered in the store manifest (`manifest.external_systems[]`) with **exactly one** of three roles:
+
+- **Role `(a)` — Generated view:** Receives stamped read-only outputs rendered from the store (e.g., document control transmittals, procurement technical specifications, CMMS equipment master records, regulator submittal packs). May never mutate engineering facts locally and treat them as authoritative.
+- **Role `(b)` — Authoring tool writing through the gate with no private copy:** Reads authoritative engineering attributes (tags, sizes, ratings, design conditions) from the store and writes any attribute changes back through the single commit gate (e.g., 3D CAD / plot-plan tools). Holds no private authoritative copy of engineering facts.
+- **Role `(c)` — System of record for non-engineering or high-volume data:** Owns non-engineering or high-volume records that the store references but does not copy (process historian time series, procurement purchase orders and costs, CMMS work-order history). The store records only the engineering facts derived from it (as-operated duty, delivered serial number, failure triggering a design change) with an explicit pointer back to the source record.
+
+**Only two exceptions exist outside store-owned facts:**
+1. **Evidence documents:** Signed contracts, regulator approvals, vendor test certificates, inspection photos, and controlled client input documents (stored as hash-addressed evidence records; attested values extracted into store facts).
+2. **3D and plot-plan geometry:** 3D model files and plot-plan geometry files stay in CAD as referenced `$artifact` files while the store owns all engineering attributes.
+
+*(Note: P&ID tools are intentionally absent. P&ID engineering data is stored natively in the SoT connectivity model and rendered on demand.)*
+
+### 2.2 Touchpoint Matrix
+
+| Touchpoint | Direction | Interface | External Role | v2 Status | v3 Change |
+|---|---|---|---|---|---|
+| **Client Design Basis (Rev A / Rev B)** | Attaches evidence; imports clauses | File import (`$artifact`) + CLI/MCP | Evidence exception | Extended (`document`, `artifact`) | New controlled-source registration, clause-pointer extraction, Rev A/B diff |
+| **Codes & Standards** | Attaches evidence; imports clauses | File import + CLI/MCP | Evidence exception | Partial (`evidence.kind=standard`) | Bound to authority level `codes_and_standards` with clause pointers |
+| **Vendor Data & Certificates** | Attaches evidence; writes attested facts through gate | File import + CLI/MCP | Evidence exception | Partial (`artifacts.py`, `stages.py`) | Serial-bound evidence entity, attested `FieldClaim` sourcing, assumption replacement |
+| **Field & Inspection Data** | Attaches evidence; writes findings & as-built stages through gate | File import + CLI/MCP | Evidence exception | Partial (`issue.raised`, `stages.py`) | Finding -> fix evidence -> reviewer acceptance lifecycle |
+| **Operating Data (Historian extract)** | Writes extracted operating facts + external pointer through gate | CLI/MCP import | From Role `(c)` | Partial (`temporal.py`) | `as_operated` stage + Role `(c)` source pointer (no raw time-series copy) |
+| **Extraction Agent** | Reads source passages; writes proposed requirements & import debt through gate | MCP (`lean`/`full`) | Internal client | Extended | New clause-pointer tools, coverage report, clarification query creation; cannot `agree` |
+| **Design Agent** | Reads context-pack/graph; writes proposed entities, connectivity, & CRs through gate | MCP / CLI | Internal client | Reused + Extended | Connectivity graph writes, duplicate-fact preflight, stage writes |
+| **Calculation Agent** | Reads pinned input sets; binds & records deterministic calc runs through gate | MCP / CLI | Internal client | Reused (`calcs_dag.py`) | Margin trend recording, live-calc verification proofs |
+| **Calculators & Simulators** | Reads pinned `input_set` snapshot; writes `calc.run_recorded` through gate | Calc binding (`binding.schema.json`) | Internal client | Reused (`calcs_dag.py`, `set_bindings.py`) | Extended with margin evaluation against requirements |
+| **Human Review & Approval Queue** | Reads queue; writes `review.*`, `requirement.agreed`, `waiver.granted`, `baseline.created` through gate | CLI / MCP (token-bound human) | Internal client | Reused + Extended (`review.py`, `review_queue.py`) | Adds requirement agreement, clarification disposition, finding acceptance, approval-condition disposition, two-party freeze sign-off |
+| **Generated Views & Documents** | Reads pinned baseline/input set; emits stamped outputs | Generated output (`views.py`) | Internal projection | Extended | Mandatory baseline/seq/hash stamp, staleness verifier, per-class round-trip checks |
+| **P&ID & Schematic Renderer** | Reads connectivity graph + non-authoritative layout hints; emits P&ID, PFD, line list, instrument index, C&E | Generated output (new) | Internal projection | **New** | Replaces external P&ID tool; deterministic SVG/JSON/MD views from one graph |
+| **3D CAD & Plot-Plan Tools** | Reads tags/sizes/ratings; writes attribute edits through gate; attaches geometry `$artifact` | MCP / CLI / adapter | **Role `(b)`** (+ geometry exception) | **New** | Geometry stays referenced file; attributes sync via commit gate, never private copy |
+| **Document Control (DMS)** | Receives stamped generated deliverables; archives evidence PDFs | Generated output + file ref | **Role `(a)`** (+ evidence archive) | **New** | Transmittal register of stamped views; never authoritative over store |
+| **Procurement System** | Receives generated technical specs `(a)`; owns POs & commercial costs `(c)` | Generated output / pointer | **Role `(a)`** (specs) & **Role `(c)`** (POs/costs) | **New** | Store emits specs; PO number & delivered serial referenced back as pointer/fact |
+| **Maintenance System (CMMS)** | Receives generated equipment master `(a)`; owns work-order history `(c)` | Generated output / pointer | **Role `(a)`** (equipment) & **Role `(c)`** (work orders) | **New** | Store emits equipment/tag records; failure triggering MOC references CMMS WO ID |
+| **Process Historian** | Referenced only; never copied into store | Pointer URI / query ref | **Role `(c)`** | **New** | Store holds only attested `as_operated` envelope facts with historian query pointer |
+| **Regulators & Contractual Parties** | Receives frozen baseline handover packs; supplies signed approvals & freezes | Generated output + evidence intake | **Role `(a)`** (+ evidence intake) | Extended | Two-party signed baseline freeze; approval conditions parsed into requirements |
+
+*(Clarification on dual-function enterprise suites such as Procurement and CMMS: the external-system registry registers the **technical-spec / equipment-master feed** as a Role `(a)` view endpoint and the **commercial PO / work-order ledger** as a separate Role `(c)` system-of-record endpoint so every registered endpoint has exactly one role.)*
+
+---
+
+## 3. Data Model (Entities, Events, and v2 Mapping)
+
+In v2.0.0 (`dfb1668`), the store has **34 event types** (`schemas/event.schema.json`) and **18 entity kinds** (`schemas/entity.schema.json`), all folded deterministically into materialized state (`entities/`, `input-sets/`, `bindings/`, `views/`). v3 keeps the single append-only SHA-256 hash-chained log (`events/events.jsonl`) as the sole primary record and extends the schema cleanly.
+
+### 3.1 Fact-Once Store & Duplicate-Fact Check (Decision 1)
+
+- **Reused from v2:** `FieldClaim` (`sot_pkg/claims.py`), canonical typed quantities (`sot_pkg/quantities.py`: `{v, unit, tol?, unc?, atm_ref?}` with SI normalization and dimension checks), and `field_provenance` (`basis`, `sources[]`, `competing[]`).
+- **New in v3 — Canonical Fact Reference (`$fact_ref`):** Any entity field that needs to display or use another entity's fact stores a reference instead of copying the value:
+  ```json
+  {"$fact_ref": {"entity": "equipment.c-101", "field": "design_pressure", "stage": "design"}}
+  ```
+  `unwrap_stage_value()` / `resolve_fact()` dereferences `$fact_ref` at read, calc, predicate, and view-render time (with cycle detection).
+- **New in v3 — Duplicate-Fact Checker (`sot_pkg/fact_once.py`):**
+  - Every dimensioned or canonical quantity field on an entity may declare a `semantic_key` (e.g., `(asset_id, physical_property, operating_case, stage)` or `(stream_id, component, basis)`).
+  - At write time (inside the commit gate) and during `sot.py validate`, the duplicate-fact checker flags any two distinct entity fields that hold independent literal values for the same `(asset_or_stream_scope, semantic_key)` instead of one owning the value and the other using `$fact_ref` (or a `calc.bound` derived output).
+  - Policy knob `duplicate_fact_policy`: `"error"` (default on v3 stores) or `"warn"` (during brownfield migration).
+  - **Explicit non-duplicates:** Coexisting lifecycle stages of the same field (`concept`, `design`, `as_built`, `as_operated`) and distinct operating cases (`normal`, `minimum`, `peak`, `upset`) are NOT duplicates; they are distinct dimensions of one fact envelope.
+
+### 3.2 Generated Views & Staleness Stamps (Decision 2)
+
+- **Reused from v2:** `schemas/view-spec.schema.json`, `sot_pkg/views.py` (14 renderers including `requirements`, `traceability`, `schedule`, `status_board`, `assumptions`, `suspect`, `baselines`).
+- **Extended in v3 — View Spec & Mandatory Stamp:**
+  - `view.defined` / `view.updated` gain `document_class` (e.g., `requirements_spec`, `traceability_matrix`, `equipment_datasheet`, `line_list`, `instrument_index`, `cause_and_effect`, `pid_sheet`, `pfd_view`, `calc_sheet`, `handover_manifest`) and `baseline_ref` (optional pinned baseline ID; if omitted, renders from `@head` and marks output `UNBASELINED DRAFT`).
+  - Every rendered view carries a machine-readable and human-visible **Provenance Stamp**:
+    ```json
+    {
+      "store_id": "oee-co2-feed",
+      "view_id": "view.req_spec",
+      "document_class": "requirements_spec",
+      "baseline_id": "baseline.req-0",
+      "event_seq": 142,
+      "state_hash": "sha256:...",
+      "rendered_at": "2026-12-30T19:45:00-06:00",
+      "status": "BASELINED"
+    }
+    ```
+  - **New CLI/MCP command:** `sot.py view verify-stamp <file-or-stamp-json>` compares the stamp's `baseline_id`, `event_seq`, and `state_hash` against the current store and reports `FRESH`, `STALE (N newer events affecting scope)`, or `TAMPERED (hash mismatch)`.
+  - **Anti-hoarding rule:** `document` entities in v3 are restricted to controlled external inputs (client BoD, standards) and evidence records. Registering a generated view output back into the store as an authoritative `document` is rejected by the commit gate (`FR-30.generated_view_not_authority`).
+  - **Deterministic Render-Fit Checks (all generated views, including P&IDs, datasheets, and tables):**
+    - Every rendered label, datasheet field, or table cell has a bounding box defined in its presentation hints with a fixed font and maximum width.
+    - On every render, text is measured using deterministic font metrics (no heuristic or LLM-guessed sizing).
+    - Three mandatory checks run automatically: **(1) Box fit** (text fits within its bounding box without clipping or unpermitted overflow), **(2) Collision-free** (text box does not overlap other labels, symbols, or lines), and **(3) Sheet bounds** (box stays within printable sheet/page margins). Datasheet fields and multi-column table overflow receive the exact same checks.
+    - **Zero-agent fast path:** If all checks pass, the document renders deterministically with no agent invoked.
+    - **Targeted layout issue on failure:** Any failure opens a structured layout issue naming the exact object ID, the overflow amount (e.g., `+14.2 pt` horizontal), and the colliding object/boundary ID. An agent adjusts **only** that presentation hint (logged as `layout.updated`, exempt from engineering CRs), and the render-fit check reruns until clean.
+
+### 3.3 Contractual Handover as a Signed Store Freeze (Decision 3)
+
+- **Reused from v2:** `baseline.created` event, `approval.recorded` event, `sot_pkg/handover.py`, FR-28 missing-input baseline block (`FR-28.missing_input_blocks_baseline`).
+- **Extended in v3 — Signed Freeze Baselines:**
+  - Extend `baseline.created` payload with:
+    - `freeze_kind`: `"internal_gate" | "requirements_baseline" | "contract_freeze" | "handover_freeze" | "decommissioning_freeze"`
+    - `required_parties[]`: list of party IDs (e.g., `["owner", "contractor"]` or `["seller", "buyer"]`) that must sign before the freeze becomes `effective`.
+    - `bound_sources[]`: controlled external documents (e.g., Design Basis Rev A) hashed and bound to this freeze.
+    - `rendered_deliverables[]`: manifest of `(view_id, document_class, output_sha256)` rendered from this exact freeze.
+  - **New event:** `baseline.signed` — recorded by a token-bound human principal representing one of `required_parties[]`, binding their signature to `(baseline_id, state_hash, manifest_hash)`. A two-party freeze transitions from `pending_signatures` to `frozen` only when all `required_parties[]` have signed the identical `state_hash`.
+  - Once `frozen`, the baseline snapshot is immutable; any post-freeze change requires a `change_request` (and commercial change order if contractual scope changes).
+
+### 3.4 Full Lifecycle & Asset Continuity (Decision 4)
+
+- **Reused from v2:** `sot_pkg/stages.py` (`{governing, stages}` envelope), `rejected_alternative` entity kind (`sot_pkg/gov_rules.py`), `sot_pkg/aliases.py` (`aliases[]`), bi-temporal `effective_at`/`effective_until` (`sot_pkg/temporal.py`).
+- **Extended in v3 — Lifecycle Stage Vocabulary:**
+  - Default `manifest.lifecycle_stages` expands from 4 stages (`design`, `specified`, `purchased`, `as_built`) to 7 stages:
+    `["concept", "design", "specified", "purchased", "as_built", "as_operated", "decommissioned"]`
+  - **Design basis vs. as-operated separation:** `design` (governing design basis) and `as_operated` (attested operating values from Role `(c)` historian/field) coexist in the same field envelope and are never overwritten by one another. Requirements and predicates specify which stage they check (defaulting to `design` for design verification and `as_operated` for operating-envelope monitoring).
+- **New in v3 — Concept Evaluation Structures:**
+  - **Range values in `concept` stage:** Typed quantities allow explicit concept ranges `{"min": ..., "max": ..., "nominal"?: ..., "unit": "..."}` during `concept` stage; gate transition to `design` requires narrowing ranges to point values (with tolerance) or recording an open hold / `missing_input`.
+  - **Option sets (`option_set` entity kind, NEW):** Groups competing concept alternatives (`options[]`, evaluation criteria, gate target). Selecting one option at a gate automatically requires recording `rejected_alternative` entities (reused from v2) with documented reasons for every unselected option before the gate baseline can freeze.
+- **New in v3 — Asset Continuity & Lineage:**
+  - Every physical asset has a permanent, opaque **Asset Identity** (`asset_id`, e.g., `asset.00042`) separate from its human-facing **Tag** (e.g., `C-101`, stored in `data.tag` + `aliases[]`).
+  - **New events:**
+    - `asset.renamed` — updates active `tag`, appends prior tag to `aliases[]` with `effective_until`, preserves all historical refs and links without breaking traceability.
+    - `asset.replaced` — links `old_serial` (retiring/removed) to `new_serial` on the same `asset_id` (or successor `asset_id`), keeping all serial-bound vendor certificates attached to `old_serial` and flagging missing certificates for `new_serial` as open `missing_input` items.
+    - `asset.rerated` — records a governed rerate under an approved `change_request` (MOC), updating `design` basis values while preserving prior design basis in history and flagging bound calculations, proofs, and approvals as suspect.
+    - `asset.decommissioned` — transitions asset to `decommissioned` stage and records **abandonment disposition**: `"removed" | "left_in_place_inerted" | "left_in_place_buried" | "transferred"`, including exact residual inventory, isolation/blinding points, location reference, and regulatory sign-off evidence.
+
+### 3.5 Lossless Round-Trip & Temporary Import Debt (Decision 5)
+
+- **Reused from v2:** `sot_pkg/coverage.py` (per-page extraction states), `sot_pkg/missing_inputs.py`.
+- **New in v3 — Document-Class Round-Trip Contracts:**
+  - Each `document_class` declares a **round-trip contract** defining:
+    - Required structured fields (tags, quantities, units, clauses, notes, title block, revision history).
+    - **Greenfield rule:** Generate the document from the store; modify a store fact; regenerate; verify the change propagates everywhere and non-target content is byte-stable.
+    - **Brownfield rule:** Ingest an existing document into the store, then regenerate it from the store and run a structured diff (`sot.py roundtrip diff <source> <regenerated>`) measuring **recovery rate** (facts/clauses recovered vs. lost).
+- **New in v3 — Temporary Import Debt (`import_debt` entity kind):**
+  - Any content in an ingested brownfield document that the current store schema cannot yet model is recorded as an `import_debt` item holding a linked source passage (`{doc_id, rev, page, span_text, quote_sha256}`, `reason`, `target_schema_item`, `status: "open" | "modeled" | "excluded_non_engineering"`).
+  - **Invariant:** `import_debt` is temporary debt to be paid down to zero—never a permanent storage bucket. Open `import_debt` items surface in `discover` and `handover` alongside FR-28 `missing_input` items and block `handover_freeze` unless explicitly ruled `excluded_non_engineering` by a token-bound human reviewer with a written basis.
+- **Drawings:** For P&IDs, the store owns 100% of engineering content via the connectivity model (Section 3.6). For 3D models and plot plans, the store owns engineering attributes (tags, sizes, ratings, notes, title block, revisions) while geometry stays a referenced `$artifact` file.
+
+### 3.6 Connectivity Model — Native P&ID in the SoT (NEW in v3)
+
+There is no external P&ID authoring tool. P&ID engineering content is stored directly in the store as a typed connectivity graph, and sheets/lists are generated views.
+
+- **New entity kinds:**
+  - `equipment` (or existing `system`/`assembly` tagged as connectivity node): owns `nozzles[]` (`port_id`, `size`, `rating`, `facing`, `service`).
+  - `process_line`: `line_number`, `from_port`, `to_port`, `line_spec_ref`, `nominal_size`, `fluid_service`, `insulation`, `heat_tracing`, `inline_components[]` (ordered list of valves, reducers, blind flanges, relief devices).
+  - `line_spec`: piping material class (`class_code`, `material`, `corrosion_allowance`, `pressure_rating`, `temp_limits`, `nde_class`). Referenced by `process_line` via `$fact_ref`—never copied onto each line.
+  - `valve`: tag, type (gate, globe, check, control, PSV), fail position, size/rating (referenced from line/spec unless reducer-bounded).
+  - `instrument` *(Reused from v2 `schemas/entity.schema.json`, extended)*: tag (ISA-5.1), function, measured variable, `connected_to` (line or nozzle), `loop_ref`, `calibration_window` (reused from v2 `temporal.py`).
+  - `control_loop`: `loop_id`, `sensors[]`, `controller`, `final_elements[]`, `interlocks[]` (cause-and-effect rows: trigger condition, action, SIL/trip tier).
+- **New event:** `connectivity.linked` / `connectivity.unlinked` (or validated inside `entity.created`/`entity.revised` with graph-integrity checks at the commit gate).
+- **Generated views from the single connectivity graph:**
+  1. **P&ID sheet** (SVG/JSON)
+  2. **PFD-level view** (collapsed by major equipment & process stream)
+  3. **Line list** (table of every `process_line` with dereferenced `line_spec` properties)
+  4. **Instrument index** (table of every `instrument` and `control_loop`)
+  5. **Cause-and-effect (C&E) table** (derived from `control_loop.interlocks[]`)
+- **Non-authoritative layout hints (`sheet_layout_hint`, NEW, logged presentation metadata):**
+  - **Generated once and persisted:** Initial sheet layout is generated once and persisted; it is never regenerated from scratch on subsequent renders.
+  - **Keyed by stable internal object IDs, never tags:** Every symbol position `(x, y)`, orientation, and polyline bend point is keyed by the object's immutable internal ID (e.g., `asset.00042`, `inst.00108`), never by its human-facing tag. A tag rename (`asset.renamed`) or any attribute edit (such as a `line_spec` change) re-renders immediately with zero layout edits.
+  - **Topology-only layout work + no-missing-object invariant:** Only a topology change (adding or reassigning an object on a sheet) creates layout work. Any connectivity object assigned to a sheet without a persisted position is flagged by an invariant (`INV-05`), so nothing can silently go missing from a drawing. An agent places only the newly added object while all existing object coordinates remain fixed.
+  - **Logged presentation events, exempt from engineering change control:** Layout edits are appended as presentation events (`layout.updated`), subject to light presentation review only, and exempt from engineering change requests (`change_request`) and engineering suspect propagation. They carry **zero engineering meaning**.
+  - **Computed sheet revision:** Each P&ID sheet's revision is computed deterministically from the hash of (a) engineering data for all objects assigned to that sheet and (b) persisted layout hints for that sheet; it bumps automatically whenever either changes.
+
+### 3.7 Evidence Model (Decision 6)
+
+- **Reused from v2:** `sot_pkg/artifacts.py` (`$artifact` with `sha256`, `uri`, `mime`, `bytes`), `sot_pkg/vv.py` (independent `vv.recorded`), `sot_pkg/temporal.py` (calibration validity windows and `calibration.drift_discovered`), `issue.raised` / `issue.resolved`.
+- **New in v3 — First-Class `evidence` Entity Kind & Lifecycle:**
+  - `evidence` entity fields:
+    - `artifact`: canonical `$artifact` (`sha256`, `uri`, `mime`, `bytes`)
+    - `evidence_type`: `"signed_contract" | "vendor_test_cert" | "regulator_approval" | "inspection_photo" | "calibration_cert" | "client_source" | "lab_report"`
+    - `claim`: plain-language statement of what this evidence supports
+    - `bindings[]`: exact version-pinned targets — `{kind: "entity_version", entity_id, version, fields[]}` | `{kind: "asset_serial", asset_id, serial_number}` | `{kind: "baseline", baseline_id, state_hash}`
+    - `valid_from`, `expires_at`, `warn_before_days` (for expiring calibrations, permits, certifications)
+    - `approval_conditions[]`: references to `requirement` entities extracted from a regulator/client approval
+    - `state`: `"active" | "suspect" | "expired" | "superseded" | "revoked"`
+  - **Attested values rule:** Evidence never holds a design or measured value that the store does not own. Any value attested by a certificate or report is written as a store `FieldClaim` with `field_provenance.basis = "measured"` (or `"cited"`) pointing to the `evidence` entity ID.
+  - **Inspection Finding Lifecycle (`finding` entity kind, NEW; replaces informal `issue` for field non-conformances):**
+    - `finding.opened` — attaches opening evidence (e.g., inspection photo), binds to affected asset/entity version.
+    - `finding.fix_submitted` — attaches corrective-action evidence (e.g., post-repair photo / NDE report). Both opening and fix evidence are retained permanently.
+    - `finding.accepted` — token-bound independent human reviewer (not the submitter) accepts the fix; only then does the finding close. Open findings block handover freeze and affected `Verified` transitions.
+  - **Bound-value change & suspect propagation:** Any revision to a bound entity field or baseline flags the `evidence` record `suspect` (and cascades to any `vv.recorded` proof citing it).
+  - **Approval conditions & human disposition (`approval.dispositioned`, NEW event):**
+    - Conditions attached to a `regulator_approval` are stored as `requirement` entities (`authority_level = "regulation"`).
+    - If a design change stays within all approval-condition requirements AND touches only items covered by the approval's bound baseline, the approval remains `active`.
+    - If a change violates an approval condition OR modifies an entity outside the approval's covered scope, the approval flips to `suspect (disposition_required)` and blocks affected gate/issue transitions until a token-bound human records `approval.dispositioned` with one of: `"still_covered"` (with written rationale), `"amend"`, or `"resubmit"`.
+  - **Pre-expiry alerting:** `sot.py validate` and `discover` flag any active evidence within `warn_before_days` of `expires_at` (`expiring_soon`), and flag `expired` past `expires_at` (invalidating dependent proofs).
+  - **Equipment replacement & serial binding:** Certificates bound via `asset_serial` remain attached to the old serial number when `asset.replaced` runs; they never silently transfer to the replacement serial.
+
+### 3.8 Requirements Management (Decision 7)
+
+- **Reused from v2:** `schemas/requirement.schema.json` (layered override resolution, declarative `constraints[]` predicates, `verification_plan[]`, `verification_method`), `sot_pkg/predicates.py` (unit-aware tolerance/uncertainty checks), `sot_pkg/vv.py` (independent verifier `vv.recorded`), `sot_pkg/waivers.py` (scoped waivers).
+- **Extended in v3 — Five Neutral Authority Levels & Deviation Authority:**
+  - Replace v2's 4 default layers (`regulatory`, `policy`, `owner`, `delivery`) with 5 neutral physical engineering authority levels (lowest to highest precedence; stricter always wins; floor levels enforce hard rejection):
+
+    | Precedence | Authority Level | Floor? | Who May Grant a Deviation / Waiver |
+    |---|---|---|---|
+    | 1 (highest) | `regulation` | Yes (hard floor) | Authority Having Jurisdiction (AHJ) only (requires external regulator evidence) |
+    | 2 | `codes_and_standards` | Yes (code floor) | Code committee / AHJ or designated Chief Engineer per code rules (with written code-equivalence basis) |
+    | 3 | `company_standards` | Configurable | Company Standard Owner (token-bound human principal) |
+    | 4 | `project_basis_of_design` | No | Project Owner / Client (two-party if contractually frozen) |
+    | 5 (lowest) | `discipline_criteria` | No | Lead Discipline Engineer (token-bound human principal) |
+
+  - `waiver.granted` (reused from v2, extended) checks that the granting principal holds the authority mapped to the requirement's `authority_level` (`FR-31.insufficient_waiver_authority`).
+- **New in v3 — Stakeholder Needs vs. Requirements:**
+  - New entity kind `stakeholder_need`: captures high-level owner/client/regulator intent (e.g., "Operate unattended 24/7 with remote monitoring").
+  - **Validation** checks that requirements satisfy `stakeholder_need`s; **Verification** checks that the physical design satisfies `requirement`s. Keeping them distinct prevents unmeasurable needs from masquerading as verifiable requirements.
+- **New in v3 — Write-Time Requirement Quality Checks (`sot_pkg/req_quality.py`):**
+  - Every `requirement` write is checked at the commit gate for:
+    1. **Singular:** One obligation per requirement (flags compound obligations containing multiple "shall" clauses or unrelated parameters).
+    2. **Verifiable:** Has a declarative `constraint` predicate or explicit measurable `acceptance_criterion` (flags vague terms like "adequate", "sufficient", "best practice" without measurable bounds).
+    3. **Units:** Every numeric threshold carries a valid typed unit (`quantities.py`).
+    4. **Rationale:** Non-empty `rationale` explaining why the requirement exists.
+    5. **Verification method:** Declared `verification_method` (`analysis | inspection | test | demonstration`) or `verification_plan[]`.
+- **New in v3 — Margin Tracking & Trends:**
+  - For every numeric requirement constraint evaluated against a governing entity field or live calc binding output, the store computes **margin** (`(limit - actual)` or `(actual - limit)` normalized to constraint unit, plus percentage margin) and appends a margin sample on each relevant revision/calc run so `sot.py req margin <req_id>` reports current margin and historical trend (e.g., shrinking margin warning).
+- **New in v3 — Applicability & Effectivity:**
+  - Requirements carry `applicability`: `{phases: [...], operating_conditions: [...], asset_tags?: [...]}` plus bi-temporal `effective_at` / `effective_until` (reused from v2 `temporal.py`). Predicates evaluate only when the target matches applicability and effective window.
+- **New in v3 — Contradictory Constraint Detector:**
+  - At write time and during `validate`, compares all active requirements targeting the same `(entity_or_kind, field, operating_condition, stage)` in SI base units. Flags empty feasible intervals (e.g., `max <= 100 psig` combined with `min >= 120 psig`) or mutually exclusive `==`/`in` sets (`FR-32.contradictory_requirements`).
+- **Extended in v3 — Requirement Lifecycle (Never Erased):**
+  - `captured` (statement, units, owner, rationale, authority level, source clause or need) -> `proposed` (agent or human) -> `agreed` (**human owner only** via new `requirement.agreed` event; agents are denied `FR-33.agent_cannot_agree_requirement`) -> `baselined` (pinned in a gate baseline; subsequent edits require a `change_request` + impact analysis) -> closed as `verified` (independent `vv.recorded`), `waived` (at matching authority level), `superseded` (pointing to successor ID), or `deleted` (tombstoned via `requirement.deleted` with mandatory reason—never erased from the log).
+  - Two-way traceability: up to `stakeholder_need` or `clause_pointer`; down to allocated entities, live design values with margin, and verification proof.
+  - Both the **Requirements Specification** and **Traceability Matrix** are generated views (`views.py`).
+
+### 3.9 Design-Basis Storyboard Structures (Decision 8)
+
+- **Controlled source registration:** Client Design Basis Rev A is ingested as a `document` + `evidence` (`evidence_type: "client_source"`) with file SHA-256 and bound to `baseline.contract_freeze`.
+- **Clause-level pointer (`clause_pointer` object, NEW):**
+  ```json
+  {
+    "doc_id": "document.oee-pdb",
+    "revision": "Rev A",
+    "section": "3.2",
+    "page": 6,
+    "line_start": 14,
+    "line_end": 18,
+    "quote": "The maximum water content limit in the injected CO2 is 30 lb/MMscf...",
+    "quote_sha256": "sha256:..."
+  }
+  ```
+- **Extraction coverage report (`sot.py req coverage <doc_id> <rev>`, NEW):** Lists every numbered section/table in the controlled source, count of extracted requirements, count of clarification queries, and explicitly flags every section that yielded zero requirements (requiring either extraction or a human `"non_normative_section"` disposition).
+- **Clarification query (`clarification_query` entity kind, NEW):** Opened when a source clause is ambiguous, missing units, or internally contradictory (e.g., `633 ppmv` vs `663 ppmv`). Tracks `clause_pointer`, `question`, `client_response`, `response_evidence_ref`, and `status: "open" | "answered" | "closed"`. Open clarification queries block freezing Requirements Baseline 0 unless explicitly waived/held.
+- **Requirements Baseline 0:** Signed via `baseline.created` (`freeze_kind: "requirements_baseline"`, `required_parties: ["owner", "client"]`) + `baseline.signed`.
+- **Proof of fulfillment:** Uses v2 `vv.recorded` (independent verifier) bound to either (a) a live `calc.bound` output with positive margin (`method: "analysis"`) or (b) a version-pinned `evidence` entity (`method: "inspection" | "test" | "demonstration"`). Automatically flips `suspect` when bound design values, calc inputs, or source clauses change.
+- **Rev B Clause-by-Clause Diff (`sot.py source diff <doc_id> --from "Rev A" --to "Rev B"`, NEW):**
+  - Aligns clauses by section/heading and quote hash.
+  - **Changed clauses:** Flags every linked requirement as `source_changed` and marks its verification proof `suspect`.
+  - **New clauses:** Flags as `uncovered_clause` (blocking next baseline until extracted or dispositioned).
+  - **Deleted clauses:** Proposes `requirement.deleted` (never auto-deletes or erases).
+  - **Scope-change detection:** Any Rev B addition, deletion, or threshold tightening on a contract-frozen baseline automatically raises a `potential_change_order` flag.
+- **Commercial Change Order linkage:** `change_request` (reused from v2) gains `commercial_co_ref`, `scope_impact: "none" | "cost_or_schedule" | "contract_scope"`, and `required_signoffs: ["owner", "client"]` for two-party approval.
+
+### 3.10 Governance Carried Forward (Decision 9)
+
+- **Reused unchanged in principle from v2.0.0:**
+  - Single commit gate (`sot_pkg/commit_gate.py`) and fail-closed `AUTHORITY_TABLE` (`sot_pkg/authority.py`) — extended with every new v3 event type and entity kind.
+  - Token-bound human vs. agent principals (`sot_pkg/gov_principals.py`) and irreversible governed mode (`store.governance_enabled`).
+  - FR-28 Missing-Input Register (`sot_pkg/missing_inputs.py`) — blocks `Verified` and `baseline.created` on open missing inputs.
+  - FR-29 Deliverable Review Chain & Assumption Review Queue (`sot_pkg/review.py`, `sot_pkg/review_queue.py`) — `Draft -> Checked -> Issued for Review -> Approved -> Issued (IFD | IFC)`, independent checker & distinct approver, originator self-check/self-approval blocked, completeness gate.
+  - Change control: `change_request`, `hold_item`, `interface_boundary` (dual-party approval), `waiver.granted`/`waiver.closed`, `conflict.resolved`, `tx_id` payload-hash idempotency.
+- **Honest security statement:** As recorded in `docs/security/KNOWN-ISSUES.md` and `CHANGELOG.md` (2.0.0), this gate stops cooperative mistakes and every bypass reported through Round 4 plus the Round 5 critical finding, but Round 5 items 2–7 remain open and the gate is not proven against a determined adversary. The clean-room kernel (`kernel/STATUS.md` on `kernel/cleanroom`) is paused after Round 8 (1 critical, 5 high) and will only be resumed as a separate security track.
+
+---
+
+## 4. Invariants (Stated Precisely)
+
+Every invariant below is machine-checked at the commit gate (`commit_gate.py`) and verified by `sot.py validate` and replay.
+
+| ID | Invariant | Enforcement Point |
+|---|---|---|
+| **INV-01** | **Single primary log:** `events/events.jsonl` is the only primary record; all materialized views, entities, connectivity graphs, and rendered documents are deterministic functions of the log. | Replay & `materialize` (v2 reused) |
+| **INV-02** | **Fact-once (no duplicate facts):** No two entity fields in the same `(asset_or_stream_scope, semantic_key, stage, operating_case)` may hold independent literal values; secondary consumers must use `$fact_ref` or a `calc.bound` derivation. | Commit gate + `validate` (v3 new) |
+| **INV-03** | **Generated views are never primary authorities & must pass render-fit checks:** No rendered view output may be registered as an authoritative `document` entity; every rendered view carries a verifiable `(baseline_id, event_seq, state_hash)` stamp and passes deterministic font-metric render-fit checks (box fit, no overlap/collision, within sheet/page bounds) before release. | Commit gate + `views.py` (v3 new) |
+| **INV-04** | **External-system role exclusivity:** Every registered external system endpoint has exactly one role: `(a)` generated view, `(b)` gate-writing authoring tool with no private copy, or `(c)` non-engineering/high-volume SoR referenced by pointer only. Exceptions are strictly limited to evidence documents and 3D/plot-plan geometry files. | Manifest schema + commit gate (v3 new) |
+| **INV-05** | **P&ID layout hints & completeness:** P&ID layout hints are generated once, persisted, keyed by immutable internal object ID (never tag), carry zero engineering fields, and are logged as `layout.updated` presentation events exempt from engineering CRs. Every connectivity object assigned to a sheet must have a persisted position (no missing objects on a drawing); sheet revision is computed from the sheet's engineering data and layout hints. | Schema check + commit gate + renderer (v3 new) |
+| **INV-06** | **Two-party signed freeze immutability:** A contractual handover or requirements freeze baseline is `frozen` only when all `required_parties[]` have signed the identical `state_hash`. Frozen snapshots are immutable; subsequent edits require an approved `change_request`. | Commit gate (v3 extended) |
+| **INV-07** | **Asset continuity & serial binding:** Renaming a tag never changes `asset_id` or breaks historical references. Replacing equipment keeps serial-bound evidence on `old_serial` and never transfers it to `new_serial`. `design` and `as_operated` stages never overwrite each other. | Commit gate + `stages.py` (v3 new) |
+| **INV-08** | **Evidence never owns unmodeled design values:** Every attested numeric or technical value supported by an `evidence` record must exist as a store `FieldClaim` sourcing that `evidence` ID. | Commit gate + `validate` (v3 new) |
+| **INV-09** | **Finding closure requires fix evidence + independent acceptance:** A `finding` cannot close without attached corrective-action evidence AND a `finding.accepted` event from a token-bound human reviewer distinct from the fix submitter. Both opening and fix evidence remain permanently linked. | Commit gate (v3 new) |
+| **INV-10** | **Approval-condition gating:** If a design change breaches any `requirement` linked as an approval condition, or modifies an entity outside the approval's bound baseline scope, the approval flips `suspect` and blocks affected gate/issue transitions until a human records `approval.dispositioned` (`still_covered` / `amend` / `resubmit`). | Commit gate + suspect engine (v3 new) |
+| **INV-11** | **Requirement quality & owner-only agreement:** Every requirement passes write-time quality checks (singular, verifiable, typed units, rationale, verification method). Agents may `propose` requirements; only a token-bound human owner may emit `requirement.agreed`. Requirements are never erased (only `verified`, `waived`, `superseded`, or tombstoned `deleted` with reason). | Commit gate (v3 new) |
+| **INV-12** | **Authority-matched waivers & contradiction freedom:** A waiver on a requirement at authority level `L` requires a token-bound principal authorized for level `L` (and AHJ evidence for `regulation`). Contradictory active constraints on the same `(target, field, condition, stage)` are rejected or flagged before baseline freeze. | Commit gate + `validate` (v3 extended) |
+| **INV-13** | **Clause-pointer integrity & coverage:** Every requirement extracted from a controlled source carries a valid `clause_pointer` whose `quote_sha256` matches the source revision's text. Zero-requirement sections and uncovered Rev B clauses block baseline freeze until extracted or human-dispositioned. | Commit gate + `source diff` (v3 new) |
+| **INV-14** | **Temporary import debt paid to zero:** Open `import_debt` items block `handover_freeze` until modeled into store facts or explicitly ruled `excluded_non_engineering` by a human reviewer. | Commit gate (v3 new) |
+| **INV-15** | **Single commit gate & fail-closed authority table:** Every mutation passes through `commit_gate.py`; any event type or entity kind not listed in `AUTHORITY_TABLE` is denied. FR-28 missing inputs and FR-29 review/SoD rules apply across all v3 deliverables. | `commit_gate.py` + `authority.py` (v2 reused) |
+
+---
+
+## 5. Agent Workflows
+
+### 5.1 Design-Basis Extraction Agent (Rev A)
+1. Orient via `discover --json` and `may-write` preflight.
+2. Verify controlled source `document` + `evidence` (Rev A) is registered and bound to `contract_freeze`.
+3. Parse sections/tables; for each obligation, emit `requirement.defined` (`status: proposed`, singular, typed unit, rationale, verification method, `clause_pointer` with `quote_sha256`).
+4. For ambiguous or contradictory clauses (e.g., conflicting units/numbers), open a `clarification_query` instead of guessing.
+5. Run `sot.py req coverage <doc_id> "Rev A"`; confirm every section either produced requirements or is queued for human `"non_normative_section"` review.
+6. Hand off to human owner for `requirement.agreed` and two-party `baseline.signed` (Requirements Baseline 0).
+
+### 5.2 Design & Connectivity Agent
+1. Read `context-pack` for target subsystem and check open `missing_input` / `hold_item` / `import_debt`.
+2. Before writing a value, check whether another entity already owns that fact; if so, write `$fact_ref` instead of a literal copy (INV-02).
+3. Author equipment, nozzles, `line_spec`, `process_line`, valves, instruments, and `control_loop` records via `simulate` -> commit gate.
+4. Update non-authoritative sheet layout hints only for visual legibility; never embed engineering notes in layout hints.
+5. Submit deliverables to the FR-29 review queue (`review check` -> `review issue --purpose IFD|IFC`).
+
+### 5.3 Calculation Agent
+1. Select a pinned `input_set` or baseline; bind deterministic calculator via `calc.bound` with typed `input_contracts` and `output_contract`.
+2. Run engine; record `calc.run_recorded` through the gate.
+3. Evaluate linked requirement constraints; verify margin and margin trend; if independent from the design author, record `vv.recorded` (`method: "analysis"`) pointing to the live calc binding.
+4. On any upstream revision, inspect `suspect` queue, rerun stale bindings, and report margin regressions.
+
+### 5.4 Rev B / Change-Control Agent
+1. Register Rev B as controlled source; run `sot.py source diff <doc_id> --from "Rev A" --to "Rev B"`.
+2. Review generated flags: `source_changed` requirements, `uncovered_clause` additions, proposed deletions, and `potential_change_order` flags.
+3. Run `sot.py impact` across allocated entities, calc bindings, connectivity lines, and active proofs.
+4. Open a `change_request` (linking `commercial_co_ref` if scope changed) and route to human review queue for two-party approval and Requirements Baseline 1 freeze.
+
+---
+
+## 6. Migration from v2.0.0
+
+v3 must not break existing v1/v2 fixture stores or historical ledgers (`tests/test_repo_invariants.py::TestRepoInvariants.test_fixture_stores_integrity` and `test_v1_golden_outputs`).
+
+1. **Backward-compatible replay:** Existing v2.0.0 `events/events.jsonl` logs replay unmodified under v3. New v3 invariants (INV-02 duplicate-fact check, INV-11 requirement quality, 5-level authority layers) activate when `manifest.schema_version >= "3.0"` (or via explicit `sot.py migrate-v3` opt-in).
+2. **Authority-layer migration (`sot.py migrate-v3 --layers`):** Maps v2 default layers deterministically without rewriting history (appends a `policy.updated` event):
+   - `regulatory` -> `regulation`
+   - `policy` -> `codes_and_standards` (or `company_standards`, chosen explicitly during migration)
+   - `owner` -> `project_basis_of_design`
+   - `delivery` -> `discipline_criteria`
+3. **Lifecycle-stage migration:** Existing `{governing, stages}` envelopes (`design`, `specified`, `purchased`, `as_built`) remain valid subsets of the 7-stage v3 vocabulary (`concept`..`decommissioned`).
+4. **Evidence migration:** Existing `$artifact` fields remain valid; `sot.py migrate-v3 --evidence` can optionally promote key artifact refs into first-class `evidence` entities with version bindings.
+5. **Brownfield document migration:** Legacy projects with static PDFs ingest them via the round-trip pipeline, tracking unmodeled content in `import_debt` until paid down to zero.
+
+---
+
+## 7. Phased Build Order (Smallest Vertical Slice First)
+
+No code is written until the owner reviews this draft. After sign-off, build proceeds in narrow, testable vertical slices:
+
+### Phase 1 — First Thin Vertical Slice (Design-Basis & Vendor-Data Core)
+*Validates Use Cases **UC-02, UC-03, and UC-05** in `docs/v3/use-cases.md` and runs the full `docs/v3/test-plan.md` storyboard.*
+1. **Fact-once & `$fact_ref` + duplicate-fact check** (`sot_pkg/fact_once.py`).
+2. **Requirements v3 core:** 5 neutral authority levels + deviation authority, `stakeholder_need`, write-time quality checks, `requirement.agreed` (human-only), `requirement.deleted` (tombstone), `clause_pointer` with `quote_sha256`, `clarification_query`, margin calculation, contradiction detector.
+3. **Controlled-source Rev A/B diff & coverage report:** `sot.py req coverage`, `sot.py source diff`, `potential_change_order` flagging.
+4. **Evidence v3 core:** First-class `evidence` entity with entity-version/baseline bindings, attested `FieldClaim` sourcing, suspect propagation on bound-value change.
+5. **Stamped generated views:** Mandatory `(baseline_id, event_seq, state_hash)` stamp on Requirements Spec, Traceability Matrix, and Datasheet renderers + `sot.py view verify-stamp` + `FR-30` anti-hoarding check.
+6. **Two-party signed baseline freeze:** `baseline.signed` event for Requirements Baseline 0 / 1.
+
+### Phase 2 — Connectivity Model & Native P&ID Generation
+*Validates **UC-07**.*
+1. Connectivity entities (`equipment` nozzles, `line_spec`, `process_line`, `valve`, extended `instrument`, `control_loop`) + graph integrity checks at commit gate.
+2. Non-authoritative `sheet_layout_hint` store.
+3. Deterministic renderers: P&ID sheet (SVG/JSON), PFD-level view, Line List, Instrument Index, Cause-and-Effect table—all stamped and regenerated from one graph.
+
+### Phase 3 — Full Lifecycle, Asset Continuity, Findings & Regulator Approvals
+*Validates **UC-01, UC-04, UC-06, UC-10, UC-11, UC-12, UC-13, UC-14, UC-15**.*
+1. 7-stage lifecycle (`concept` ranges, `option_set` down-selection, `as_operated`, `decommissioned`).
+2. Asset continuity events (`asset.renamed`, `asset.replaced` with serial-bound cert retention, `asset.rerated`, `asset.decommissioned` with left-in-place record).
+3. Inspection `finding` lifecycle (`finding.opened` -> `finding.fix_submitted` -> `finding.accepted`).
+4. Regulator `approval_conditions[]` -> requirement links + `approval.dispositioned` workflow + pre-expiry alerts.
+
+### Phase 4 — External-System Adapters & Brownfield Round-Trip
+*Validates **UC-08** and brownfield ingestion.*
+1. External-system role registry (`(a)/(b)/(c)`) enforced in manifest & commit gate.
+2. Role `(b)` 3D CAD / plot-plan attribute sync adapter (geometry stays `$artifact`).
+3. `import_debt` entity kind + `sot.py roundtrip diff` scorer for brownfield PDFs.
