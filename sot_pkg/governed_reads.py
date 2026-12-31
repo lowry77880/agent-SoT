@@ -400,6 +400,9 @@ def _finalize_resolved_raw(st, entity_id, field, ent, raw, mode, fact_ver, gov_s
         target_res = resolve_field(st, te, tf, read_mode=mode, compact=False, _visited=visited)
         val = target_res.get("value")
         unit = target_res.get("unit")
+        if target_res.get("status") == "candidate-only":
+            gov_src = None
+            fact_ver = None
         extra_statuses.extend(target_res.get("statuses") or [])
         extra_causes.extend(target_res.get("root_causes") or [])
         if not pending and target_res.get("pending_proposals"):
@@ -475,6 +478,11 @@ def resolve_entity_read(st, entity_id, read_mode=None, stage=None, operating_cas
     ent_out["inline_status"] = ordered[0] if ordered else "none"
     ent_out["inline_statuses"] = ordered
     ent_out["pending_proposals_count"] = pending_count
+    ent_out["pending_proposals"] = {
+        fk: copy.deepcopy(fr.get("pending_proposals") or [])
+        for fk, fr in gov_fields.items()
+        if isinstance(fr, dict) and fr.get("pending_proposals")
+    }
     return ent_out
 
 
@@ -494,39 +502,90 @@ def resolve_consumer_class(st, consumer_id, consumer_kind=None):
     return "judgement"
 
 
+def _lookup_consumer_meta(gr, view_id, ckey):
+    consumers = gr.get("consumers") or {}
+    for cand in (f"{view_id}:{ckey}", ckey):
+        if isinstance(consumers.get(cand), dict):
+            return consumers[cand]
+    for cid, cmeta in consumers.items():
+        if isinstance(cmeta, dict) and (cid == f"{view_id}:{ckey}" or (cid.startswith(f"{view_id}:") and cmeta.get("item_key") == ckey)):
+            return cmeta
+    return {}
+
+
 def resolve_display_item(st, view_id, item_key, entity_id, field, read_mode=None, unit=None, fmt=None, compact=False):
-    """Resolve a display_only item via the shared read resolver with unit conversion and changed-since-last-issue marking."""
-    res = resolve_field(st, entity_id, field, read_mode=read_mode, compact=compact)
-    val = res.get("value")
-    u = res.get("unit")
-    if unit and val is not None and u and str(u) != str(unit):
-        try:
-            conv = convert_quantity({"value": val, "unit": u}, str(unit), unit_table=build_unit_table(st))
-            val, u = conv["value"], conv["unit"]
-        except Exception:
-            pass
-    formatted = (fmt.format(val) if (fmt and val is not None) else None)
+    """Resolve a view item via the shared resolver.
+
+    - display_only items auto-follow governing value, apply stored unit/precision/format, and report
+      previous_issued_value in the display unit alongside previous_issued_raw.
+    - unclassified items in a mixed view default to judgement.
+    - live judgement items never auto-follow; when governing input changed since last approved issue,
+      they return the last approved/issued value with status 'suspect' until revised.
+    """
+    from .governed_reads_envelope import canonical_item_key, convert_and_format_display_value
 
     gr = ensure_gr_state(st)
+    ckey = canonical_item_key(view_id, item_key)
+    cmeta = _lookup_consumer_meta(gr, view_id, ckey)
+    cclass = resolve_consumer_class(st, f"{view_id}:{ckey}", consumer_kind=None)
+    defn = cmeta.get("definition") if isinstance(cmeta.get("definition"), dict) else {}
+    target_unit = unit or cmeta.get("unit") or defn.get("unit")
+    target_fmt = fmt or cmeta.get("format") or defn.get("format")
+    target_prec = cmeta.get("precision") if cmeta.get("precision") is not None else defn.get("precision")
+
+    res = resolve_field(st, entity_id, field, read_mode=read_mode, compact=compact)
     revs = (gr.get("issued_revisions") or {}).get(view_id) or []
     changed = False
+    prev_raw = None
+    prev_raw_unit = None
     prev_val = None
     prev_unit = None
     last_rev = None
     if revs:
         last = revs[-1]
         last_rev = last.get("revision")
-        pinned = (last.get("pinned_items") or {}).get(item_key) or (last.get("pinned_items") or {}).get(f"{entity_id}.{field}")
+        pmap = last.get("pinned_items") or {}
+        pinned = pmap.get(ckey) or pmap.get(f"{view_id}:{ckey}") or pmap.get(item_key) or pmap.get(f"{entity_id}.{field}")
         if isinstance(pinned, dict):
-            prev_val = pinned.get("value")
-            prev_unit = pinned.get("unit")
-            if sha({"v": prev_val, "u": prev_unit}) != sha({"v": res.get("value"), "u": res.get("unit")}):
+            prev_raw = copy.deepcopy(pinned.get("value"))
+            prev_raw_unit = pinned.get("unit")
+            if sha({"v": prev_raw, "u": prev_raw_unit}) != sha({"v": res.get("value"), "u": res.get("unit")}):
                 changed = True
+            if cclass == "display_only":
+                prev_val, prev_unit, _ = convert_and_format_display_value(
+                    st, prev_raw, prev_raw_unit, target_unit=target_unit, target_prec=target_prec, target_fmt=None
+                )
+            else:
+                prev_val, prev_unit = copy.deepcopy(prev_raw), prev_raw_unit
+
+    statuses = list(res["statuses"])
+    causes = list(res["root_causes"])
+    status = res["status"]
+
+    if cclass == "judgement":
+        # Live judgement item never auto-follows; return last approved/issued value with status 'suspect' if changed
+        if changed and prev_raw is not None:
+            val, u, formatted = prev_raw, prev_raw_unit, None
+            if "suspect" not in statuses:
+                statuses = [s for s in INLINE_STATUS_ORDER if s != "none" and (s in statuses or s == "suspect")]
+                status = statuses[0]
+            causes.append({
+                "kind": "judgement_input_changed",
+                "id": f"{view_id}:{ckey}",
+                "field": field,
+                "reason": f"judgement item '{ckey}' does not auto-follow governing change on {entity_id}.{field}; revise and approve",
+            })
+        else:
+            val, u, formatted = res.get("value"), res.get("unit"), None
+    else:
+        val, u, formatted = convert_and_format_display_value(
+            st, res.get("value"), res.get("unit"), target_unit=target_unit, target_prec=target_prec, target_fmt=target_fmt
+        )
 
     return {
         "view_id": view_id,
-        "item_key": item_key,
-        "consumer_class": resolve_consumer_class(st, f"{view_id}:{item_key}", consumer_kind="callout"),
+        "item_key": ckey,
+        "consumer_class": cclass,
         "entity_id": entity_id,
         "field": field,
         "value": val,
@@ -536,16 +595,16 @@ def resolve_display_item(st, view_id, item_key, entity_id, field, read_mode=None
         "fact_version": res["fact_version"],
         "governing_source": res["governing_source"],
         "fact_ref": res["fact_ref"],
-        "status": res["status"],
-        "statuses": res["statuses"],
-        "root_causes": res["root_causes"],
+        "status": status,
+        "statuses": statuses,
+        "root_causes": causes,
         "pending_proposals": res["pending_proposals"],
         "changed_since_last_issue": changed,
         "previous_issued_value": prev_val,
         "previous_issued_unit": prev_unit,
+        "previous_issued_raw": prev_raw,
         "last_issued_revision": last_rev,
     }
-
 
 def get_issued_revision(st, view_id, revision=None):
     """Return a pinned issued revision snapshot for view_id (latest if revision is None)."""
@@ -589,13 +648,14 @@ def resolve_store_state_for_mode(st, read_mode=None):
 
 def governed_binding_suspect_items(st):
     """Return suspect items for active judgement bindings whose governing input changed after the binding's last run."""
+    from .governed_reads_events import _binding_depends_on
     if not is_governed_reads_active(st):
         return []
     gr = ensure_gr_state(st)
     accs = gr.get("acceptances") or {}
     items = []
     for bid, b in sorted((st.get("bindings") or {}).items()):
-        if not isinstance(b, dict) or b.get("retired"):
+        if not isinstance(b, dict) or b.get("retired") or b.get("read_mode") == "head":
             continue
         if resolve_consumer_class(st, bid, consumer_kind="calc_binding") != "judgement":
             continue
@@ -607,21 +667,11 @@ def governed_binding_suspect_items(st):
                     b_seq = int(str(hist[-1]).split("-")[-1])
                 except Exception:
                     b_seq = 0
-        # Collect entity IDs referenced by binding inputs
-        inp_eids = set()
-        for sel in (b.get("inputs") or []):
-            s = sel.get("selector") if isinstance(sel, dict) else str(sel)
-            if not s or s == "*":
-                inp_eids.update(accs.keys())
-            else:
-                base_id = s.split(":", 1)[0].split(".", 2)
-                if len(base_id) >= 2 and f"{base_id[0]}.{base_id[1]}" in accs:
-                    inp_eids.add(f"{base_id[0]}.{base_id[1]}")
-                elif s in accs:
-                    inp_eids.add(s)
         changed = []
-        for eid in sorted(inp_eids):
-            for fk, alist in sorted((accs.get(eid) or {}).items()):
+        for eid, fmap in sorted(accs.items()):
+            for fk, alist in sorted((fmap or {}).items()):
+                if not _binding_depends_on(b, eid, fk):
+                    continue
                 for a in alist:
                     if (a.get("seq") or 0) > b_seq:
                         changed.append(f"{eid}.{fk}@{a.get('event_id')}")

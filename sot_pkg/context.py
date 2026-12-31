@@ -76,6 +76,9 @@ def _forms(st, nid, meta):
         summ_rec = dict(base, data=summ_data)
         if ptags:
             summ_rec["provenance_tags"] = ptags
+        from .governed_reads_envelope import attach_governed_envelope
+        full_rec = attach_governed_envelope(st, nid, full_rec)
+        summ_rec = attach_governed_envelope(st, nid, summ_rec)
         stub_rec = dict(stub)
         if ptags:
             stub_rec["provenance_tags"] = ptags
@@ -163,6 +166,8 @@ def context_pack(subject, budget=2000, depth=2, max_events=8, st=None, since=Non
     out = {"op": "context-pack", "subject": subject, "budget_tokens": budget, "head_event": head_event,
            "log_head": log_head, "token_estimator": "ceil(utf8_json_bytes/4)", "subject_record": None,
            "leases": [], "open_issues": [], "nodes": [], "events": [], "truncation": {}}
+    if st.get("_read_mode"):
+        out["read_mode"] = st["_read_mode"]
     if role:
         out["role_scope"] = {"role": role, "redacted_nodes": _redacted_nodes, "redacted_fields": _redacted_fields}
     if impact is not None:

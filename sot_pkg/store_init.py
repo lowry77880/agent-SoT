@@ -176,6 +176,8 @@ def init_store(
     neutral_roles = list(GENERIC_ROLES) + ([role] if role not in GENERIC_ROLES and role != "system" else []) + ["system"]
     if os.path.isdir(src_schemas):
         for fname in sorted(os.listdir(src_schemas)):
+            if fname == "event.schema.json":
+                continue  # event schema lives in the code's schema registry, never copied per store
             if fname.endswith(".schema.json"):
                 src_p = os.path.join(src_schemas, fname)
                 dst_p = os.path.join(dst_schemas, fname)
@@ -218,8 +220,10 @@ def init_store(
         "calcs_dir": calcs_dir,
     }
     if v3:
-        man_doc["schema_version"] = "3.0"
+        man_doc["schema_version"] = "3.2"
         man_doc["v3_enabled"] = True
+    else:
+        man_doc["schema_version"] = "2.0"
     with open(man_path, "w", encoding="utf-8") as f:
         json.dump(man_doc, f, indent=2, ensure_ascii=False)
         f.write("\n")
@@ -282,12 +286,13 @@ def init_store(
             "type": "governed_reads.migrated",
             "subject": proj_id,
             "actor": act,
-            "role": role,
+            "role": role if role in ("admin", "approver", "system") else "system",
             "rationale": f"Enable governed reads by default on new v3 store '{raw_name}'.",
             "evidence": [{"kind": "note", "ref": "sot.py init --v3"}],
             "status": "Preliminary",
             "payload": {
                 "mode": "init",
+                "schema_version": "3.2",
                 "inferred_acceptances": [],
                 "migration_debt": [],
             },
@@ -359,7 +364,7 @@ def upgrade_schemas(root=None, dry_run=False):
     ev_kinds = list(available_evidence_kinds(target_root))
     en_kinds = list(available_entity_kinds(target_root))
     for fname in sorted(os.listdir(src_schemas)):
-        if not fname.endswith(".schema.json"):
+        if fname == "event.schema.json" or not fname.endswith(".schema.json"):
             continue
         sdoc = _neutralize_schema(
             read_json(os.path.join(src_schemas, fname)), roles_with_sys,

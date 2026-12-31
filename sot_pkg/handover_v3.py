@@ -34,6 +34,11 @@ POST_FREEZE_GATED_EVENTS = frozenset({
     "spatial.route_defined",
     "spatial.route_confirmed",
     "spatial.zone_defined",
+    "fact.merged",
+    "option_set.down_selected",
+    "external_model.pulled",
+    "requirement.clause_moved",
+    "layout.updated",
 })
 
 # Entity kinds that represent governance, evidence, operational findings, or controlled source revisions

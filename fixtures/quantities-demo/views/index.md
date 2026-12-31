@@ -17,7 +17,7 @@
 - quantities-v1 (baseline, Preliminary)
 
 ## bindings
-- calc.heat_duty [heat_duty@1.0.0] complete/fresh, Calculated
+- calc.heat_duty [heat_duty@1.0.0] complete/stale, Calculated
 
 ## views
 - view.agent_brief renderer=agent_brief input_set=baseline-v1

@@ -656,8 +656,20 @@ python3 sot.py --root "$ROOT" --principals-file "$PFILE" --principal-token tok-a
 python3 sot.py --root "$ROOT" --principals-file "$PFILE" --principal-token tok-admin \
   governed-reads issue-view view.pid_01 --revision "Rev A" --role admin --rationale "issue Rev A P&ID"
 
-# 6. Dispose of a refused/rejected/withdrawn proposal so it never becomes governing
+# 6. Resolve a display_only callout (applies stored unit/precision/format automatically and reports changed_since_last_issue)
+python3 sot.py --root "$ROOT" governed-reads display-item view.pid_01 callout_v101_op --entity eq.v101 --field operating_pressure
+
+# 7. Dispose of a refused/rejected/withdrawn proposal so it never becomes governing (also available via MCP governed_dispose)
 python3 sot.py --root "$ROOT" --principals-file "$PFILE" --principal-token tok-admin \
   governed-reads dispose eq.v101 --field operating_pressure --event-id evt-0012 --disposition rejected \
   --role admin --rationale "lab sample contaminated"
 ```
+
+Notes:
+- Stores do not carry a per-store `schemas/event.schema.json` copy; event validation uses the code's schema registry keyed by `manifest.schema_version`, and `governed-reads migrate --apply` records the schema upgrade automatically.
+- Acceptance authority: non-human acceptors are rejected under `FR-22.human_principal_required`; humans lacking an acceptor role are rejected under `INV-23.acceptance_requires_authority`. Acceptor roles come from store policy `governed_reads.acceptor_roles` (default: `["approver", "admin"]`; `reviewer` is excluded by default so review and acceptance stay separate).
+- Migration: only `approval.recorded` events with `decision == "approved"` count; `decision == "rejected"` never counts. `decision == "conditional"` counts only after every condition is closed by a recorded `approval.dispositioned` closure event (with `conditions_closed: true` or `condition_status: "closed"`) or an explicit closing `approval.recorded` (`decision == "approved"`).
+- Display-only formatting: `format` uses a documented subset of Python's format-spec (e.g. `".1f"`, `",.2f"`, `".3g"`). `display-item` reports `previous_issued_value` in the display unit (`previous_issued_unit`) alongside the raw issued quantity (`previous_issued_raw`).
+- Mixed views: unclassified items default to `judgement`. A live `judgement` item never auto-follows; it shows the value from its last approved computation/issue with `status: "suspect"` until revised. `issue-view` pins all listed items (both `display_only` and `judgement`); `show-issued` returns all of them.
+- `$fact_ref` to a `candidate-only` target resolves as `status: "candidate-only"` with `value: null` and `governing_source: null`, propagating `candidate-only` to the referrer.
+- MCP `read` and `query` accept `read_mode` and return the same governed envelope as CLI `read`, `query`, `batch-get`, and `context-pack`.

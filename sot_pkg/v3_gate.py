@@ -145,8 +145,8 @@ def validate_v3_state(st, mdoc=None):
             has_sp = isinstance(sp, dict) and bool(sp.get("document_id") or sp.get("field") or sp.get("text"))
             return has_sp and bool(str(d.get("reason") or "").strip())
         roots = prov.get("roots") or []
-        all_linked_debt = bool(roots) and all(_is_linked_import_debt(r) for r in roots)
-        prefix = "[info:governed] " if all_linked_debt else ""
+        all_governed_prov = bool(roots) and all(_is_linked_import_debt(r) or r.get("basis") == "head_read" for r in roots)
+        prefix = "[info:governed] " if all_governed_prov else ""
         warnings.append(
             f"{prefix}[INV-14.provisional] {prov['provisional_count']} provisional item(s) "
             f"from {prov['root_count']} root(s)"

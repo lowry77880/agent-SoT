@@ -144,10 +144,20 @@ def binding_state(st, b, _seen=None):
             "recorded_input_set_hash": b.get("input_set_hash"), "current_input_set_hash": b.get("input_set_hash"),
             "missing_expected_inputs": [],
         }
-    snap = resolve(st, b["input_set"])
-    picked_snap = select_inputs(snap, b["inputs"], st=st, exclude_binding_id=b["id"])
-    live_snap = resolve_head(st)
-    picked_live = select_inputs(live_snap, b["inputs"], st=st, exclude_binding_id=b["id"])
+    from .governed_reads import is_governed_reads_active, resolve_store_state_for_mode
+    gr_active = is_governed_reads_active(st)
+    eff_st = st
+    if gr_active:
+        b_rm = b.get("read_mode") or "governing"
+        if st.get("_read_mode") != b_rm:
+            cache = st.setdefault("_gr_mode_cache", {})
+            if b_rm not in cache:
+                cache[b_rm] = resolve_store_state_for_mode(st, read_mode=b_rm)
+            eff_st = cache[b_rm]
+    snap = resolve(eff_st, b["input_set"])
+    picked_snap = select_inputs(snap, b["inputs"], st=eff_st, exclude_binding_id=b["id"])
+    live_snap = resolve_head(eff_st)
+    picked_live = select_inputs(live_snap, b["inputs"], st=eff_st, exclude_binding_id=b["id"])
     cur_in = sha(picked_snap) if picked_snap or not picked_live else sha(picked_live)
     live_in = sha(picked_live)
     missing = [x for x in b.get("expects", []) if not _expected_present(snap, x)]
@@ -167,7 +177,9 @@ def binding_state(st, b, _seen=None):
         freshness = "retired"
         live_freshness = "retired"
     else:
-        if b.get("input_hash") and b["input_hash"] != cur_in:
+        if gr_active and b.get("suspect"):
+            freshness = "suspect"
+        elif b.get("input_hash") and b["input_hash"] != cur_in:
             freshness = "stale"
         elif stale_upstream:
             freshness = "stale"
@@ -529,4 +541,9 @@ def checked_select_inputs(snap, selectors, st=None, exclude_binding_id=None, exp
                     f"bind-calc --input selector '{s}' resolved to 0 items "
                     "(valid syntax: '*', 'id:<entity_id>', 'kind:<kind>', 'tag:<tag>', 'requirements', 'calc:<binding_id>')"
                 )
-    return select_inputs(snap, selectors, st=st, exclude_binding_id=exclude_binding_id)
+    picked = select_inputs(snap, selectors, st=st, exclude_binding_id=exclude_binding_id)
+    if not picked and st is not None:
+        live_picked = select_inputs(resolve_head(st), selectors, st=st, exclude_binding_id=exclude_binding_id)
+        if live_picked:
+            return live_picked
+    return picked

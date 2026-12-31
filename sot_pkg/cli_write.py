@@ -555,7 +555,7 @@ def cmd_recompute(a):
                 "inputs": b["inputs"],
                 "expects": b.get("expects", []),
                 "input_set_hash": snap["input_set_hash"],
-                "input_hash": sha(select_inputs(snap, b["inputs"], st=st, exclude_binding_id=b["id"])),
+                "input_hash": sha(__import__("sot_pkg.calcs_dag", fromlist=["checked_select_inputs"]).checked_select_inputs(snap, b["inputs"], st=st, exclude_binding_id=b["id"])),
                 "run_state": "complete",
                 "result": result,
             }

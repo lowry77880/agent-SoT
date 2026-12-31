@@ -34,9 +34,28 @@ GOVERNED_READS_MCP_TOOLS = [
                 "operating_case": {"type": "string"},
                 "as_working_basis": {"type": "boolean"},
                 "change_order": {"type": "string"},
+                "change_order_ref": {"type": "string"},
                 "supersedes": {"type": "string", "description": "prior governing acceptance event_id being superseded"},
                 "supersedes_ids": {"type": "array", "items": {"type": "string"}, "description": "active acceptance event_ids when resolving a conflict"},
                 "base_version": {"type": "integer", "description": "base entity_version of the governing acceptance being superseded"},
+                "rationale": {"type": "string"},
+                "role": {"type": "string"},
+                "actor": {"type": "string"},
+            },
+        },
+    },
+    {
+        "name": "governed_dispose",
+        "description": "Record an explicit disposition (refused/rejected/withdrawn/superseded) on a pending proposal (fact.proposal_disposed).",
+        "inputSchema": {
+            "type": "object",
+            "required": ["entity_id", "field", "event_id", "disposition"],
+            "properties": {
+                "entity_id": {"type": "string"},
+                "field": {"type": "string"},
+                "event_id": {"type": "string"},
+                "disposition": {"type": "string", "enum": ["refused", "rejected", "withdrawn", "superseded"]},
+                "reason": {"type": "string"},
                 "rationale": {"type": "string"},
                 "role": {"type": "string"},
                 "actor": {"type": "string"},
@@ -95,7 +114,7 @@ GOVERNED_READS_MCP_TOOLS = [
                 "revision": {"type": "string"},
                 "baseline": {"type": "string"},
                 "entities": {"type": "array", "items": {"type": "string"}},
-                "items": {"type": "array"},
+                "items": {},
                 "rationale": {"type": "string"},
                 "role": {"type": "string"},
                 "actor": {"type": "string"},
@@ -146,7 +165,7 @@ def build_governed_reads_mcp_argv(name, a, role=None, actor=None):
         argv = ["governed-reads", "accept", str(a["entity_id"]), "--field", str(a["field"])]
         for k, flag in (
             ("event_id", "--event-id"), ("unit", "--unit"), ("stage", "--stage"),
-            ("operating_case", "--operating-case"), ("change_order", "--change-order"),
+            ("operating_case", "--operating-case"), ("change_order", "--change-order"), ("change_order_ref", "--change-order"),
             ("supersedes", "--supersedes"),
         ):
             if a.get(k):
@@ -177,6 +196,22 @@ def build_governed_reads_mcp_argv(name, a, role=None, actor=None):
             argv += ["--definition", json.dumps(a["definition"])]
         if a.get("fact_ref") is not None:
             argv += ["--fact-ref", json.dumps(a["fact_ref"])]
+        if role:
+            argv += ["--role", str(role)]
+        if actor:
+            argv += ["--actor", str(actor)]
+        if a.get("rationale"):
+            argv += ["--rationale", str(a["rationale"])]
+        return argv
+    if name == "governed_dispose":
+        argv = [
+            "governed-reads", "dispose", str(a["entity_id"]),
+            "--field", str(a["field"]),
+            "--event-id", str(a["event_id"]),
+            "--disposition", str(a["disposition"]),
+        ]
+        if a.get("reason"):
+            argv += ["--reason", str(a["reason"])]
         if role:
             argv += ["--role", str(role)]
         if actor:

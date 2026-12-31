@@ -281,6 +281,9 @@ def apply_store_vocabulary(node, roles=None, layers=None, entity_kinds=None):
 
 def load_store_schema(fname):
     """Read schemas/<fname> with role/layer enums bound to the live store vocabulary (None if absent)."""
+    if fname == "event.schema.json":
+        from .schema_registry import load_event_schema
+        return load_event_schema()
     spath = os.path.join(_schema_dir(), fname)
     if not os.path.isfile(spath):
         return None

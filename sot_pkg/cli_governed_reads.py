@@ -63,12 +63,18 @@ def _gr_commit(ev_type, subject, payload, a):
 
 
 def cmd_gr_migrate(a):
+    from .schema_registry import GOVERNED_READS_SCHEMA_VERSION, get_store_schema_version, record_schema_upgrade
     st = cached_state()
     plan = plan_governed_reads_migration(st)
+    plan["previous_schema_version"] = get_store_schema_version()
+    plan["schema_version"] = GOVERNED_READS_SCHEMA_VERSION
     if not getattr(a, "apply", False):
         print(json.dumps({"dry_run": True, **plan}, indent=2, ensure_ascii=False))
         return 0
-    return _gr_commit("governed_reads.migrated", "store", plan, a)
+    rc = _gr_commit("governed_reads.migrated", "store", plan, a)
+    if rc == 0 and not getattr(a, "dry_run", False):
+        record_schema_upgrade()
+    return rc
 
 
 def cmd_gr_accept(a):

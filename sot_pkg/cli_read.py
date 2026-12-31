@@ -368,7 +368,9 @@ def _resolve_single_read(a, st, snap, set_id, target, suspect_items=None):
         if _rm is not None and str(_rm).strip():
             parse_read_mode(_rm, st=st)
         if is_governed_reads_active(st):
+            from .governed_reads_envelope import attach_governed_envelope
             body = resolve_entity_read(st, target, read_mode=_rm, stage=getattr(a, "stage", None), compact=bool(getattr(a, "compact", False))) or snap["entities"][target]
+            body = attach_governed_envelope(st, target, body, read_mode=_rm, stage=getattr(a, "stage", None), compact=bool(getattr(a, "compact", False)))
         else:
             body = snap["entities"][target]
         if target in snap["requirements"]:
@@ -536,12 +538,17 @@ def cmd_query(a):
             res["count"] = len(page)
             res["truncation"] = trunc_env
     if _q_kind == "entity" and key and isinstance(res.get(key), list) and (getattr(a, "full", False) or (not use_summary and not fields)):
+        from .governed_reads_envelope import attach_governed_envelope
         from .read_status import _safe_suspect_items, enrich_entity_read
         _qsus = _safe_suspect_items(st)
+        _q_compact = bool(getattr(a, "compact", False))
         res[key] = [
-            enrich_entity_read(st, it["id"], it, suspect_items=_qsus) if isinstance(it, dict) and "id" in it else it
+            attach_governed_envelope(st, it["id"], enrich_entity_read(st, it["id"], it, suspect_items=_qsus), read_mode=getattr(a, "read_mode", None), compact=_q_compact)
+            if isinstance(it, dict) and "id" in it else it
             for it in res[key]
         ]
+    if st.get("_read_mode"):
+        res["read_mode"] = st["_read_mode"]
     if a.role:
         res["read_receipt"] = {
             "op": "query",

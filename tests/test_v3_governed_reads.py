@@ -481,12 +481,10 @@ class TestGovernedReadsContracts(unittest.TestCase):
         self.assertEqual(bg["read_receipt"]["read_mode"], "governing")
 
         cp = json.loads(_ok(self, self.root, "context-pack", "--subject", "eq.r1").stdout)
-        cp_ent = cp.get("subject_entity") or cp.get("subject") or (cp.get("entities") or {}).get("eq.r1")
-        if isinstance(cp_ent, dict) and "data" in cp_ent:
-            self.assertEqual(cp_ent["data"]["operating_pressure"], {"value": 50, "unit": "bar"})
-        else:
-            self.assertIn("50", json.dumps(cp))
-            self.assertNotIn('"value": 60', json.dumps(cp))
+        cp_ent = cp.get("subject_record") or cp.get("subject_entity") or (cp.get("entities") or {}).get("eq.r1")
+        self.assertIsInstance(cp_ent, dict)
+        self.assertEqual(cp_ent["data"]["operating_pressure"], {"value": 50, "unit": "bar"})
+        self.assertEqual(cp_ent["governed_fields"]["operating_pressure"]["pending_proposals"][0]["value"], 60)
 
         # Head mode returns 60 bar across read and query
         rd_h = json.loads(_ok(self, self.root, "read", "eq.r1", "--read-mode", "head").stdout)

@@ -364,7 +364,7 @@ class TestV3Phase3Hardening(unittest.TestCase):
         )
         self.assertEqual(r_init.returncode, 0, r_init.stderr)
         mdoc = json.loads((v3_dir / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(mdoc.get("schema_version"), "3.0")
+        self.assertTrue(str(mdoc.get("schema_version") or "").startswith("3."))
         self.assertTrue(mdoc.get("v3_enabled"))
 
         # 2. policy update --help documents policy_sod and policy_admins
