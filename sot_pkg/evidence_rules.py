@@ -20,6 +20,21 @@ PID_EVIDENCE_EXEMPT_EVENTS = frozenset({
     "layout.updated", "connectivity.linked", "connectivity.unlinked", "pid.removed", "milestone.labeled",
 })
 
+PHASE3_SELF_EVIDENCING_RULES = {
+    "stage.transitioned": "Lifecycle gate transition recorded by a token-bound human principal with rationale.",
+    "option_set.down_selected": "Concept down-selection recorded by a token-bound human with selection rationale and rejected alternatives.",
+    "asset.renamed": "History-preserving tag rename on an immutable asset_id; prior tag retained in aliases[].",
+    "asset.replaced": "Physical serial replacement record; serial-bound certificates remain tied to their respective serials.",
+    "asset.rerated": "Governed rerate tied to a change_request and justification; dependent calcs/proofs are flagged suspect.",
+    "asset.decommissioned": "Decommissioning disposition recorded by a token-bound human; left-in-place assets require regulatory sign-off evidence before freeze.",
+    "finding.opened": "Inspection finding carries its own opening evidence artifact hash or registered evidence entity ID.",
+    "finding.fix_submitted": "Corrective-action submission carries its own fix evidence artifact hash or registered evidence entity ID.",
+    "finding.accepted": "Independent token-bound human reviewer acceptance of submitted fix evidence.",
+    "approval.dispositioned": "Token-bound human regulatory disposition with recorded rationale.",
+    "change_order.opened": "Change order draft/potential record; authorizes no frozen-store edits until approved.",
+    "change_order.approved": "Token-bound human approval of a post-freeze change order.",
+}
+
 
 def evidence_not_applicable(ev, st, mdoc=None):
     """Return a documented reason if this event does not require separate evidence, else None."""
@@ -33,6 +48,8 @@ def evidence_not_applicable(ev, st, mdoc=None):
     if not is_v3_store(st, mdoc):
         return None
     kind = p.get("kind") or (st.get("entities") or {}).get(ev.get("subject"), {}).get("kind")
+    if t in PHASE3_SELF_EVIDENCING_RULES:
+        return PHASE3_SELF_EVIDENCING_RULES[t]
     if t in PID_EVIDENCE_EXEMPT_EVENTS or (t in ("entity.created", "entity.revised") and kind in PID_ENTITY_KINDS):
         return "Designer-originated P&ID authoring, presentation metadata, or milestone labeling."
     details = p.get("details")

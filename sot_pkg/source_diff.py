@@ -89,7 +89,7 @@ def compute_coverage_report(st, doc_id, revision):
 
 def _doc_is_contract_frozen(st, doc_id, rev_a):
     for bl in (st.get("baselines") or {}).values():
-        if bl.get("freeze_kind") in ("contract_freeze", "requirements_baseline"):
+        if bl.get("freeze_kind") in ("contract_freeze", "handover_freeze", "requirements_baseline"):
             for src in (bl.get("bound_sources") or []):
                 if isinstance(src, dict) and src.get("doc_id") == doc_id and str(src.get("revision")) == str(rev_a):
                     return True

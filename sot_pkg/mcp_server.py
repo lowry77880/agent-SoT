@@ -38,9 +38,9 @@ def _add_rep(argv, flag, vals):
 
 def _tool_args_to_argv(name, args):
     """Translate an MCP tool call (name, arguments) into sot_pkg.cli.main argv."""
-    from .pid_mcp import pid_tool_args_to_argv
-    _s2 = pid_tool_args_to_argv(name, args)
-    if _s2 is not None: return _s2
+    from .pid_mcp import pid_tool_args_to_argv; from .phase3_mcp import phase3_tool_args_to_argv
+    _v3 = pid_tool_args_to_argv(name, args) or phase3_tool_args_to_argv(name, args)
+    if _v3 is not None: return _v3
     a = args if isinstance(args, dict) else {}
     argv = [name]
 

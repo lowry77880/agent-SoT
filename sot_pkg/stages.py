@@ -54,6 +54,7 @@ __all__ = [
 ]
 
 DEFAULT_LIFECYCLE_STAGES = ("design", "specified", "purchased", "as_built")
+V3_DEFAULT_LIFECYCLE_STAGES = ("concept", "design", "specified", "purchased", "as_built", "as_operated", "decommissioned")
 
 
 class StageError(SotError):
@@ -73,6 +74,9 @@ def store_lifecycle_stages(mdoc=None):
             out = [str(s).strip() for s in raw if isinstance(s, str) and s.strip()]
             if out:
                 return out
+    from .v3_registry import is_v3_store
+    if is_v3_store(None, mdoc):
+        return list(V3_DEFAULT_LIFECYCLE_STAGES)
     return list(DEFAULT_LIFECYCLE_STAGES)
 
 

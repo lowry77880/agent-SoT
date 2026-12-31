@@ -15,6 +15,18 @@ V3_EVENT_TYPES = (
     "layout.updated",
     "milestone.labeled",
     "pid.removed",
+    "stage.transitioned",
+    "option_set.down_selected",
+    "asset.renamed",
+    "asset.replaced",
+    "asset.rerated",
+    "asset.decommissioned",
+    "finding.opened",
+    "finding.fix_submitted",
+    "finding.accepted",
+    "approval.dispositioned",
+    "change_order.opened",
+    "change_order.approved",
 )
 
 V3_ENTITY_KINDS = (
@@ -26,6 +38,10 @@ V3_ENTITY_KINDS = (
     "line_spec",
     "valve",
     "control_loop",
+    "option_set",
+    "finding",
+    "approval",
+    "change_order",
 )
 
 V3_STORE_SCOPED_EVENTS = frozenset({
@@ -39,6 +55,18 @@ V3_STORE_SCOPED_EVENTS = frozenset({
     "layout.updated",
     "milestone.labeled",
     "pid.removed",
+    "stage.transitioned",
+    "option_set.down_selected",
+    "asset.renamed",
+    "asset.replaced",
+    "asset.rerated",
+    "asset.decommissioned",
+    "finding.opened",
+    "finding.fix_submitted",
+    "finding.accepted",
+    "approval.dispositioned",
+    "change_order.opened",
+    "change_order.approved",
 })
 
 V3_DEFAULT_LAYERS = [
@@ -82,6 +110,18 @@ def extend_v3_authority_table(tbl, make_rule, all_scopes):
     tbl[("layout.updated", "store")] = make_rule(principal="any")
     tbl[("milestone.labeled", "store")] = make_rule(principal="token_bound_human")
     tbl[("pid.removed", "store")] = make_rule(principal="any")
+    tbl[("stage.transitioned", "store")] = make_rule(principal="token_bound_human")
+    tbl[("option_set.down_selected", "store")] = make_rule(principal="token_bound_human")
+    tbl[("asset.renamed", "store")] = make_rule(principal="any")
+    tbl[("asset.replaced", "store")] = make_rule(principal="any")
+    tbl[("asset.rerated", "store")] = make_rule(principal="any")
+    tbl[("asset.decommissioned", "store")] = make_rule(principal="token_bound_human")
+    tbl[("finding.opened", "store")] = make_rule(principal="any")
+    tbl[("finding.fix_submitted", "store")] = make_rule(principal="any")
+    tbl[("finding.accepted", "store")] = make_rule(principal="token_bound_human")
+    tbl[("approval.dispositioned", "store")] = make_rule(principal="token_bound_human")
+    tbl[("change_order.opened", "store")] = make_rule(principal="any")
+    tbl[("change_order.approved", "store")] = make_rule(principal="token_bound_human")
     for kind in all_scopes:
         tbl[("requirement.agreed", kind)] = make_rule(principal="token_bound_human")
         tbl[("requirement.deleted", kind)] = make_rule(principal="token_bound_human")
@@ -458,6 +498,21 @@ def apply_v3_event(st, ev):
                 (lay.get("routes") or {}).pop(sid, None)
         return True
 
+    if t in ("stage.transitioned", "option_set.down_selected"):
+        from .lifecycle_v3 import apply_lifecycle_event
+        return apply_lifecycle_event(st, ev)
+    if t in ("asset.renamed", "asset.replaced", "asset.rerated", "asset.decommissioned"):
+        from .asset_lineage import apply_asset_event
+        return apply_asset_event(st, ev)
+    if t in ("finding.opened", "finding.fix_submitted", "finding.accepted"):
+        from .findings_v3 import apply_finding_event
+        return apply_finding_event(st, ev)
+    if t == "approval.dispositioned":
+        from .approvals_v3 import apply_approval_event
+        return apply_approval_event(st, ev)
+    if t in ("change_order.opened", "change_order.approved"):
+        from .handover_v3 import apply_handover_co_event
+        return apply_handover_co_event(st, ev)
     return False
 
 
@@ -481,7 +536,12 @@ def apply_v3_post_event(st, ev):
                 bl["bound_sources"] = copy.deepcopy(p["bound_sources"])
             if p.get("rendered_deliverables"):
                 bl["rendered_deliverables"] = copy.deepcopy(p["rendered_deliverables"])
+    elif t == "entity.created":
+        from .asset_lineage import apply_asset_evidence_post_event
+        apply_asset_evidence_post_event(st, ev)
     elif t == "entity.revised":
+        from .approvals_v3 import evaluate_approvals_for_entity_change
+        evaluate_approvals_for_entity_change(st, sid, ev)
         # Propagate suspect to any evidence entity whose version-bound fields were modified
         changed_fields = set((p.get("data") or {}).keys())
         if changed_fields:

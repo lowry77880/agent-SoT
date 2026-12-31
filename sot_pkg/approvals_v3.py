@@ -1,0 +1,255 @@
+"""v3 Phase 3 regulator approvals, deterministic condition checking, human disposition, and pre-expiry alerts (stdlib only)."""
+import copy
+from datetime import datetime, timezone
+
+from .core import SotError
+from .predicates import evaluate_requirement_predicates
+from .lifecycle_v3 import bump_entity_version
+from .v3_registry import is_v3_store
+
+VALID_DISPOSITIONS = ("still_covered", "amend", "resubmit")
+
+
+def _parse_iso_dt(raw):
+    if not raw:
+        return None
+    s = str(raw).strip()
+    if not s:
+        return None
+    if s.endswith("Z"):
+        s = s[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(s)
+    except ValueError:
+        raise SotError(f"[INV-09.invalid_expiry_date] invalid ISO-8601 date/timestamp '{raw}'")
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
+def unsettled_approvals(st):
+    """Return list of approval entities that are suspect, expired, or require amendment/resubmission."""
+    out = []
+    for eid, ent in sorted((st.get("entities") or {}).items()):
+        if ent.get("kind") != "approval":
+            continue
+        d = ent.get("data") or {}
+        state = str(d.get("state") or "active")
+        if state != "active" or d.get("disposition_required"):
+            out.append({
+                "approval_id": eid,
+                "state": state,
+                "disposition_required": bool(d.get("disposition_required")),
+                "suspect_reason": d.get("suspect_reason"),
+            })
+    return out
+
+
+def compute_expiry_alerts(st, as_of=None):
+    """Compute pre-expiry and expired alerts for all approval and evidence entities."""
+    now = _parse_iso_dt(as_of) if as_of else datetime.now(timezone.utc)
+    expired = []
+    expiring_soon = []
+    active_with_expiry = []
+
+    for eid, ent in sorted((st.get("entities") or {}).items()):
+        if ent.get("kind") not in ("approval", "evidence"):
+            continue
+        d = ent.get("data") or {}
+        if d.get("state") in ("superseded", "revoked"):
+            continue
+        exp_raw = d.get("expires_at")
+        if not exp_raw:
+            continue
+        exp_dt = _parse_iso_dt(exp_raw)
+        warn_days = int(d.get("warn_before_days") if d.get("warn_before_days") is not None else 30)
+        delta_days = (exp_dt - now).total_seconds() / 86400.0
+        rec = {
+            "id": eid,
+            "kind": ent.get("kind"),
+            "title": ent.get("title") or eid,
+            "expires_at": exp_raw,
+            "warn_before_days": warn_days,
+            "days_remaining": round(delta_days, 2),
+            "state": d.get("state", "active"),
+        }
+        if delta_days <= 0:
+            rec["alert"] = "expired"
+            expired.append(rec)
+        elif delta_days <= warn_days:
+            rec["alert"] = "expiring_soon"
+            expiring_soon.append(rec)
+        else:
+            rec["alert"] = "ok"
+            active_with_expiry.append(rec)
+
+    return {
+        "as_of": now.isoformat(),
+        "expired": expired,
+        "expiring_soon": expiring_soon,
+        "active_with_expiry": active_with_expiry,
+        "total_alerts": len(expired) + len(expiring_soon),
+    }
+
+
+def check_approval_events(base_st, sealed_list, mdoc=None):
+    """Commit-gate checks for approval entities and approval.dispositioned."""
+    if not is_v3_store(base_st, mdoc):
+        return
+    sim_ents = copy.deepcopy(base_st.get("entities") or {})
+
+    for ev in sealed_list:
+        t = ev.get("type")
+        sid = ev.get("subject")
+        p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+        is_human = ev.get("principal_type") == "human" and ev.get("actor_assurance") == "token_bound"
+
+        if t == "entity.created":
+            if p.get("kind") == "approval":
+                d = p.get("data") if isinstance(p.get("data"), dict) else {}
+                if not d.get("bound_baseline_id") and not d.get("bound_entities"):
+                    raise SotError(
+                        f"[INV-09.approval_binding_required] approval '{sid}' must specify bound_baseline_id or bound_entities"
+                    )
+                bl_id = d.get("bound_baseline_id")
+                if bl_id and bl_id not in (base_st.get("baselines") or {}):
+                    raise SotError(f"[INV-09.unknown_baseline] approval '{sid}' binds to unknown baseline '{bl_id}'")
+                for req_id in (d.get("approval_conditions") or []):
+                    rent = sim_ents.get(req_id)
+                    if not rent or rent.get("kind") != "requirement":
+                        raise SotError(
+                            f"[INV-09.unknown_approval_condition] approval '{sid}' condition '{req_id}' "
+                            "is not a registered requirement entity"
+                        )
+                if d.get("expires_at"):
+                    _parse_iso_dt(d["expires_at"])
+            sim_ents[sid] = {"id": sid, "kind": p.get("kind"), "data": copy.deepcopy(p.get("data") or {})}
+
+        elif t == "approval.dispositioned":
+            if not is_human:
+                raise SotError(
+                    f"[INV-09.human_disposition_required] approval.dispositioned on '{sid}' "
+                    "requires a token-bound human principal"
+                )
+            ent = sim_ents.get(sid)
+            if not ent or ent.get("kind") != "approval":
+                raise SotError(f"[INV-09.unknown_approval] approval.dispositioned targets unknown approval '{sid}'")
+            disp = str(p.get("disposition") or "").strip()
+            if disp not in VALID_DISPOSITIONS:
+                raise SotError(
+                    f"[INV-09.invalid_disposition] disposition '{disp}' must be one of {', '.join(VALID_DISPOSITIONS)}"
+                )
+            rat = str(p.get("rationale") or ev.get("rationale") or "").strip()
+            if not rat:
+                raise SotError(f"[INV-09.missing_rationale] approval.dispositioned on '{sid}' requires a rationale")
+
+
+def _approval_covers_entity(st, approval_data, entity_id):
+    bound = list(approval_data.get("bound_entities") or [])
+    if entity_id in bound:
+        return True
+    scope = list(approval_data.get("covered_scope") or [])
+    if entity_id in scope:
+        return True
+    # Also check if any approval_condition targets this entity
+    ents = st.get("entities") or {}
+    for req_id in (approval_data.get("approval_conditions") or []):
+        rent = ents.get(req_id)
+        if rent:
+            rd = rent.get("data") or {}
+            if rd.get("target") == entity_id:
+                return True
+    return False
+
+
+def evaluate_approvals_for_entity_change(st, changed_entity_id, ev):
+    """Deterministic check: if change stays within approval_conditions[] keep active; else flag suspect."""
+    ents = st.get("entities") or {}
+    all_violations = evaluate_requirement_predicates(ents, st=st)
+
+    for aid, aent in ents.items():
+        if aent.get("kind") != "approval":
+            continue
+        ad = aent.setdefault("data", {})
+        if ad.get("state") in ("superseded", "revoked", "amend_required", "resubmit_required"):
+            continue
+        cond_ids = list(ad.get("approval_conditions") or [])
+        covers = _approval_covers_entity(st, ad, changed_entity_id)
+        if not covers and not ad.get("bound_baseline_id"):
+            continue
+
+        # Violations specifically for this approval's linked condition requirements
+        violated = [
+            v for v in all_violations
+            if v.get("requirement_id") in cond_ids
+        ]
+        # If approval has bound_entities/covered_scope and changed entity is OUTSIDE it while baseline-bound:
+        out_of_scope = bool(
+            ad.get("bound_baseline_id")
+            and (ad.get("bound_entities") or ad.get("covered_scope"))
+            and not covers
+        )
+        check_rec = {
+            "event_id": ev.get("event_id"),
+            "changed_entity": changed_entity_id,
+            "timestamp": ev.get("timestamp"),
+            "violated_conditions": [v.get("requirement_id") for v in violated],
+            "out_of_scope": out_of_scope,
+            "result": "suspect" if (violated or out_of_scope) else "within_conditions",
+        }
+        ad.setdefault("condition_checks", []).append(check_rec)
+
+        if violated or out_of_scope:
+            ad["state"] = "suspect"
+            ad["disposition_required"] = True
+            if violated:
+                req_list = ", ".join(sorted({v.get("requirement_id") for v in violated}))
+                ad["suspect_reason"] = f"change to {changed_entity_id} ({ev.get('event_id')}) violated approval conditions: {req_list}"
+            else:
+                ad["suspect_reason"] = f"change to {changed_entity_id} ({ev.get('event_id')}) is outside approval covered scope"
+            ad["violated_conditions"] = sorted({v.get("requirement_id") for v in violated})
+        else:
+            # Change stayed within all approval conditions -> remains active!
+            if ad.get("state") in (None, "active"):
+                ad["state"] = "active"
+                ad["disposition_required"] = False
+
+
+def apply_approval_event(st, ev):
+    """Apply approval.dispositioned to state. Returns True if handled."""
+    if ev.get("type") != "approval.dispositioned":
+        return False
+    sid = ev.get("subject")
+    p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+    ent = (st.get("entities") or {}).get(sid)
+    if not ent:
+        st.setdefault("errors", []).append(f"{ev.get('event_id')}: approval.dispositioned for unknown '{sid}'")
+        return True
+    d = ent.setdefault("data", {})
+    disp = str(p.get("disposition") or "").strip()
+    rat = str(p.get("rationale") or ev.get("rationale") or "").strip()
+    rec = {
+        "event_id": ev.get("event_id"),
+        "disposition": disp,
+        "rationale": rat,
+        "actor": ev.get("actor"),
+        "role": ev.get("role"),
+        "timestamp": ev.get("timestamp"),
+    }
+    d.setdefault("disposition_history", []).append(rec)
+    d["disposition"] = disp
+    d["disposition_rationale"] = rat
+    d["disposition_by"] = ev.get("actor")
+    d["disposition_at"] = ev.get("timestamp")
+    if disp == "still_covered":
+        d["state"] = "active"
+        d["disposition_required"] = False
+        d["suspect_reason"] = None
+    elif disp == "amend":
+        d["state"] = "amend_required"
+        d["disposition_required"] = False
+    elif disp == "resubmit":
+        d["state"] = "resubmit_required"
+        d["disposition_required"] = False
+    bump_entity_version(ent, ev)
+    return True

@@ -368,4 +368,51 @@ python3 sot.py --root <store> view diff-since-viewed PID-001 --actor alice-check
 python3 sot.py --root <store> view diff-since-viewed PID-001 --from-milestone IFA-0 --to-milestone IFC-1
 ```
 
+---
+
+## 8. Phase 3 — Lifecycle, Asset Continuity, Findings, Regulator Approvals & Handover (Toy Sample)
+
+Use the synthetic helper `fixtures/v3/toy/build_toy_phase3_store.py` to exercise the full physical engineering lifecycle on a small generic store:
+
+```bash
+# 1. Initialize a clean v3 store in concept stage with toy token-bound principals
+python3 fixtures/v3/toy/build_toy_phase3_store.py /tmp/toy-p3
+PFILE=/tmp/toy-p3/principals.json
+
+# 2. Inspect lifecycle stage and transition concept -> design (token-bound human required)
+python3 sot.py --root /tmp/toy-p3 stage status
+python3 sot.py --root /tmp/toy-p3 --principals-file "$PFILE" --principal-token tok-owner-phase3 \
+  stage transition project.toy_phase3_v3 --to design --role admin --rationale "Gate 2 approved"
+
+# 3. Create an equipment asset, rename its tag (immutable asset_id preserved), and replace its serial
+python3 sot.py --root /tmp/toy-p3 --principals-file "$PFILE" --principal-token tok-agent-phase3 \
+  pid add equipment.p101 --kind equipment --tag P-101 --sheet PID-001 \
+  --data '{"asset_id":"asset.00101","serial_number":"SN-1001"}' --role contributor --actor design-agent
+python3 sot.py --root /tmp/toy-p3 --principals-file "$PFILE" --principal-token tok-agent-phase3 \
+  asset rename equipment.p101 --new-tag P-101A --role contributor --rationale "Train A split"
+python3 sot.py --root /tmp/toy-p3 --principals-file "$PFILE" --principal-token tok-agent-phase3 \
+  asset replace equipment.p101 --old-serial SN-1001 --new-serial SN-2045 --role contributor --rationale "Spare pump installed"
+
+# 4. Run the inspection finding lifecycle (open -> fix_submitted -> accepted by independent human reviewer)
+python3 sot.py --root /tmp/toy-p3 --principals-file "$PFILE" --principal-token tok-agent-phase3 \
+  finding open finding.f01 --target equipment.p101 --claim "Seal weep observed" \
+  --evidence-artifact '{"sha256":"aaa111","uri":"file://open.jpg"}' --role contributor --rationale "Field walkdown"
+python3 sot.py --root /tmp/toy-p3 --principals-file "$PFILE" --principal-token tok-contractor-phase3 \
+  finding submit-fix finding.f01 --summary "Mechanical seal replaced" \
+  --evidence-artifact '{"sha256":"bbb222","uri":"file://fix.jpg"}' --role contributor --rationale "Seal replaced"
+python3 sot.py --root /tmp/toy-p3 --principals-file "$PFILE" --principal-token tok-reviewer-phase3 \
+  finding accept finding.f01 --role reviewer --rationale "Verified dry seal"
+
+# 5. Inspect expiry, finding, approval, replacement-certificate, and freeze alerts
+python3 sot.py --root /tmp/toy-p3 status alerts
+python3 sot.py --root /tmp/toy-p3 validate
+```
+
+Additional Phase 3 commands (also exposed via MCP tools on v3 stores):
+- `option-set down-select <id> --selected <opt> --rejected '<json>'` — record concept down-selection and preserve losing options as `rejected_alternative` records.
+- `asset rerate <id> --updates '<json>' --change-request <cr>` — governed design rerate that flags dependent calculations, proofs, and approvals as suspect.
+- `asset decommission <id> --disposition <removed|left_in_place_inerted|left_in_place_buried|transferred>` — record closure disposition (left-in-place assets require isolation points, residual inventory, and regulatory sign-off evidence before `decommissioning_freeze`).
+- `approval disposition <id> --disposition <still_covered|amend|resubmit>` — token-bound human disposition when a design change exceeds an approval's deterministic `approval_conditions[]`.
+- `change-order open <id> --title <txt> --baseline <bl>` / `change-order approve <id>` — authorize post-freeze edits after a two-party signed `handover_freeze` or `contract_freeze`.
+
 Scenario-level test material and detailed evaluation reports are kept in a separate development repository.

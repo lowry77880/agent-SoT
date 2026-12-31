@@ -1,5 +1,10 @@
-"""Single v3 Slice 1 pre-commit gate and store validation orchestrator (stdlib only)."""
+"""Single v3 pre-commit gate and store validation orchestrator (stdlib only)."""
+from .approvals_v3 import check_approval_events, compute_expiry_alerts, unsettled_approvals
+from .asset_lineage import check_asset_events, missing_replacement_certs
 from .fact_once import audit_facts, check_duplicate_fact_events
+from .findings_v3 import check_finding_events, open_findings
+from .handover_v3 import check_handover_and_co_events
+from .lifecycle_v3 import check_lifecycle_events
 from .pid_graph import check_pid_graph_events, validate_pid_graph
 from .provisional import check_evidence_references, compute_provisional_status
 from .req_quality import (
@@ -14,7 +19,7 @@ from .views_v3 import check_anti_hoarding
 
 
 def run_v3_precommit_checks(base_st, sealed_list, mdoc=None):
-    """Run all v3 Slice 1 commit-gate checks before any event is appended to events.jsonl."""
+    """Run all v3 commit-gate checks before any event is appended to events.jsonl."""
     for ev in sealed_list:
         check_anti_hoarding(ev)
         check_requirement_lifecycle_rules(ev, base_st, mdoc=mdoc)
@@ -24,6 +29,11 @@ def run_v3_precommit_checks(base_st, sealed_list, mdoc=None):
     check_duplicate_fact_events(base_st, sealed_list, mdoc=mdoc)
     check_evidence_references(base_st, sealed_list, mdoc=mdoc)
     check_pid_graph_events(base_st, sealed_list, mdoc=mdoc)
+    check_lifecycle_events(base_st, sealed_list, mdoc=mdoc)
+    check_asset_events(base_st, sealed_list, mdoc=mdoc)
+    check_finding_events(base_st, sealed_list, mdoc=mdoc)
+    check_approval_events(base_st, sealed_list, mdoc=mdoc)
+    check_handover_and_co_events(base_st, sealed_list, mdoc=mdoc)
 
 
 def validate_v3_state(st, mdoc=None):
@@ -32,9 +42,7 @@ def validate_v3_state(st, mdoc=None):
         return [], []
     errors = []
     warnings = []
-    # Contradictory requirements (INV-12)
     errors.extend(check_contradictory_requirements(st, mdoc=mdoc))
-    # Fact-once audit (INV-02)
     fa = audit_facts(st, mdoc=mdoc)
     for col in fa["registered_collisions"]:
         sk = col["semantic_key"]
@@ -51,7 +59,6 @@ def validate_v3_state(st, mdoc=None):
             f"[INV-02.unregistered_fanout] unregistered literal '{fo['field']}'={fo['canonical_value']!r} "
             f"repeated on {fo['count']} records: {recs}"
         )
-    # Provisional summary (advisory warning until handover freeze)
     prov = compute_provisional_status(st)
     if prov["has_provisional"]:
         warnings.append(
@@ -61,4 +68,24 @@ def validate_v3_state(st, mdoc=None):
     pid_errs, pid_warns = validate_pid_graph(st, mdoc=mdoc)
     errors.extend(pid_errs)
     warnings.extend(pid_warns)
+    for mc in missing_replacement_certs(st):
+        warnings.append(
+            f"[INV-08.missing_replacement_cert] {mc['entity_id']} serial '{mc['serial_number']}' "
+            f"missing certificate(s): {', '.join(mc['missing_cert_types'])}"
+        )
+    for of in open_findings(st):
+        warnings.append(f"[INV-09.open_finding] finding '{of['finding_id']}' is '{of['state']}'")
+    for ua in unsettled_approvals(st):
+        warnings.append(
+            f"[INV-09.unsettled_approval] approval '{ua['approval_id']}' is '{ua['state']}'"
+            + (f" ({ua['suspect_reason']})" if ua.get("suspect_reason") else "")
+        )
+    alerts = compute_expiry_alerts(st)
+    for ex in alerts["expired"]:
+        warnings.append(f"[INV-09.expired] {ex['kind']} '{ex['id']}' expired at {ex['expires_at']}")
+    for es in alerts["expiring_soon"]:
+        warnings.append(
+            f"[INV-09.expiring_soon] {es['kind']} '{es['id']}' expires at {es['expires_at']} "
+            f"({es['days_remaining']} days remaining)"
+        )
     return errors, warnings

@@ -37,6 +37,20 @@ EVENT_POLICY_ACTIONS = {
     "connectivity.unlinked": "remove",
     "pid.removed": "remove",
     "layout.updated": "layout",
+
+    # Phase 3 lifecycle, asset continuity, findings, approvals, and change orders
+    "stage.transitioned": "baseline",
+    "option_set.down_selected": "approve",
+    "asset.renamed": "supersede",
+    "asset.replaced": "supersede",
+    "asset.rerated": "supersede",
+    "asset.decommissioned": "remove",
+    "finding.opened": "assert",
+    "finding.fix_submitted": "supersede",
+    "finding.accepted": "approve",
+    "approval.dispositioned": "approve",
+    "change_order.opened": "assert",
+    "change_order.approved": "approve",
     "milestone.labeled": "baseline",
 
     # Sources, requirements, facts, and baselines
@@ -121,6 +135,12 @@ ANY_PRINCIPAL_REASONS = {
     "requirement.clause_moved": "Moves a requirement's source pointer; agreeing or deleting the requirement remains human-only.",
     "pid.batch": "Container operation; every contained operation is authorized separately against project policy.",
     "view.accessed": "Non-engineering read marker stored outside the engineering event log; project policy can restrict it.",
+    "asset.renamed": "History-preserving tag update on an immutable asset_id; prior tags remain in aliases[] and all references follow the asset.",
+    "asset.replaced": "Records physical serial replacement while keeping serial-bound certificates tied to the retired serial and flagging missing new-serial evidence.",
+    "asset.rerated": "Records a change-request-backed design rerate and automatically flags dependent calculations, proofs, and approvals as suspect.",
+    "finding.opened": "Any participant must be able to open an inspection finding with opening evidence; closure still requires an independent human reviewer.",
+    "finding.fix_submitted": "Submits corrective-action evidence for an open finding; acceptance remains restricted to an independent token-bound human reviewer.",
+    "change_order.opened": "Opens a potential or draft change order for post-freeze scope; post-freeze edits remain blocked until a token-bound human approves it.",
 }
 
 _KIND_DEFAULTS = {
@@ -143,6 +163,18 @@ _KIND_DEFAULTS = {
     "policy.updated": "policy",
     "pid.batch": "batch",
     "view.accessed": "view",
+    "stage.transitioned": "project",
+    "option_set.down_selected": "option_set",
+    "asset.renamed": "equipment",
+    "asset.replaced": "equipment",
+    "asset.rerated": "equipment",
+    "asset.decommissioned": "equipment",
+    "finding.opened": "finding",
+    "finding.fix_submitted": "finding",
+    "finding.accepted": "finding",
+    "approval.dispositioned": "approval",
+    "change_order.opened": "change_order",
+    "change_order.approved": "change_order",
 }
 
 _PID_KINDS = frozenset({"equipment", "line_spec", "process_line", "valve", "instrument", "control_loop"})

@@ -13,6 +13,7 @@ from .provisional import compute_provisional_status
 from .req_quality import compute_requirement_margin
 from .source_diff import compute_coverage_report, diff_source_revisions, parse_source_document, sha256_file
 from .cli_pid import SLICE2_VERB_SUBS, build_slice2_subparser, register_pid_subparsers
+from .cli_phase3 import PHASE3_VERB_SUBS, build_phase3_subparser
 from .pid_render import render_instrument_index, render_line_list
 from .views_v3 import (
     resolve_view_state,
@@ -456,12 +457,14 @@ def maybe_dispatch_v3(argv):
         ("source", "register"), ("source", "diff"), ("source", "disposition"),
         ("source", "disposition-change"),
         ("view", "render-v3"), ("view", "verify-stamp"), ("baseline", "sign"),
-    ) + SLICE2_VERB_SUBS:
+    ) + SLICE2_VERB_SUBS + PHASE3_VERB_SUBS:
         return None
 
     ap = argparse.ArgumentParser(prog=f"sot.py {verb} {sub}")
     if key in SLICE2_VERB_SUBS:
         ap, fn = build_slice2_subparser(key)
+    elif key in PHASE3_VERB_SUBS:
+        ap, fn = build_phase3_subparser(key)
     elif key == ("source", "register"):
         ap.add_argument("doc_id")
         ap.add_argument("--file", required=True)

@@ -76,7 +76,19 @@
         "connectivity.unlinked",
         "layout.updated",
         "milestone.labeled",
-        "pid.removed"
+        "pid.removed",
+        "stage.transitioned",
+        "option_set.down_selected",
+        "asset.renamed",
+        "asset.replaced",
+        "asset.rerated",
+        "asset.decommissioned",
+        "finding.opened",
+        "finding.fix_submitted",
+        "finding.accepted",
+        "approval.dispositioned",
+        "change_order.opened",
+        "change_order.approved"
       ]
     },
     "subject": {
