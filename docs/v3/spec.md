@@ -292,6 +292,18 @@ Calculators that operate on physical geometry (CFD, FEA, pipe-stress, and simila
 
 ---
 
+### 2.4 External Model Bindings (Process Simulators and Other Tools That Keep Their Own Model File)
+
+Some engines (for example a process simulator case file) keep their own model and inputs and are run by hand or through an MCP adapter. They are allowed near term as **bound external models**, never as a second record:
+
+1. **Register the model.** The model file is registered as a `$artifact` (content hash) with a binding that maps each model input and output to a store field (e.g., feed composition, column pressure, exchanger duty). The store remains the owner of every mapped value.
+2. **Push.** Before a run, the store exports the pinned `input_set` values for the mapped inputs (by MCP or as a generated input sheet for a manual run), stamped with `(baseline_id, event_seq, state_hash)`.
+3. **Pull.** After the run, results come back through the commit gate as `calc.run_recorded`, carrying the input stamp, the model file hash, and a read-back of the model's actual input values. Manual and MCP runs use the same contract; only the transport differs.
+4. **Drift check (deterministic).** On pull, the read-back inputs are compared with the store values at the stamp. A mismatch (someone edited the case file directly) rejects the result or records it as provisional with the differing inputs listed, so the private copy cannot silently become authoritative.
+5. **Staleness.** When any mapped store input changes, results from that binding go `suspect` and propagate provisional flags downstream (Q3 rules) until a rerun is pulled. Unmapped internal settings (thermo package, convergence options) are recorded as binding metadata; changing them is a model-file change with a new hash.
+
+This is the near-term hook; it does not create an exception to store-owned facts, because the store owns every mapped value and the model file is just the engine's configuration.
+
 ## 3. Data Model (Entities, Events, and v2 Mapping)
 
 In v2.0.0 (`dfb1668`), the store has **34 event types** (`schemas/event.schema.json`) and **18 entity kinds** (`schemas/entity.schema.json`), all folded deterministically into materialized state (`entities/`, `input-sets/`, `bindings/`, `views/`). v3 keeps the single append-only SHA-256 hash-chained log (`events/events.jsonl`) as the sole primary record and extends the schema cleanly.
@@ -537,6 +549,7 @@ Every invariant below is machine-checked at the commit gate (`commit_gate.py`) a
 | **INV-15** | **Single commit gate & fail-closed authority table:** Every mutation passes through `commit_gate.py`; any event type or entity kind not listed in `AUTHORITY_TABLE` is denied. FR-28 missing inputs and FR-29 review/SoD rules apply across all v3 deliverables. | `commit_gate.py` + `authority.py` (v2 reused) |
 | **INV-16** | **Geometry-simplification derivation & feature-scoped invalidation:** Every geometry-based calc (CFD/FEA) binds to an exact source geometry version and, when simplified, to a recorded versioned simplification derivation listing all removals and idealizations; mesh and solver setup are generated from it, never hand-kept copies. Changes to retained features mark the calc result `suspect`; changes solely to dropped features keep the result `valid` with the change logged against it. | Calc binding + suspect engine (v3 Phase 5) |
 | **INV-17** | **Mechanism vs. project policy:** The store enforces mechanism; project approval matrices, escalation rules, and milestone revision labeling are ingested as versioned project data (with clearly marked default templates when omitted) and may be modified only via `policy.updated` with separation of duties. | Commit gate + `policy.py` (v3 new) |
+| **INV-18** | **External model binding drift check:** Any engine that keeps its own model file (run manually or via MCP) binds mapped inputs/outputs to store fields; every result pulled back carries the input stamp, model hash, and input read-back, and is rejected or marked provisional if read-back inputs differ from store values at the stamp. Mapped-input changes mark results `suspect`. | Calc binding + commit gate (v3 new) |
 
 ---
 
