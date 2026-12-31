@@ -27,7 +27,7 @@ AUTHORITY_ACTIONS = (
     "waive_requirement",
     "approve",
     "baseline",
-    "read", "verify_requirement",
+    "read", "verify_requirement", "remove", "connect", "layout", "source", "calculate", "view", "administer",
 )
 
 DEFAULT_SOURCE_TRUST_TIERS = (
@@ -242,9 +242,9 @@ def _rule_matches(rule, role, action, kind, subject, field):
     if not _match_any(subject, subjects):
         return False
     fields = _as_list(rule.get("fields", rule.get("field")), ("*",))
-    if not _match_any(field, fields):
-        return False
-    return True
+    if "principal_type" in rule:
+        from .policy_actions import context_principal_type; return _match_any(field, fields) and rule["principal_type"] == context_principal_type()
+    return _match_any(field, fields)
 
 
 def check_action_allowed(policy, role, action, kind="*", subject="*", field="*"):
@@ -262,9 +262,10 @@ def check_action_allowed(policy, role, action, kind="*", subject="*", field="*")
                 return False, f"role '{role}' explicitly denied '{action}' on {target}"
     if role == "system":
         return True, ""
+    from .policy_actions import _granting_rule
     for r in rules:
         if str(r.get("effect", "allow")).lower() != "deny":
-            if _rule_matches(r, role, action, kind, subject, field):
+            if _rule_matches(r, role, action, kind, subject, field) and _granting_rule(r):
                 return True, ""
     target = f"{kind}:{subject}" + (f".{field}" if field != "*" else "")
     return False, f"role '{role}' is not authorized for '{action}' on {target}"
@@ -535,6 +536,7 @@ def check_authority_events(base_st, sealed_events, mdoc=None, root=None):
                 if not (ok_s or ok_a):
                     _check(ev, "approve", target_kind, sid, fld)
 
+    from .policy_actions import check_mapped_events; viols.extend(check_mapped_events(base_st, sealed_events, policy))
     if mode == "enforce":
         return viols, []
     return [], viols

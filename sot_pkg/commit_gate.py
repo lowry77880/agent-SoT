@@ -245,6 +245,10 @@ def prepare_and_gate_events(base_st, event_list, *, expected_head=None, expected
         raise FieldProvenanceError(subj, fp_viols)
 
     auth_errs, _ = check_authority_events(base_st, gov_eval_list, mdoc)
+    from .policy_actions import EVENT_POLICY_ACTIONS
+    for _ev in gov_eval_list:
+        if _ev.get("type") not in EVENT_POLICY_ACTIONS:
+            raise SotError(f"[INV-17.unmapped_event] event type {_ev.get('type')!r} has no policy action mapping (fail-closed)")
     if auth_errs:
         subj = auth_errs[0].get("subject") or (sealed_list[0].get("subject") if sealed_list else "unknown")
         raise AuthorityError(subj, auth_errs)
@@ -361,6 +365,13 @@ def validate_checkpoint_authority(cp_body, base_st, rotate=False):
     if errs:
         code, msg = errs[0]
         _deny(code, gov_ev, msg)
+    from .governance import AuthorityError, load_authority_policy
+    from .policy_actions import check_mapped_events
+    _root_policy = load_authority_policy(st=base_st)
+    if _root_policy.get("mode") == "enforce":
+        _viols = check_mapped_events(base_st, [gov_ev], _root_policy)
+        if _viols:
+            raise AuthorityError(gov_ev.get("subject"), _viols)
     return ev_to_seal, gov_ev
 
 

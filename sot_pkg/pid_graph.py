@@ -344,6 +344,12 @@ def check_pid_graph_events(base_st, sealed_list, mdoc=None):
         if _aid and is_pid_deleted(_ent):
             sim_retired_assets.add(str(_aid))
     touched_pid = False
+    # An atomic multi-event commit is validated against its final working state.
+    deferred = len(sealed_list) > 1
+    touched_entities = set()
+    removed_entities = []
+    touched_connections = set()
+    layout_checks = set()
 
     for ev in sealed_list:
         t = ev.get("type")
@@ -370,7 +376,9 @@ def check_pid_graph_events(base_st, sealed_list, mdoc=None):
             }
             if kind in PID_ENTITY_KINDS:
                 touched_pid = True
-                _check_entity_graph_integrity(sim_ents, sid, sim_ents[sid])
+                touched_entities.add(sid)
+                if not deferred:
+                    _check_entity_graph_integrity(sim_ents, sid, sim_ents[sid])
 
         elif t == "entity.revised" and sid in sim_ents:
             ent = sim_ents[sid]
@@ -390,7 +398,11 @@ def check_pid_graph_events(base_st, sealed_list, mdoc=None):
                 ent["title"] = p["title"]
             if ent.get("kind") in PID_ENTITY_KINDS:
                 touched_pid = True
-                _check_entity_graph_integrity(sim_ents, sid, ent)
+                touched_entities.add(sid)
+                if is_pid_deleted(ent):
+                    removed_entities.append(sid)
+                if not deferred:
+                    _check_entity_graph_integrity(sim_ents, sid, ent)
 
         elif t == "pid.removed":
             if sid not in sim_ents:
@@ -402,18 +414,21 @@ def check_pid_graph_events(base_st, sealed_list, mdoc=None):
                 )
             if is_pid_deleted(ent):
                 raise SotError(f"[INV-05.already_removed] P&ID object '{sid}' is already removed")
-            deps = find_pid_dependents(sim_ents, sim_conns, sid)
-            if deps["connections"] or deps["entities"]:
-                parts = []
-                if deps["connections"]:
-                    parts.append(f"connections={deps['connections']}")
-                if deps["entities"]:
-                    eb = [f"{x['entity_id']}({','.join(x['fields'])})" for x in deps["entities"]]
-                    parts.append(f"referencing_entities={eb}")
-                raise SotError(
-                    f"[INV-05.object_in_use] cannot remove '{sid}' while still referenced ({'; '.join(parts)}); "
-                    f"unlink connections and update referencing objects first (or use --unlink-connections / pid batch)"
-                )
+            if deferred:
+                removed_entities.append(sid)
+            else:
+                deps = find_pid_dependents(sim_ents, sim_conns, sid)
+                if deps["connections"] or deps["entities"]:
+                    parts = []
+                    if deps["connections"]:
+                        parts.append(f"connections={deps['connections']}")
+                    if deps["entities"]:
+                        eb = [f"{x['entity_id']}({','.join(x['fields'])})" for x in deps["entities"]]
+                        parts.append(f"referencing_entities={eb}")
+                    raise SotError(
+                        f"[INV-05.object_in_use] cannot remove '{sid}' while still referenced ({'; '.join(parts)}); "
+                        f"unlink connections and update referencing objects first (or use --unlink-connections / pid batch)"
+                    )
             ent.setdefault("data", {})["deleted"] = True
             aid = ent["data"].get("asset_id")
             if aid:
@@ -424,7 +439,16 @@ def check_pid_graph_events(base_st, sealed_list, mdoc=None):
             conn_id = str(p.get("conn_id") or sid or "").strip()
             if not conn_id:
                 raise SotError("[INV-05.invalid_connection] connectivity.linked requires conn_id")
-            _check_connection_payload(sim_ents, conn_id, p)
+            touched_connections.add(conn_id)
+            if deferred:
+                ctype = str(p.get("connection_type") or "").strip().lower()
+                if ctype not in CONNECTION_TYPES:
+                    raise SotError(
+                        f"[INV-05.invalid_connection_type] connection '{conn_id}' has unsupported connection_type "
+                        f"'{ctype}' (expected one of {sorted(CONNECTION_TYPES)})"
+                    )
+            else:
+                _check_connection_payload(sim_ents, conn_id, p)
             sim_conns[conn_id] = copy.deepcopy(p)
 
         elif t == "connectivity.unlinked":
@@ -442,7 +466,9 @@ def check_pid_graph_events(base_st, sealed_list, mdoc=None):
                 if not isinstance(objs, dict):
                     raise SotError("[INV-05.invalid_layout] layout.updated payload.objects must be a dict keyed by object ID")
                 for oid in objs:
-                    if oid not in sim_ents or is_pid_deleted(sim_ents[oid]):
+                    if deferred:
+                        layout_checks.add(("object", sheet_id, oid))
+                    elif oid not in sim_ents or is_pid_deleted(sim_ents[oid]):
                         raise SotError(
                             f"[INV-05.dangling_layout_object] layout.updated on '{sheet_id}' references unknown or removed object '{oid}'"
                         )
@@ -451,7 +477,9 @@ def check_pid_graph_events(base_st, sealed_list, mdoc=None):
                 if not isinstance(routes, dict):
                     raise SotError("[INV-05.invalid_layout] layout.updated payload.routes must be a dict keyed by line ID")
                 for lid in routes:
-                    if lid not in sim_ents or is_pid_deleted(sim_ents[lid]):
+                    if deferred:
+                        layout_checks.add(("route", sheet_id, lid))
+                    elif lid not in sim_ents or is_pid_deleted(sim_ents[lid]):
                         raise SotError(
                             f"[INV-05.dangling_layout_route] layout.updated on '{sheet_id}' references unknown or removed route '{lid}'"
                         )
@@ -471,8 +499,71 @@ def check_pid_graph_events(base_st, sealed_list, mdoc=None):
                 raise SotError(f"[INV-03.unknown_baseline] milestone.labeled references unknown baseline '{bl_id}'")
             sim_milestones[label] = {"label": label}
 
+    if deferred:
+        _check_final_pid_batch(
+            base_st, sealed_list, sim_ents, sim_conns,
+            removed_entities, touched_entities, touched_connections, layout_checks,
+        )
+
     if touched_pid:
         _check_unique_tags(sim_ents)
+
+
+def _check_final_pid_batch(base_st, sealed_list, ents, conns, removed, touched, touched_conns, layout_checks):
+    """Validate graph integrity of the final state of an atomic commit."""
+    for sid in removed:
+        deps = find_pid_dependents(ents, conns, sid)
+        if deps["connections"] or deps["entities"]:
+            parts = []
+            if deps["connections"]:
+                parts.append(f"connections={deps['connections']}")
+            if deps["entities"]:
+                eb = [f"{x['entity_id']}({','.join(x['fields'])})" for x in deps["entities"]]
+                parts.append(f"referencing_entities={eb}")
+            raise SotError(
+                f"[INV-05.object_in_use] cannot remove '{sid}' while still referenced ({'; '.join(parts)}); "
+                f"unlink connections and update referencing objects first (or use --unlink-connections / pid batch)"
+            )
+
+    for eid in sorted(touched):
+        ent = ents[eid]
+        _check_entity_graph_integrity(ents, eid, ent)
+        # A changed or removed port must not leave surviving references dangling.
+        deps = find_pid_dependents(ents, conns, eid)
+        for dep in deps["entities"]:
+            _check_entity_graph_integrity(ents, dep["entity_id"], ents[dep["entity_id"]])
+        touched_conns.update(deps["connections"])
+
+    for cid in sorted(touched_conns):
+        if cid in conns:
+            _check_connection_payload(ents, cid, conns[cid])
+
+    if layout_checks:
+        layouts = copy.deepcopy(base_st.get("v3_layout_hints") or {})
+        for ev in sealed_list:
+            t = ev.get("type")
+            p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+            if t == "pid.removed":
+                for lay in layouts.values():
+                    if isinstance(lay, dict):
+                        (lay.get("objects") or {}).pop(ev.get("subject"), None)
+                        (lay.get("routes") or {}).pop(ev.get("subject"), None)
+            elif t == "layout.updated":
+                lay = layouts.setdefault(str(p.get("sheet_id") or "").strip(), {})
+                for key, remove_key in (("objects", "remove_objects"), ("routes", "remove_routes")):
+                    current = lay.get(key)
+                    if current is None:
+                        current = lay[key] = {}
+                    current.update(p.get(key) or {})
+                    for oid in p.get(remove_key) or []:
+                        current.pop(oid, None)
+        for kind, sheet_id, oid in sorted(layout_checks):
+            lay = layouts.get(sheet_id) or {}
+            key = "objects" if kind == "object" else "routes"
+            if oid in (lay.get(key) or {}) and (oid not in ents or is_pid_deleted(ents[oid])):
+                raise SotError(
+                    f"[INV-05.dangling_layout_{kind}] layout.updated on '{sheet_id}' references unknown or removed {kind} '{oid}'"
+                )
 
 
 def validate_pid_graph(st, mdoc=None):

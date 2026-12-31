@@ -19,6 +19,7 @@ from .core import (
     now_iso,
     state_head_prev,
 )
+from .evidence_rules import parse_policy_evidence
 from .governance import AuthorityError, load_authority_policy
 from .policy import (
     DEFAULT_POLICY_SUBJECT,
@@ -97,7 +98,7 @@ def cmd_policy(a):
             subject=getattr(a, "subject", None) or DEFAULT_POLICY_SUBJECT,
             approval_ref=getattr(a, "approval_ref", None),
             change_request_ref=getattr(a, "change_request", None),
-            evidence=getattr(a, "evidence", None) or [],
+            evidence=parse_policy_evidence(getattr(a, "evidence", None)),
         )
         check_policy_update_authority(st, ev)
         sealed = append_event(ev, dry_run=bool(getattr(a, "dry_run", False)))
@@ -299,7 +300,7 @@ def register_claims_subcommands(sub):
     pu.add_argument("--subject", default=DEFAULT_POLICY_SUBJECT)
     pu.add_argument("--approval-ref", default=None)
     pu.add_argument("--change-request", default=None)
-    pu.add_argument("--evidence", action="append", default=[])
+    pu.add_argument("--evidence", action="append", default=[], help="repeatable evidence as kind:ref (e.g. document:PROC-1), or JSON object/array")
     pu.add_argument("--dry-run", action="store_true")
     pu.set_defaults(fn=cmd_policy)
 

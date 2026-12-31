@@ -261,6 +261,8 @@ def cmd_pid_batch(a):
         kind_op = str(op["op"]).strip().lower()
         op_role = op.get("role") or a.role
         op_actor = op.get("actor") or a.actor or op_role
+        if op_role != a.role or (op.get("actor") and op.get("actor") != (a.actor or a.role)):
+            raise SotError(f"[FR-22.identity_binding] batch op[{idx}] cannot change the batch caller's role or actor")
         op_rat = op.get("rationale") or a.rationale
         op_ev = op.get("evidence") or a.evidence
         op_cr = op.get("change_request") or a.change_request
@@ -332,6 +334,22 @@ def cmd_pid_batch(a):
         else:
             raise SotError(f"unsupported batch op[{idx}] '{kind_op}' (expected add, edit, remove, connect, layout_set)")
 
+    from .governance import AuthorityError, check_authority_events
+    from .policy_actions import enforce_auxiliary_policy
+    from .gov_principals import apply_principal_defaults, get_principal_context
+    enforce_auxiliary_policy(st, "pid.batch", role=a.role, actor=a.actor, subject="pid.batch")
+    checked_events = []
+    for idx_ev in events:
+        checked = dict(idx_ev)
+        if get_principal_context().get("actor_assurance") == "token_bound":
+            apply_principal_defaults(checked)
+        else:
+            checked["actor_assurance"] = "self_asserted"
+            checked.pop("principal_type", None)
+        checked_events.append(checked)
+    errs, _ = check_authority_events(st, checked_events)
+    if errs:
+        raise AuthorityError(errs[0].get("subject"), errs)
     res = commit_events_locked(events, dry_run=a.dry_run)
     _out({"ok": True, "op_count": len(ops), "event_count": len(events), "events": res, "dry_run": a.dry_run})
     return 0
@@ -468,7 +486,7 @@ def cmd_view_fit_check(a):
 
 def cmd_view_mark_viewed(a):
     st = cached_state()
-    rec = mark_view_accessed(st, a.view_id, a.actor)
+    rec = mark_view_accessed(st, a.view_id, a.actor, role=getattr(a, "role", None))
     _out({"ok": True, "access": rec})
     return 0
 
@@ -634,6 +652,7 @@ def build_slice2_subparser(key):
     if key == ("view", "mark-viewed"):
         ap.add_argument("view_id")
         ap.add_argument("--actor", required=True)
+        ap.add_argument("--role", default=None)
         return ap, cmd_view_mark_viewed
     if key == ("view", "diff-since-viewed"):
         ap.add_argument("view_id")

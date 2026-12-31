@@ -180,6 +180,8 @@ def check_policy_update_authority(st, ev, mdoc=None):
     raw_pol = p.get("policy")
     # Fail-closed validation of the proposed policy itself
     normalize_policy_dict(raw_pol, source="log")
+    from .policy_actions import validate_principal_rules
+    validate_principal_rules(raw_pol)
 
     cur_policy = active_policy_from_state(st) or load_authority_policy(mdoc=mdoc, st=st)
     role = ev.get("role")
@@ -310,6 +312,13 @@ def read_manifest_raw_policy(mdoc=None, root=None):
     return None
 
 
+def _policy_evidence(evidence):
+    if not evidence:
+        return []
+    from .evidence_rules import parse_policy_evidence
+    return parse_policy_evidence(evidence)
+
+
 def build_policy_updated_event(policy_dict, role, actor=None, rationale=None, subject=DEFAULT_POLICY_SUBJECT,
                                approval_ref=None, change_request_ref=None, migration_source=None,
                                evidence=None, timestamp=None):
@@ -328,7 +337,7 @@ def build_policy_updated_event(policy_dict, role, actor=None, rationale=None, su
         "role": role,
         "timestamp": timestamp or now_iso(),
         "rationale": rationale or "Update governance authority policy",
-        "evidence": list(evidence or []),
+        "evidence": _policy_evidence(evidence),
         "parents": [],
         "input_set": None,
         "status": "Verified",

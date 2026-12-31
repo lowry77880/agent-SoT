@@ -13,7 +13,7 @@ def access_log_path(root_dir=None):
     return os.path.join(base, "view_access.jsonl")
 
 
-def mark_view_accessed(st, view_id, actor, root_dir=None):
+def mark_view_accessed(st, view_id, actor, root_dir=None, role=None):
     """Record a non-engineering access entry (view_id, actor, event_seq, state_hash) without touching events.jsonl."""
     if not str(view_id or "").strip():
         raise SotError("view_id is required for mark-viewed")
@@ -26,6 +26,8 @@ def mark_view_accessed(st, view_id, actor, root_dir=None):
         "state_hash": compute_state_hash(st),
         "viewed_at": now_iso(),
     }
+    from .policy_actions import enforce_auxiliary_policy
+    enforce_auxiliary_policy(st, "view.accessed", role=role, actor=actor, subject=str(view_id).strip())
     path = access_log_path(root_dir)
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "a", encoding="utf-8") as f:

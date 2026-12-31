@@ -1,0 +1,468 @@
+"""Project-policy action mapping for every registered event (INV-17).
+
+The store supplies the mechanism. AUTHORITY_TABLE declares default authority;
+project procedures may narrow it with authority_policy rules using the actions
+below, exact event types (for example "pid.removed"), or wildcard patterns.
+"""
+from .core import SotError
+
+
+def context_principal_type():
+    from .gov_principals import get_principal_context
+    ctx = get_principal_context()
+    return "human" if ctx.get("principal_type") == "human" and ctx.get("actor_assurance") == "token_bound" else "agent"
+
+# Events whose role authorization is evaluated by governance.check_authority_events.
+LEGACY_CHECKED_EVENTS = frozenset({
+    "project.defined", "entity.created", "requirement.defined", "decision.recorded",
+    "entity.revised", "issue.resolved", "approval.recorded", "waiver.granted",
+    "waiver.closed", "baseline.created", "suspect.confirmed",
+})
+
+EVENT_POLICY_ACTIONS = {
+    "project.defined": "assert",
+    "entity.created": "assert",
+    "requirement.defined": "assert",
+    "decision.recorded": "assert",
+    "entity.revised": "supersede",
+    "issue.resolved": "resolve_conflict",
+    "approval.recorded": "approve",
+    "waiver.granted": "waive_requirement",
+    "waiver.closed": "waive_requirement",
+    "baseline.created": "baseline",
+    "suspect.confirmed": "approve",
+
+    # P&ID connectivity, removal, layout, and milestones
+    "connectivity.linked": "connect",
+    "connectivity.unlinked": "remove",
+    "pid.removed": "remove",
+    "layout.updated": "layout",
+    "milestone.labeled": "baseline",
+
+    # Sources, requirements, facts, and baselines
+    "reference.recorded": "source",
+    "source.diff_recorded": "source",
+    "source.section_dispositioned": "source",
+    "source.uncovered_change_dispositioned": "source",
+    "requirement.agreed": "approve",
+    "requirement.deleted": "remove",
+    "requirement.clause_moved": "supersede",
+    "baseline.signed": "baseline",
+    "fact.merged": "supersede",
+
+    # Remaining registered events
+    "status.changed": "supersede",
+    "issue.raised": "assert",
+    "input_set.defined": "supersede",
+    "input_set.promoted": "approve",
+    "calc.bound": "calculate",
+    "calc.run_recorded": "calculate",
+    "calc.retired": "remove",
+    "view.defined": "view",
+    "view.updated": "view",
+    "unit.defined": "supersede",
+    "calibration.drift_discovered": "assert",
+    "vv.recorded": "verify_requirement",
+    "review.checked": "supersede",
+    "review.issued_for_review": "supersede",
+    "review.approved": "approve",
+    "review.issued": "approve",
+    "review.assumption_dispositioned": "approve",
+    "conflict.resolved": "resolve_conflict",
+    "policy.updated": "administer",
+    "store.governance_enabled": "administer",
+    "principal.revoked": "administer",
+    "checkpoint.sealed": "administer",
+}
+
+# Operations that are not independent entries in the engineering event log.
+AUXILIARY_POLICY_ACTIONS = {
+    "pid.batch": "pid.batch",
+    "view.accessed": "view.accessed",
+}
+
+# Semantic actions for operations stored through generic entity events.
+ENTITY_POLICY_ACTIONS = {
+    "clarification_query": "clarification_query",
+    "source_document": "source.register",
+    "pid": "pid.write",
+}
+
+_DRAFT = "Agents may record preliminary engineering data through the commit gate; protected data and project policy can require human sign-off."
+_REVERSIBLE = "History-preserving project operation; INV-17 leaves any restriction on which principals may perform it to project policy."
+
+ANY_PRINCIPAL_REASONS = {
+    "store.governance_enabled": "Bootstrap event that enables governance; limited to administrative roles by AUTHORITY_TABLE.",
+    "calc.bound": _DRAFT,
+    "calc.run_recorded": "Records a reproducible calculation result computed from stored inputs.",
+    "calc.retired": _REVERSIBLE,
+    "view.defined": "Defines a derived view; does not change the engineering data it renders.",
+    "view.updated": "Changes a derived view; does not change the engineering data it renders.",
+    "unit.defined": "Registers a unit; conflicting or invalid units remain subject to quantity validation.",
+    "reference.recorded": "Records a reference pointer, including sources and clarification material, without approving a design.",
+    "review.checked": "Records the result of a review check; approval and issuing remain human-only.",
+    "review.issued_for_review": "Submits material for review; it does not approve or issue the design.",
+    "vv.recorded": "Records verification or validation evidence; holds block verification.",
+    "issue.resolved": "Resolves a working issue; open holds block closure.",
+    "issue.raised": "Any participant must be able to flag a problem; raising an issue does not approve a change.",
+    "suspect.confirmed": "Flags potentially affected data for review; does not itself approve replacement data.",
+    "calibration.drift_discovered": "Any participant must be able to report detected instrument drift.",
+    "project.defined": _DRAFT,
+    "entity.created": _DRAFT,
+    "requirement.defined": _DRAFT,
+    "decision.recorded": _DRAFT,
+    "fact.merged": "Consolidates duplicate facts into one canonical value while retaining history.",
+    "source.diff_recorded": "Records a deterministic comparison between registered source revisions.",
+    "source.uncovered_change_dispositioned": "An agent classifies an uncovered source change; the resulting requirements baseline still needs human sign-off.",
+    "connectivity.linked": _DRAFT,
+    "connectivity.unlinked": _REVERSIBLE,
+    "layout.updated": "Changes presentation-only layout metadata, not engineering values.",
+    "pid.removed": "Removal is a history-preserving tombstone. INV-17 leaves removal authority to the project, whose policy can deny it or require a token-bound human.",
+    "requirement.clause_moved": "Moves a requirement's source pointer; agreeing or deleting the requirement remains human-only.",
+    "pid.batch": "Container operation; every contained operation is authorized separately against project policy.",
+    "view.accessed": "Non-engineering read marker stored outside the engineering event log; project policy can restrict it.",
+}
+
+_KIND_DEFAULTS = {
+    "connectivity.linked": "connection",
+    "connectivity.unlinked": "connection",
+    "layout.updated": "layout",
+    "milestone.labeled": "milestone",
+    "baseline.created": "baseline",
+    "baseline.signed": "baseline",
+    "requirement.agreed": "requirement",
+    "requirement.deleted": "requirement",
+    "requirement.clause_moved": "requirement",
+    "source.diff_recorded": "document",
+    "source.section_dispositioned": "document",
+    "source.uncovered_change_dispositioned": "document",
+    "issue.raised": "issue",
+    "issue.resolved": "issue",
+    "view.defined": "view",
+    "view.updated": "view",
+    "policy.updated": "policy",
+    "pid.batch": "batch",
+    "view.accessed": "view",
+}
+
+_PID_KINDS = frozenset({"equipment", "line_spec", "process_line", "valve", "instrument", "control_loop"})
+
+
+def validate_principal_rules(raw):
+    """Reject malformed principal constraints in a newly written policy."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("rules"), list):
+        return
+    for i, r in enumerate(raw["rules"]):
+        if not isinstance(r, dict):
+            continue
+        effect = str(r.get("effect", "allow")).lower()
+        if "principal" in r or effect == "require":
+            if r.get("principal") != "token_bound_human" or effect not in ("allow", "require"):
+                raise SotError(
+                    f"policy rule[{i}]: a principal constraint requires principal='token_bound_human' "
+                    f"and effect 'require' or 'allow'"
+                )
+        if "principal_type" in r and r["principal_type"] not in ("human", "agent"):
+            raise SotError(f"policy rule[{i}]: principal_type must be 'human' or 'agent'")
+
+
+def _matches(rule, ev, action, kind, subject, field):
+    from .governance import _rule_matches
+    if not isinstance(rule, dict):
+        return False
+    if "principal_type" in rule:
+        actual = "human" if _human(ev) else "agent"
+        if rule["principal_type"] != actual:
+            return False
+        # Match remaining selectors independently of the active context.
+        rule = dict(rule)
+        rule.pop("principal_type")
+    return _rule_matches(rule, ev.get("role", ""), action, kind, subject, field)
+
+
+def _effect(rule):
+    return str(rule.get("effect", "allow")).lower()
+
+
+def _human(ev):
+    return ev.get("principal_type") == "human" and ev.get("actor_assurance") == "token_bound"
+
+
+def evaluate_policy_aliases(policy, ev, actions, kind, subject, fields=("*",), *,
+                            require_allow=True, deny_actions=None):
+    """Evaluate denials, principal constraints, and permissions. Returns violation messages."""
+    if not isinstance(policy, dict) or policy.get("mode") == "off":
+        return []
+    rules = policy.get("rules") or []
+    if not rules:
+        return []
+    role = ev.get("role", "")
+    denials = list(actions if deny_actions is None else deny_actions)
+    errors = []
+
+    for r in rules:
+        if not isinstance(r, dict):
+            continue
+        effect = _effect(r)
+        if effect == "deny":
+            hits = [(a, f) for a in denials for f in fields if _matches(r, ev, a, kind, subject, f)]
+            if hits:
+                a, f = hits[0]
+                target = f"{kind}:{subject}" + (f".{f}" if f != "*" else "")
+                errors.append(f"role '{role}' explicitly denied '{a}' on {target}")
+        if "principal" in r or effect == "require":
+            hits = [a for a in denials for f in fields if _matches(r, ev, a, kind, subject, f)]
+            if hits:
+                required = r.get("principal")
+                if required != "token_bound_human":
+                    errors.append(f"[INV-17.invalid_principal_rule] invalid principal constraint {required!r} (fail-closed)")
+                elif not _human(ev):
+                    errors.append(
+                        f"[INV-17.token_bound_human_required] project policy requires a token-bound human for "
+                        f"'{hits[0]}' on {kind}:{subject} (actor '{ev.get('actor')}', role '{role}')"
+                    )
+    if errors:
+        return list(dict.fromkeys(errors))
+
+    if require_allow and role != "system":
+        granted = False
+        for a in actions:
+            ok = not any(
+                isinstance(r, dict) and _effect(r) == "deny"
+                and _matches(r, ev, a, kind, subject, "*")
+                for r in rules
+            )
+            allowed = any(
+                isinstance(r, dict) and _effect(r) == "allow"
+                and ("principal" not in r or (r.get("principal") == "token_bound_human" and _human(ev)))
+                and _matches(r, ev, a, kind, subject, "*")
+                for r in rules
+            )
+            if ok and allowed:
+                granted = True
+                break
+        if not granted:
+            errors.append(f"role '{role}' is not authorized for '{actions[0]}' on {kind}:{subject}")
+    return errors
+
+
+# Policies written before these actions existed may grant the corresponding older action.
+# An explicit allow rule naming a new action or event turns off this compatibility fallback.
+COMPATIBILITY_FALLBACKS = {
+    "remove": ("supersede",),
+    "connect": ("assert", "supersede"),
+    "layout": ("assert", "supersede"),
+    "source": ("assert", "supersede"),
+    "calculate": ("assert", "supersede"),
+    "view": ("assert", "supersede"),
+    "verify_requirement": ("approve",),
+}
+
+
+def _compatible_default(policy, ev, aliases, kind, subject):
+    from .governance import _as_list, _match_any, check_action_allowed
+    action = aliases[0]
+    for r in policy.get("rules") or []:
+        if not isinstance(r, dict) or _effect(r) != "allow":
+            continue
+        for pat in _as_list(r.get("actions", r.get("action")), ("*",)):
+            if pat != "*" and any(_match_any(a, [pat]) for a in aliases):
+                return False
+    if action == "administer":
+        # Administrative events retain their dedicated AUTHORITY_TABLE and policy-administration checks.
+        return True
+    for fallback in COMPATIBILITY_FALLBACKS.get(action, ()):
+        ok, _ = check_action_allowed(policy, ev.get("role", ""), fallback, kind=kind, subject=subject, field="*")
+        if ok:
+            return True
+    return False
+
+
+def check_operation_policy(policy, ev, aliases, kind, subject, fields=("*",)):
+    messages = evaluate_policy_aliases(policy, ev, aliases, kind, subject, fields)
+    if len(messages) == 1 and " is not authorized for " in messages[0]:
+        if _compatible_default(policy, ev, aliases, kind, subject):
+            return []
+    return messages
+
+
+def check_mapped_events(base_st, sealed_events, policy):
+    """Check every event against the complete policy mapping. Returns violation dicts."""
+    if not sealed_events or not isinstance(policy, dict) or policy.get("mode") == "off":
+        return []
+    ents = {}
+    for eid, e in (base_st.get("entities") or {}).items():
+        d = e.get("data") if isinstance(e.get("data"), dict) else {}
+        ents[eid] = {
+            "kind": e.get("kind", "entity"),
+            "source": bool(d.get("controlled_source") or d.get("evidence_type") == "client_source"),
+        }
+    out = []
+
+    def add(ev, action, subject, messages):
+        for m in messages:
+            out.append({
+                "event_id": ev.get("event_id"),
+                "subject": subject,
+                "field": None,
+                "role": ev.get("role"),
+                "action": action,
+                "guard": "authority_policy",
+                "message": m,
+            })
+
+    current = policy
+    for ev in sealed_events:
+        t = ev.get("type")
+        sid = ev.get("subject", "")
+        p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+        data = p.get("data") if isinstance(p.get("data"), dict) else {}
+        creating = t in ("project.defined", "entity.created", "requirement.defined", "decision.recorded")
+        default_kind = {"project.defined": "project", "requirement.defined": "requirement", "decision.recorded": "decision"}.get(t)
+        if creating:
+            kind = p.get("kind", default_kind)
+        else:
+            kind = (ents.get(sid) or {}).get("kind") or _KIND_DEFAULTS.get(t) or p.get("kind") or "store"
+
+        subject = sid
+        if t in ("source.diff_recorded", "source.section_dispositioned", "source.uncovered_change_dispositioned"):
+            subject = p.get("doc_id") or sid
+
+        if t not in EVENT_POLICY_ACTIONS:
+            add(ev, str(t), sid, [f"[INV-17.unmapped_event] event type {t!r} has no policy action mapping (fail-closed)"])
+            continue
+
+        action = EVENT_POLICY_ACTIONS[t]
+        aliases = list(dict.fromkeys([action, t]))
+        is_source = bool(data.get("controlled_source") or data.get("evidence_type") == "client_source"
+                         or (not creating and (ents.get(sid) or {}).get("source")))
+        if creating or t in ("entity.revised", "status.changed"):
+            if kind == "clarification_query":
+                aliases.append("clarification_query")
+            if is_source:
+                aliases.append("source.register")
+            if kind in _PID_KINDS:
+                aliases.append("pid.write")
+
+        fields = tuple(dict.fromkeys(["*", *data.keys()]))
+        rules = current.get("rules") or []
+
+        if t not in LEGACY_CHECKED_EVENTS:
+            msgs = check_operation_policy(current, ev, aliases, kind, subject, fields)
+            add(ev, action, subject, msgs)
+        else:
+            # Existing legacy checks retain their behavior; add exact/semantic restrictions.
+            for r in rules:
+                if not isinstance(r, dict):
+                    continue
+                effect = _effect(r)
+                if effect == "deny":
+                    for a in aliases:
+                        if any(_pattern_specific(pat, a) for pat in _specific_patterns(r, aliases)):
+                            if _matches(r, ev, a, kind, subject, "*"):
+                                add(ev, action, subject, [f"role '{ev.get('role', '')}' explicitly denied '{a}' on {kind}:{subject}"])
+                                break
+                    else:
+                        if "principal_type" in r and any(_matches(r, ev, a, kind, subject, f) for a in aliases for f in fields):
+                            add(ev, action, subject, [f"role '{ev.get('role', '')}' explicitly denied '{action}' on {kind}:{subject}"])
+                elif "principal" in r or effect == "require":
+                    one = dict(current)
+                    one["rules"] = [r]
+                    add(ev, action, subject, evaluate_policy_aliases(one, ev, aliases, kind, subject, fields, require_allow=False))
+
+        # A generic edit must not bypass restrictions on removal by setting a tombstone field.
+        indirect_delete = t in ("entity.created", "entity.revised", "requirement.defined", "status.changed") and (
+            bool(data.get("deleted")) or str(data.get("lifecycle_state") or "").lower() == "deleted"
+            or (t == "status.changed" and str(p.get("status") or ev.get("status") or "").lower() in ("deleted", "removed"))
+        )
+        if indirect_delete and kind in (_PID_KINDS | {"clarification_query", "requirement"}):
+            removal = ["remove", "pid.removed"] if kind in _PID_KINDS else ["remove"]
+            add(ev, "remove", subject, check_operation_policy(current, ev, removal, kind, subject, fields))
+
+        if creating:
+            ents[sid] = {"kind": kind, "source": is_source}
+        elif data.get("controlled_source") and sid in ents:
+            ents[sid]["source"] = True
+
+        # Subsequent operations in the same commit also obey a policy installed earlier in it.
+        if t == "policy.updated" and isinstance(p.get("policy"), dict):
+            from .policy import normalize_policy_dict
+            try:
+                current = normalize_policy_dict(p["policy"])
+            except Exception:
+                add(ev, action, subject, ["[INV-17.invalid_policy] invalid policy update (fail-closed)"])
+
+    return out
+
+
+def _specific_patterns(rule, aliases):
+    from .governance import _as_list
+    pats = _as_list(rule.get("actions", rule.get("action")), ("*",))
+    return [p for p in pats if any(_pattern_specific(p, a) for a in aliases)]
+
+
+def _pattern_specific(pattern, alias):
+    from .governance import AUTHORITY_ACTIONS, _match_any
+    # Legacy action names are handled by the original checker.
+    if pattern == "*" or pattern in AUTHORITY_ACTIONS:
+        return False
+    return _match_any(alias, [pattern])
+
+
+def enforce_auxiliary_policy(st, operation, *, role, actor=None, subject="*"):
+    """Enforce project policy for pid batch containers and non-engineering view access."""
+    from .governance import AuthorityError, load_authority_policy
+    from .gov_principals import get_principal_context
+
+    if operation not in AUXILIARY_POLICY_ACTIONS:
+        raise SotError(f"[INV-17.unmapped_event] unknown operation {operation!r} (fail-closed)")
+    policy = load_authority_policy(st=st)
+    if policy.get("mode") == "off":
+        return []
+    ctx = get_principal_context()
+    ev = {"type": operation, "subject": subject, "role": role or "", "actor": actor or role, "payload": {}}
+    if ctx.get("actor_assurance") == "token_bound":
+        ev.update({
+            "role": ctx.get("role", ev["role"]),
+            "actor": ctx.get("actor", ev["actor"]),
+            "principal_type": ctx.get("principal_type"),
+            "actor_assurance": "token_bound",
+        })
+    action = AUXILIARY_POLICY_ACTIONS[operation]
+    kind = _KIND_DEFAULTS[operation]
+
+    # Container and access markers are restricted when a rule names them or uses a wildcard.
+    # Each event inside a batch is additionally checked by the commit gate.
+    from .governance import _as_list, _match_any
+    named = any(
+        pat != "*" and _match_any(action, [pat])
+        for r in policy.get("rules") or [] if isinstance(r, dict)
+        for pat in _as_list(r.get("actions", r.get("action")), ("*",))
+    )
+    sub = policy
+    if named:
+        msgs = evaluate_policy_aliases(sub, ev, [action], kind, subject)
+    else:
+        # Wildcard denials and wildcard principal constraints still apply.
+        msgs = evaluate_policy_aliases(sub, ev, [action], kind, subject, require_allow=False)
+    if operation == "view.accessed" and not ev.get("role"):
+        for r in policy.get("rules") or []:
+            if not isinstance(r, dict):
+                continue
+            pats = _as_list(r.get("actions", r.get("action")), ("*",))
+            roles = _as_list(r.get("role", r.get("roles")), ("*",))
+            if any(pat != "*" and _match_any(action, [pat]) for pat in pats) and "*" not in roles:
+                if _effect(r) == "deny" or "principal" in r:
+                    msgs.append("[INV-17.role_required] view access is restricted by project policy; specify --role")
+                    break
+    if msgs and policy.get("mode") == "enforce":
+        raise AuthorityError(subject, [{
+            "event_id": None, "subject": subject, "field": None, "role": ev["role"],
+            "action": action, "guard": "authority_policy", "message": m,
+        } for m in msgs])
+    return msgs
+
+
+def _granting_rule(r):
+    if "principal" not in r and str(r.get("effect", "allow")).lower() != "require": return True
+    from .policy_actions import context_principal_type; return str(r.get("effect", "allow")).lower() == "allow" and r.get("principal") == "token_bound_human" and context_principal_type() == "human"

@@ -285,6 +285,8 @@ python3 sot.py --root <store> pid layout set PID-001 --object instrument.pt101 \
 ### 7.3 Tombstone Removal, Atomic Batching, Layout Pruning & Strict Validation
 
 - **Removal policy (`pid remove`):** Removing an object appends a `pid.removed` tombstone event (history is never erased; `id` and `asset_id` are never reused; layout hints are retired automatically). By default the commit gate rejects removal if any active connection or P&ID object still references the target (`INV-05.object_in_use`); pass `--unlink-connections` to unlink touching connections atomically in the same commit, or use `pid batch --file ops.json` for multi-step atomic edits (all or nothing).
+- **Evidence rules for system-generated and administrative events:** `view fit-check --raise-tasks` creates layout tasks that record the deterministic fit-check findings in `payload.details`; separate evidence is not required. Administrative events (`policy.updated`, `store.governance_enabled`, `principal.revoked`, and `checkpoint.sealed`) record their own actor, rationale, and applicable approval references, so evidence is optional. These rules are defined in `sot_pkg/evidence_rules.py`. Manually raised issues and other engineering claims still require evidence under strict validation.
+- **Evidence for `policy update`:** repeat `--evidence` with `kind:ref` (for example `document:PROJECT-PROCEDURE-1`), a JSON object, or a JSON array of evidence objects. Plain text without a kind is stored as a `statement`. Supplied evidence must still satisfy the event schema.
 - **`validate --strict` on P&ID stores:** Designer-originated P&ID graph authoring (`entity.created`/`entity.revised` on P&ID kinds, `connectivity.linked`/`unlinked`, `pid.removed`), presentation metadata (`layout.updated`), and `milestone.labeled` do not demand external evidence records (optional `--evidence kind:ref` is supported where evidence applies). Independent per-object attributes (such as `nominal_size` across separate process lines) do not trigger `INV-02.unregistered_fanout`; fan-out is scoped to records sharing an explicit engineering scope.
 
 ```bash
@@ -303,6 +305,45 @@ python3 sot.py --root <store> pid batch --file ops.json --role contributor --act
 # Prune any orphaned layout hints on a sheet
 python3 sot.py --root <store> pid layout prune PID-001 --role contributor --actor layout-agent
 ```
+
+#### Project policy for removals and other Slice 2 operations
+
+By default, any principal permitted by the commit gate may record a P&ID removal. A project's procedures set stricter rules through a versioned `policy.updated` event (INV-17). The following policy denies removal to contributor agents and requires a token-bound human for every removal:
+
+```bash
+cat > removal-policy.json <<'JSON'
+{
+  "mode": "enforce",
+  "rules": [
+    {"role": "contributor", "effect": "deny", "actions": ["remove"]},
+    {"role": "*", "effect": "require", "actions": ["remove"], "principal": "token_bound_human"},
+    {"role": "*", "effect": "allow", "actions": ["*"]}
+  ]
+}
+JSON
+
+python3 sot.py --root <store> --principals-file <principals.json> --principal-token <human-admin-token> \
+  policy update --policy @removal-policy.json --role admin --actor alice \
+  --rationale "Project procedure: only a signed-in human may remove objects" \
+  --evidence document:PROJECT-PROCEDURE-1
+
+# Contributor removal is rejected under this policy
+python3 sot.py --root <store> --principals-file <principals.json> --principal-token <contributor-token> \
+  pid remove instrument.pt901 --reason "De-scoped" --unlink-connections --role contributor --actor pid-agent
+
+# Human owner removal is accepted
+python3 sot.py --root <store> --principals-file <principals.json> --principal-token <human-admin-token> \
+  pid remove instrument.pt901 --reason "De-scoped" --unlink-connections --role admin --actor alice
+```
+
+- `remove` covers `pid.removed`, `connectivity.unlinked`, `requirement.deleted`, and `calc.retired`. Setting a P&ID object's `deleted` field through a generic edit is checked as a removal as well.
+- A constraint with `"effect": "require"` applies in addition to every allow rule; another allow rule, including `"*"`, does not waive it. A rule may also match `"principal_type": "agent"` or `"principal_type": "human"`.
+- Every registered event type maps to a policy action in `sot_pkg/policy_actions.py`. A rule can name the action, the exact event type, or a wildcard pattern such as `source.*`. Besides the existing actions, the available actions are `remove`, `connect`, `layout`, `source`, `calculate`, `view`, and `administer`.
+- Operations stored as generic entities also accept `source.register`, `clarification_query`, and `pid.write` as action names. `pid.batch` restricts batch commits, and `view.accessed` restricts `view mark-viewed`.
+- `pid batch` checks every contained operation against project policy at the commit gate. All operations in a batch run as the batch caller; one rejected operation leaves the whole batch unwritten.
+- To define an allow-list for a new action, grant that action explicitly to the permitted roles. For compatibility, if a policy has no allow rule naming one of the newer actions, the related older permissions (`assert`/`supersede`, or `supersede` for removal) continue to grant it; administrative events retain their dedicated authority checks. Unknown event types are denied.
+
+`pid batch` applies its operations to a working copy and validates the final graph. Authority is checked for each operation. Related objects and their connections can therefore be removed in any order, while a final state with dangling references rejects the entire batch.
 
 ### 7.4 Non-Engineering Access Tracking, Milestone Labels & Diff-Since-Viewed
 
