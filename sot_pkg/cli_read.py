@@ -369,7 +369,10 @@ def _resolve_single_read(a, st, snap, set_id, target, suspect_items=None):
             parse_read_mode(_rm, st=st)
         if is_governed_reads_active(st):
             from .governed_reads_envelope import attach_governed_envelope
-            body = resolve_entity_read(st, target, read_mode=_rm, stage=getattr(a, "stage", None), compact=bool(getattr(a, "compact", False))) or snap["entities"][target]
+            body = resolve_entity_read(st, target, read_mode=_rm, stage=getattr(a, "stage", None), compact=bool(getattr(a, "compact", False)))
+            if isinstance(body, dict) and body.get("exists_in_baseline") is False:
+                return body
+            body = body or snap["entities"][target]
             body = attach_governed_envelope(st, target, body, read_mode=_rm, stage=getattr(a, "stage", None), compact=bool(getattr(a, "compact", False)))
         else:
             body = snap["entities"][target]
@@ -423,7 +426,9 @@ def _resolve_single_read(a, st, snap, set_id, target, suspect_items=None):
 
 
 def cmd_read(a):
-    role = getattr(a, "role", None) or "observer"
+    from .gov_principals import get_principal_context
+    _pctx = get_principal_context()
+    role = getattr(a, "role", None) or (_pctx.get("role") if _pctx.get("actor_assurance") == "token_bound" else None) or "observer"
     purpose = (getattr(a, "purpose", None) or "read").strip()
     check_role(role, "read")
     if not purpose:

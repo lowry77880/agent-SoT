@@ -131,7 +131,7 @@ def main(argv=None):
     r = sp.add_parser("read")
     r.add_argument("target", nargs="?")
     r.add_argument("--input-set", "-s")
-    r.add_argument("--role", default="observer")
+    r.add_argument("--role", default=None)
     r.add_argument("--purpose", default="read")
     r.add_argument("--normalized", action="store_true", help="include derived normalized_si map alongside source-fidelity quantities"); r.add_argument("--read-mode", default=None, help="governed read mode: governing | head | baseline:<id>")
     r.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
@@ -648,9 +648,11 @@ def main(argv=None):
             "hint": "Re-read subject version via read <subject> or query and retry.",
         }, conflict_exit=3)
     except SchemaValidationError as e:
+        _fields = [v.get("path") for v in (e.violations or []) if isinstance(v, dict) and v.get("path")]
         return _emit_error(e, {
-            "error": "schema_validation_failed",
+            "error": f"schema_validation_failed: {'; '.join(_fields)}" if _fields else "schema_validation_failed",
             "schema": e.schema_name,
+            "offending_fields": _fields,
             "violations": e.violations,
         }, conflict_exit=2)
     except RequirementViolationError as e:

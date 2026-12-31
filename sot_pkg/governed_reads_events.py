@@ -486,19 +486,29 @@ def apply_governed_reads_event(st, ev):
 def _binding_depends_on(b, entity_id, field):
     """Return True iff calc binding b's input selectors depend on (entity_id, field)."""
     for sel in (b.get("inputs") or []):
-        s = sel.get("selector") if isinstance(sel, dict) else str(sel)
+        raw_s = (sel.get("selector") or sel.get("id") or sel.get("entity")) if isinstance(sel, dict) else str(sel)
+        s = str(raw_s or "").strip()
+        if s.startswith("id:"):
+            s = s[3:]
         if not s:
             continue
         if s == "*":
+            flds = sel.get("fields") if isinstance(sel, dict) else None
+            if isinstance(flds, list) and flds:
+                norm_f = {f[5:] if isinstance(f, str) and f.startswith("data.") else f for f in flds}
+                if field in norm_f:
+                    return True
+                continue
             return True
         if s == entity_id:
             flds = sel.get("fields") if isinstance(sel, dict) else None
             if isinstance(flds, list) and flds:
-                if field in flds:
+                norm_f = {f[5:] if isinstance(f, str) and f.startswith("data.") else f for f in flds}
+                if field in norm_f:
                     return True
                 continue
             return True
-        if s == f"{entity_id}:{field}" or s == f"{entity_id}.{field}":
+        if s == f"{entity_id}:{field}" or s == f"{entity_id}.{field}" or s == f"{entity_id}:data.{field}":
             return True
     return False
 

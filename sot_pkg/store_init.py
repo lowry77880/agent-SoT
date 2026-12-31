@@ -208,7 +208,7 @@ def init_store(
         "status_vocabulary": list(STATUSES),
         "requirement_layers": list(INIT_REQUIREMENT_LAYERS),
         "floor_layers": list(INIT_FLOOR_LAYERS),
-        "roles": list(GENERIC_ROLES) if role in GENERIC_ROLES or role == "system" else list(GENERIC_ROLES) + [role],
+        "roles": (lambda _dr: _dr if role in _dr or role == "system" else _dr + [role])(__import__("sot_pkg.role_registry", fromlist=["default_init_roles"]).default_init_roles(v3=v3)),
         "agent_contract": [
             {"op": "discover", "usage": "sot.py discover [--role <r>] [--since <evt>] [--all] [--json]"},
             {"op": "read", "usage": "sot.py read [<id>] [-s <set|@head>] --role <r> --purpose <why>"},

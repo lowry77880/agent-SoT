@@ -218,15 +218,8 @@ def resolve_field(st, entity_id, field, read_mode=None, stage=None, operating_ca
         bst, bmeta = _get_baseline_state(st, bid)
         ent = (bst.get("entities") or {}).get(entity_id)
         if not isinstance(ent, dict):
-            res = {
-                "entity_id": entity_id, "field": field, "value": None, "unit": None,
-                "read_mode": mode, "fact_version": None,
-                "governing_source": {"kind": "baseline", "id": bid, "event_id": bmeta.get("event_id"), "seq": bmeta.get("event_seq")},
-                "fact_ref": None, "status": "blocked", "statuses": ["blocked"],
-                "root_causes": [{"kind": "missing_in_baseline", "id": entity_id, "reason": f"entity '{entity_id}' absent in baseline '{bid}'"}],
-                "pending_proposals": [],
-            }
-            return _compact_field_result(res) if compact else res
+            from .governed_reads_envelope import absent_from_baseline_record
+            return absent_from_baseline_record(entity_id, bid, bmeta, field=field, compact=compact)
         d = ent.get("data") if isinstance(ent.get("data"), dict) else {}
         raw = d.get(field)
         bgr = ensure_gr_state(bst)
@@ -432,8 +425,12 @@ def resolve_entity_read(st, entity_id, read_mode=None, stage=None, operating_cas
     """Resolve an entire entity through the shared governed read resolver. Never writes."""
     mode = parse_read_mode(read_mode, st=st)
     if mode.startswith("baseline:"):
-        bst, _ = _get_baseline_state(st, mode[len("baseline:"):])
+        bid = mode[len("baseline:"):]
+        bst, bmeta = _get_baseline_state(st, bid)
         base_ent = (bst.get("entities") or {}).get(entity_id)
+        if not isinstance(base_ent, dict):
+            from .governed_reads_envelope import absent_from_baseline_record
+            return absent_from_baseline_record(entity_id, bid, bmeta, compact=compact)
     else:
         base_ent = (st.get("entities") or {}).get(entity_id)
     if not isinstance(base_ent, dict):

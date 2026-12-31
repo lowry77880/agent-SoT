@@ -264,7 +264,10 @@ def prepare_and_gate_events(base_st, event_list, *, expected_head=None, expected
     sealed_list = []
     gov_eval_list = []
 
+    from .role_registry import validate_event_role
+    _mdoc_gate = _load_manifest_dict()
     for ev in event_list:
+        validate_event_role(ev.get("role"), base_st=base_st, mdoc=_mdoc_gate)
         checked_ev, gov_ev = enforce_principal_identity(ev, base_st, is_import=is_import)
         if preserve_sealed:
             s = checked_ev

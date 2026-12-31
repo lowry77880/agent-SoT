@@ -181,8 +181,7 @@ VALID_CREATION_RULES = frozenset({
     "human_governed_object",
 })
 
-_POLICY_ADMIN_ROLES = frozenset({"admin", "owner", "architect", "governance", "lead"})
-_REVIEWER_ADMIN_ROLES = frozenset({"admin", "reviewer"})
+from .role_registry import DEFAULT_POLICY_ADMIN_ROLES as _POLICY_ADMIN_ROLES, DEFAULT_REVIEWER_ADMIN_ROLES as _REVIEWER_ADMIN_ROLES
 _CLOSED_STATUSES = frozenset({"approved", "authoritative", "afc", "closed", "resolved", "verified", "issued", "baseline"})
 
 _GOVERNED_FREE_KEYS = {

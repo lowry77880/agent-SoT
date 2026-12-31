@@ -263,10 +263,9 @@ def apply_store_vocabulary(node, roles=None, layers=None, entity_kinds=None):
     if isinstance(node, dict):
         props = node.get("properties")
         if isinstance(props, dict):
-            for key, vocab in (("role", roles), ("layer", layers)):
-                spec = props.get(key)
-                if isinstance(spec, dict) and isinstance(spec.get("enum"), list):
-                    spec["enum"] = list(vocab)
+            spec_l = props.get("layer")
+            if isinstance(spec_l, dict) and isinstance(spec_l.get("enum"), list):
+                spec_l["enum"] = list(layers)
             if node.get("$id", "").endswith("entity.schema.json"):
                 kspec = props.get("kind")
                 if isinstance(kspec, dict) and isinstance(kspec.get("enum"), list):

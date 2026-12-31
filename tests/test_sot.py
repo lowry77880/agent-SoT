@@ -2486,15 +2486,12 @@ class TestHouseSoT(unittest.TestCase):
                 self.assertNotIn(term, raw_sch, f"schema --json leaked house term {term!r}")
 
             sch_doc = json.loads(raw_sch)
-            expected_roles = ["admin", "contributor", "reviewer", "observer", "system"]
             role_enums = [
-                t["inputSchema"]["properties"]["role"]["enum"]
+                t["name"]
                 for t in sch_doc["mcp_tools"]
                 if "enum" in t.get("inputSchema", {}).get("properties", {}).get("role", {})
             ]
-            self.assertTrue(role_enums, "expected MCP tools with role enum")
-            for enum in role_enums:
-                self.assertEqual(enum, expected_roles)
+            self.assertEqual(role_enums, [], f"MCP tools must not enumerate roles: {role_enums}")
 
             # Copied schemas (including prose descriptions) must also be free of residential terms
             for fname in os.listdir(os.path.join(d, "schemas")):
@@ -2584,7 +2581,7 @@ class TestHouseSoT(unittest.TestCase):
             caps = sch["store_capabilities"]
             self.assertIn("faa_reg", caps["requirement_layers"])
             self.assertIn("flight_director", caps["roles"])
-            self.assertIn("external_auditor", sch["mcp_tools"][0]["inputSchema"]["properties"]["role"]["enum"])
+            self.assertNotIn("enum", sch["mcp_tools"][0]["inputSchema"]["properties"]["role"])
             import sot as _sot
             from sot_pkg import core as _core
             perms = _core.store_permissions(root=d)

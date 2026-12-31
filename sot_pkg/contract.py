@@ -52,7 +52,7 @@ def build_event_payload_schemas():
 
 def build_mcp_tools():
     """Return MCP-compatible tool descriptors for all agent contract operations."""
-    role_prop = {"type": "string", "enum": store_roles(), "description": "Acting role (enforced by RBAC)."}
+    role_prop = {"type": "string", "minLength": 1, "description": "Acting role (validated against the store role registry and policy in the gate)."}
     status_prop = {"type": "string", "enum": STATUSES}
     sim_schema = {"type": "object", "description": "Simulate change-set patch (see schemas/simulate.schema.json)."}
     sim_path = os.path.join(_schema_dir(), "simulate.schema.json")

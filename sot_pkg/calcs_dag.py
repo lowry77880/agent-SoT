@@ -91,7 +91,7 @@ def select_inputs(snap, selectors, st=None, exclude_binding_id=None):
                 entry["aggregate"] = evaluate_set_aggregate(set_ents, sel, st=st)
             picked[f"set:{idx}:{norm['kind']}"] = entry
             continue
-        s = sel.get("selector", "*")
+        s = sel.get("selector") or sel.get("id") or sel.get("entity") or "*"
         fields = sel.get("fields")
         if s.startswith("calc:") or (st is not None and s in (st.get("bindings") or {})):
             if st is not None:
@@ -114,7 +114,7 @@ def select_inputs(snap, selectors, st=None, exclude_binding_id=None):
                   (s == "requirements" and e["kind"] == "requirement"))
             if not ok:
                 continue
-            picked[eid] = {f: _get_path(e, f) for f in fields} if fields else {"version": e["version"], "data": e["data"]}
+            picked[eid] = {f: (_get_path(e, f) if _get_path(e, f) is not None else (_get_path(e.get("data") or {}, f) if not str(f).startswith("data.") else None)) for f in fields} if fields else {"version": e["version"], "data": e["data"]}
             if e["kind"] == "requirement" and eid in snap["requirements"]:
                 picked[eid]["resolved_requirements"] = {
                     k: v["effective"] for k, v in snap["requirements"][eid]["parameters"].items()}

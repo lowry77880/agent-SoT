@@ -153,6 +153,8 @@ GOVERNED_READS_MCP_NAMES = frozenset(t["name"] for t in GOVERNED_READS_MCP_TOOLS
 
 def build_governed_reads_mcp_argv(name, a, role=None, actor=None):
     """Map a governed_reads MCP tool call to CLI argv."""
+    role = role or a.get("role")
+    actor = actor or a.get("actor")
     if name == "governed_resolve":
         argv = ["governed-reads", "resolve", str(a["entity_id"])]
         for k, flag in (("field", "--field"), ("read_mode", "--read-mode"), ("stage", "--stage"), ("operating_case", "--operating-case")):

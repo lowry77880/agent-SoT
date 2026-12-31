@@ -131,3 +131,45 @@ def convert_and_format_display_value(st, raw_val, raw_unit, target_unit=None, ta
         num_str = f"{val:.{int(target_prec)}f}" if (target_prec is not None and isinstance(val, (int, float))) else str(val)
         formatted = f"{num_str} {u}".strip() if u else num_str
     return val, u, formatted
+
+
+def absent_from_baseline_record(entity_id, baseline_id, bmeta=None, *, field=None, compact=False):
+    """Canonical absent-from-baseline record for post-baseline entities across all read surfaces."""
+    bm = bmeta if isinstance(bmeta, dict) else {}
+    mode = f"baseline:{baseline_id}"
+    reason = f"entity '{entity_id}' did not exist in baseline '{baseline_id}'"
+    gov_src = {"kind": "baseline", "id": baseline_id, "event_id": bm.get("event_id"), "seq": bm.get("event_seq")}
+    if field is not None:
+        res = {
+            "entity_id": entity_id,
+            "field": field,
+            "value": None,
+            "unit": None,
+            "exists_in_baseline": False,
+            "baseline_id": baseline_id,
+            "read_mode": mode,
+            "fact_version": None,
+            "governing_source": gov_src,
+            "fact_ref": None,
+            "status": "absent_from_baseline",
+            "statuses": ["absent_from_baseline"],
+            "root_causes": [{"kind": "absent_from_baseline", "id": entity_id, "baseline_id": baseline_id, "reason": reason}],
+            "pending_proposals": [],
+        }
+        return {k: res[k] for k in ("entity_id", "field", "value", "unit", "exists_in_baseline", "baseline_id", "read_mode", "status", "statuses", "root_causes")} if compact else res
+    return {
+        "id": entity_id,
+        "entity_id": entity_id,
+        "exists_in_baseline": False,
+        "baseline_id": baseline_id,
+        "read_mode": mode,
+        "status": "absent_from_baseline",
+        "inline_status": "absent_from_baseline",
+        "inline_statuses": ["absent_from_baseline"],
+        "governing_source": gov_src,
+        "data": {},
+        "governed_fields": {},
+        "pending_proposals_count": 0,
+        "pending_proposals": {},
+        "reason": reason,
+    }

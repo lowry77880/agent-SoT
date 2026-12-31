@@ -25,7 +25,7 @@ __all__ = [
 ]
 
 DEFAULT_POLICY_SUBJECT = "policy.authority"
-DEFAULT_POLICY_ADMIN_ROLES = frozenset({"owner", "architect", "governance", "admin", "lead"})
+from .role_registry import DEFAULT_POLICY_ADMIN_ROLES
 
 _DEFAULT_SOURCE_TRUST_TIERS = (
     "regulator",

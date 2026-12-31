@@ -123,6 +123,11 @@ def context_pack(subject, budget=2000, depth=2, max_events=8, st=None, since=Non
         st, _smeta = scoped_state(st, role=role)
         _redacted_nodes = _smeta["redacted_nodes"]
         _redacted_fields = _smeta["redacted_fields"]
+    if str(st.get("_read_mode") or "").startswith("baseline:") and subject not in (st.get("entities") or {}) and subject not in (st.get("bindings") or {}) and subject not in (st.get("views") or {}):
+        from .governed_reads_envelope import absent_from_baseline_record
+        _bid = str(st["_read_mode"])[len("baseline:"):]
+        _head_ev, _log_head = state_head(st)[:2]
+        return {"op": "context-pack", "subject": subject, "budget_tokens": budget, "head_event": _head_ev, "log_head": _log_head, "read_mode": st["_read_mode"], "exists_in_baseline": False, "status": "absent_from_baseline", "subject_record": absent_from_baseline_record(subject, _bid), "leases": [], "open_issues": [], "nodes": [], "events": [], "truncation": {}}
     g = lineage(subject, depth=depth, direction="both", include_events=False, st=st)
     head_event, log_head = state_head(st)[:2]
     node_ids = set(g["nodes"])

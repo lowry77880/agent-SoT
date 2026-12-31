@@ -88,6 +88,7 @@ PERMISSIONS = {
     "inspector":            {"discover", "read", "propose", "view", "verify"},
     "code_official":        {"discover", "read", "propose", "view", "verify", "promote"},
     "admin":                {"discover", "read", "propose", "bind-calc", "view", "verify", "promote"},
+    "approver":             {"discover", "read", "propose", "view", "verify", "promote"},
     "contributor":          {"discover", "read", "propose", "bind-calc", "view"},
     "reviewer":             {"discover", "read", "propose", "view", "verify"},
     "observer":             {"discover", "read", "view"},
@@ -107,7 +108,11 @@ class SchemaValidationError(SotError):
     def __init__(self, schema_name, violations):
         self.schema_name = schema_name
         self.violations = violations
-        super().__init__(f"{schema_name}: {len(violations)} schema violation(s)")
+        first = violations[0] if violations else {}
+        path = first.get("path") or ""
+        hint = first.get("hint") or first.get("expected") or ""
+        detail = f" at {path}: {hint}" if path else ""
+        super().__init__(f"{schema_name}: {len(violations)} schema violation(s){detail}")
 
 
 class HeadConflictError(SotError):
@@ -925,19 +930,9 @@ def _manifest_for(root=None):
 
 
 def store_roles(include_system=True, root=None):
-    """Single shared lookup for valid roles in this store (manifest -> generic defaults)."""
-    m = _manifest_for(root)
-    raw = m.get("roles")
-    base = [r for r in raw if isinstance(r, str) and r] if isinstance(raw, list) and raw else list(GENERIC_ROLES)
-    out = []
-    for r in base:
-        if r == "system" and not include_system:
-            continue
-        if r not in out:
-            out.append(r)
-    if include_system and "system" not in out:
-        out.append("system")
-    return out
+    """Single shared lookup for valid roles in this store (delegates to role_registry)."""
+    from .role_registry import registered_roles
+    return registered_roles(mdoc=_manifest_for(root), include_system=include_system)
 
 
 def store_permissions(root=None):
