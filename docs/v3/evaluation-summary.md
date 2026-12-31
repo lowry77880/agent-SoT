@@ -146,4 +146,36 @@ Remaining limits:
 - Arc segments in pipe-route clash checks use padded chord capsules (conservative by <1 mm near tangency rather than exact torus intersection).
 - Slice 1 covers frames, equipment primitive shapes, nozzles, pipe routes, reserved zones, four deterministic checks, opt-in migration, and stamped Plan/Iso SVG+table views; inline valves/fittings, structural members, supports, operator access zones, hazardous-area separation, and CFD/FEA/pipe-stress geometry bindings are deferred to later slices.
 
+## Governed Reads (v3.2.0)
+
+Governed reads (`§3.12`, `INV-23`) underwent two independent blind evaluation runs across physical engineering multi-store workflows (live governed stores, legacy `v3.1.0` store migration, and handover-frozen stores) exercised through both the CLI and MCP stdio server, followed by a final hardening pass and non-blind regression verification.
+
+### Blind Evaluation Results
+
+- **Blind Run 1 (`9344037`):** **FAIL** — must-reject 8/15 (53.3%), overall events 18/31 (58.1%), checkpoints 1/6, `validate --strict` FAIL on the primary store (clean on the other two). Exposed missing enforcement and surfacing around read-mode gating on unmigrated stores, strict validation on governed-reads metadata, acceptance conflict handling, and compact/envelope parity.
+- **Blind Run 2 (`50e4e40`, after Fix Round 1):** **FAIL** — must-reject 13/19 (68.4%), overall events 18/30 (60.0%), checkpoints 1/6; `validate --strict` 3/3 clean (PASS), CLI/MCP read parity and read-only checkpoint integrity PASS. Nearly every missed event traced back to one structural bug: the `approver` role was missing from duplicated role enum lists in `schemas/event.schema.json` and MCP tool schemas, causing `approver` writes to fail `GATE.schema_validation_failed` before governed-reads rules ran. Two secondary bugs also surfaced: `--read-mode baseline:<id>` fell back to live `@head` for entities created after the baseline, and field-scoped calculation bindings against named input sets did not flip `suspect`/`freshness` when a selected field's governing value changed.
+
+### Final Hardening Pass & Non-Blind Regression Verification
+
+Under the stopping rule, no third blind run was executed. The final hardening pass (`b371d5b`) addressed every diagnosed defect structurally:
+
+- **Single role registry (`sot_pkg/role_registry.py`):** Removed hard-coded role `enum` lists from `schemas/event.schema.json` and MCP tool schemas; routed all role lookups and commit-gate role validation (`GATE.unknown_role`) through one canonical registry plus store policy (`governed_reads.acceptor_roles`), and ensured MCP governed-reads handlers forward `role`/`actor` arguments cleanly.
+- **Explicit post-baseline entity absence:** `--read-mode baseline:<id>` now returns a structured `absent_from_baseline` record (`exists_in_baseline: false`, empty `data`) across CLI `read`, `governed-reads resolve`, `context-pack`, `query`, and MCP `read`/`governed_resolve` instead of falling back to live `@head`.
+- **Field-scoped and whole-entity calculation bindings:** Selector resolution and `data.<field>` hashing now support both `{"id": ..., "fields": [...]}` and `{"selector": ..., "fields": [...]}` forms so governed changes to selected fields mark dependent bindings `suspect`/`not_current` while changes to unselected fields on the same entity do not trigger.
+- **Legacy migration baseline deduplication:** Replaying `governed_reads.migrated` now skips duplicate baseline-inferred acceptances when an earlier `baseline.signed` event already recorded that baseline's acceptance, preventing spurious `conflicted` fields on migrated `v3.1.0` stores.
+- **CLI/MCP polish:** Schema failures on CLI and MCP `propose` name the offending field path(s), and CLI `read --principal-token` derives the acting role from the token-bound principal when `--role` is omitted.
+
+**Post-hardening regression re-runs (explicitly non-blind, `b371d5b`):** Re-running both evaluation suites through the public CLI and MCP after hardening scored **15/15 must-reject, 31/31 overall events, 6/6 checkpoints, 3/3 `validate --strict` clean** on the Run 1 suite and **19/19 must-reject steps, 30/30 overall events, 6/6 checkpoints, 3/3 `validate --strict` clean** on the Run 2 suite. Because both suites and keys had already been inspected, these results confirm regression fixes rather than blind generalization.
+
+### Key Lesson
+
+Duplicated configuration lists (role enums maintained separately in JSON schemas, MCP tool definitions, and store defaults) and integration seams between CLI, MCP, commit gate, and replay were the primary source of blind-run failures—not the underlying governed-reads state model. Eliminating duplicated lists in favor of a single registry and exercising every spec role through both CLI and MCP contract tests closed the failure class structurally.
+
+### Remaining Limits
+
+- Neither the final hardening pass nor the migration baseline-deduplication fix has been verified by a third independent blind run; the 100% re-run scores above are non-blind regression checks.
+- Passing `--input-set @head` to `bind-calc` currently raises `KeyError: '@head'` (bindings should target a named input set created via `input_set.defined`); logged to the backlog.
+- Normalization of `unit: null` alongside typed quantity dictionaries remains in the backlog.
+
 Scenario-level test material and detailed evaluation reports are kept in a separate development repository.
+
