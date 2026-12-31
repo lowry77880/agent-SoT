@@ -904,7 +904,7 @@ class TestHouseSoT(unittest.TestCase):
         self.assertIn("checkpoint", tool_names)
         for tname in ("lease", "release", "export-bundle", "import-bundle", "export-delta", "import-delta", "lineage"):
             self.assertIn(tname, tool_names)
-        self.assertEqual(len(tool_names), 35)
+        self.assertEqual(len(tool_names), 36)
 
         # 2. Exercise snapshot, checkpoint (verify + rotate), sot://checkpoints read & subscription over stdio MCP
         with tempfile.TemporaryDirectory() as td:
@@ -1305,7 +1305,7 @@ class TestHouseSoT(unittest.TestCase):
         body = json.loads(r["result"]["contents"][0]["text"])
         self.assertLessEqual(body["estimated_tokens"], 800)
         self.assertIn("sot://context-pack/{subject}{?budget,depth,since}", sot.get_schema_contract()["mcp_surface"]["resourceTemplates"])
-        self.assertEqual(len(sot.get_schema_contract()["mcp_tools"]), 35)
+        self.assertEqual(len(sot.get_schema_contract()["mcp_tools"]), 36)
 
     def test_remote_http_delta_pull_push(self):
         import re
@@ -1521,7 +1521,7 @@ class TestHouseSoT(unittest.TestCase):
                                            {"jsonrpc": "2.0", "method": "notifications/initialized"},
                                            {"jsonrpc": "2.0", "id": 4, "method": "resources/subscribe", "params": {"uri": "sot://leases"}}],
                                     sid=sid, token="s3cret")
-                self.assertEqual((st, len(batch), len(batch[0]["result"]["tools"])), (200, 2, 35))
+                self.assertEqual((st, len(batch), len(batch[0]["result"]["tools"])), (200, 2, 36))
                 # Second agent session subscribes and listens on SSE
                 _, _, sid2 = post(port, init, token="s3cret")
                 post(port, {"jsonrpc": "2.0", "id": 5, "method": "resources/subscribe", "params": {"uri": "sot://leases"}}, sid=sid2, token="s3cret")

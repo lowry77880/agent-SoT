@@ -1970,8 +1970,8 @@ def compute_suspect_items(st, eval_time=None):
 
     from .temporal import compute_temporal_and_calibration_suspects; from .vv import verification_suspect_items
     items.extend(compute_temporal_and_calibration_suspects(st)); items.extend(verification_suspect_items(st, eval_time=eval_time))
-    from .artifacts import artifact_change_suspect_items
-    items.extend(artifact_change_suspect_items(st))
+    from .artifacts import artifact_change_suspect_items; from .review import compute_issued_downstream_suspect_items
+    items.extend(artifact_change_suspect_items(st)); items.extend(compute_issued_downstream_suspect_items(st))
     return items
 
 

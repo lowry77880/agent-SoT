@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A central, agent-optimized, domain-neutral source of truth (SoT) data architecture for hard-science and engineering work. The house design and construction store (`fixtures/brenham-house/`) is only one test case and supplies most of the examples below: a high-performance single-family house of about 3,500 sq ft, single-story, in a hot-humid climate (Washington County, TX, IECC Climate Zone 2A). `python3 sot.py init` creates a clean store for any domain.
+A central, agent-optimized, domain-neutral source of truth (SoT) data architecture for hard-science and physical engineering work. The house design and construction store (`fixtures/brenham-house/`) is only one test case and supplies most of the examples below: a high-performance single-family house of about 3,500 sq ft, single-story, in a hot-humid climate (Washington County, TX, IECC Climate Zone 2A). `python3 sot.py init` creates a clean store for any domain.
 
 The design goal is that an agent in any role (in the house test case: architect, structural engineer, energy modeler, homeowner, general contractor, inspector) can join with no prior context and, in one or two reads, learn what exists, what is settled, what is stale, and what it is allowed to do. It should be able to do this without parsing a monolith or an opaque CAD binary.
 
@@ -44,6 +44,19 @@ The status vocabulary is **`Preliminary` → `Calculated` → `Verified`**. Prov
 - **Verified**: checked by a role that holds the `verify` permission (in the house test case: architect, structural engineer, inspector, code official). The CLI refuses `Verified` from other roles.
 
 Every status is carried by the event that set it, so the status history can be reconstructed from the log. Code-derived requirement layers stay `Preliminary` until the governing code edition and the cited text have been checked against primary sources.
+
+### Deliverable review chain and assumption review queue (FR-29)
+
+Physical engineering deliverables (calculation bindings and design/domain entities) carry an orthogonal review lifecycle enforced through the single commit gate (`sot_pkg/review.py`, `sot_pkg/review_queue.py`, `sot_pkg/cli_review.py`):
+
+**`Draft` → `Checked` → `Issued for Review` → `Approved` → `Issued` (`IFD` or `IFC`)**
+
+- **Originators:** Everyone who authored content on the deliverable since its last `Approved` version.
+- **`Checked` (`review.checked`):** A non-originator agent or human records `pass` or `return_with_comments` with a written basis explaining what was independently re-derived. Any subsequent content edit automatically drops the deliverable back to `Draft`.
+- **`Issued for Review` (`review.issued_for_review`):** Enforces the store's automatic completeness gate: no open `missing_input` in scope, every field-level and list assumption accepted (non-stale), requirements traced where the project defines them, and no open field conflict.
+- **Assumption review queue (`review.assumption_dispositioned`):** Each assumption can be `accepted` or `returned` for a source with a written basis by a token-bound non-originator human reviewer. Returned or edited (stale) assumptions continue to block `Issued for Review`.
+- **`Approved` (`review.approved`):** Requires two distinct token-bound human sign-offs in order—first a human checker (`--stage checker`), then a different human approver (`--stage approver`). Neither may be an originator.
+- **`Issued` (`review.issued` + `baseline.created`):** A token-bound human issues the approved deliverable as `IFD` or `IFC`, atomically creating or extending an enforcing baseline. Post-issue edits require an approved `change_request`, reset the deliverable to `Draft`, and flag downstream dependents as suspect via `compute_suspect_items`.
 
 ## 4. Named input sets
 

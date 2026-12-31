@@ -64,7 +64,7 @@ EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requireme
                "input_set.defined", "input_set.promoted", "calc.bound", "calc.run_recorded", "calc.retired",
                "view.defined", "view.updated", "status.changed", "decision.recorded",
                "issue.raised", "issue.resolved", "checkpoint.sealed",
-               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined", "calibration.drift_discovered", "policy.updated", "vv.recorded", "principal.revoked", "conflict.resolved", "store.governance_enabled", "reference.recorded"]
+               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined", "calibration.drift_discovered", "policy.updated", "vv.recorded", "principal.revoked", "conflict.resolved", "store.governance_enabled", "reference.recorded", "review.checked", "review.issued_for_review", "review.approved", "review.issued", "review.assumption_dispositioned"]
 BUILTIN_RENDERERS = ["agent_brief", "requirements", "status_board",
                      "assumptions", "schedule", "staleness",
                      "traceability", "suspect", "changes", "baselines", "authority", "waivers"]
@@ -702,8 +702,10 @@ def apply_event(st, ev):
     elif t == "conflict.resolved": from .gov_conflicts import apply_conflict_resolved_event; apply_conflict_resolved_event(st, ev)
     elif t == "store.governance_enabled": st["governance_enabled"], st["governance_enabled_event"] = True, ev.get("event_id")
     elif t == "reference.recorded": from .missing_inputs import apply_reference_recorded_event; apply_reference_recorded_event(st, ev)
+    elif t.startswith("review."): from .review import apply_review_event; apply_review_event(st, ev)
     else:
         st["errors"].append(f"{ev.get('event_id')}: unknown event type {t}")
+    if t in ("entity.revised", "calc.bound", "calc.run_recorded") and st.get("review_state"): from .review import on_content_event; on_content_event(st, ev)
     st["event_count"] = st.get("event_count", 0) + 1
     st["head_event_id"] = ev.get("event_id")
     st["head_hash"] = ev.get("hash")
@@ -750,7 +752,7 @@ def compute_state_hash(st):
         "views": st.get("views", {}),
         "issues": st.get("issues", []),
     }
-    for _mk in ("baselines", "approvals", "confirmations", "waivers", "units", "calibration_drifts", "references"):
+    for _mk in ("baselines", "approvals", "confirmations", "waivers", "units", "calibration_drifts", "references", "review_state"):
         if st.get(_mk):
             materialized[_mk] = st[_mk]
     return sha(materialized)

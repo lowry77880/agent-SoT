@@ -596,6 +596,7 @@ def build_mcp_tools():
              "rationale": {"type": "string"}, "dry_run": {"type": "boolean", "default": False}}}},
         *__import__("sot_pkg.cli_lifecycle", fromlist=["build_lifecycle_mcp_tools"]).build_lifecycle_mcp_tools(role_prop),
         *__import__("sot_pkg.cli_artifacts", fromlist=["artifact_mcp_tools"]).artifact_mcp_tools(),
+        *__import__("sot_pkg.cli_review", fromlist=["build_review_mcp_tools"]).build_review_mcp_tools(role_prop),
     ]
 
 

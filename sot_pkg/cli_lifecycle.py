@@ -512,3 +512,5 @@ def run_v2_precommit_checks(base_st, sealed_list, mdoc=None):
     if cal_errs:
         subj = cal_errs[0].get("subject") or (sealed_list[0].get("subject") if sealed_list else "unknown")
         raise CalibrationError(subj, cal_errs)
+    from .review import check_review_events
+    check_review_events(base_st, sealed_list, mdoc=mdoc)

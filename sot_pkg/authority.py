@@ -39,7 +39,6 @@ __all__ = [
     "evaluate_authority_table",
 ]
 
-# Complete set of event types from schemas/event.schema.json (28)
 SCHEMA_EVENT_TYPES = (
     "project.defined",
     "entity.created",
@@ -69,10 +68,10 @@ SCHEMA_EVENT_TYPES = (
     "principal.revoked",
     "conflict.resolved",
     "store.governance_enabled",
-    "reference.recorded",
+    "reference.recorded", "review.checked", "review.issued_for_review",
+    "review.approved", "review.issued", "review.assumption_dispositioned",
 )
 
-# Complete set of entity kinds from schemas/entity.schema.json (17)
 SCHEMA_ENTITY_KINDS = (
     "project",
     "site",
@@ -118,7 +117,8 @@ STORE_SCOPED_EVENTS = frozenset({
     "view.defined",
     "view.updated",
     "unit.defined",
-    "reference.recorded",
+    "reference.recorded", "review.checked", "review.issued_for_review",
+    "review.approved", "review.issued", "review.assumption_dispositioned",
 })
 
 ENTITY_SCOPED_EVENTS = frozenset(SCHEMA_EVENT_TYPES) - STORE_SCOPED_EVENTS
@@ -198,7 +198,6 @@ def is_store_governed(st):
     """Return True iff governed mode has been explicitly latched in the hash-chained store state."""
     return bool(isinstance(st, dict) and st.get("governance_enabled") is True)
 
-
 def _rule(
     *,
     principal="any",
@@ -225,11 +224,9 @@ def _rule(
         "governed_store_only": bool(governed_store_only),
     }
 
-
 def _build_authority_table():
     tbl = {}
 
-    # 1. Store-scoped events (15 entries)
     tbl[("store.governance_enabled", "store")] = _rule(
         principal="any",
         roles=_POLICY_ADMIN_ROLES,
@@ -276,8 +273,10 @@ def _build_authority_table():
         roles=_REVIEWER_ADMIN_ROLES,
         governed_store_only=True,
     )
-    for et in ("calc.bound", "calc.run_recorded", "calc.retired", "view.defined", "view.updated", "unit.defined", "reference.recorded"):
+    for et in ("calc.bound", "calc.run_recorded", "calc.retired", "view.defined", "view.updated", "unit.defined", "reference.recorded", "review.checked", "review.issued_for_review"):
         tbl[(et, "store")] = _rule(principal="any")
+    for et in ("review.approved", "review.issued", "review.assumption_dispositioned"):
+        tbl[(et, "store")] = _rule(principal="token_bound_human")
 
     # 2. Policy authority approval target (1 entry)
     tbl[("approval.recorded", "policy.authority")] = _rule(

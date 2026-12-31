@@ -58,7 +58,12 @@
         "principal.revoked",
         "conflict.resolved",
         "store.governance_enabled",
-        "reference.recorded"
+        "reference.recorded",
+        "review.checked",
+        "review.issued_for_review",
+        "review.approved",
+        "review.issued",
+        "review.assumption_dispositioned"
       ]
     },
     "subject": {

@@ -334,6 +334,8 @@ def _tool_args_to_argv(name, args):
         from .cli_artifacts import dispatch_artifact_mcp_tool
         _art = dispatch_artifact_mcp_tool(name, a)
         if _art is not None: return _art
+        from .cli_review import build_review_mcp_argv; _rev = build_review_mcp_argv(name, a, _add_opt)
+        if _rev is not None: return _rev
         from .cli_lifecycle import build_lifecycle_mcp_argv; return build_lifecycle_mcp_argv(name, a, _add_opt)
     return argv
 

@@ -273,6 +273,8 @@ def build_handover_brief(st, scope=None, phase=None):
         or _in_scope(m["subject"], ents.get(m["subject"], {}), scope)
         or any(scope.lower() in s.lower() for s in (m.get("affected_scope") or []))
     ]
+    from .review import build_review_queue
+    review_queue = build_review_queue(st)
     return {
         "scope": scope or "full_project",
         "phase": phase,
@@ -286,6 +288,7 @@ def build_handover_brief(st, scope=None, phase=None):
         "rejected_alternatives": rejected,
         "interface_boundaries": interfaces,
         "subsystem_maturity": maturity,
+        "review_queue": review_queue,
         "source_drilldown": {
             "command": "sot.py source <entity-or-doc> [--page N]",
             "guidance": "This store is a governed index over source documents. When a store summary lacks detail, run 'sot.py source <entity-or-doc> [--page N]' to read the cited source page directly (reads are logged).",
@@ -337,4 +340,17 @@ def render_handover_markdown(brief):
     sd = brief.get("source_drilldown")
     if isinstance(sd, dict):
         L += ["", "## 10. Source Document Drilldown", f"- {sd.get('guidance')} (command: `{sd.get('command')}`)"]
+    rq = brief.get("review_queue")
+    if isinstance(rq, dict):
+        rqs = rq.get("summary") or {}
+        L += [
+            "",
+            f"## 11. Deliverable Review & Assumption Queue (pending assumptions: {rqs.get('pending_assumptions', 0)}, awaiting check: {rqs.get('awaiting_check', 0)}, awaiting human approval: {rqs.get('awaiting_checker_approval', 0) + rqs.get('awaiting_approver_approval', 0)})",
+        ]
+        for a in (rq.get("pending_assumptions") or []):
+            L.append(f"- [assumption:{a['state']}] `{a['subject']}.{a['key']}` = {a['value']!r} ({a.get('rationale') or ''})")
+        for d in (rq.get("deliverables_awaiting_checker_approval") or []):
+            L.append(f"- [awaiting_checker] `{d['subject']}` ({d['kind']} v{d['version']})")
+        for d in (rq.get("deliverables_awaiting_approver_approval") or []):
+            L.append(f"- [awaiting_approver] `{d['subject']}` ({d['kind']} v{d['version']}, checker={d.get('checker_approved_by')})")
     return "\n".join(L)

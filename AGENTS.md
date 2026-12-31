@@ -1,6 +1,6 @@
 # AGENTS.md — Coding Agent Guide for agent-SoT
 
-**agent-SoT** is a zero-dependency, event-sourced engineering Source of Truth for multi-agent and human workflows.
+**agent-SoT** is a zero-dependency, event-sourced physical engineering Source of Truth for multi-agent and human workflows.
 
 > This file is a guide for coding agents working on the agent-SoT repository itself. The store does not generate it. Agents using a store orient through that store's `manifest.json`, `discover --json`, `context-pack`, and the `may-write` preflight.
 
@@ -37,4 +37,5 @@ Invariants are enforced by tests and CI; follow the failure message when one is 
 ## Pointers
 
 - Preflight before writing to a store: `python3 sot.py may-write <subject[.field]> --role <role>`
+- Deliverable review & assumption queue: `python3 sot.py review queue --json`
 - v2 RFC: `docs/design/v2-proposal.md` · Known gaps: `docs/known-gaps.md` · Changelog: `CHANGELOG.md`
