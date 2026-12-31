@@ -41,7 +41,11 @@ def _content(data, requirement=False):
     if not isinstance(data, dict):
         return {}
     skip = CONTROL | ({"verification"} if requirement else set())
-    return {k: v for k, v in data.items() if k not in skip}
+    out = {k: v for k, v in data.items() if k not in skip}
+    if requirement and isinstance(out.get("clause_pointer"), dict):
+        cp = out["clause_pointer"]
+        out["clause_pointer"] = {"doc_id": cp.get("doc_id"), "quote_sha256": cp.get("quote_sha256")}
+    return out
 
 
 def authors(e, requirement=False):

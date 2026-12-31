@@ -4,10 +4,12 @@ import copy
 V3_EVENT_TYPES = (
     "requirement.agreed",
     "requirement.deleted",
+    "requirement.clause_moved",
     "baseline.signed",
     "fact.merged",
     "source.diff_recorded",
     "source.section_dispositioned",
+    "source.uncovered_change_dispositioned",
 )
 
 V3_ENTITY_KINDS = (
@@ -22,6 +24,7 @@ V3_STORE_SCOPED_EVENTS = frozenset({
     "fact.merged",
     "source.diff_recorded",
     "source.section_dispositioned",
+    "source.uncovered_change_dispositioned",
 })
 
 V3_DEFAULT_LAYERS = [
@@ -59,9 +62,11 @@ def extend_v3_authority_table(tbl, make_rule, all_scopes):
     tbl[("fact.merged", "store")] = make_rule(principal="any")
     tbl[("source.diff_recorded", "store")] = make_rule(principal="any")
     tbl[("source.section_dispositioned", "store")] = make_rule(principal="token_bound_human")
+    tbl[("source.uncovered_change_dispositioned", "store")] = make_rule(principal="any")
     for kind in all_scopes:
         tbl[("requirement.agreed", kind)] = make_rule(principal="token_bound_human")
         tbl[("requirement.deleted", kind)] = make_rule(principal="token_bound_human")
+        tbl[("requirement.clause_moved", kind)] = make_rule(principal="any")
 
 
 def _prov(ev):
@@ -193,6 +198,43 @@ def apply_v3_event(st, ev):
         })
         return True
 
+    if t == "requirement.clause_moved":
+        ent = st.get("entities", {}).get(sid)
+        if not ent or ent.get("kind") != "requirement":
+            st["errors"].append(f"{ev.get('event_id')}: requirement.clause_moved targets unknown requirement '{sid}'")
+            return True
+        ucp = p.get("clause_pointer") or p.get("updated_clause_pointer")
+        if not isinstance(ucp, dict):
+            st["errors"].append(f"{ev.get('event_id')}: requirement.clause_moved missing clause_pointer")
+            return True
+        ent.setdefault("data", {})["clause_pointer"] = copy.deepcopy(ucp)
+        ent["history"].append(ev["event_id"])
+        return True
+
+    if t == "source.uncovered_change_dispositioned":
+        cid = str(p.get("change_id") or "").strip()
+        disp = str(p.get("disposition") or "").strip()
+        doc_id = p.get("doc_id") or sid
+        entry = {
+            "change_id": cid,
+            "doc_id": doc_id,
+            "from_rev": p.get("from_rev"),
+            "to_rev": p.get("to_rev"),
+            "disposition": disp,
+            "req_id": p.get("req_id"),
+            "status": "dispositioned",
+            "actor": ev.get("actor"),
+            "role": ev.get("role"),
+            "timestamp": ev.get("timestamp"),
+            "rationale": ev.get("rationale"),
+            "event_id": ev.get("event_id"),
+        }
+        st.setdefault("uncovered_change_dispositions", {})[cid] = entry
+        uc_map = st.setdefault("uncovered_changes", {})
+        if cid in uc_map:
+            uc_map[cid] = {**uc_map[cid], **entry}
+        return True
+
     if t == "source.section_dispositioned":
         doc_id = p.get("doc_id") or sid
         rev = str(p.get("revision") or "").strip()
@@ -214,6 +256,8 @@ def apply_v3_event(st, ev):
             "doc_id": p.get("doc_id") or sid,
             "from_rev": p.get("from_rev"),
             "to_rev": p.get("to_rev"),
+            "clause_changes": copy.deepcopy(p.get("clause_changes") or []),
+            "uncovered_changes": copy.deepcopy(p.get("uncovered_changes") or []),
             "changed_requirements": copy.deepcopy(p.get("changed_requirements") or []),
             "deleted_clauses": copy.deepcopy(p.get("deleted_clauses") or []),
             "uncovered_clauses": copy.deepcopy(p.get("uncovered_clauses") or []),
@@ -226,6 +270,23 @@ def apply_v3_event(st, ev):
             "actor": ev.get("actor"),
         }
         st.setdefault("source_diffs", []).append(rec)
+        uc_map = st.setdefault("uncovered_changes", {})
+        disps = st.get("uncovered_change_dispositions") or {}
+        for uc in rec["uncovered_changes"]:
+            if not isinstance(uc, dict) or not uc.get("change_id"):
+                continue
+            cid = uc["change_id"]
+            if cid in disps:
+                uc_map[cid] = {**copy.deepcopy(uc), **copy.deepcopy(disps[cid]), "status": "dispositioned"}
+            else:
+                uc_map[cid] = {
+                    **copy.deepcopy(uc),
+                    "doc_id": uc.get("doc_id") or rec["doc_id"],
+                    "from_rev": uc.get("from_rev") or rec["from_rev"],
+                    "to_rev": uc.get("to_rev") or rec["to_rev"],
+                    "status": "open",
+                    "diff_event_id": ev["event_id"],
+                }
         # Apply flags to affected requirements & selective suspect markers on bound proofs
         ents = st.get("entities", {})
         for ch in rec["changed_requirements"]:

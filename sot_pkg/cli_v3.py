@@ -50,6 +50,8 @@ def cmd_source_register(a):
         "bytes": nbytes,
         "page_count": parsed["page_count"],
         "sections": sections,
+        "clause_count": len(parsed["clauses"]),
+        "clauses": parsed["clauses"],
         "evidence_id": ev_id,
     }
     events = []
@@ -123,6 +125,7 @@ def cmd_source_register(a):
         "bytes": nbytes,
         "page_count": parsed["page_count"],
         "sections": sections,
+        "clause_count": len(parsed["clauses"]),
         "events": [e["event_id"] for e in sealed],
     })
     return 0
@@ -147,6 +150,8 @@ def cmd_source_diff(a):
                 "doc_id": a.doc_id,
                 "from_rev": str(a.from_rev),
                 "to_rev": str(a.to_rev),
+                "clause_changes": rep["clause_changes"],
+                "uncovered_changes": rep["uncovered_changes"],
                 "changed_requirements": rep["changed_requirements"],
                 "deleted_clauses": rep["deleted_clauses"],
                 "uncovered_clauses": rep["uncovered_clauses"],
@@ -160,6 +165,37 @@ def cmd_source_diff(a):
         sealed = commit_events_locked([ev], dry_run=a.dry_run)
         rep["recorded_event_id"] = sealed[0]["event_id"]
     _out(rep)
+    return 0
+
+
+def cmd_source_disposition_change(a):
+    """Record agent/human disposition for an uncovered_change item from source diff."""
+    ev = {
+        "type": "source.uncovered_change_dispositioned",
+        "subject": a.doc_id,
+        "role": a.role,
+        "actor": a.actor or a.role,
+        "rationale": a.rationale,
+        "status": "Preliminary",
+        "evidence": [{"kind": "statement", "ref": f"{a.doc_id}:{a.change_id}"}],
+        "payload": {
+            "doc_id": a.doc_id,
+            "change_id": a.change_id,
+            "disposition": a.disposition,
+            **({"req_id": a.req_id} if a.req_id else {}),
+            **({"from_rev": str(a.from_rev)} if a.from_rev else {}),
+            **({"to_rev": str(a.to_rev)} if a.to_rev else {}),
+        },
+    }
+    sealed = commit_events_locked([ev], dry_run=a.dry_run)
+    _out({
+        "ok": True,
+        "event_id": sealed[0]["event_id"],
+        "doc_id": a.doc_id,
+        "change_id": a.change_id,
+        "disposition": a.disposition,
+        **({"req_id": a.req_id} if a.req_id else {}),
+    })
     return 0
 
 
@@ -408,6 +444,7 @@ def maybe_dispatch_v3(argv):
     key = (verb, sub)
     if key not in (
         ("source", "register"), ("source", "diff"), ("source", "disposition"),
+        ("source", "disposition-change"),
         ("view", "render-v3"), ("view", "verify-stamp"), ("baseline", "sign"),
     ):
         return None
@@ -435,6 +472,21 @@ def maybe_dispatch_v3(argv):
         ap.add_argument("--dry-run", action="store_true")
         ap.add_argument("--json", action="store_true", default=True)
         fn = cmd_source_diff
+    elif key == ("source", "disposition-change"):
+        ap.add_argument("doc_id")
+        ap.add_argument("--change-id", required=True)
+        ap.add_argument(
+            "--disposition", required=True,
+            choices=["new_requirement", "propose_tombstone", "no_obligation", "linked_existing_requirement"],
+        )
+        ap.add_argument("--req-id")
+        ap.add_argument("--from-rev")
+        ap.add_argument("--to-rev")
+        ap.add_argument("--role", required=True)
+        ap.add_argument("--actor")
+        ap.add_argument("--rationale", required=True)
+        ap.add_argument("--dry-run", action="store_true")
+        fn = cmd_source_disposition_change
     elif key == ("source", "disposition"):
         ap.add_argument("doc_id")
         ap.add_argument("--rev", required=True)

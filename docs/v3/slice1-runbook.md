@@ -68,13 +68,15 @@ python3 sot.py --root /tmp/agent-sot-toy source diff document.toy-coverage \
   --record --role contributor
 ```
 
-Omit `--record` and `--role` for a read-only dry diff report. The JSON output reports:
-- `changed_requirements[]` — requirements on substantively/quantitatively modified clauses (`flag: "source_changed"`), including unit-normalized value/unit changes (`unit_change`, `numerically_equivalent`, `normalized_before`, `normalized_after`) and modal/negation shifts
-- `moved_clauses[]` — identical obligations relocated to a new section/page (`substantive: false`; `--record` updates `clause_pointer` automatically and does NOT mark proofs `suspect`)
-- `cosmetic_edits[]` — non-substantive rewords (`classification: "reword"` when numbers, units, modal verbs, and negations are unchanged; do NOT flip proofs to `suspect`)
+Omit `--record` and `--role` for a read-only dry diff report. `source register` segments the entire source (prose sentences/paragraphs and table rows/cells) into a fact-once clause registry stored on the document revision (`clause_count`), and `source diff` aligns **all** clauses between revisions so no text change can ever go silent. The JSON output reports:
+- `clause_changes[]` — complete whole-document ledger of every non-exact clause alignment (`moved`, `modified`, `deleted`, `added`) with deterministic `change_id` and `citing_requirements[]`
+- `uncovered_changes[]` — every changed clause touching no citing requirement (added, deleted, modified, or moved; `flag: "uncovered_change"`). Open `uncovered_change` items block `requirements_baseline` until dispositioned through the gate
+- `changed_requirements[]` — requirements on substantively modified clauses (`flag: "source_changed"`), including governed unit-table conversions across all supported dimensions (`unit_change_equivalent` stays on the same requirement, never a deletion) and changes to numbers, number words (`five-stage` -> `six-stage`), units, modal verbs, negations, comparison words, or table cells
+- `moved_clauses[]` — identical obligations relocated to a new section/page (`substantive: false`; `--record` updates `clause_pointer` automatically without staling or suspecting `vv.recorded` proofs)
+- `cosmetic_edits[]` — pure prose rewords (`classification: "reword"`, only when all numbers, number words, units, modals, negations, and comparison words are identical; never applied to table cells; do NOT flip proofs to `suspect`)
 - `deleted_clauses[]` — requirements whose Rev A clause was removed (`action: "propose_requirement_deleted"`, never auto-deleted)
 - `uncovered_clauses[]` — newly added normative Rev B clauses (`flag: "uncovered_clause"`)
-- `clarification_query_updates[]` & `proposed_query_closures[]` — open `clarification_query` items resolved by Rev B (discrepancy now agrees or TBD filled; agent proposes closure with Rev B `evidence_clause_pointer`, disposition stays governed) or touched by a changed clause
+- `clarification_query_updates[]` & `proposed_query_closures[]` — open `clarification_query` items resolved by Rev B (discrepancy now agrees or TBD filled; agents may only propose closure — closing requires a token-bound human principal)
 - `potential_change_orders[]` — scope/threshold changes on a contract-frozen baseline
 - `suspect_proofs[]` and `untouched_proofs[]` — selective proof suspect propagation (only proofs bound to substantively changed/deleted clauses flip `suspect`)
 
@@ -96,37 +98,76 @@ python3 sot.py --root <store> propose \
   --data '{"statement":"<updated statement>","constraints":[{"field":"<field>","op":"<=","value":1650,"unit":"psig"}],"lifecycle_state":"proposed","clause_pointer":{"doc_id":"<doc_id>","revision":"Rev B","section":"<section>","page":1,"line_start":5,"line_end":5,"quote":"'"$Q_REV_B"'","quote_sha256":"'"$H_REV_B"'"}}'
 ```
 
-#### B. Add a newly uncovered Rev B requirement
+#### B. Add a newly uncovered Rev B requirement (quantitative OR qualitative)
 ```bash
-python3 sot.py --root <store> propose \
-  --type requirement.defined --subject <new_req_id> \
+# Quantitative obligation (uses constraints[] with typed units):
+python3 sot.py --root /tmp/agent-sot-toy propose \
+  --type requirement.defined --subject req.toy.o2-limit \
   --role contributor --actor agent \
-  --rationale "Extract newly added Rev B obligation" \
-  --evidence "document:<doc_id>:Rev B" \
-  --title "<requirement title>" \
-  --data '{"statement":"<single-shall statement>","verification_method":"analysis","rationale":"<rationale>","constraints":[{"field":"<field>","op":"<=","value":10,"unit":"ppmv"}],"clause_pointer":{"doc_id":"<doc_id>","revision":"Rev B","section":"<section>","page":1,"line_start":10,"line_end":10,"quote":"'"$Q_REV_B"'","quote_sha256":"'"$H_REV_B"'"}}'
+  --rationale "Extract newly added Rev B O2 obligation" \
+  --evidence "document:document.toy-pdb:Rev B" \
+  --title "Discharge O2 limit" \
+  --data '{"statement":"An oxygen removal guard bed shall limit discharge O2 concentration to 10 ppmv maximum.","verification_method":"analysis","rationale":"Protect downstream pipeline","constraints":[{"field":"discharge_o2","op":"<=","value":10,"unit":"ppmv"}],"clause_pointer":{"doc_id":"document.toy-pdb","revision":"Rev B","section":"2 Process Operating Basis","page":1,"line_start":9,"line_end":9,"quote":"'"$Q_REV_B"'","quote_sha256":"'"$H_REV_B"'"}}'
+
+# Qualitative obligation (no numeric threshold — declare a measurable acceptance_criterion):
+python3 sot.py --root /tmp/agent-sot-toy propose \
+  --type requirement.defined --subject req.toy.no-sparing \
+  --role contributor --actor agent \
+  --rationale "Extract qualitative sparing obligation" \
+  --evidence "document:document.toy-pdb:Rev B" \
+  --title "No sparing of major rotating equipment" \
+  --data '{"statement":"Major rotating equipment shall not be spared.","verification_method":"inspection","acceptance_criterion":"Equipment list and P&ID confirm single-train unspared compressor and pump tags.","rationale":"Project sparing philosophy","clause_pointer":{"doc_id":"document.toy-pdb","revision":"Rev B","section":"2 Process Operating Basis","page":1,"line_start":8,"line_end":8,"quote":"'"$Q_QUAL"'","quote_sha256":"'"$H_QUAL"'"}}'
 ```
 
-#### C. Tombstone a deleted requirement (token-bound human ONLY; tombstones are immutable)
+#### C. Disposition `uncovered_change` items (required before freezing a `requirements_baseline`)
+Every changed clause touching no citing requirement appears in `uncovered_changes[]` with a `change_id`. Agents disposition each item through the gate as `new_requirement`, `propose_tombstone`, `no_obligation`, or `linked_existing_requirement` with a rationale:
 ```bash
-python3 sot.py --root <store> \
-  --principals-file <store>/principals.json --principal-token <owner_token> \
+# Example: disposition an added clause after extracting a new requirement
+python3 sot.py --root /tmp/agent-sot-toy source disposition-change document.toy-pdb \
+  --change-id <change_id> \
+  --disposition new_requirement --req-id req.toy.o2-limit \
+  --from-rev "Rev A" --to-rev "Rev B" \
+  --role contributor --actor agent \
+  --rationale "Extracted Rev B oxygen removal guard bed obligation as req.toy.o2-limit"
+
+# Example: disposition a non-normative prose edit as no_obligation
+python3 sot.py --root /tmp/agent-sot-toy source disposition-change document.toy-pdb \
+  --change-id <change_id> \
+  --disposition no_obligation \
+  --from-rev "Rev A" --to-rev "Rev B" \
+  --role contributor --actor agent \
+  --rationale "Introductory prose rewording; introduces no engineering obligation"
+```
+
+#### D. Tombstone a deleted requirement (token-bound human ONLY; tombstones are fully immutable)
+```bash
+python3 sot.py --root /tmp/agent-sot-toy \
+  --principals-file /tmp/agent-sot-toy/principals.json --principal-token tok-owner \
   req delete <req_id> --reason "Deleted in Rev B under CR-001" \
   --change-request cr.001 --role admin
 ```
 
-#### D. Handle open clarification queries (close proposed closures or record response through the gate)
+#### E. Handle open clarification queries (agents propose closure; token-bound human closes)
 ```bash
-# Review proposed_query_closures[] from source diff; close through the gate with Rev B evidence
-python3 sot.py --root <store> propose \
+# Agent proposes closure while leaving status open:
+python3 sot.py --root /tmp/agent-sot-toy propose \
   --type entity.revised --subject <cq_id> \
-  --role reviewer --actor <human_actor> \
+  --role contributor --actor agent \
+  --rationale "Rev B resolves recorded discrepancy/TBD; proposing closure for human review" \
+  --evidence "document:document.toy-pdb:Rev B" \
+  --data '{"v3_flags":["proposed_closure"],"proposed_resolution":"Resolved in Rev B."}'
+
+# Token-bound human closes the clarification query through the gate:
+python3 sot.py --root /tmp/agent-sot-toy \
+  --principals-file /tmp/agent-sot-toy/principals.json --principal-token tok-owner \
+  propose --type entity.revised --subject <cq_id> \
+  --role admin --actor alice-owner \
   --rationale "Rev B resolves recorded discrepancy/TBD" \
-  --evidence "document:<doc_id>:Rev B" \
-  --data '{"status":"closed","client_response":"Resolved in Rev B.","response_evidence_ref":"<doc_id>:Rev B"}'
+  --evidence "document:document.toy-pdb:Rev B" \
+  --data '{"status":"closed","client_response":"Resolved in Rev B.","response_evidence_ref":"document.toy-pdb:Rev B"}'
 ```
 
-#### E. Check downstream impact, suspect proofs, provisional propagation, and strict validation
+#### F. Check downstream impact, suspect proofs, provisional propagation, and strict validation
 ```bash
 # Traverse clause_pointer citations & downstream dependencies for the revised document
 python3 sot.py --root <store> impact <doc_id> --json

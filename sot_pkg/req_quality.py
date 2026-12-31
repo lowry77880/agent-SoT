@@ -8,6 +8,12 @@ from .fact_once import get_entity_field_resolved
 from .v3_registry import V3_DEFAULT_LAYERS, is_v3_store
 
 VALID_VERIFICATION_METHODS = frozenset({"analysis", "inspection", "test", "demonstration"})
+VALID_UNCOVERED_CHANGE_DISPOSITIONS = frozenset({
+    "new_requirement",
+    "propose_tombstone",
+    "no_obligation",
+    "linked_existing_requirement",
+})
 VAGUE_TERMS_RE = re.compile(
     r"\b(adequate|sufficient|best\s+practice|appropriate|reasonable|as\s+needed|satisfactory|good\s+engineering)\b",
     re.IGNORECASE,
@@ -221,25 +227,76 @@ def check_requirement_lifecycle_rules(ev, base_st, mdoc=None):
         if not reason:
             raise SotError(f"[INV-11.delete_requires_reason] requirement.deleted on '{sid}' requires a non-empty reason")
 
+    elif t == "requirement.clause_moved":
+        ent = (base_st.get("entities") or {}).get(sid)
+        if not ent or ent.get("kind") != "requirement":
+            raise SotError(f"[INV-13.unknown_requirement] requirement.clause_moved target '{sid}' is not a requirement")
+        edata = ent.get("data") or {}
+        if edata.get("deleted") is True or str(edata.get("lifecycle_state") or "").lower() == "deleted":
+            raise SotError(f"[INV-11.tombstone_immutable] requirement '{sid}' is tombstoned and fully immutable")
+        old_cp = edata.get("clause_pointer") if isinstance(edata.get("clause_pointer"), dict) else None
+        new_cp = p.get("clause_pointer") or p.get("updated_clause_pointer")
+        if not isinstance(new_cp, dict):
+            raise SotError(f"[INV-13.invalid_clause_pointer] requirement.clause_moved on '{sid}' requires clause_pointer")
+        if old_cp is not None:
+            if new_cp.get("doc_id") != old_cp.get("doc_id") or new_cp.get("quote_sha256") != old_cp.get("quote_sha256"):
+                raise SotError(
+                    f"[INV-13.move_must_preserve_quote] requirement.clause_moved on '{sid}' must preserve doc_id "
+                    "and quote_sha256; text edits cannot use a pure move event"
+                )
+
+    elif t == "source.uncovered_change_dispositioned":
+        cid = str(p.get("change_id") or "").strip()
+        disp = str(p.get("disposition") or "").strip()
+        rat = str(ev.get("rationale") or p.get("rationale") or "").strip()
+        if not cid:
+            raise SotError("[INV-13.invalid_disposition] source.uncovered_change_dispositioned requires change_id")
+        if disp not in VALID_UNCOVERED_CHANGE_DISPOSITIONS:
+            raise SotError(
+                f"[INV-13.invalid_disposition] disposition '{disp}' must be one of "
+                f"{sorted(VALID_UNCOVERED_CHANGE_DISPOSITIONS)}"
+            )
+        if not rat:
+            raise SotError("[INV-13.missing_rationale] source.uncovered_change_dispositioned requires a non-empty rationale")
+
+    elif t == "entity.created" and p.get("kind") == "clarification_query":
+        pdata = p.get("data") if isinstance(p.get("data"), dict) else {}
+        st_val = str(pdata.get("status") or "open").strip().lower()
+        if st_val != "open":
+            is_human = ev.get("principal_type") == "human" and ev.get("actor_assurance") == "token_bound"
+            if not is_human:
+                raise SotError(
+                    f"[FR-33.agent_cannot_close_clarification_query] creating closed/dispositioned "
+                    f"clarification_query '{sid}' requires a token-bound human principal"
+                )
+
     elif t == "entity.revised":
         ent = (base_st.get("entities") or {}).get(sid)
         if ent and ent.get("kind") == "requirement":
             edata = ent.get("data") or {}
             pdata = p.get("data") if isinstance(p.get("data"), dict) else {}
+            if edata.get("deleted") is True or str(edata.get("lifecycle_state") or "").lower() == "deleted":
+                raise SotError(
+                    f"[INV-11.tombstone_immutable] requirement '{sid}' is tombstoned and fully immutable; "
+                    "statement and fields cannot be modified"
+                )
             # Prevent erasing a requirement via entity.revised
             if pdata.get("erased") is True or str(pdata.get("lifecycle_state") or "").lower() == "erased":
                 raise SotError(
                     f"[INV-11.requirement_never_erased] requirement '{sid}' cannot be erased; "
                     "use requirement.deleted to tombstone with reason"
                 )
-            if edata.get("deleted") is True:
-                if (
-                    ("deleted" in pdata and pdata["deleted"] is not True)
-                    or ("tombstone" in pdata and pdata["tombstone"] != edata.get("tombstone"))
-                    or ("lifecycle_state" in pdata and str(pdata["lifecycle_state"]).lower() != "deleted")
-                ):
+        elif ent and ent.get("kind") == "clarification_query":
+            pdata = p.get("data") if isinstance(p.get("data"), dict) else {}
+            closing_status = "status" in pdata and str(pdata.get("status") or "").strip().lower() != "open"
+            setting_disp = "disposition" in pdata and bool(str(pdata.get("disposition") or "").strip())
+            if closing_status or setting_disp:
+                is_human = ev.get("principal_type") == "human" and ev.get("actor_assurance") == "token_bound"
+                if not is_human:
                     raise SotError(
-                        f"[INV-11.tombstone_immutable] cannot modify or erase tombstone metadata on deleted requirement '{sid}'"
+                        f"[FR-33.agent_cannot_close_clarification_query] closing or dispositioning "
+                        f"clarification_query '{sid}' requires a token-bound human principal; "
+                        "agents may only propose closure"
                     )
 
 
@@ -404,6 +461,29 @@ def check_baseline_readiness(ev, base_st, mdoc=None):
             raise SotError(
                 f"[INV-13.open_clarification_query] cannot freeze requirements baseline '{sid}' while "
                 f"clarification queries remain open: {', '.join(open_cqs)}"
+            )
+        # 1b. Block if any uncovered_change item remains open (undispositioned)
+        bound_srcs = [s for s in (p.get("bound_sources") or []) if isinstance(s, dict) and s.get("doc_id")]
+        disps = base_st.get("uncovered_change_dispositions") or {}
+        open_ucs = []
+        for cid, uc in sorted((base_st.get("uncovered_changes") or {}).items()):
+            if not isinstance(uc, dict):
+                continue
+            if cid in disps or str(uc.get("status") or "open").lower() != "open":
+                continue
+            if bound_srcs:
+                matches_bound = any(
+                    uc.get("doc_id") == s.get("doc_id")
+                    and (not s.get("revision") or str(uc.get("to_rev")) == str(s.get("revision")))
+                    for s in bound_srcs
+                )
+                if not matches_bound:
+                    continue
+            open_ucs.append(cid)
+        if open_ucs:
+            raise SotError(
+                f"[INV-13.open_uncovered_change] cannot freeze requirements baseline '{sid}' while "
+                f"open uncovered_change item(s) remain undispositioned: {', '.join(open_ucs[:5])}"
             )
         # 2. Block if any active requirement is not agreed
         unagreed = [

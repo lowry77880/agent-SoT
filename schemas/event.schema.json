@@ -69,7 +69,9 @@
         "baseline.signed",
         "fact.merged",
         "source.diff_recorded",
-        "source.section_dispositioned"
+        "source.section_dispositioned",
+        "source.uncovered_change_dispositioned",
+        "requirement.clause_moved"
       ]
     },
     "subject": {
