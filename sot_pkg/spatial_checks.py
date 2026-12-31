@@ -21,62 +21,28 @@ from .spatial_math import (
     v_scale,
     v_sub,
 )
+from .quantities import build_unit_table
+from .spatial_limits import qty_to_metres, resolve_spatial_limits, slope_to_ratio
 from .spatial_v3 import entity_spatial_hash, spatial_policy_version
 
 
-def _qty_to_m(val):
-    """Extract a length in metres from a number (assumed m) or {value, unit} quantity dict."""
-    if val is None or isinstance(val, bool):
-        return None
-    if isinstance(val, (int, float)) and math.isfinite(val):
-        return float(val)
-    if isinstance(val, dict) and "value" in val and "unit" in val:
-        return to_metres(val["value"], val["unit"], "quantity")
-    return None
+def _qty_to_m(val, unit_table=None):
+    """Extract a length in metres from a number (assumed m) or {value, unit} quantity dict via units module."""
+    return qty_to_metres(val, unit_table=unit_table)
 
 
-def resolve_spatial_limits(st):
-    """Read spatial tolerances/limits from active versioned project requirements (or default template)."""
-    limits = {
-        "endpoint_tolerance_m": 0.01,
-        "min_clash_gap_m": 0.0,
-        "min_clearance_gap_m": 0.0,
-        "min_slope": None,
-        "sources": {
-            "endpoint_tolerance_m": "default_template",
-            "min_clash_gap_m": "default_template",
-            "min_clearance_gap_m": "default_template",
-            "min_slope": "default_template",
-        },
-    }
-    for eid, ent in sorted((st.get("entities") or {}).items()):
-        if ent.get("kind") != "requirement":
-            continue
-        d = ent.get("data") if isinstance(ent.get("data"), dict) else {}
-        if d.get("deleted") or d.get("status") in ("superseded", "deleted"):
-            continue
-        cat = str(d.get("spatial_check") or d.get("category") or "").strip().lower()
-        if cat not in ("route_connection", "clash", "clearance", "slope", "spatial"):
-            continue
-        if d.get("tolerance_m") is not None and cat in ("route_connection", "spatial"):
-            v = _qty_to_m(d["tolerance_m"])
-            if v is not None and v >= 0:
-                limits["endpoint_tolerance_m"] = v
-                limits["sources"]["endpoint_tolerance_m"] = f"requirement:{eid}"
-        if d.get("min_gap_m") is not None:
-            v = _qty_to_m(d["min_gap_m"])
-            if v is not None and v >= 0:
-                if cat in ("clash", "spatial"):
-                    limits["min_clash_gap_m"] = v
-                    limits["sources"]["min_clash_gap_m"] = f"requirement:{eid}"
-                if cat in ("clearance", "spatial"):
-                    limits["min_clearance_gap_m"] = v
-                    limits["sources"]["min_clearance_gap_m"] = f"requirement:{eid}"
-        if d.get("min_slope") is not None and cat in ("slope", "spatial"):
-            if isinstance(d["min_slope"], (int, float)) and not isinstance(d["min_slope"], bool):
-                limits["min_slope"] = float(d["min_slope"])
-                limits["sources"]["min_slope"] = f"requirement:{eid}"
-    return limits
+def _pin_limit_reqs(st, limits, feat_vers):
+    for req_id in limits.get("requirement_ids") or ():
+        feat_vers[req_id] = entity_spatial_hash(st, req_id)
+
+
+def _pair_matches_targets(tset, id_a, id_b):
+    """AND semantics when >= 2 targets are given; single target matches against everything."""
+    if not tset:
+        return True
+    if len(tset) == 1:
+        return id_a in tset or id_b in tset
+    return id_a in tset and id_b in tset
 
 
 def resolve_line_od_and_insulation(st, line_id):
@@ -87,11 +53,12 @@ def resolve_line_od_and_insulation(st, line_id):
         return None, 0.0, None
     ld = line_ent.get("data") if isinstance(line_ent.get("data"), dict) else {}
     spec_id, sd = resolve_line_spec(st, line_ent)
+    unit_table = build_unit_table(st)
     od_m = None
     for src in (ld, sd):
         for k in ("od_m", "od", "outer_diameter"):
             if src.get(k) is not None:
-                od_m = _qty_to_m(src[k])
+                od_m = _qty_to_m(src[k], unit_table=unit_table)
                 if od_m is not None:
                     break
         if od_m is not None:
@@ -102,7 +69,7 @@ def resolve_line_od_and_insulation(st, line_id):
     for src in (ld, sd):
         for k in ("insulation_m", "insulation_thickness", "insulation"):
             if src.get(k) is not None:
-                v = _qty_to_m(src[k])
+                v = _qty_to_m(src[k], unit_table=unit_table)
                 if v is not None and v < 0:
                     return None, 0.0, spec_id
                 if v is not None:
@@ -292,8 +259,6 @@ def _select_route_ids(st, route_ids=None, targets=None):
 
 
 def run_route_connection_check(st, route_ids=None, targets=None):
-    limits = resolve_spatial_limits(st)
-    tol = limits["endpoint_tolerance_m"]
     rids = _select_route_ids(st, route_ids=route_ids, targets=targets)
     results, feat_vers, frame_vers = [], {}, {}
     if not rids:
@@ -304,6 +269,9 @@ def run_route_connection_check(st, route_ids=None, targets=None):
         }
     for rid in rids:
         rw = derive_route_world(st, rid)
+        rl = resolve_spatial_limits(st, entity_id=rid, line_id=rw.get("line_id"))
+        tol = rl["endpoint_tolerance_m"]
+        _pin_limit_reqs(st, rl, feat_vers)
         _pin_obj(st, rw, feat_vers, frame_vers)
         sp, ep = rw["start_port"], rw["end_port"]
         sp_key = (sp["entity_id"], sp["port_id"])
@@ -421,7 +389,7 @@ def run_clash_check(st, targets=None):
     for i in range(len(objs)):
         for j in range(i + 1, len(objs)):
             a, b = objs[i], objs[j]
-            if tset and a["entity_id"] not in tset and b["entity_id"] not in tset:
+            if not _pair_matches_targets(tset, a["entity_id"], b["entity_id"]):
                 continue
             if a["kind"] == "pipe_route" and b["kind"] == "equipment":
                 if b["entity_id"] in ((a.get("start_port") or {}).get("entity_id"), (a.get("end_port") or {}).get("entity_id")):
@@ -429,9 +397,13 @@ def run_clash_check(st, targets=None):
             if b["kind"] == "pipe_route" and a["kind"] == "equipment":
                 if a["entity_id"] in ((b.get("start_port") or {}).get("entity_id"), (b.get("end_port") or {}).get("entity_id")):
                     continue
+            pair_ids = (a["entity_id"], b["entity_id"], a.get("line_id"), b.get("line_id"))
+            pl = resolve_spatial_limits(st, entity_ids=pair_ids)
+            pair_gap = pl["min_clash_gap_m"]
+            _pin_limit_reqs(st, pl, feat_vers)
             _pin_obj(st, a, feat_vers, frame_vers)
             _pin_obj(st, b, feat_vers, frame_vers)
-            status, method, reason = _pair_clash_eval(a, b, min_gap)
+            status, method, reason = _pair_clash_eval(a, b, pair_gap)
             results.append({
                 "check": "clash",
                 "subject": f"{a['entity_id']}<->{b['entity_id']}",
@@ -439,7 +411,7 @@ def run_clash_check(st, targets=None):
                 "status": status,
                 "method": method,
                 "reason": reason,
-                "min_gap_m": min_gap,
+                "min_gap_m": pair_gap,
             })
     if not results:
         results.append({"check": "clash", "subject": "store", "status": "not_applicable", "reason": "no_matching_clash_pairs"})
@@ -484,13 +456,17 @@ def run_clearance_check(st, targets=None):
         zw = derive_zone_world(st, zid)
         zw["kind"] = "equipment"
         for act in actors:
-            if tset and zid not in tset and act["entity_id"] not in tset:
+            if not _pair_matches_targets(tset, zid, act["entity_id"]):
                 continue
             if zw.get("owner_entity_id") and act["entity_id"] == zw["owner_entity_id"]:
                 continue
+            pair_ids = (zid, act["entity_id"], act.get("line_id"))
+            pl = resolve_spatial_limits(st, entity_ids=pair_ids)
+            pair_gap = pl["min_clearance_gap_m"]
+            _pin_limit_reqs(st, pl, feat_vers)
             _pin_obj(st, zw, feat_vers, frame_vers)
             _pin_obj(st, act, feat_vers, frame_vers)
-            status, method, reason = _pair_clash_eval(zw, act, min_gap)
+            status, method, reason = _pair_clash_eval(zw, act, pair_gap)
             results.append({
                 "check": "clearance",
                 "subject": f"{zid}<->{act['entity_id']}",
@@ -500,6 +476,7 @@ def run_clearance_check(st, targets=None):
                 "status": status,
                 "method": method,
                 "reason": "clearance_intrusion" if status == "fail" else reason,
+                "min_gap_m": pair_gap,
             })
     if not results:
         results.append({"check": "clearance", "subject": "store", "status": "not_applicable", "reason": "no_matching_clearance_pairs"})
@@ -542,10 +519,16 @@ def run_slope_check(st, route_ids=None, targets=None):
         rw = derive_route_world(st, rid)
         line_ent = ents.get(rw["line_id"]) or {}
         ld = line_ent.get("data") or {}
-        req_slope = ld.get("min_slope") if ld.get("min_slope") is not None else limits["min_slope"]
+        rl = resolve_spatial_limits(st, entity_id=rid, line_id=rw.get("line_id"))
+        line_slope = slope_to_ratio(ld.get("min_slope")) if ld.get("min_slope") is not None else None
+        # Targeted requirement explicitly sets line slope; otherwise stricter of global requirement and line field applies.
+        req_slope = rl["min_slope"]
+        if line_slope is not None and rl["sources"]["min_slope"] == limits["sources"]["min_slope"]:
+            req_slope = max(line_slope, req_slope) if req_slope is not None else line_slope
         if req_slope is None:
             results.append({"check": "slope", "subject": rid, "status": "not_applicable", "reason": "no_slope_requirement"})
             continue
+        _pin_limit_reqs(st, rl, feat_vers)
         _pin_obj(st, rw, feat_vers, frame_vers)
         req_slope = float(req_slope)
         bad_segs = []

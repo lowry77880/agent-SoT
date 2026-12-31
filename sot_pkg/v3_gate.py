@@ -128,8 +128,19 @@ def validate_v3_state(st, mdoc=None):
         )
     prov = compute_provisional_status(st)
     if prov["has_provisional"]:
+        ents = st.get("entities") or {}
+        def _is_linked_import_debt(r):
+            if r.get("basis") != "import_debt":
+                return False
+            d = (ents.get(r.get("root_entity") or "") or {}).get("data") or {}
+            sp = d.get("source_passage")
+            has_sp = isinstance(sp, dict) and bool(sp.get("document_id") or sp.get("field") or sp.get("text"))
+            return has_sp and bool(str(d.get("reason") or "").strip())
+        roots = prov.get("roots") or []
+        all_linked_debt = bool(roots) and all(_is_linked_import_debt(r) for r in roots)
+        prefix = "[info:governed] " if all_linked_debt else ""
         warnings.append(
-            f"[INV-14.provisional] {prov['provisional_count']} provisional item(s) "
+            f"{prefix}[INV-14.provisional] {prov['provisional_count']} provisional item(s) "
             f"from {prov['root_count']} root(s)"
         )
     pid_errs, pid_warns = validate_pid_graph(st, mdoc=mdoc)
@@ -143,8 +154,15 @@ def validate_v3_state(st, mdoc=None):
             f"[INV-08.missing_replacement_cert] {mc['entity_id']} serial '{mc['serial_number']}' "
             f"missing certificate(s): {', '.join(mc['missing_cert_types'])}"
         )
+    from .spatial_migrate import _has_clash_waiver, _parse_clash_finding_meta
     for of in open_findings(st):
-        warnings.append(f"[INV-09.open_finding] finding '{of['finding_id']}' is '{of['state']}'")
+        fid = of["finding_id"]
+        fent = (st.get("entities") or {}).get(fid) or {}
+        fd = fent.get("data") if isinstance(fent.get("data"), dict) else {}
+        is_clash, csubj, aff = _parse_clash_finding_meta(fid, fd)
+        waived = _has_clash_waiver(st, fid, aff, extra_subjects=(csubj,)) if is_clash else _has_clash_waiver(st, fid, ())
+        prefix = "[info:governed] " if waived else ""
+        warnings.append(f"{prefix}[INV-09.open_finding] finding '{fid}' is '{of['state']}'")
     for ua in unsettled_approvals(st):
         warnings.append(
             f"[INV-09.unsettled_approval] approval '{ua['approval_id']}' is '{ua['state']}'"

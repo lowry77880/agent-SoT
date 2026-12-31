@@ -618,33 +618,28 @@ def entity_spatial_hash(st, eid):
             )
             if k in d
         }
+    elif kind == "requirement":
+        sub = {
+            k: d.get(k)
+            for k in ("constraints", "parameters", "layers", "applies_to", "target", "targets",
+                      "spatial_check", "category", "tolerance_m", "min_gap_m", "min_slope", "status")
+            if k in d
+        }
     else:
         sub = {"spatial": d.get("spatial"), "cad_geometry": d.get("cad_geometry")}
     return _canon_hash(sub)
 
 
 def spatial_policy_version(st):
-    """Hash only spatial requirements and spatial policy flags."""
+    """Hash all active spatial-limit requirements, spatial policy flags, and gravity."""
+    from .spatial_limits import requirement_has_spatial_limits
     pol = st.get("policy") if isinstance(st.get("policy"), dict) else {}
     sp_pol = {k: v for k, v in pol.items() if "spatial" in k or "clash" in k or "clearance" in k or "slope" in k}
-    reqs = {}
-    for eid, ent in sorted((st.get("entities") or {}).items()):
-        if ent.get("kind") != "requirement":
-            continue
-        d = ent.get("data") if isinstance(ent.get("data"), dict) else {}
-        if d.get("deleted") or d.get("status") in ("superseded", "deleted"):
-            continue
-        cat = str(d.get("spatial_check") or d.get("category") or "").lower()
-        if cat in ("route_connection", "clash", "clearance", "slope", "spatial"):
-            reqs[eid] = {
-                "spatial_check": d.get("spatial_check"),
-                "category": d.get("category"),
-                "constraints": d.get("constraints"),
-                "tolerance_m": d.get("tolerance_m"),
-                "min_gap_m": d.get("min_gap_m"),
-                "min_slope": d.get("min_slope"),
-                "target": d.get("target"),
-            }
+    reqs = {
+        eid: entity_spatial_hash(st, eid)
+        for eid, ent in sorted((st.get("entities") or {}).items())
+        if requirement_has_spatial_limits(ent)
+    }
     grav = ((st.get("v3_spatial") or {}).get("gravity") or {}).get("vector_m_s2")
     return _canon_hash({"policy": sp_pol, "reqs": reqs, "gravity": grav})
 

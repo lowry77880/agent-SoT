@@ -410,7 +410,7 @@ def _configure_subparser(ap, key):
         return cmd_spatial_define_zone
     if key == ("spatial", "check"):
         ap.add_argument("--kind", default="all", choices=["all", "route_connection", "clash", "clearance", "slope"])
-        ap.add_argument("--target", action="append", default=None, help="Filter check to specific entity ID(s); repeatable or comma-separated")
+        ap.add_argument("--target", action="append", default=None, help="Filter check to specific entity ID(s), repeatable or comma-separated; 2+ targets use AND semantics on pairwise checks (clash/clearance), 1 target checks it against all others")
         ap.add_argument("--record", action="store_true", help="Record spatial.check_recorded event through the gate")
         ap.add_argument("--run-id", default=None)
         ap.add_argument("--open-clash-findings", action="store_true", help="Open spatial_clash finding(s) for active clashes")

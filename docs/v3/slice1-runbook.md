@@ -605,8 +605,15 @@ python3 sot.py --root "$ROOT" spatial place-nozzle eq.p101 --port SUC --position
 python3 sot.py --root "$ROOT" spatial define-route route.l101 --line line.l101 --frame frame.unit1 --start-port '{"entity_id":"eq.v101","port_id":"N1"}' --end-port '{"entity_id":"eq.p101","port_id":"SUC"}' --segments '[{"segment_id":"s1","kind":"straight","start":[0.5,0,1.0],"end":[4.5,0,0.8]}]' --unit m --role contributor --rationale "route L-101"
 python3 sot.py --root "$ROOT" spatial define-zone zone.lift1 --zone-type lifting --frame frame.unit1 --origin '[0,3,1]' --shapes '[{"type":"box","size":[1,1,2]}]' --unit m --role contributor --rationale "lifting zone"
 
+# 3b. Define spatial tolerances/limits via standard requirement.defined (constraints[] or parameters, any length/slope unit; targetable per line/route)
+python3 sot.py --root "$ROOT" propose --type requirement.defined --subject req.spatial_limits \
+  --payload '{"title":"Spatial Check Limits","data":{"verification_method":"analysis","constraints":[{"field":"endpoint_tolerance_m","op":"<=","value":10,"unit":"mm"},{"field":"min_slope","op":">=","value":1,"unit":"%"}]}}' \
+  --role contributor --rationale "standard requirement-driven spatial limits"
+
 # 4. Run and record target-filtered and full spatial checks, atomic move+reroute batch, views, and strict validate
+# Note: --target A,B (2+ targets) uses AND semantics on pairwise checks (clash/clearance), pinning only pairs inside {A,B}; a single --target A checks A against all other objects.
 python3 sot.py --root "$ROOT" spatial check --kind slope --target route.l101 --record --run-id chk.slope_l101 --role contributor --rationale "record targeted slope check"
+python3 sot.py --root "$ROOT" spatial check --kind clash --target eq.v101,eq.p101 --record --run-id chk.clash_pair --role contributor --rationale "record pairwise clash check"
 python3 sot.py --root "$ROOT" spatial check --kind all --record --run-id chk.toy --role contributor --rationale "record spatial checks"
 python3 sot.py --root "$ROOT" spatial batch --ops '[{"op":"place-equipment","equipment_id":"eq.p101","frame":"frame.unit1","origin":[5.5,0,0.8],"shapes":[{"type":"box","size":[1,1,1]}],"unit":"m"},{"op":"define-route","route_id":"route.l101","line":"line.l101","frame":"frame.unit1","start_port":{"entity_id":"eq.v101","port_id":"N1"},"end_port":{"entity_id":"eq.p101","port_id":"SUC"},"segments":[{"segment_id":"s1","kind":"straight","start":[0.5,0,1.0],"end":[5.0,0,0.8]}],"unit":"m"}]' --role contributor --rationale "atomic move and reroute"
 python3 sot.py --root "$ROOT" spatial view --kind plan --out-svg "$ROOT/plan.svg" --out-table "$ROOT/plan.md"

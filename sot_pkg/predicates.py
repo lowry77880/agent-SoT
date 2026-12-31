@@ -15,6 +15,7 @@ import fnmatch
 import os
 from . import core
 from .core import SotError, read_json, store_code_layers
+_SPATIAL_SKIP_FIELDS = frozenset({"endpoint_tolerance", "endpoint_tolerance_m", "route_endpoint_tolerance", "tolerance_m", "tolerance", "min_clash_gap", "min_clash_gap_m", "clash_gap", "clash_gap_m", "min_clearance_gap", "min_clearance_gap_m", "clearance_gap", "clearance_margin", "clearance_margin_m", "min_slope", "slope", "line_slope", "pipe_slope", "minimum_slope"})
 from .quantities import build_unit_table, eval_quantity_predicate, is_quantity
 
 __all__ = [
@@ -706,20 +707,12 @@ def evaluate_requirement_predicates(entities, floors=None, only_targets=None, ig
                 ent = entities[tid]
                 edata = ent.get("data") if isinstance(ent.get("data"), dict) else {}
                 found, actual = get_dotted(edata, field)
+                if not found and op not in ("exists", "non_empty") and str(field or "").strip().lower() in _SPATIAL_SKIP_FIELDS:
+                    continue
                 status, reason = eval_constraint_op_detail(actual, op, expected, found=found, unit_table=unit_table, mdoc=mdoc)
                 if status != "pass":
-                    v = {
-                        "requirement_id": rid,
-                        "layer": layer_name,
-                        "is_floor": is_floor,
-                        "target": tid,
-                        "field": field,
-                        "op": op,
-                        "expected": expected,
-                        "actual": actual,
-                        "missing": not found,
-                        "reason": reason,
-                    }
+                    v = {"requirement_id": rid, "layer": layer_name, "is_floor": is_floor, "target": tid, "field": field,
+                         "op": op, "expected": expected, "actual": actual, "missing": not found, "reason": reason}
                     if status == "indeterminate":
                         v["status"] = "indeterminate"
                         v["indeterminate"] = True

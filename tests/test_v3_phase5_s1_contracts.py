@@ -280,5 +280,213 @@ class TestPhase5Slice1Contracts(unittest.TestCase):
             clear_principal_context()
 
 
+    def test_contract_spatial_limits_standard_requirement_schema_and_staleness(self):
+        """Fix 1: resolve_spatial_limits reads standard requirement.defined constraints[]/parameters with unit conversion, per-line override, and staleness on revision."""
+        # Define a store-wide requirement using standard constraints[] in mm and % (no ad-hoc spatial_check key)
+        _ok(self, self.root, "propose", "--type", "requirement.defined", "--subject", "req.sp_global",
+            "--payload", json.dumps({
+                "title": "Global Spatial Limits",
+                "data": {
+                    "verification_method": "analysis",
+                    "constraints": [
+                        {"field": "endpoint_tolerance_m", "op": "<=", "value": 25, "unit": "mm"},
+                        {"field": "min_slope", "op": ">=", "value": 1.0, "unit": "%"},
+                    ],
+                },
+            }),
+            "--role", "contributor", "--actor", "sorrel.eng", "--rationale", "define global spatial limits",
+            principals_file=self.pfile, token="tok-sorrel")
+        # Route L101 drops 0.2m over 4.0m => 5% slope, endpoint gap 20mm (within 25mm tolerance)
+        _ok(self, self.root, "spatial", "define-route", "route.l101", "--line", "line.l101", "--frame", "frame.root",
+            "--start-port", '{"entity_id":"eq.v101","port_id":"N1"}', "--end-port", '{"entity_id":"eq.p101","port_id":"SUC"}',
+            "--segments", '[{"segment_id":"s1","kind":"straight","start":[0.52,0,1.0],"end":[4.5,0,0.8]}]',
+            "--unit", "m", "--rationale", "route with 20mm start gap and 5% slope",
+            principals_file=self.pfile, token="tok-sorrel")
+
+        _ok(self, self.root, "spatial", "check", "--kind", "route_connection",
+            "--target", "route.l101", "--record", "--run-id", "chk.rc_lim",
+            "--rationale", "record rc with 25mm tol", principals_file=self.pfile, token="tok-sorrel")
+        r1 = json.loads(_ok(self, self.root, "spatial", "show", "chk.rc_lim").stdout)["check_run"]
+        self.assertEqual(r1["results"][0]["status"], "pass")
+        self.assertAlmostEqual(r1["results"][0]["details"]["tolerance_m"], 0.025, places=6)
+
+        _ok(self, self.root, "spatial", "check", "--kind", "slope",
+            "--target", "route.l101", "--record", "--run-id", "chk.sl_lim",
+            "--rationale", "record slope with 1% min", principals_file=self.pfile, token="tok-sorrel")
+        s1 = json.loads(_ok(self, self.root, "spatial", "show", "chk.sl_lim").stdout)["check_run"]
+        self.assertEqual(s1["results"][0]["status"], "pass")
+        self.assertAlmostEqual(s1["results"][0]["details"]["required_min_slope"], 0.01, places=6)
+
+        # Revise the requirement to tighten endpoint_tolerance_m to 5mm and min_slope to 10%
+        _ok(self, self.root, "propose", "--type", "entity.revised", "--subject", "req.sp_global",
+            "--payload", json.dumps({
+                "data": {
+                    "constraints": [
+                        {"field": "endpoint_tolerance_m", "op": "<=", "value": 5, "unit": "mm"},
+                        {"field": "min_slope", "op": ">=", "value": 10.0, "unit": "%"},
+                    ],
+                },
+            }),
+            "--role", "contributor", "--actor", "sorrel.eng", "--rationale", "tighten spatial limits",
+            principals_file=self.pfile, token="tok-sorrel")
+
+        # Both recorded checks must now be stale
+        st_rc = json.loads(_ok(self, self.root, "spatial", "show", "chk.rc_lim").stdout)
+        st_sl = json.loads(_ok(self, self.root, "spatial", "show", "chk.sl_lim").stdout)
+        self.assertTrue(st_rc["staleness"]["stale"], f"chk.rc_lim should be stale after requirement revision: {st_rc}")
+        self.assertTrue(st_sl["staleness"]["stale"], f"chk.sl_lim should be stale after requirement revision: {st_sl}")
+
+        # Rerun must produce fail under the tightened limits
+        r2 = json.loads(_ok(self, self.root, "spatial", "check", "--kind", "route_connection", "--target", "route.l101").stdout)
+        self.assertEqual(r2["results"][0]["status"], "fail")
+        self.assertAlmostEqual(r2["results"][0]["details"]["tolerance_m"], 0.005, places=6)
+        s2 = json.loads(_ok(self, self.root, "spatial", "check", "--kind", "slope", "--target", "route.l101").stdout)
+        self.assertEqual(s2["results"][0]["status"], "fail")
+        self.assertAlmostEqual(s2["results"][0]["details"]["required_min_slope"], 0.10, places=6)
+
+        # Per-line targeted override restores pass for line.l101 specifically
+        _ok(self, self.root, "propose", "--type", "requirement.defined", "--subject", "req.l101_slope",
+            "--payload", json.dumps({
+                "title": "Line 101 Specific Slope",
+                "data": {
+                    "verification_method": "analysis",
+                    "target": "line.l101",
+                    "parameters": {"min_slope": {"value": 2, "unit": "%"}},
+                },
+            }),
+            "--role", "contributor", "--actor", "sorrel.eng", "--rationale", "line-specific slope override",
+            principals_file=self.pfile, token="tok-sorrel")
+        s3 = json.loads(_ok(self, self.root, "spatial", "check", "--kind", "slope", "--target", "route.l101").stdout)
+        self.assertEqual(s3["results"][0]["status"], "pass")
+        self.assertAlmostEqual(s3["results"][0]["details"]["required_min_slope"], 0.02, places=6)
+
+    def test_contract_waiver_by_clash_finding_id_clears_handover_and_stays_active(self):
+        """Fix 2: Waiver granted on a spatial_clash finding ID satisfies live-clash handover_freeze and stays active (not ready_to_close) in waiver list."""
+        # Create a real clash between eq.v101 (origin [0,0,1], box 1x1x1) and eq.p101 (move to [0.5,0,1])
+        _ok(self, self.root, "spatial", "place-equipment", "eq.p101", "--frame", "frame.root",
+            "--origin", "[0.5,0,1]", "--shapes", '[{"type":"box","size":[1,1,1]}]', "--unit", "m",
+            "--rationale", "force clash with eq.v101", principals_file=self.pfile, token="tok-sorrel")
+        _ok(self, self.root, "propose", "--type", "requirement.defined", "--subject", "req.no_clash",
+            "--payload", json.dumps({"title": "No Clashes", "data": {"verification_method": "analysis", "constraints": [{"field": "min_clash_gap_m", "op": ">=", "value": 0, "unit": "m"}]}}),
+            "--role", "contributor", "--actor", "sorrel.eng", "--rationale", "clash req",
+            principals_file=self.pfile, token="tok-sorrel")
+
+        chk = json.loads(_ok(self, self.root, "spatial", "check", "--kind", "clash", "--open-clash-findings",
+            "--rationale", "open clash finding", principals_file=self.pfile, token="tok-sorrel").stdout)
+        evts = [e for e in (chk.get("events") or []) if e.get("type") == "finding.opened"]
+        self.assertTrue(evts, f"Expected opened clash finding: {chk}")
+        fid = evts[0]["subject"]
+
+        # Handover freeze must fail before waiver
+        r_block = _cli(self.root, "baseline", "create", "base.ho_fail", "--freeze-kind", "handover_freeze",
+            "--role", "admin", "--actor", "nadia.admin", "--rationale", "try handover",
+            principals_file=self.pfile, token="tok-admin")
+        assert_rejected_result(self, r_block, "INV-21.clash_blocks_handover")
+
+        # Grant waiver targeting ONLY the clash finding ID
+        _ok(self, self.root, "waiver", "grant", "waiver.clash_f1",
+            "--requirement", "req.no_clash",
+            "--target", fid,
+            "--residual-risk", "Temporary skid interference accepted for phase 1 handover", "--expires-at", "2027-12-31T00:00:00Z",
+            "--role", "admin", "--actor", "nadia.admin", "--rationale", "waive clash finding",
+            principals_file=self.pfile, token="tok-admin")
+
+        # waiver list must NOT mark it ready_to_close while the clash/finding is still open
+        wlist = json.loads(_ok(self, self.root, "waiver", "list", "--json").stdout)
+        wrec = next(w for w in wlist["waivers"] if w["id"] == "waiver.clash_f1")
+        self.assertEqual(wrec["state"], "active", f"Expected waiver state 'active', not 'ready_to_close': {wrec}")
+
+        # Handover freeze must now succeed (finding-ID waiver clears both finding and live_clash blockers)
+        _ok(self, self.root, "baseline", "create", "base.ho_ok", "--freeze-kind", "handover_freeze",
+            "--role", "admin", "--actor", "nadia.admin", "--rationale", "handover with waived clash",
+            principals_file=self.pfile, token="tok-admin")
+
+    def test_contract_pairwise_target_and_semantics(self):
+        """Fix 3: --target A,B uses AND semantics on pairwise checks (clash/clearance), while single --target A checks A against all others."""
+        # 3 equipment objects: eq.v101, eq.p101, eq.c350
+        # Pairwise AND with 2 targets: only eq.p101<->eq.v101 evaluated and pinned
+        _ok(self, self.root, "spatial", "check", "--kind", "clash",
+            "--target", "eq.v101,eq.p101", "--record", "--run-id", "chk.clash_ab",
+            "--rationale", "AND target check", principals_file=self.pfile, token="tok-sorrel")
+        r_pair = json.loads(_ok(self, self.root, "spatial", "show", "chk.clash_ab").stdout)["check_run"]
+        self.assertEqual(len(r_pair["results"]), 1)
+        self.assertEqual(set(r_pair["results"][0]["entities"]), {"eq.v101", "eq.p101"})
+        self.assertNotIn("eq.c350", r_pair["feature_versions"])
+
+        # Moving unrelated eq.c350 must NOT invalidate chk.clash_ab
+        _ok(self, self.root, "spatial", "place-equipment", "eq.c350", "--frame", "frame.root",
+            "--origin", "[0,9,1]", "--shapes", '[{"type":"box","size":[1,1,1]}]', "--unit", "m",
+            "--rationale", "move unrelated eq.c350", principals_file=self.pfile, token="tok-sorrel")
+        st_ab = json.loads(_ok(self, self.root, "spatial", "show", "chk.clash_ab").stdout)
+        self.assertFalse(st_ab["staleness"]["stale"], f"chk.clash_ab should stay fresh when eq.c350 moves: {st_ab}")
+
+        # Single target eq.v101 checks eq.v101 against both eq.p101 and eq.c350
+        r_one = json.loads(_ok(self, self.root, "spatial", "check", "--kind", "clash", "--target", "eq.v101").stdout)
+        self.assertEqual(len(r_one["results"]), 2)
+        for res in r_one["results"]:
+            self.assertIn("eq.v101", res["entities"])
+
+    def test_contract_strict_validate_governed_state_is_info_not_warning(self):
+        """Fix 4: validate --strict reports waived open findings and properly linked import_debt as info, skips missing spatial-only constraint fields, and still warns on ungoverned open findings."""
+        # 1. Spatial requirement with constraints on spatial-check-only field targeting eq.v101 (which has no min_slope field)
+        _ok(self, self.root, "propose", "--type", "requirement.defined", "--subject", "req.sp_val",
+            "--payload", json.dumps({
+                "title": "Spatial Limit Req",
+                "data": {
+                    "verification_method": "analysis",
+                    "target": "eq.v101",
+                    "constraints": [{"field": "min_clash_gap_m", "op": ">=", "value": 0, "unit": "m"}],
+                },
+            }),
+            "--role", "contributor", "--actor", "sorrel.eng", "--rationale", "spatial limit req",
+            "--evidence", "Project BoD spatial check tolerances",
+            principals_file=self.pfile, token="tok-sorrel")
+
+        # 2. Properly linked import_debt (source_passage + reason)
+        _ok(self, self.root, "propose", "--type", "entity.created", "--subject", "doc.legacy",
+            "--payload", json.dumps({"kind": "document", "title": "Legacy Plot Plan", "data": {"revision": "Rev 0"}}),
+            "--role", "contributor", "--actor", "sorrel.eng", "--rationale", "register legacy doc",
+            "--evidence", "Legacy brownfield drawing register",
+            principals_file=self.pfile, token="tok-sorrel")
+        _ok(self, self.root, "import-debt", "open", "import_debt.legacy_1",
+            "--doc-id", "doc.legacy", "--field", "cad_geometry",
+            "--span-text", "unitless legacy envelope", "--reason", "Legacy geometry lacks declared unit",
+            "--target-schema-item", "cad_geometry", "--affected-entities", "eq.c350",
+            "--role", "contributor", "--actor", "sorrel.eng", "--rationale", "linked import debt",
+            principals_file=self.pfile, token="tok-sorrel")
+
+        # 3. Open clash finding covered by an active waiver
+        _ok(self, self.root, "spatial", "place-equipment", "eq.p101", "--frame", "frame.root",
+            "--origin", "[0.5,0,1]", "--shapes", '[{"type":"box","size":[1,1,1]}]', "--unit", "m",
+            "--rationale", "force clash", principals_file=self.pfile, token="tok-sorrel")
+        chk = json.loads(_ok(self, self.root, "spatial", "check", "--kind", "clash", "--open-clash-findings",
+            "--rationale", "open clash finding", principals_file=self.pfile, token="tok-sorrel").stdout)
+        fid = [e for e in chk["events"] if e["type"] == "finding.opened"][0]["subject"]
+        _ok(self, self.root, "waiver", "grant", "waiver.clash_val",
+            "--requirement", "req.sp_val", "--target", f"{fid}.clash",
+            "--residual-risk", "Accepted temporary overlap", "--expires-at", "2027-12-31T00:00:00Z",
+            "--role", "admin", "--actor", "nadia.admin", "--rationale", "waive clash",
+            principals_file=self.pfile, token="tok-admin")
+
+        # validate --strict --json must pass with 0 blocking warnings and governed items in info
+        v_clean = json.loads(_ok(self, self.root, "validate", "--strict", "--json").stdout)
+        self.assertTrue(v_clean["ok"], f"Expected strict validate ok=True for governed state: {v_clean}")
+        self.assertEqual(v_clean["blocking_warnings_count"], 0, f"Unexpected blocking warnings: {v_clean['warnings']}")
+        info_text = "\n".join(v_clean["info"])
+        self.assertIn("INV-09.open_finding", info_text)
+        self.assertIn("INV-14.provisional", info_text)
+
+        # Adding an UNWAIVED open finding must cause validate --strict to fail with a blocking warning
+        _ok(self, self.root, "finding", "open", "finding.unwaived_1", "--target", "eq.c350",
+            "--claim", "Ungoverned field defect",
+            "--evidence-artifact", '{"sha256":"abc123","uri":"file://photo.jpg"}',
+            "--role", "contributor", "--actor", "sorrel.eng", "--rationale", "open unwaived finding",
+            principals_file=self.pfile, token="tok-sorrel")
+        r_fail = _cli(self.root, "validate", "--strict", "--json")
+        self.assertEqual(r_fail.returncode, 1)
+        v_fail = json.loads(r_fail.stdout)
+        self.assertFalse(v_fail["ok"])
+        self.assertGreaterEqual(v_fail["blocking_warnings_count"], 1)
+
 if __name__ == "__main__":
     unittest.main()

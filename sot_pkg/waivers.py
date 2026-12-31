@@ -189,7 +189,9 @@ def evaluate_waiver_state(st, waiver, eval_time=None, raw_violations=None):
                         f"pinned source {doc_id} revised from {cited_rev} to {cur_rev}"
                     )
 
-    if not scoped_viols and req_ent is not None:
+    from .spatial_migrate import waiver_covers_active_spatial_clash
+    covers_clash = waiver_covers_active_spatial_clash(st, waiver)
+    if not scoped_viols and req_ent is not None and not covers_clash:
         state = "ready_to_close"
     elif is_expired:
         state = "expired"

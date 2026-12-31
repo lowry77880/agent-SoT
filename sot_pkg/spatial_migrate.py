@@ -59,7 +59,7 @@ def _has_clash_waiver(st, subject_id, entities=(), extra_subjects=()):
             if _iso_gt(core.now_iso(), w["expires_at"]):
                 continue
         wt = _waiver_target_strings(w)
-        if wt & direct:
+        if (wt & direct) or any(ws.startswith(d + ".") for ws in wt for d in direct):
             return True
         if ent_set and ent_set.issubset(wt):
             return True
@@ -95,6 +95,7 @@ def open_clash_blockers(st, run_clash_fn=None):
     if pol.get("allow_spatial_clashes_at_handover") is True:
         return []
     blockers = []
+    waived_subjects = set()
     for fid, ent in sorted((st.get("entities") or {}).items()):
         if ent.get("kind") != "finding":
             continue
@@ -102,7 +103,12 @@ def open_clash_blockers(st, run_clash_fn=None):
         is_clash, csubj, aff = _parse_clash_finding_meta(fid, d)
         if not is_clash or d.get("state") in ("accepted", "closed"):
             continue
-        if not _has_clash_waiver(st, fid, aff, extra_subjects=(csubj,)):
+        if _has_clash_waiver(st, fid, aff, extra_subjects=(csubj,)):
+            waived_subjects.add(csubj)
+            if len(aff) == 2:
+                waived_subjects.add(f"{aff[0]}<->{aff[1]}")
+                waived_subjects.add(f"{aff[1]}<->{aff[0]}")
+        else:
             blockers.append({"source": "finding", "id": fid, "subject": csubj})
     has_spatial = any(
         (e.get("kind") == "pipe_route")
@@ -116,10 +122,54 @@ def open_clash_blockers(st, run_clash_fn=None):
         clash_rep = run_clash_fn(st)
         for r in clash_rep["results"]:
             if r.get("status") == "fail":
+                if r["subject"] in waived_subjects:
+                    continue
                 if not _has_clash_waiver(st, r["subject"], r.get("entities") or ()):
                     if not any(b["subject"] == r["subject"] for b in blockers):
                         blockers.append({"source": "live_clash", "id": r["subject"], "subject": r["subject"]})
     return blockers
+
+
+def waiver_covers_active_spatial_clash(st, waiver):
+    """Return True if this waiver targets an open spatial_clash finding or active live clash."""
+    if not isinstance(waiver, dict):
+        return False
+    w_subjects = set()
+    for t in waiver.get("targets") or []:
+        if isinstance(t, dict) and t.get("subject"):
+            w_subjects.add(str(t["subject"]))
+    if not w_subjects:
+        return False
+    for fid, ent in (st.get("entities") or {}).items():
+        if ent.get("kind") != "finding":
+            continue
+        d = ent.get("data") if isinstance(ent.get("data"), dict) else {}
+        is_clash, csubj, aff = _parse_clash_finding_meta(fid, d)
+        if not is_clash or d.get("state") in ("accepted", "closed"):
+            continue
+        cands = {fid, csubj}
+        if len(aff) == 2:
+            cands.update({f"{aff[0]}<->{aff[1]}", f"{aff[1]}<->{aff[0]}"})
+        if (
+            (w_subjects & cands)
+            or any(ws.startswith(c + ".") for ws in w_subjects for c in cands)
+            or (len(aff) >= 2 and all(e in w_subjects for e in aff))
+        ):
+            return True
+    has_spatial = any(
+        (e.get("kind") == "pipe_route")
+        or (e.get("kind") == "equipment" and isinstance((e.get("data") or {}).get("spatial"), dict))
+        for e in (st.get("entities") or {}).values()
+    )
+    if has_spatial:
+        from .spatial_checks import run_clash_check
+        for r in run_clash_check(st)["results"]:
+            if r.get("status") != "fail":
+                continue
+            r_ents = r.get("entities") or ()
+            if r["subject"] in w_subjects or (len(r_ents) >= 2 and all(e in w_subjects for e in r_ents)):
+                return True
+    return False
 
 
 def _is_vec3(v):
