@@ -1,4 +1,4 @@
-> **Status: DRAFT FOR REVIEW** — Prepared for owner architecture review. No v3 code has been written; this test plan defines the acceptance benchmark for Phase 1 (first thin vertical slice) before implementation begins.
+> **Status: DRAFT FOR REVIEW** — Draft architecture prepared by the project's agents. No v3 code has been written; this test plan defines the acceptance benchmark for Phase 1 (first thin vertical slice) before implementation begins.
 
 # agent-SoT v3 Test Plan — Design-Basis Rev A to Rev B Storyboard
 
@@ -15,7 +15,7 @@ All pass/fail thresholds below are **fixed in advance** before any v3 code is wr
 Selection criteria:
 - Real physical engineering Basis of Design (BoD) or Process Design Basis (PDB) with numbered sections, tables, and measurable design parameters.
 - Freely downloadable with a verified public URL (no login, paywall, or proprietary restriction).
-- Must **not** come from the owner's employer or its clients (all candidates below are US Department of Energy publicly funded reports hosted on OSTI.GOV).
+- Must be freely available public material with no connection to any maintainer's employer or its clients (all candidates below are US Department of Energy publicly funded reports hosted on OSTI.GOV).
 
 | # | Document | Source & Verified URLs | Size & Format | Physical Engineering Content | Assessment |
 |---|---|---|---|---|---|

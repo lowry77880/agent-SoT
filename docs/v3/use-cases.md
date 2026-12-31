@@ -1,4 +1,4 @@
-> **Status: DRAFT FOR REVIEW** — Prepared for owner architecture review. No v3 code has been written.
+> **Status: DRAFT FOR REVIEW** — Draft architecture prepared by the project's agents. No v3 code has been written.
 
 # agent-SoT v3 Use-Case Catalog
 

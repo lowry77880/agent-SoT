@@ -1,4 +1,4 @@
-> **Status: DRAFT FOR REVIEW** — Prepared for owner architecture review. No v3 code has been written; implementation begins only after review and sign-off.
+> **Status: DRAFT FOR REVIEW** — Draft architecture prepared by the project's agents. No v3 code has been written; implementation begins with Slice 1.
 
 # agent-SoT v3 Specification
 
@@ -205,7 +205,9 @@ flowchart TD
 | 10 | **Design-basis Rev A -> Rev B storyboard & change orders** | `document` entity, `change_request`, `impact`, `vv.py` suspect | **Extended + New** | Add clause-pointer schema with quote hash, extraction coverage report, `clarification_query`, clause-level Rev A/B diff engine, and commercial change-order linkage. |
 | 11 | **Governance (single gate, identity, FR-28, FR-29, change control)** | `commit_gate.py`, `authority.py`, `gov_principals.py`, `missing_inputs.py`, `review.py` | **Reused + Extended** | Reuse gate, identity, FR-28, FR-29, holds, interfaces, CRs; register new v3 event types and entity kinds in `AUTHORITY_TABLE` fail-closed. |
 
-### Decided in Review (2026-12-30)
+### Design Decisions (2026-12-30)
+
+The project's agents settled these decisions on 2026-12-30, informed by a discussion with the maintainer about how typical physical engineering projects work. The branch's commit history records how the draft evolved.
 
 | Topic | Decision | Where Specified |
 |---|---|---|
