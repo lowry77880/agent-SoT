@@ -459,7 +459,19 @@ def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None
             if not evidence_not_applicable(ev, st, mdoc):
                 warnings.append(f"{eid}: no evidence recorded")
         try:
-            dt.datetime.fromisoformat(ev.get("timestamp", ""))
+            timestamp = ev.get("timestamp", "")
+            try:
+                dt.datetime.fromisoformat(timestamp)
+            except ValueError:
+                # Python 3.10 does not accept a trailing UTC "Z" in fromisoformat.
+                if not (isinstance(timestamp, str) and re.fullmatch(
+                    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}"
+                    r"(?::[0-9]{2}(?:\.[0-9]{1,6})?)?Z", timestamp
+                )):
+                    raise
+                parsed = dt.datetime.fromisoformat(timestamp[:-1])
+                if parsed.tzinfo is not None:
+                    raise
         except (ValueError, TypeError):
             errors.append(f"{eid}: bad timestamp {ev.get('timestamp')!r}")
         for p in ev.get("parents", []) or []:
