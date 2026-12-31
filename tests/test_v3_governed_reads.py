@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -178,16 +179,16 @@ class TestGovernedReadsContracts(unittest.TestCase):
             "--role", "contributor", "--actor", "sorrel.eng", "--rationale", "initial V-101",
             "--evidence", "BoD Rev A", principals_file=self.pfile, token="tok-agent")
 
-        _ok(self, self.root, "governed-reads", "accept", "eq.v101", "--field", "operating_pressure",
+        acc_op1 = json.loads(_ok(self, self.root, "governed-reads", "accept", "eq.v101", "--field", "operating_pressure",
             "--role", "admin", "--actor", "nadia.admin", "--rationale", "accept 100 bar",
-            principals_file=self.pfile, token="tok-admin")
-        _ok(self, self.root, "governed-reads", "accept", "eq.v101", "--field", "design_pressure",
+            principals_file=self.pfile, token="tok-admin").stdout)["events"][0]["event_id"]
+        acc_dp1 = json.loads(_ok(self, self.root, "governed-reads", "accept", "eq.v101", "--field", "design_pressure",
             "--role", "admin", "--actor", "nadia.admin", "--rationale", "accept 115 bar",
-            principals_file=self.pfile, token="tok-admin")
+            principals_file=self.pfile, token="tok-admin").stdout)["events"][0]["event_id"]
 
         _ok(self, self.root, "governed-reads", "classify", "view.pid_01:callout_v101_op", "--class", "display_only",
             "--kind", "callout", "--item-key", "callout_v101_op",
-            "--fact-ref", '{"entity":"eq.v101","field":"operating_pressure"}', "--transform", "unit_convert", "--unit", "bar",
+            "--fact-ref", '{"entity":"eq.v101","field":"operating_pressure"}', "--unit", "bar", "--label", "Op. Pressure", "--precision", "1",
             "--role", "admin", "--actor", "nadia.admin", "--rationale", "P&ID callout",
             principals_file=self.pfile, token="tok-admin")
         _ok(self, self.root, "bind-calc", "--id", "calc.vessel_dp", "--input-set", "baseline-v1",
@@ -218,8 +219,9 @@ class TestGovernedReadsContracts(unittest.TestCase):
         self.assertEqual(len(op1["pending_proposals"]), 1)
         self.assertEqual(op1["pending_proposals"][0]["value"], 110)
 
-        # STEP 2: Accept 110 bar -> display_only shows 110 bar marked changed; judgement calc goes suspect
+        # STEP 2: Accept 110 bar (superseding acc_op1) -> display_only shows 110 bar marked changed; judgement calc goes suspect
         _ok(self, self.root, "governed-reads", "accept", "eq.v101", "--field", "operating_pressure",
+            "--supersedes", acc_op1,
             "--role", "admin", "--actor", "nadia.admin", "--rationale", "accept 110 bar lab basis",
             principals_file=self.pfile, token="tok-admin")
 
@@ -251,6 +253,7 @@ class TestGovernedReadsContracts(unittest.TestCase):
         self.assertEqual(dp_before["pending_proposals"][0]["value"], 125)
 
         _ok(self, self.root, "governed-reads", "accept", "eq.v101", "--field", "design_pressure",
+            "--supersedes", acc_dp1,
             "--role", "admin", "--actor", "nadia.admin", "--rationale", "approve 125 bar design pressure",
             principals_file=self.pfile, token="tok-admin")
 
@@ -262,7 +265,7 @@ class TestGovernedReadsContracts(unittest.TestCase):
         self.assertEqual(rd_base["result"]["governed_fields"]["operating_pressure"]["value"], 100)
 
         iss_a = json.loads(_ok(self, self.root, "governed-reads", "show-issued", "view.pid_01", "--revision", "Rev A").stdout)
-        self.assertEqual(iss_a["pinned_items"]["callout_v101_op"]["value"], 100)
+        self.assertEqual((iss_a.get("issued_revision") or iss_a)["pinned_items"]["callout_v101_op"]["value"], 100)
 
         # STEP 5: Field with no accepted value (corrosion_allowance) is candidate-only, never governing
         ca = rd3_after["result"]["governed_fields"]["corrosion_allowance"]
@@ -331,17 +334,88 @@ class TestGovernedReadsContracts(unittest.TestCase):
             "--role", "admin", "--actor", "nadia.admin", "--rationale", "apply opt-in governed reads migration",
             principals_file=self.pfile, token="tok-admin")
 
-        # 2. Conflicting accepted values -> no single governing value, status == conflicted, both roots listed
-        _ok(self, self.root, "governed-reads", "accept", "eq.x1", "--field", "temp", "--value", "200", "--unit", "C",
-            "--role", "admin", "--actor", "nadia.admin", "--rationale", "accept 200 C",
+        # 2a. Online acceptance conflict: missing or stale --supersedes MUST be rejected with INV-23.acceptance_conflict (exit 3)
+        #     (eq.x1.temp was inferred from base.signed1 during migration -> already has a governing acceptance)
+        r_no_base = _cli(self.root, "governed-reads", "accept", "eq.x1", "--field", "temp", "--value", "210", "--unit", "C",
+            "--role", "admin", "--actor", "nadia.admin", "--rationale", "missing supersedes base",
             principals_file=self.pfile, token="tok-admin")
-        _ok(self, self.root, "governed-reads", "accept", "eq.x1", "--field", "temp", "--value", "220", "--unit", "C",
-            "--parallel-conflict", "--role", "admin", "--actor", "nadia.admin", "--rationale", "conflicting acceptance 220 C",
+        assert_rejected_result(self, r_no_base, "INV-23.acceptance_conflict", expected_exit=3)
+
+        r_stale_base = _cli(self.root, "governed-reads", "accept", "eq.x1", "--field", "temp", "--value", "210", "--unit", "C",
+            "--supersedes", "evt-stale-nonexistent",
+            "--role", "admin", "--actor", "nadia.admin", "--rationale", "stale supersedes base",
             principals_file=self.pfile, token="tok-admin")
-        conf = json.loads(_ok(self, self.root, "governed-reads", "resolve", "eq.x1", "--field", "temp").stdout)
+        assert_rejected_result(self, r_stale_base, "INV-23.acceptance_conflict", expected_exit=3)
+
+        # Online MCP conflict rejection check as well
+        core.set_root(str(self.root))
+        set_principal_context(principal_type="human", assurance="token_bound", actor="nadia.admin", role="admin")
+        try:
+            mcp_conf = handle_mcp_message({"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": {
+                "name": "governed_accept",
+                "arguments": {"entity_id": "eq.x1", "field": "temp", "value": 215, "unit": "C", "supersedes": "evt-wrong", "rationale": "stale mcp"},
+            }})
+            assert_rejected_result(self, mcp_conf, "INV-23.acceptance_conflict", expected_exit=3)
+        finally:
+            clear_principal_context()
+
+        # 2b. Divergent acceptance pair from store state (DIRECT EVENT-LOG FIXTURE simulating offline sync merge,
+        #     which is a backlog gap — online CLI/MCP never allow creating a conflict):
+        #     First accept a clean base on eq.x1.extra, then append two valid hash-chained fact.accepted events
+        #     that BOTH supersede that same prior acceptance.
+        base_acc_id = json.loads(_ok(self, self.root, "governed-reads", "accept", "eq.x1", "--field", "extra",
+            "--value", '"v1"', "--role", "admin", "--actor", "nadia.admin", "--rationale", "initial acceptance v1",
+            principals_file=self.pfile, token="tok-admin").stdout)["events"][0]["event_id"]
+
+        ev_path = os.path.join(self.root, "events", "events.jsonl")
+        with open(ev_path, "r", encoding="utf-8") as fh:
+            existing_evts = [json.loads(line) for line in fh if line.strip()]
+        prev_ev = existing_evts[-1]
+        div_a = core.seal({
+            "type": "fact.accepted",
+            "subject": "eq.x1",
+            "actor": "nadia.admin",
+            "role": "admin",
+            "principal_type": "human",
+            "rationale": "offline branch A accepts v2A",
+            "status": "Verified",
+            "evidence": [{"kind": "note", "ref": "offline-sync-fixture-A"}],
+            "payload": {"field": "extra", "value": "v2A", "stage": "design", "operating_case": "normal", "supersedes_event_id": base_acc_id},
+        }, prev_ev)
+        div_b = core.seal({
+            "type": "fact.accepted",
+            "subject": "eq.x1",
+            "actor": "bram.rev",
+            "role": "reviewer",
+            "principal_type": "human",
+            "rationale": "offline branch B accepts v2B",
+            "status": "Verified",
+            "evidence": [{"kind": "note", "ref": "offline-sync-fixture-B"}],
+            "payload": {"field": "extra", "value": "v2B", "stage": "design", "operating_case": "normal", "supersedes_event_id": base_acc_id},
+        }, div_a)
+        with open(ev_path, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(div_a, ensure_ascii=False) + "\n")
+            fh.write(json.dumps(div_b, ensure_ascii=False) + "\n")
+        # Clear any cached snapshot so replay reads the updated event log
+        snap_p = os.path.join(self.root, ".sot_cache")
+        if os.path.isdir(snap_p):
+            shutil.rmtree(snap_p)
+
+        conf = json.loads(_ok(self, self.root, "governed-reads", "resolve", "eq.x1", "--field", "extra").stdout)
         self.assertIsNone(conf["value"])
         self.assertEqual(conf["status"], "conflicted")
-        self.assertGreaterEqual(len([c for c in conf["root_causes"] if c["kind"] == "conflicting_acceptance"]), 2)
+        conf_roots = [c for c in conf["root_causes"] if c["kind"] == "conflicting_acceptance"]
+        self.assertEqual(len(conf_roots), 2)
+        self.assertEqual({c["id"] for c in conf_roots}, {div_a["event_id"], div_b["event_id"]})
+
+        # Resolving the conflict requires superseding BOTH active divergent acceptances
+        _ok(self, self.root, "governed-reads", "accept", "eq.x1", "--field", "extra", "--value", '"v3_resolved"',
+            "--supersedes-ids", f"{div_a['event_id']},{div_b['event_id']}",
+            "--role", "admin", "--actor", "nadia.admin", "--rationale", "resolve divergent offline acceptances",
+            principals_file=self.pfile, token="tok-admin")
+        resolved = json.loads(_ok(self, self.root, "governed-reads", "resolve", "eq.x1", "--field", "extra").stdout)
+        self.assertEqual(resolved["value"], "v3_resolved")
+        self.assertEqual(resolved["status"], "none")
 
         # 3. Judgement -> display_only reclassification by contributor/agent must be rejected with INV-23.reclassification_requires_governance
         r_reclass = _cli(self.root, "governed-reads", "classify", "calc.vessel_dp", "--class", "display_only",
@@ -349,11 +423,17 @@ class TestGovernedReadsContracts(unittest.TestCase):
             principals_file=self.pfile, token="tok-agent")
         assert_rejected_result(self, r_reclass, "INV-23.reclassification_requires_governance")
 
-        # 4. Display-only definition containing a calculation must be rejected with INV-23.display_only_forbids_calculation
+        # 4. Display-only strict allowlist: only fact_ref, unit, format, label, precision allowed; any other key -> INV-23.display_only_forbids_calculation
         r_calc = _cli(self.root, "governed-reads", "classify", "view.bad:item1", "--class", "display_only",
             "--expression", "p * 1.1", "--role", "admin", "--actor", "nadia.admin", "--rationale", "bad calc in display_only",
             principals_file=self.pfile, token="tok-admin")
         assert_rejected_result(self, r_calc, "INV-23.display_only_forbids_calculation")
+
+        r_extra = _cli(self.root, "governed-reads", "classify", "view.bad:item2", "--class", "display_only",
+            "--definition", '{"fact_ref":{"entity":"eq.x1","field":"temp"},"custom_multiplier":1.15}',
+            "--role", "admin", "--actor", "nadia.admin", "--rationale", "non-allowlisted key in display_only",
+            principals_file=self.pfile, token="tok-admin")
+        assert_rejected_result(self, r_extra, "INV-23.display_only_forbids_calculation")
 
         # 5. Head read on calc binding marks output provisional
         _ok(self, self.root, "bind-calc", "--id", "calc.head_explore", "--input-set", "baseline-v1",
@@ -396,7 +476,7 @@ class TestGovernedReadsContracts(unittest.TestCase):
         r1_q = [e for e in (qr.get("items") or qr.get("results") or []) if e["id"] == "eq.r1"][0]
         self.assertEqual(r1_q["data"]["operating_pressure"], {"value": 50, "unit": "bar"})
 
-        bg = json.loads(_ok(self, self.root, "batch-get", "eq.r1").stdout)
+        bg = json.loads(_ok(self, self.root, "read", "eq.r1,eq.r1").stdout)
         self.assertEqual(bg["results"]["eq.r1"]["data"]["operating_pressure"], {"value": 50, "unit": "bar"})
         self.assertEqual(bg["read_receipt"]["read_mode"], "governing")
 
@@ -425,6 +505,67 @@ class TestGovernedReadsContracts(unittest.TestCase):
         assert_rejected_result(self, r_bad_mode, "INV-23.invalid_read_mode")
         r_bad_base = _cli(self.root, "read", "eq.r1", "--read-mode", "baseline:does_not_exist")
         assert_rejected_result(self, r_bad_base, "INV-23.unknown_baseline")
+
+
+    def test_contract_explicit_activation_only_and_init_v3_default(self):
+        """Governed reads activates ONLY via governed_reads.migrated; init --v3 emits it at genesis; unmigrated stores reject accept/classify/issue-view/--read-mode with INV-23.not_migrated."""
+        # A. Fresh init --v3 store already has governed_reads.migrated at genesis
+        ev_path = os.path.join(self.root, "events", "events.jsonl")
+        with open(ev_path, "r", encoding="utf-8") as fh:
+            gen_types = [json.loads(line)["type"] for line in fh if line.strip()]
+        self.assertIn("governed_reads.migrated", gen_types)
+
+        # B. Pre-migration legacy v3 store (no governed_reads.migrated) must NEVER auto-activate
+        leg_dir = os.path.join(self.tmp.name, "legacy_v3")
+        _ok(self, leg_dir, "init", leg_dir, "--name", "legacy-v3", "--title", "Legacy v3")
+        mpath = os.path.join(leg_dir, "manifest.json")
+        with open(mpath, "r", encoding="utf-8") as fh:
+            mdoc = json.load(fh)
+        mdoc["schema_version"] = "3.0"
+        mdoc["v3_enabled"] = True
+        with open(mpath, "w", encoding="utf-8") as fh:
+            json.dump(mdoc, fh, indent=2)
+
+        _ok(self, leg_dir, "propose", "--type", "entity.created", "--subject", "eq.leg1",
+            "--payload", json.dumps({"kind": "equipment", "title": "Legacy Eq", "data": {"p": {"value": 40, "unit": "bar"}}}),
+            "--role", "contributor", "--actor", "sorrel.eng", "--rationale", "seed legacy",
+            "--evidence", "seed", principals_file=self.pfile, token="tok-agent")
+
+        # Reject fact.accepted, consumer.classified, view.issued with INV-23.not_migrated
+        r_acc = _cli(leg_dir, "governed-reads", "accept", "eq.leg1", "--field", "p",
+            "--role", "admin", "--actor", "nadia.admin", "--rationale", "try accept before migrate",
+            principals_file=self.pfile, token="tok-admin")
+        assert_rejected_result(self, r_acc, "INV-23.not_migrated")
+
+        r_cls = _cli(leg_dir, "governed-reads", "classify", "view.v1:c1", "--class", "display_only",
+            "--fact-ref", '{"entity":"eq.leg1","field":"p"}',
+            "--role", "admin", "--actor", "nadia.admin", "--rationale", "try classify before migrate",
+            principals_file=self.pfile, token="tok-admin")
+        assert_rejected_result(self, r_cls, "INV-23.not_migrated")
+
+        r_iss = _cli(leg_dir, "governed-reads", "issue-view", "view.v1", "--revision", "Rev A",
+            "--role", "admin", "--actor", "nadia.admin", "--rationale", "try issue before migrate",
+            principals_file=self.pfile, token="tok-admin")
+        assert_rejected_result(self, r_iss, "INV-23.not_migrated")
+
+        # Reject explicit --read-mode on unmigrated store with INV-23.not_migrated (never activates!)
+        r_rm1 = _cli(leg_dir, "read", "eq.leg1", "--read-mode", "governing")
+        assert_rejected_result(self, r_rm1, "INV-23.not_migrated")
+        r_rm2 = _cli(leg_dir, "query", "--kind", "equipment", "--read-mode", "head")
+        assert_rejected_result(self, r_rm2, "INV-23.not_migrated")
+
+        # Normal read without --read-mode still returns legacy value (unchanged behavior)
+        rd_leg = json.loads(_ok(self, leg_dir, "read", "eq.leg1").stdout)
+        self.assertEqual(rd_leg["result"]["data"]["p"], {"value": 40, "unit": "bar"})
+        self.assertNotIn("read_mode", rd_leg["read_receipt"])
+
+        # After explicit governed-reads migrate --apply, governed reads IS active
+        _ok(self, leg_dir, "governed-reads", "migrate", "--apply",
+            "--role", "admin", "--actor", "nadia.admin", "--rationale", "explicit migration",
+            principals_file=self.pfile, token="tok-admin")
+        rd_after = json.loads(_ok(self, leg_dir, "read", "eq.leg1").stdout)
+        self.assertEqual(rd_after["read_receipt"]["read_mode"], "governing")
+        self.assertEqual(rd_after["result"]["governed_fields"]["p"]["status"], "candidate-only")
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ from .governed_reads_events import (
     DEFAULT_CONSUMER_DEFAULTS,
     SKIP_HISTORY_FIELDS,
     _extract_val_unit,
+    active_acceptances_for,
     ensure_gr_state,
 )
 from .provisional import PROVISIONAL_BASES, compute_provisional_status
@@ -26,26 +27,29 @@ INLINE_STATUS_ORDER = (
 
 
 def is_governed_reads_active(st, explicit_mode=None):
-    """Return True if governed reads resolution should run for this store and request."""
-    if not isinstance(st, dict):
-        return False
-    if explicit_mode is not None and str(explicit_mode).strip():
-        return True
-    if not _is_v3(st):
+    """Return True ONLY when governed reads has been explicitly activated via governed_reads.migrated."""
+    if not isinstance(st, dict) or not _is_v3(st):
         return False
     gr = st.get("v3_governed_reads")
-    if isinstance(gr, dict) and gr.get("enabled"):
-        return True
-    pol = st.get("policy") if isinstance(st.get("policy"), dict) else {}
-    if isinstance(pol.get("governed_reads"), dict) and pol["governed_reads"].get("enabled"):
-        return True
-    return False
+    return bool(isinstance(gr, dict) and gr.get("enabled"))
+
+
+def require_governed_reads_migrated(st, context="governed reads"):
+    """Raise INV-23.not_migrated if the store has not explicitly migrated to governed reads."""
+    if not is_governed_reads_active(st):
+        raise SotError(
+            f"[INV-23.not_migrated] {context} requires governed reads to be activated via governed_reads.migrated first"
+        )
 
 
 def parse_read_mode(raw_mode, st=None):
     """Validate and normalize a read_mode string: 'governing', 'head', or 'baseline:<id>'."""
     if raw_mode is None or not str(raw_mode).strip():
         return "governing" if is_governed_reads_active(st) else "head"
+    if st is not None and not is_governed_reads_active(st):
+        raise SotError(
+            f"[INV-23.not_migrated] explicit read_mode '{raw_mode}' is not allowed on an unmigrated store; run 'governed-reads migrate --apply' first"
+        )
     m = str(raw_mode).strip()
     if m in ("governing", "head"):
         return m
@@ -275,30 +279,11 @@ def resolve_field(st, entity_id, field, read_mode=None, stage=None, operating_ca
         gov_src = {"kind": "head", "id": latest["event_id"] if latest else entity_id, "event_id": latest["event_id"] if latest else None, "seq": latest["seq"] if latest else None}
         return _finalize_resolved_raw(st, entity_id, field, ent, raw, mode, fact_ver, gov_src, [], [], [], compact, visited)
 
-    # Governing mode
-    accs = list((gr["acceptances"].get(entity_id) or {}).get(field) or [])
-    if stage:
-        accs = [a for a in accs if a.get("stage") == stage]
-    if operating_case:
-        accs = [a for a in accs if a.get("operating_case") == operating_case]
+    # Governing mode: active (un-superseded) acceptances from the store's own acceptance DAG
+    active_accs = active_acceptances_for(gr, entity_id, field, stage=stage, op_case=operating_case)
 
-    # Determine active (non-superseded) acceptances
-    active_accs = []
-    for a in accs:
-        if a.get("supersedes_all_prior", True) and not a.get("parallel_conflict"):
-            active_accs = [a]
-        else:
-            sup = a.get("supersedes_event_id")
-            if sup:
-                active_accs = [x for x in active_accs if x.get("event_id") != sup]
-            active_accs.append(a)
-
-    # Check for conflicting accepted values
-    distinct_hashes = {}
-    for a in active_accs:
-        vh = sha({"value": a.get("value"), "unit": a.get("unit")})
-        distinct_hashes.setdefault(vh, []).append(a)
-    if len(distinct_hashes) > 1:
+    # Check for conflicting accepted values (two or more un-superseded acceptances in store state)
+    if len(active_accs) > 1:
         conflict_causes = [
             {
                 "kind": "conflicting_acceptance",
@@ -581,7 +566,11 @@ def resolve_store_state_for_mode(st, read_mode=None):
 
     Used by calculators, spatial checks, context packs, bulk queries, and views so every consumer shares ONE read path.
     """
-    if not is_governed_reads_active(st, explicit_mode=read_mode):
+    if read_mode is not None and str(read_mode).strip() and not is_governed_reads_active(st):
+        raise SotError(
+            f"[INV-23.not_migrated] explicit read_mode '{read_mode}' is not allowed on an unmigrated store; run 'governed-reads migrate --apply' first"
+        )
+    if not is_governed_reads_active(st):
         return st
     mode = parse_read_mode(read_mode, st=st)
     if mode.startswith("baseline:"):

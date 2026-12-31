@@ -21,10 +21,35 @@ DEFAULT_CONSUMER_DEFAULTS = {
     "external_model": "judgement",
 }
 
-FORBIDDEN_DISPLAY_ONLY_KEYS = frozenset({
-    "expression", "formula", "calc", "engine", "script", "equation", "code", "compute",
+ALLOWED_DISPLAY_ONLY_DEF_KEYS = frozenset({
+    "fact_ref", "unit", "format", "label", "precision",
 })
-ALLOWED_DISPLAY_ONLY_TRANSFORMS = frozenset({"", "none", "unit_convert", "format"})
+ALLOWED_CONSUMER_PAYLOAD_KEYS = frozenset({
+    "consumer_class", "consumer_kind", "item_key", "definition",
+})
+
+
+class AcceptanceConflictError(SotError):
+    """Raised on online acceptance base/supersedes mismatch (exit 3)."""
+    conflict_exit = 3
+
+
+def active_acceptances_for(gr, entity_id, field, stage="design", op_case="normal"):
+    """Return un-superseded acceptances for (entity_id, field, stage, op_case) from store state."""
+    matching = [
+        a for a in ((gr.get("acceptances") or {}).get(entity_id) or {}).get(field) or []
+        if (stage is None or a.get("stage", "design") == stage)
+        and (op_case is None or a.get("operating_case", "normal") == op_case)
+    ]
+    superseded = set()
+    for a in matching:
+        se = a.get("supersedes_event_id")
+        if se:
+            superseded.add(se)
+        for s2 in (a.get("supersedes_event_ids") or []):
+            if s2:
+                superseded.add(s2)
+    return [a for a in matching if a.get("event_id") not in superseded]
 VALID_DISPOSITIONS = frozenset({"refused", "rejected", "withdrawn", "superseded"})
 SKIP_HISTORY_FIELDS = frozenset({"deleted", "deleted_reason", "spatial"})
 
@@ -166,7 +191,8 @@ def _record_baseline_acceptances(gr, st, baseline_id, bs, ev):
                 "approved_at": ev.get("ts"),
                 "kind": "baseline",
                 "baseline_id": baseline_id,
-                "supersedes_all_prior": True,
+                "supersedes_event_id": None,
+                "supersedes_event_ids": [a.get("event_id") for a in active_acceptances_for(gr, eid, fk) if a.get("event_id")],
             })
 
 
@@ -263,7 +289,6 @@ def apply_governed_reads_event(st, ev):
     p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
 
     if t == "fact.accepted":
-        gr["enabled"] = True
         field = str(p.get("field") or "").strip()
         stage = str(p.get("stage") or "design")
         op_case = str(p.get("operating_case") or "normal")
@@ -299,6 +324,12 @@ def apply_governed_reads_event(st, ev):
             ent_ver = ((st.get("entities") or {}).get(sid) or {}).get("version", 1)
             t_ev_id = target_eid or ev.get("event_id")
 
+        eff_sup = p.get("supersedes_event_id")
+        eff_sups = list(p.get("supersedes_event_ids") or [])
+        if eff_sup is None and not eff_sups and p.get("base_version") is not None:
+            cur_act = active_acceptances_for(gr, sid, field, stage=stage, op_case=op_case)
+            if len(cur_act) == 1 and cur_act[0].get("entity_version") == p.get("base_version"):
+                eff_sup = cur_act[0].get("event_id")
         acc_list = gr["acceptances"].setdefault(sid, {}).setdefault(field, [])
         acc_list.append({
             "event_id": ev.get("event_id"),
@@ -316,13 +347,12 @@ def apply_governed_reads_event(st, ev):
             "kind": "acceptance",
             "as_working_basis": bool(p.get("as_working_basis", False)),
             "change_order_ref": p.get("change_order_ref"),
-            "supersedes_event_id": p.get("supersedes_event_id"),
-            "parallel_conflict": bool(p.get("parallel_conflict", False)),
-            "supersedes_all_prior": not bool(p.get("parallel_conflict", False)),
+            "supersedes_event_id": eff_sup,
+            "supersedes_event_ids": eff_sups,
+            "base_version": p.get("base_version"),
         })
 
     elif t == "fact.proposal_disposed":
-        gr["enabled"] = True
         field = str(p.get("field") or "").strip()
         target_eid = str(p.get("target_event_id") or "").strip()
         gr["dispositions"].setdefault(sid, {}).setdefault(field, {})[target_eid] = {
@@ -334,16 +364,18 @@ def apply_governed_reads_event(st, ev):
         }
 
     elif t == "consumer.classified":
-        gr["enabled"] = True
+        defn = copy.deepcopy(p.get("definition")) if isinstance(p.get("definition"), dict) else {}
         gr["consumers"][sid] = {
             "consumer_id": sid,
             "consumer_class": str(p.get("consumer_class") or "judgement").strip().lower(),
             "consumer_kind": p.get("consumer_kind"),
             "item_key": p.get("item_key"),
-            "fact_ref": copy.deepcopy(p.get("fact_ref")),
-            "transform": str(p.get("transform") or "none").strip().lower(),
-            "unit": p.get("unit"),
-            "format": p.get("format"),
+            "definition": defn,
+            "fact_ref": copy.deepcopy(defn.get("fact_ref")),
+            "unit": defn.get("unit"),
+            "format": defn.get("format"),
+            "label": defn.get("label"),
+            "precision": defn.get("precision"),
             "actor": ev.get("actor"),
             "role": ev.get("role"),
             "event_id": ev.get("event_id"),
@@ -351,7 +383,6 @@ def apply_governed_reads_event(st, ev):
         }
 
     elif t == "view.issued":
-        gr["enabled"] = True
         _pin_issued_revision(gr, st, sid, p.get("revision") or ev.get("event_id"), ev, p)
 
     elif t == "governed_reads.migrated":
@@ -380,7 +411,8 @@ def apply_governed_reads_event(st, ev):
                 "approved_at": inf.get("approved_at") or ev.get("ts"),
                 "kind": inf.get("source_kind") or "migrated_acceptance",
                 "baseline_id": inf.get("baseline_id"),
-                "supersedes_all_prior": True,
+                "supersedes_event_id": None,
+                "supersedes_event_ids": [],
             })
         gr["migration_debt"] = copy.deepcopy(p.get("migration_debt") or [])
 
@@ -418,12 +450,23 @@ def validate_governed_reads_events(base_st, events):
         pt = str(ev.get("principal_type") or "").strip().lower()
         gr = ensure_gr_state(sim)
 
+        if t in ("fact.accepted", "fact.proposal_disposed", "consumer.classified", "view.issued"):
+            if not gr.get("enabled"):
+                errors.append(
+                    f"[INV-23.not_migrated] '{t}' requires governed reads to be activated via governed_reads.migrated first"
+                )
+                continue
+
         if t == "fact.accepted":
+            if "parallel_conflict" in p:
+                errors.append("[INV-23.invalid_acceptance] client-set 'parallel_conflict' is not allowed")
             if role not in ("approver", "admin", "reviewer") or pt == "agent":
                 errors.append(
                     f"[INV-23.acceptance_requires_authority] fact.accepted on '{sid}' requires human approver/admin/reviewer authority (got role={role!r}, principal_type={pt!r})"
                 )
             field = str(p.get("field") or "").strip()
+            stage = str(p.get("stage") or "design")
+            op_case = str(p.get("operating_case") or "normal")
             if not field:
                 errors.append(f"[INV-23.invalid_acceptance] fact.accepted on '{sid}' requires non-empty 'field'")
             target_eid = p.get("target_event_id")
@@ -439,6 +482,31 @@ def validate_governed_reads_events(base_st, events):
                     errors.append(
                         f"[INV-23.change_order_required_after_handover] accepting change to {sid}.{field} after a signed handover_freeze requires an approved change_order_ref"
                     )
+            # Online conflict check: base/supersedes must match current governing acceptance(s)
+            if field:
+                cur_active = active_acceptances_for(gr, sid, field, stage=stage, op_case=op_case)
+                sup = p.get("supersedes_event_id")
+                sups = p.get("supersedes_event_ids") or []
+                base_ver = p.get("base_version")
+                if len(cur_active) == 0:
+                    if sup or sups:
+                        errors.append(
+                            f"[INV-23.acceptance_conflict] no prior governing acceptance exists on {sid}.{field}, but supersedes={sup or sups!r} was supplied"
+                        )
+                elif len(cur_active) == 1:
+                    cur = cur_active[0]
+                    matches_sup = (sup == cur.get("event_id")) or (isinstance(sups, list) and cur.get("event_id") in sups)
+                    matches_base = (sup is None and not sups and base_ver is not None and base_ver == cur.get("entity_version"))
+                    if not (matches_sup or matches_base):
+                        errors.append(
+                            f"[INV-23.acceptance_conflict] acceptance base ({sup or base_ver!r}) does not match current governing acceptance '{cur.get('event_id')}' (entity_version={cur.get('entity_version')}) on {sid}.{field}"
+                        )
+                else:
+                    need = {a.get("event_id") for a in cur_active}
+                    if not (isinstance(sups, list) and need.issubset(set(sups))):
+                        errors.append(
+                            f"[INV-23.acceptance_conflict] {sid}.{field} is conflicted across {sorted(need)}; resolution must supersede all active acceptances via supersedes_event_ids"
+                        )
 
         elif t == "fact.proposal_disposed":
             field = str(p.get("field") or "").strip()
@@ -453,11 +521,14 @@ def validate_governed_reads_events(base_st, events):
             if cclass not in ("display_only", "judgement"):
                 errors.append(f"[INV-23.invalid_consumer_class] consumer_class must be 'display_only' or 'judgement', got {cclass!r}")
             if cclass == "display_only":
-                bad_keys = [k for k in FORBIDDEN_DISPLAY_ONLY_KEYS if p.get(k) not in (None, "", False)]
-                tr = str(p.get("transform") or "none").strip().lower()
-                if bad_keys or tr not in ALLOWED_DISPLAY_ONLY_TRANSFORMS:
+                extra_top = sorted(set(p.keys()) - ALLOWED_CONSUMER_PAYLOAD_KEYS)
+                defn = p.get("definition")
+                if defn is not None and not isinstance(defn, dict):
+                    errors.append(f"[INV-23.display_only_forbids_calculation] display_only consumer '{sid}' definition must be an object")
+                extra_def = sorted(set(defn.keys()) - ALLOWED_DISPLAY_ONLY_DEF_KEYS) if isinstance(defn, dict) else []
+                if extra_top or extra_def:
                     errors.append(
-                        f"[INV-23.display_only_forbids_calculation] display_only consumer '{sid}' cannot contain calculations or transforms beyond unit_convert/format (bad_keys={bad_keys}, transform={tr!r})"
+                        f"[INV-23.display_only_forbids_calculation] display_only consumer '{sid}' may only contain {sorted(ALLOWED_DISPLAY_ONLY_DEF_KEYS)} in definition (disallowed keys: {extra_top + extra_def})"
                     )
                 # Determine current class (explicit or default -> judgement)
                 from .governed_reads import resolve_consumer_class
@@ -477,7 +548,7 @@ def validate_governed_reads_events(base_st, events):
         elif t == "governed_reads.migrated":
             if not _is_v3(sim):
                 errors.append("[INV-23.v3_store_required] governed_reads.migrated applies only to v3 stores")
-            if role not in ("approver", "admin"):
+            if role not in ("approver", "admin", "system"):
                 errors.append(f"[INV-23.migration_requires_authority] governed_reads.migrated requires admin/approver role, got {role!r}")
 
         if not errors:

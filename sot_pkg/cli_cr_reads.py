@@ -389,10 +389,14 @@ def cmd_batch_get(a):
         rec = _resolve_single_read(a, st, snap, set_id, t, suspect_items=suspect_items)
         results[t] = _project_fields(rec, fields)
 
+    from .governed_reads import is_governed_reads_active, parse_read_mode
+    _rm_bg = getattr(a, "read_mode", None)
+    if _rm_bg is not None and str(_rm_bg).strip():
+        parse_read_mode(_rm_bg, st=st)
     receipt = {
         "op": "batch_get",
         "role": role,
-        **({"read_mode": __import__("sot_pkg.governed_reads", fromlist=["parse_read_mode"]).parse_read_mode(getattr(a, "read_mode", None), st=st)} if __import__("sot_pkg.governed_reads", fromlist=["is_governed_reads_active"]).is_governed_reads_active(st, explicit_mode=getattr(a, "read_mode", None)) else {}),
+        **({"read_mode": parse_read_mode(_rm_bg, st=st)} if is_governed_reads_active(st) else {}),
         "input_set": set_id,
         "input_set_hash": snap["input_set_hash"],
         "log_head": state_head(st)[1],

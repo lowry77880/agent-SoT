@@ -563,10 +563,10 @@ def run_slope_check(st, route_ids=None, targets=None, read_mode=None):
 def run_all_spatial_checks(st, targets=None, read_mode=None):
     from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(st, read_mode=read_mode)
     parts = [
-        run_route_connection_check(st, targets=targets),
-        run_clash_check(st, targets=targets),
-        run_clearance_check(st, targets=targets),
-        run_slope_check(st, targets=targets),
+        run_route_connection_check(st, targets=targets, read_mode=read_mode),
+        run_clash_check(st, targets=targets, read_mode=read_mode),
+        run_clearance_check(st, targets=targets, read_mode=read_mode),
+        run_slope_check(st, targets=targets, read_mode=read_mode),
     ]
     all_res, feat_vers, frame_vers = [], {}, {}
     for p in parts:

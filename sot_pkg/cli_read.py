@@ -363,9 +363,11 @@ def _resolve_single_read(a, st, snap, set_id, target, suspect_items=None):
     if issue_matches:
         return issue_matches[-1]
     if target in snap["entities"]:
-        from .governed_reads import is_governed_reads_active, resolve_entity_read
+        from .governed_reads import is_governed_reads_active, parse_read_mode, resolve_entity_read
         _rm = getattr(a, "read_mode", None)
-        if is_governed_reads_active(st, explicit_mode=_rm):
+        if _rm is not None and str(_rm).strip():
+            parse_read_mode(_rm, st=st)
+        if is_governed_reads_active(st):
             body = resolve_entity_read(st, target, read_mode=_rm, stage=getattr(a, "stage", None), compact=bool(getattr(a, "compact", False))) or snap["entities"][target]
         else:
             body = snap["entities"][target]
@@ -459,8 +461,11 @@ def cmd_read(a):
     if getattr(a, "effective_at", None) is not None:
         receipt["effective_at"] = a.effective_at
     from .governed_reads import is_governed_reads_active, parse_read_mode
-    if is_governed_reads_active(st, explicit_mode=getattr(a, "read_mode", None)):
-        receipt["read_mode"] = parse_read_mode(getattr(a, "read_mode", None), st=st)
+    _rm_top = getattr(a, "read_mode", None)
+    if _rm_top is not None and str(_rm_top).strip():
+        parse_read_mode(_rm_top, st=st)
+    if is_governed_reads_active(st):
+        receipt["read_mode"] = parse_read_mode(_rm_top, st=st)
     fields = [f.strip() for f in (getattr(a, "fields", None) or "").split(",") if f.strip()] or None
     compact = bool(getattr(a, "compact", False))
     dump_kw = {"separators": (",", ":"), "ensure_ascii": False} if compact else {"indent": 2, "ensure_ascii": False}

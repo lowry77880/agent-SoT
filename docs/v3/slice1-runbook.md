@@ -633,7 +633,11 @@ python3 sot.py --root "$ROOT" governed-reads migrate
 python3 sot.py --root "$ROOT" --principals-file "$PFILE" --principal-token tok-admin \
   governed-reads migrate --apply --role admin --rationale "opt in to governed reads"
 
-# 2. Accept a specific field value as governing (human approver/admin)
+# Note: new v3 stores created via `sot.py init --v3` emit governed_reads.migrated at genesis.
+# Unmigrated stores reject fact.accepted, consumer.classified, view.issued, and --read-mode with INV-23.not_migrated.
+
+# 2. Accept a specific field value as governing (human approver/admin);
+#    subsequent acceptances must name --supersedes <prior_event_id> or --base-version <ver> (stale base -> exit 3, INV-23.acceptance_conflict)
 python3 sot.py --root "$ROOT" --principals-file "$PFILE" --principal-token tok-admin \
   governed-reads accept eq.v101 --field operating_pressure --role admin --rationale "approve initial 100 bar basis"
 
@@ -642,10 +646,10 @@ python3 sot.py --root "$ROOT" read eq.v101 --read-mode governing
 python3 sot.py --root "$ROOT" read eq.v101 --read-mode head
 python3 sot.py --root "$ROOT" read eq.v101 --read-mode baseline:base.rev_a
 
-# 4. Classify consumers (unclassified defaults to judgement; display_only forbids calculations; judgement->display_only is governed)
+# 4. Classify consumers (unclassified defaults to judgement; display_only allows ONLY fact_ref, unit, format, label, precision; judgement->display_only is governed)
 python3 sot.py --root "$ROOT" --principals-file "$PFILE" --principal-token tok-admin \
   governed-reads classify view.pid_01:callout_v101_op --class display_only \
-  --fact-ref '{"entity":"eq.v101","field":"operating_pressure"}' --transform unit_convert --unit bar \
+  --fact-ref '{"entity":"eq.v101","field":"operating_pressure"}' --unit bar --label "Op. Press." --precision 1 \
   --role admin --rationale "P&ID callout repeats operating pressure"
 
 # 5. Issue a revision of a view/drawing (pins governing values at issue; clears changed_since_last_issue)

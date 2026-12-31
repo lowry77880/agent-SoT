@@ -684,7 +684,7 @@ def main(argv=None):
             "hint": "Provide field_provenance entries for new/changed fields and decision_ref when overwriting sourced fields.",
         }, conflict_exit=2)
     except SotError as e:
-        return _emit_error(e)
+        return _emit_error(e, conflict_exit=getattr(e, "conflict_exit", None))
     except json.JSONDecodeError as e:
         return _emit_error(e)
 

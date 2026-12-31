@@ -99,11 +99,14 @@ def run_v3_precommit_checks(base_st, sealed_list, mdoc=None):
     check_import_debt_events(base_st, sealed_list, mdoc=mdoc)
     check_spatial_events(base_st, sealed_list, mdoc=mdoc)
     from .spatial_dimensions import check_pipe_dimension_events; check_pipe_dimension_events(base_st, sealed_list, mdoc=mdoc)
-    from .governed_reads_events import validate_governed_reads_events
+    from .governed_reads_events import AcceptanceConflictError, validate_governed_reads_events
     gr_errs = validate_governed_reads_events(base_st, sealed_list)
     if gr_errs:
+        msg = "; ".join(gr_errs)
+        if any("INV-23.acceptance_conflict" in e for e in gr_errs):
+            raise AcceptanceConflictError(msg)
         from .core import SotError
-        raise SotError("; ".join(gr_errs))
+        raise SotError(msg)
     check_human_only_field_bypass(base_st, sealed_list, mdoc=mdoc)
 
 

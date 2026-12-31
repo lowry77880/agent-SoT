@@ -584,6 +584,6 @@ def maybe_dispatch_v3(argv):
                 setattr(args, "role", info["role"])
         return fn(args)
     except SotError as exc:
-        from .error_types import emit_error; return emit_error(exc)
+        from .error_types import emit_error; return emit_error(exc, conflict_exit=getattr(exc, "conflict_exit", None))
     finally:
         clear_principal_context()

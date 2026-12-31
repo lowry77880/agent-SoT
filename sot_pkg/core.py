@@ -994,10 +994,10 @@ def floor_layers():
 
 def resolve_requirement(req):
     d = req["data"]
-    params = d.get("parameters", {})
+    params = d.get("parameters") or {}
     order = requirement_layers()
     floors = floor_layers()
-    layers = sorted(d.get("layers", []), key=lambda L: order.index(L["layer"]) if L["layer"] in order else 99)
+    layers = sorted(d.get("layers") or [], key=lambda L: order.index(L["layer"]) if L["layer"] in order else 99)
     out = {"requirement": req["id"], "title": req.get("title"), "applies_to": d.get("applies_to", []),
            "layer_order": order, "layers_present": [L["layer"] for L in layers], "parameters": {}, "conflicts": [], "resolved_overrides": []}
     for pname, pdef in params.items():

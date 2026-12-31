@@ -2,20 +2,27 @@
 import argparse
 import json
 
-def _parse_json_arg(raw, flag):
-    if raw is None: return None
-    try: return json.loads(raw)
-    except Exception as exc: raise SotError(f"invalid JSON for {flag}: {exc}")
 from .commit_gate import commit_events_locked
 from .core import SotError, cached_state, check_role, now_iso, state_head
 from .governed_reads import (
     get_issued_revision,
     parse_read_mode,
+    require_governed_reads_migrated,
     resolve_display_item,
     resolve_entity_read,
     resolve_field,
 )
 from .governed_reads_events import plan_governed_reads_migration
+
+
+def _parse_json_arg(raw, flag):
+    if raw is None:
+        return None
+    try:
+        return json.loads(raw)
+    except Exception as exc:
+        raise SotError(f"invalid JSON for {flag}: {exc}")
+
 
 GOVERNED_READS_VERB_SUBS = (
     ("governed-reads", "migrate"),
@@ -70,7 +77,6 @@ def cmd_gr_accept(a):
         "stage": getattr(a, "stage", None) or "design",
         "operating_case": getattr(a, "operating_case", None) or "normal",
         "as_working_basis": bool(getattr(a, "as_working_basis", False)),
-        "parallel_conflict": bool(getattr(a, "parallel_conflict", False)),
     }
     if getattr(a, "event_id", None):
         payload["target_event_id"] = a.event_id
@@ -78,6 +84,10 @@ def cmd_gr_accept(a):
         payload["change_order_ref"] = a.change_order
     if getattr(a, "supersedes", None):
         payload["supersedes_event_id"] = a.supersedes
+    if getattr(a, "supersedes_ids", None):
+        payload["supersedes_event_ids"] = [x.strip() for x in a.supersedes_ids.split(",") if x.strip()]
+    if getattr(a, "base_version", None) is not None:
+        payload["base_version"] = int(a.base_version)
     if getattr(a, "value", None) is not None:
         payload["value"] = _parse_json_arg(a.value, "--value")
     if getattr(a, "unit", None):
@@ -96,24 +106,28 @@ def cmd_gr_dispose(a):
 
 
 def cmd_gr_classify(a):
-    payload = {
-        "consumer_class": a.consumer_class,
-        "transform": getattr(a, "transform", None) or "none",
-    }
+    payload = {"consumer_class": a.consumer_class}
     if getattr(a, "kind", None):
         payload["consumer_kind"] = a.kind
     if getattr(a, "item_key", None):
         payload["item_key"] = a.item_key
+    defn = _parse_json_arg(getattr(a, "definition", None), "--definition") if getattr(a, "definition", None) else {}
+    if not isinstance(defn, dict):
+        raise SotError("[INV-23.display_only_forbids_calculation] --definition must be a JSON object")
     if getattr(a, "fact_ref", None):
-        payload["fact_ref"] = _parse_json_arg(a.fact_ref, "--fact-ref")
+        defn["fact_ref"] = _parse_json_arg(a.fact_ref, "--fact-ref")
     if getattr(a, "unit", None):
-        payload["unit"] = a.unit
-    if getattr(a, "format", None):
-        payload["format"] = a.format
+        defn["unit"] = a.unit
+    if getattr(a, "fmt", None):
+        defn["format"] = a.fmt
+    if getattr(a, "label", None):
+        defn["label"] = a.label
+    if getattr(a, "precision", None) is not None:
+        defn["precision"] = int(a.precision)
     if getattr(a, "expression", None):
-        payload["expression"] = a.expression
-    if getattr(a, "formula", None):
-        payload["formula"] = a.formula
+        defn["expression"] = a.expression
+    if defn:
+        payload["definition"] = defn
     return _gr_commit("consumer.classified", a.consumer_id, payload, a)
 
 
@@ -129,160 +143,156 @@ def cmd_gr_issue_view(a):
 
 
 def cmd_gr_show_issued(a):
-    role = getattr(a, "role", None) or "observer"
-    check_role(role, "read")
     st = cached_state()
-    rec = get_issued_revision(st, a.view_id, revision=getattr(a, "revision", None))
-    if rec is None:
-        raise SotError(f"no issued revision found for '{a.view_id}'")
-    print(json.dumps(rec, indent=2, ensure_ascii=False))
+    require_governed_reads_migrated(st, "governed-reads show-issued")
+    rev = get_issued_revision(st, a.view_id, revision=getattr(a, "revision", None))
+    if rev is None:
+        raise SotError(f"[INV-23.unknown_issued_revision] no issued revision found for view '{a.view_id}'")
+    print(json.dumps({"view_id": a.view_id, "issued_revision": rev}, indent=2, ensure_ascii=False))
     return 0
 
 
 def cmd_gr_display_item(a):
-    role = getattr(a, "role", None) or "observer"
-    check_role(role, "read")
     st = cached_state()
-    mode = parse_read_mode(getattr(a, "read_mode", None), st=st)
-    out = resolve_display_item(
+    require_governed_reads_migrated(st, "governed-reads display-item")
+    res = resolve_display_item(
         st, a.view_id, a.item_key, a.entity, a.field,
-        read_mode=mode, unit=getattr(a, "unit", None), fmt=getattr(a, "format", None),
+        read_mode=getattr(a, "read_mode", None),
+        unit=getattr(a, "unit", None),
+        fmt=getattr(a, "fmt", None),
         compact=bool(getattr(a, "compact", False)),
     )
-    print(json.dumps(out, indent=2, ensure_ascii=False))
+    print(json.dumps(res, indent=2, ensure_ascii=False))
     return 0
 
 
 def cmd_gr_resolve(a):
-    role = getattr(a, "role", None) or "observer"
-    check_role(role, "read")
     st = cached_state()
-    mode = parse_read_mode(getattr(a, "read_mode", None), st=st)
-    compact = bool(getattr(a, "compact", False))
+    require_governed_reads_migrated(st, "governed-reads resolve")
     if getattr(a, "field", None):
-        out = resolve_field(
-            st, a.entity_id, a.field, read_mode=mode,
-            stage=getattr(a, "stage", None), operating_case=getattr(a, "operating_case", None),
-            compact=compact,
+        res = resolve_field(
+            st, a.entity_id, a.field,
+            read_mode=getattr(a, "read_mode", None),
+            stage=getattr(a, "stage", None),
+            operating_case=getattr(a, "operating_case", None),
+            compact=bool(getattr(a, "compact", False)),
         )
     else:
-        out = resolve_entity_read(
-            st, a.entity_id, read_mode=mode,
-            stage=getattr(a, "stage", None), operating_case=getattr(a, "operating_case", None),
-            compact=compact,
+        res = resolve_entity_read(
+            st, a.entity_id,
+            read_mode=getattr(a, "read_mode", None),
+            stage=getattr(a, "stage", None),
+            operating_case=getattr(a, "operating_case", None),
+            compact=bool(getattr(a, "compact", False)),
         )
-        if out is None:
-            raise SotError(f"unknown entity '{a.entity_id}'")
-    dump_kw = {"separators": (",", ":"), "ensure_ascii": False} if compact else {"indent": 2, "ensure_ascii": False}
-    print(json.dumps(out, **dump_kw))
+        if res is None:
+            raise SotError(f"[INV-23.unknown_entity] unknown entity '{a.entity_id}'")
+    print(json.dumps(res, indent=2, ensure_ascii=False))
     return 0
 
 
-def _add_write_args(ap):
-    ap.add_argument("--role", default="contributor")
-    ap.add_argument("--actor", default=None)
-    ap.add_argument("--rationale", default=None)
-    ap.add_argument("--evidence", action="append", default=[])
-    ap.add_argument("--parent", dest="parents", action="append", default=[])
-    ap.add_argument("--dry-run", action="store_true")
-
-
-def _configure_gr_subparser(ap, key):
-    if key == ("governed-reads", "migrate"):
-        ap.add_argument("--apply", action="store_true", help="Commit governed_reads.migrated event (default: dry-run preview)")
-        _add_write_args(ap)
+def _attach_gr_args(sub, ap):
+    if sub == "migrate":
+        ap.add_argument("--apply", action="store_true")
+        ap.add_argument("--role")
+        ap.add_argument("--actor")
+        ap.add_argument("--rationale")
+        ap.add_argument("--dry-run", action="store_true")
         return cmd_gr_migrate
-    if key == ("governed-reads", "accept"):
+    if sub == "accept":
         ap.add_argument("entity_id")
         ap.add_argument("--field", required=True)
-        ap.add_argument("--event-id", default=None)
+        ap.add_argument("--event-id")
+        ap.add_argument("--value")
+        ap.add_argument("--unit")
         ap.add_argument("--stage", default="design")
-        ap.add_argument("--operating-case", default="normal")
-        ap.add_argument("--as-working-basis", action="store_true")
-        ap.add_argument("--change-order", default=None)
-        ap.add_argument("--supersedes", default=None)
-        ap.add_argument("--parallel-conflict", action="store_true")
-        ap.add_argument("--value", default=None)
-        ap.add_argument("--unit", default=None)
-        _add_write_args(ap)
+        ap.add_argument("--operating-case", dest="operating_case", default="normal")
+        ap.add_argument("--as-working-basis", dest="as_working_basis", action="store_true")
+        ap.add_argument("--change-order", dest="change_order")
+        ap.add_argument("--supersedes", help="prior governing acceptance event_id being superseded")
+        ap.add_argument("--supersedes-ids", dest="supersedes_ids", help="comma-separated acceptance event_ids when resolving a conflict")
+        ap.add_argument("--base-version", dest="base_version", type=int, help="base entity_version of the governing acceptance being superseded")
+        ap.add_argument("--evidence", action="append", default=[])
+        ap.add_argument("--role")
+        ap.add_argument("--actor")
+        ap.add_argument("--rationale")
+        ap.add_argument("--dry-run", action="store_true")
         return cmd_gr_accept
-    if key == ("governed-reads", "dispose"):
+    if sub == "dispose":
         ap.add_argument("entity_id")
         ap.add_argument("--field", required=True)
         ap.add_argument("--event-id", required=True)
         ap.add_argument("--disposition", required=True, choices=["refused", "rejected", "withdrawn", "superseded"])
-        ap.add_argument("--reason", default=None)
-        _add_write_args(ap)
+        ap.add_argument("--reason")
+        ap.add_argument("--role")
+        ap.add_argument("--actor")
+        ap.add_argument("--rationale")
+        ap.add_argument("--dry-run", action="store_true")
         return cmd_gr_dispose
-    if key == ("governed-reads", "classify"):
+    if sub == "classify":
         ap.add_argument("consumer_id")
         ap.add_argument("--class", dest="consumer_class", required=True, choices=["display_only", "judgement"])
-        ap.add_argument("--kind", default=None)
-        ap.add_argument("--item-key", default=None)
-        ap.add_argument("--fact-ref", default=None)
-        ap.add_argument("--transform", default="none")
-        ap.add_argument("--unit", default=None)
-        ap.add_argument("--format", default=None)
-        ap.add_argument("--expression", default=None)
-        ap.add_argument("--formula", default=None)
-        _add_write_args(ap)
+        ap.add_argument("--kind")
+        ap.add_argument("--item-key", dest="item_key")
+        ap.add_argument("--definition", help="JSON object definition (display_only allows only fact_ref, unit, format, label, precision)")
+        ap.add_argument("--fact-ref", dest="fact_ref")
+        ap.add_argument("--unit")
+        ap.add_argument("--format", dest="fmt")
+        ap.add_argument("--label")
+        ap.add_argument("--precision", type=int)
+        ap.add_argument("--expression")
+        ap.add_argument("--role")
+        ap.add_argument("--actor")
+        ap.add_argument("--rationale")
+        ap.add_argument("--dry-run", action="store_true")
         return cmd_gr_classify
-    if key == ("governed-reads", "issue-view"):
+    if sub == "issue-view":
         ap.add_argument("view_id")
         ap.add_argument("--revision", required=True)
-        ap.add_argument("--baseline", default=None)
-        ap.add_argument("--entities", default=None)
-        ap.add_argument("--items", default=None)
-        _add_write_args(ap)
+        ap.add_argument("--baseline")
+        ap.add_argument("--entities")
+        ap.add_argument("--items")
+        ap.add_argument("--role")
+        ap.add_argument("--actor")
+        ap.add_argument("--rationale")
+        ap.add_argument("--dry-run", action="store_true")
         return cmd_gr_issue_view
-    if key == ("governed-reads", "show-issued"):
+    if sub == "show-issued":
         ap.add_argument("view_id")
-        ap.add_argument("--revision", default=None)
-        ap.add_argument("--role", default="observer")
+        ap.add_argument("--revision")
         return cmd_gr_show_issued
-    if key == ("governed-reads", "display-item"):
+    if sub == "display-item":
         ap.add_argument("view_id")
         ap.add_argument("item_key")
         ap.add_argument("--entity", required=True)
         ap.add_argument("--field", required=True)
-        ap.add_argument("--read-mode", default=None)
-        ap.add_argument("--unit", default=None)
-        ap.add_argument("--format", default=None)
+        ap.add_argument("--read-mode", dest="read_mode")
+        ap.add_argument("--unit")
+        ap.add_argument("--format", dest="fmt")
         ap.add_argument("--compact", action="store_true")
-        ap.add_argument("--role", default="observer")
         return cmd_gr_display_item
-    if key == ("governed-reads", "resolve"):
+    if sub == "resolve":
         ap.add_argument("entity_id")
-        ap.add_argument("--field", default=None)
-        ap.add_argument("--read-mode", default=None)
-        ap.add_argument("--stage", default=None)
-        ap.add_argument("--operating-case", default=None)
+        ap.add_argument("--field")
+        ap.add_argument("--read-mode", dest="read_mode")
+        ap.add_argument("--stage")
+        ap.add_argument("--operating-case", dest="operating_case")
         ap.add_argument("--compact", action="store_true")
-        ap.add_argument("--role", default="observer")
         return cmd_gr_resolve
-    raise SotError(f"unknown governed-reads command {key}")
+    raise SotError(f"unknown governed-reads subcommand: {sub}")
 
 
 def build_governed_reads_subparser(key):
-    ap = argparse.ArgumentParser(prog=f"sot.py {key[0]} {key[1]}")
-    fn = _configure_gr_subparser(ap, key)
+    sub = key[1]
+    ap = argparse.ArgumentParser(prog=f"sot.py governed-reads {sub}")
+    fn = _attach_gr_args(sub, ap)
     return ap, fn
 
 
 def register_governed_reads_subparsers(sp):
-    gp = sp.add_parser("governed-reads", help="v3 governed reads: accept, dispose, classify, issue-view, migrate, resolve")
-    gsp = gp.add_subparsers(dest="gr_cmd", required=True)
-    subs = [
-        ("migrate", "opt-in governed reads migration (infers acceptance only from real approvals/baselines)"),
-        ("accept", "accept a field value as governing"),
-        ("dispose", "refuse, reject, withdraw, or supersede a pending proposal"),
-        ("classify", "classify a consumer as display_only or judgement"),
-        ("issue-view", "issue a pinned revision of a view or drawing"),
-        ("show-issued", "inspect a pinned issued revision"),
-        ("display-item", "resolve a display_only item with changed-since-last-issue status"),
-        ("resolve", "resolve an entity or field via the shared governed read resolver"),
-    ]
-    for sname, shelp in subs:
-        subp = gsp.add_parser(sname, help=shelp)
-        fn = _configure_gr_subparser(subp, ("governed-reads", sname))
-        subp.set_defaults(fn=fn)
+    p = sp.add_parser("governed-reads", help="v3 governed reads commands (migrate, accept, dispose, classify, issue-view, show-issued, display-item, resolve)")
+    sub = p.add_subparsers(dest="gr_sub", required=True)
+    for _, sname in GOVERNED_READS_VERB_SUBS:
+        sp_sub = sub.add_parser(sname)
+        fn = _attach_gr_args(sname, sp_sub)
+        sp_sub.set_defaults(fn=fn)

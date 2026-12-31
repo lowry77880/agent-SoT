@@ -277,6 +277,22 @@ def init_store(
         },
     ]
 
+    if v3:
+        genesis_events.append({
+            "type": "governed_reads.migrated",
+            "subject": proj_id,
+            "actor": act,
+            "role": role,
+            "rationale": f"Enable governed reads by default on new v3 store '{raw_name}'.",
+            "evidence": [{"kind": "note", "ref": "sot.py init --v3"}],
+            "status": "Preliminary",
+            "payload": {
+                "mode": "init",
+                "inferred_acceptances": [],
+                "migration_debt": [],
+            },
+        })
+
     orig_root = core.ROOT
     try:
         set_root(abs_dir)

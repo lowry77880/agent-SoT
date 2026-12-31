@@ -163,16 +163,17 @@ def cmd_spatial_check(a):
     st = cached_state()
     kind = a.kind
     targets = getattr(a, "target", None) or None
+    rm = getattr(a, "read_mode", None)
     if kind == "route_connection":
-        rep = run_route_connection_check(st, targets=targets)
+        rep = run_route_connection_check(st, targets=targets, read_mode=rm)
     elif kind == "clash":
-        rep = run_clash_check(st, targets=targets)
+        rep = run_clash_check(st, targets=targets, read_mode=rm)
     elif kind == "clearance":
-        rep = run_clearance_check(st, targets=targets)
+        rep = run_clearance_check(st, targets=targets, read_mode=rm)
     elif kind == "slope":
-        rep = run_slope_check(st, targets=targets)
+        rep = run_slope_check(st, targets=targets, read_mode=rm)
     else:
-        rep = run_all_spatial_checks(st, targets=targets)
+        rep = run_all_spatial_checks(st, targets=targets, read_mode=rm)
 
     if a.record or a.open_clash_findings:
         if not a.rationale:
@@ -414,6 +415,7 @@ def _configure_subparser(ap, key):
         ap.add_argument("--record", action="store_true", help="Record spatial.check_recorded event through the gate")
         ap.add_argument("--run-id", default=None)
         ap.add_argument("--open-clash-findings", action="store_true", help="Open spatial_clash finding(s) for active clashes")
+        ap.add_argument("--read-mode", dest="read_mode", help="governed read mode: governing (default), head, or baseline:<id>")
         ap.add_argument("--role", default=None)
         ap.add_argument("--actor", default=None)
         ap.add_argument("--rationale", default=None)

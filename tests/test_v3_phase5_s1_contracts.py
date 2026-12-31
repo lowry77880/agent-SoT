@@ -123,7 +123,7 @@ class TestPhase5Slice1Contracts(unittest.TestCase):
             "--rationale", "route l101", principals_file=self.pfile, token="tok-sorrel")
 
         # 1. Real CLI --open-clash-findings must succeed and pass strict validation
-        r_chk = _ok(self, self.root, "spatial", "check", "--kind", "clash", "--record", "--run-id", "chk.clash_1",
+        r_chk = _ok(self, self.root, "spatial", "check", "--read-mode", "head", "--kind", "clash", "--record", "--run-id", "chk.clash_1",
                     "--open-clash-findings", "--rationale", "record clash and open findings",
                     principals_file=self.pfile, token="tok-sorrel")
         out = json.loads(r_chk.stdout)
@@ -216,10 +216,10 @@ class TestPhase5Slice1Contracts(unittest.TestCase):
             "--rationale", "route l102", principals_file=self.pfile, token="tok-sorrel")
 
         # Record slope check (all routes): route.l102 has no slope req -> not_applicable -> must NOT be pinned!
-        _ok(self, self.root, "spatial", "check", "--kind", "slope", "--record", "--run-id", "chk.slope_1",
+        _ok(self, self.root, "spatial", "check", "--read-mode", "head", "--kind", "slope", "--record", "--run-id", "chk.slope_1",
             "--rationale", "record slope", principals_file=self.pfile, token="tok-sorrel")
         # Record targeted clash check on route.l101 only
-        _ok(self, self.root, "spatial", "check", "--kind", "clash", "--target", "route.l101",
+        _ok(self, self.root, "spatial", "check", "--read-mode", "head", "--kind", "clash", "--target", "route.l101",
             "--record", "--run-id", "chk.clash_t", "--rationale", "targeted clash",
             principals_file=self.pfile, token="tok-sorrel")
 
@@ -256,11 +256,11 @@ class TestPhase5Slice1Contracts(unittest.TestCase):
         ]
         _ok(self, self.root, "spatial", "batch", "--ops", json.dumps(batch_ops),
             "--rationale", "atomic move+reroute", principals_file=self.pfile, token="tok-sorrel")
-        rc = json.loads(_ok(self, self.root, "spatial", "check", "--kind", "route_connection", "--target", "route.l101").stdout)
+        rc = json.loads(_ok(self, self.root, "spatial", "check", "--read-mode", "head", "--kind", "route_connection", "--target", "route.l101").stdout)
         self.assertEqual(rc["results"][0]["status"], "pass")
 
         # 5c: Read-only spatial check with admin token must NOT require --role contributor or fail FR-22.identity_binding
-        r_ro = _ok(self, self.root, "spatial", "check", "--kind", "all", principals_file=self.pfile, token="tok-admin")
+        r_ro = _ok(self, self.root, "spatial", "check", "--read-mode", "head", "--kind", "all", principals_file=self.pfile, token="tok-admin")
         self.assertIn("results", json.loads(r_ro.stdout))
 
         # 5d: MCP spatial_equipment_place derives actor & role from token-bound principal without needing explicit actor/role
@@ -303,14 +303,14 @@ class TestPhase5Slice1Contracts(unittest.TestCase):
             "--unit", "m", "--rationale", "route with 20mm start gap and 5% slope",
             principals_file=self.pfile, token="tok-sorrel")
 
-        _ok(self, self.root, "spatial", "check", "--kind", "route_connection",
+        _ok(self, self.root, "spatial", "check", "--read-mode", "head", "--kind", "route_connection",
             "--target", "route.l101", "--record", "--run-id", "chk.rc_lim",
             "--rationale", "record rc with 25mm tol", principals_file=self.pfile, token="tok-sorrel")
         r1 = json.loads(_ok(self, self.root, "spatial", "show", "chk.rc_lim").stdout)["check_run"]
         self.assertEqual(r1["results"][0]["status"], "pass")
         self.assertAlmostEqual(r1["results"][0]["details"]["tolerance_m"], 0.025, places=6)
 
-        _ok(self, self.root, "spatial", "check", "--kind", "slope",
+        _ok(self, self.root, "spatial", "check", "--read-mode", "head", "--kind", "slope",
             "--target", "route.l101", "--record", "--run-id", "chk.sl_lim",
             "--rationale", "record slope with 1% min", principals_file=self.pfile, token="tok-sorrel")
         s1 = json.loads(_ok(self, self.root, "spatial", "show", "chk.sl_lim").stdout)["check_run"]
@@ -337,10 +337,10 @@ class TestPhase5Slice1Contracts(unittest.TestCase):
         self.assertTrue(st_sl["staleness"]["stale"], f"chk.sl_lim should be stale after requirement revision: {st_sl}")
 
         # Rerun must produce fail under the tightened limits
-        r2 = json.loads(_ok(self, self.root, "spatial", "check", "--kind", "route_connection", "--target", "route.l101").stdout)
+        r2 = json.loads(_ok(self, self.root, "spatial", "check", "--read-mode", "head", "--kind", "route_connection", "--target", "route.l101").stdout)
         self.assertEqual(r2["results"][0]["status"], "fail")
         self.assertAlmostEqual(r2["results"][0]["details"]["tolerance_m"], 0.005, places=6)
-        s2 = json.loads(_ok(self, self.root, "spatial", "check", "--kind", "slope", "--target", "route.l101").stdout)
+        s2 = json.loads(_ok(self, self.root, "spatial", "check", "--read-mode", "head", "--kind", "slope", "--target", "route.l101").stdout)
         self.assertEqual(s2["results"][0]["status"], "fail")
         self.assertAlmostEqual(s2["results"][0]["details"]["required_min_slope"], 0.10, places=6)
 
@@ -356,7 +356,7 @@ class TestPhase5Slice1Contracts(unittest.TestCase):
             }),
             "--role", "contributor", "--actor", "sorrel.eng", "--rationale", "line-specific slope override",
             principals_file=self.pfile, token="tok-sorrel")
-        s3 = json.loads(_ok(self, self.root, "spatial", "check", "--kind", "slope", "--target", "route.l101").stdout)
+        s3 = json.loads(_ok(self, self.root, "spatial", "check", "--read-mode", "head", "--kind", "slope", "--target", "route.l101").stdout)
         self.assertEqual(s3["results"][0]["status"], "pass")
         self.assertAlmostEqual(s3["results"][0]["details"]["required_min_slope"], 0.02, places=6)
 
@@ -371,7 +371,7 @@ class TestPhase5Slice1Contracts(unittest.TestCase):
             "--role", "contributor", "--actor", "sorrel.eng", "--rationale", "clash req",
             principals_file=self.pfile, token="tok-sorrel")
 
-        chk = json.loads(_ok(self, self.root, "spatial", "check", "--kind", "clash", "--open-clash-findings",
+        chk = json.loads(_ok(self, self.root, "spatial", "check", "--read-mode", "head", "--kind", "clash", "--open-clash-findings",
             "--rationale", "open clash finding", principals_file=self.pfile, token="tok-sorrel").stdout)
         evts = [e for e in (chk.get("events") or []) if e.get("type") == "finding.opened"]
         self.assertTrue(evts, f"Expected opened clash finding: {chk}")
@@ -405,7 +405,7 @@ class TestPhase5Slice1Contracts(unittest.TestCase):
         """Fix 3: --target A,B uses AND semantics on pairwise checks (clash/clearance), while single --target A checks A against all others."""
         # 3 equipment objects: eq.v101, eq.p101, eq.c350
         # Pairwise AND with 2 targets: only eq.p101<->eq.v101 evaluated and pinned
-        _ok(self, self.root, "spatial", "check", "--kind", "clash",
+        _ok(self, self.root, "spatial", "check", "--read-mode", "head", "--kind", "clash",
             "--target", "eq.v101,eq.p101", "--record", "--run-id", "chk.clash_ab",
             "--rationale", "AND target check", principals_file=self.pfile, token="tok-sorrel")
         r_pair = json.loads(_ok(self, self.root, "spatial", "show", "chk.clash_ab").stdout)["check_run"]
@@ -421,7 +421,7 @@ class TestPhase5Slice1Contracts(unittest.TestCase):
         self.assertFalse(st_ab["staleness"]["stale"], f"chk.clash_ab should stay fresh when eq.c350 moves: {st_ab}")
 
         # Single target eq.v101 checks eq.v101 against both eq.p101 and eq.c350
-        r_one = json.loads(_ok(self, self.root, "spatial", "check", "--kind", "clash", "--target", "eq.v101").stdout)
+        r_one = json.loads(_ok(self, self.root, "spatial", "check", "--read-mode", "head", "--kind", "clash", "--target", "eq.v101").stdout)
         self.assertEqual(len(r_one["results"]), 2)
         for res in r_one["results"]:
             self.assertIn("eq.v101", res["entities"])
@@ -459,7 +459,7 @@ class TestPhase5Slice1Contracts(unittest.TestCase):
         _ok(self, self.root, "spatial", "place-equipment", "eq.p101", "--frame", "frame.root",
             "--origin", "[0.5,0,1]", "--shapes", '[{"type":"box","size":[1,1,1]}]', "--unit", "m",
             "--rationale", "force clash", principals_file=self.pfile, token="tok-sorrel")
-        chk = json.loads(_ok(self, self.root, "spatial", "check", "--kind", "clash", "--open-clash-findings",
+        chk = json.loads(_ok(self, self.root, "spatial", "check", "--read-mode", "head", "--kind", "clash", "--open-clash-findings",
             "--rationale", "open clash finding", principals_file=self.pfile, token="tok-sorrel").stdout)
         fid = [e for e in chk["events"] if e["type"] == "finding.opened"][0]["subject"]
         _ok(self, self.root, "waiver", "grant", "waiver.clash_val",

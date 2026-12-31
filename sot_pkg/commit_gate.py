@@ -272,7 +272,15 @@ def prepare_and_gate_events(base_st, event_list, *, expected_head=None, expected
         else:
             s = seal(checked_ev, prev)
             gs = s
-        validate_event_schema(s)
+        try:
+            validate_event_schema(s)
+        except Exception as _sve:
+            if s.get("type") == "consumer.classified" and isinstance(s.get("payload"), dict) and s["payload"].get("consumer_class") == "display_only":
+                from .governed_reads_events import ALLOWED_DISPLAY_ONLY_DEF_KEYS
+                _defn = s["payload"].get("definition")
+                if isinstance(_defn, dict) and (set(_defn.keys()) - ALLOWED_DISPLAY_ONLY_DEF_KEYS):
+                    raise SotError(f"[INV-23.display_only_forbids_calculation] display_only definition contains disallowed key(s): {sorted(set(_defn.keys()) - ALLOWED_DISPLAY_ONLY_DEF_KEYS)}") from _sve
+            raise
         sealed_list.append(s)
         gov_eval_list.append(gs)
         prev = s
