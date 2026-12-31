@@ -460,3 +460,12 @@ Additional Phase 3 commands (also exposed via MCP tools on v3 stores):
 - `approval disposition <id> --disposition <still_covered|amend|resubmit>` — token-bound human disposition when a design change exceeds an approval's deterministic `approval_conditions[]`.
 
 Scenario-level test material and detailed evaluation reports are kept in a separate development repository.
+
+### Additional Phase 3 commands & selector syntax
+
+- **Initialize a v3 store directly:** `python3 sot.py init <dir> --v3 --name <name> --actor <actor> --role admin` (sets `schema_version: "3.0"` and `v3_enabled: true`).
+- **Create an option set (concept stage):** `python3 sot.py option-set create <id> --title "..." --options '[{"id":"opt-a","title":"Option A"},{"id":"opt-b","title":"Option B"}]' --role contributor --rationale "..."` (each option requires `id`; unknown option keys are rejected).
+- **Register a regulator approval with conditions or supersession:** `python3 sot.py approval create <id> --title "..." --authority "..." --state approved --expiry 2028-12-31 --conditions '[{"target":"equipment.p101","field":"max_pressure","op":"<=","value":150}]' [--supersedes <prior_approval_id>] --role admin --rationale "..."` (unknown condition keys such as `entity_id` are rejected; `--supersedes` settles the prior approval, including `amend_required`).
+- **`bind-calc --input` selector syntax:** `*`, `id:<entity_id>`, `kind:<kind>`, `tag:<tag>`, `requirements`, `calc:<binding_id>`, or JSON set-query selectors. Explicit selectors that resolve to 0 items in the target input set are rejected rather than hashing an empty dict.
+- **Query by entity kind & global `--as-of`:** `python3 sot.py query --kind equipment --full` filters directly by entity kind; pass `--as-of YYYY-MM-DD[THH:MM:SSZ]` before the subcommand to stamp event timestamps for deterministic backdated/replay workflows.
+- **Decommission sign-off evidence:** `asset decommission <id> --signoff-evidence <evidence_id | '{"sha256":"...","uri":"..."}'>` accepts either an existing `evidence` entity ID or an inline JSON artifact (auto-registered atomically).

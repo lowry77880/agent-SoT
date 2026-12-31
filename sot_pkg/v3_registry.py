@@ -541,9 +541,11 @@ def apply_v3_post_event(st, ev):
             if p.get("rendered_deliverables"):
                 bl["rendered_deliverables"] = copy.deepcopy(p["rendered_deliverables"])
     elif t in ("entity.created", "requirement.defined"):
+        from .approvals_v3 import apply_approval_post_event
         from .asset_lineage import apply_asset_evidence_post_event
         from .handover_v3 import record_change_order_linkage
         apply_asset_evidence_post_event(st, ev)
+        apply_approval_post_event(st, ev)
         record_change_order_linkage(st, ev)
     elif t == "entity.revised":
         from .approvals_v3 import evaluate_approvals_for_entity_change

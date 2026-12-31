@@ -1035,7 +1035,7 @@ def query_records(st, kind, input_set=None, status=None, id_prefix=None, active_
                 "engine": b.get("engine", {}).get("name"),
                 "engine_version": b.get("engine", {}).get("version"),
                 "run_state": bs["run_state"],
-                "freshness": bs["freshness"],
+                "freshness": bs["freshness"], "suspect": bool(bs.get("suspect")), "suspect_reason": bs.get("suspect_reason"),
                 "status": b["status"],
                 "retired": bool(bs.get("retired")),
                 "superseded_by": bs.get("superseded_by"),

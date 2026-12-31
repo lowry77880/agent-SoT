@@ -442,6 +442,8 @@ def _strip_global_opts(argv):
             pfile = argv[i + 1]; i += 2
         elif tok == "--principal-token" and i + 1 < len(argv):
             ptoken = argv[i + 1]; i += 2
+        elif tok == "--as-of" and i + 1 < len(argv) and (not rest or rest[0] != "status"):
+            os.environ["SOT_AS_OF"] = argv[i + 1]; i += 2
         else:
             rest.append(tok); i += 1
     return root_dir, pfile, ptoken, rest

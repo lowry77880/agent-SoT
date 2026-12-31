@@ -139,10 +139,14 @@ def check_handover_and_co_events(base_st, sealed_list, mdoc=None):
             bl_id = str(p.get("baseline_id") or "").strip()
             if bl_id and bl_id not in (base_st.get("baselines") or {}):
                 raise SotError(f"[INV-06.unknown_baseline] change_order '{sid}' references unknown baseline '{bl_id}'")
+            req_parties = [str(x).strip() for x in (p.get("required_parties") or []) if str(x).strip()]
             sim_ents[sid] = {
                 "id": sid,
                 "kind": "change_order",
-                "data": {"status": str(p.get("status") or "potential"), "baseline_id": bl_id, "title": title},
+                "data": {
+                    "status": str(p.get("status") or "potential"), "baseline_id": bl_id, "title": title,
+                    "required_parties": req_parties, "approvals_by_party": {},
+                },
             }
             continue
 
@@ -155,9 +159,21 @@ def check_handover_and_co_events(base_st, sealed_list, mdoc=None):
             ent = sim_ents.get(sid)
             if not ent or ent.get("kind") != "change_order":
                 raise SotError(f"[INV-06.unknown_change_order] change_order.approved targets unknown change_order '{sid}'")
-            if (ent.get("data") or {}).get("status") == "approved":
+            cdata = ent.setdefault("data", {})
+            party_key = str(p.get("party") or ev.get("party") or ev.get("actor") or "").strip()
+            abp = dict(cdata.get("approvals_by_party") or {})
+            req_p = list(cdata.get("required_parties") or [])
+            if party_key and party_key in abp:
+                raise SotError(f"[INV-06.already_approved] change_order '{sid}' was already approved by '{party_key}'")
+            if not req_p and cdata.get("status") == "approved" and not party_key:
                 raise SotError(f"[INV-06.already_approved] change_order '{sid}' is already approved")
-            ent.setdefault("data", {})["status"] = "approved"
+            if party_key:
+                abp[party_key] = {"actor": ev.get("actor"), "event_id": ev.get("event_id")}
+            cdata["approvals_by_party"] = abp
+            if not req_p or all(rp in abp for rp in req_p):
+                cdata["status"] = "approved"
+            else:
+                cdata["status"] = "pending_approvals"
             continue
 
         if t == "baseline.created":
@@ -273,6 +289,8 @@ def apply_handover_co_event(st, ev):
             "affected_entities": list(p.get("affected_entities") or []),
             "applied_events": [],
             "status": str(p.get("status") or "potential"),
+            "required_parties": [str(x).strip() for x in (p.get("required_parties") or []) if str(x).strip()],
+            "approvals_by_party": {},
             "opened_by": ev.get("actor"),
             "opened_at": ev.get("timestamp"),
             "approved_by": None,
@@ -296,11 +314,26 @@ def apply_handover_co_event(st, ev):
             return True
         d = copy.deepcopy(ent.get("data") or {})
         ent["data"] = d
-        d["status"] = "approved"
-        d["approved_by"] = ev.get("actor")
-        d["approved_at"] = ev.get("timestamp")
+        party_key = str(p.get("party") or ev.get("party") or ev.get("actor") or "").strip()
+        abp = dict(d.get("approvals_by_party") or {})
+        if party_key:
+            abp[party_key] = {
+                "actor": ev.get("actor"),
+                "role": ev.get("role"),
+                "timestamp": ev.get("timestamp"),
+                "event_id": ev.get("event_id"),
+                "note": str(p.get("approval_note") or ev.get("rationale") or "").strip(),
+            }
+        d["approvals_by_party"] = abp
+        req_p = list(d.get("required_parties") or [])
+        if not req_p or all(rp in abp for rp in req_p):
+            d["status"] = "approved"
+            d["approved_by"] = ev.get("actor")
+            d["approved_at"] = ev.get("timestamp")
+            ent["status"] = "Verified"
+        else:
+            d["status"] = "pending_approvals"
         d["approval_note"] = str(p.get("approval_note") or ev.get("rationale") or "").strip()
-        ent["status"] = "Verified"
         bump_entity_version(ent, ev)
         return True
 

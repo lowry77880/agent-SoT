@@ -589,7 +589,7 @@ def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None
         from .governance import compute_suspect_items
         warnings.extend(f"suspect [{x['kind']}]: {x['reason']}" for x in compute_suspect_items(st) if x.get("kind") in ("cr_partial_implementation_rejected", "overlapping_change_request", "artifact_changed"))
     from .quantities import validate_entity_quantities; _qe, _qw = validate_entity_quantities(st, mdoc=mdoc, touched_subjects=touched_subjects); errors.extend(_qe); warnings.extend(_qw)
-    from .stages import check_stage_divergence; warnings.extend(f"stage_divergence: {d['summary']}" for d in check_stage_divergence(st, mdoc=mdoc))
+    from .stages import check_stage_divergence; warnings.extend(f"stage_divergence: {d['summary']}" for d in check_stage_divergence(st, mdoc=mdoc) if d.get("divergent_stage") != "as_operated")
     from .artifacts import verify_store_artifacts; _ae, _aw, _ = verify_store_artifacts(st, verify_blobs=verify_artifacts); errors.extend(_ae); warnings.extend(_aw)
     from .set_bindings import validate_set_aggregates; _se, _sw = validate_set_aggregates(st); errors.extend(_se); warnings.extend(_sw)
     from .v3_gate import validate_v3_state; _v3e, _v3w = validate_v3_state(st, mdoc=mdoc); errors.extend(_v3e); warnings.extend(_v3w)

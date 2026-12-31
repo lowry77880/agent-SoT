@@ -146,6 +146,7 @@ def init_store(
     role="admin",
     actor=None,
     force=False,
+    v3=False,
 ):
     """Scaffold a clean, zero-domain event-sourced SoT store that passes validate --strict immediately."""
     if role not in PERMISSIONS:
@@ -216,6 +217,9 @@ def init_store(
         "schemas": schema_files,
         "calcs_dir": calcs_dir,
     }
+    if v3:
+        man_doc["schema_version"] = "3.0"
+        man_doc["v3_enabled"] = True
     with open(man_path, "w", encoding="utf-8") as f:
         json.dump(man_doc, f, indent=2, ensure_ascii=False)
         f.write("\n")
@@ -308,6 +312,7 @@ def cmd_init(a):
         role=a.role,
         actor=a.actor,
         force=bool(a.force),
+        v3=bool(getattr(a, "v3", False)),
     )
     if getattr(a, "json", False):
         print(json.dumps(info, indent=2, ensure_ascii=False))

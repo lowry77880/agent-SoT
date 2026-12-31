@@ -121,6 +121,8 @@ def unsettled_approvals(st):
             continue
         d = ent.get("data") or {}
         state = str(d.get("state") or "active")
+        if state in ("superseded", "revoked"):
+            continue
         if state != "active" or d.get("disposition_required"):
             out.append({
                 "approval_id": eid,
@@ -200,8 +202,28 @@ def check_approval_events(base_st, sealed_list, mdoc=None):
                 bl_id = d.get("bound_baseline_id")
                 if bl_id and bl_id not in (base_st.get("baselines") or {}):
                     raise SotError(f"[INV-09.unknown_baseline] approval '{sid}' binds to unknown baseline '{bl_id}'")
+                sup_id = str(d.get("supersedes") or "").strip()
+                if sup_id:
+                    sup_ent = sim_ents.get(sup_id)
+                    if not sup_ent or sup_ent.get("kind") != "approval":
+                        raise SotError(
+                            f"[INV-09.unknown_superseded_approval] approval '{sid}' supersedes unknown approval '{sup_id}'"
+                        )
+                allowed_ckeys = {"id", "requirement_id", "target", "targets", "field", "op", "value", "unit", "description", "notes"}
                 for cond in (d.get("approval_conditions") or []):
                     if isinstance(cond, dict):
+                        unknown = sorted(set(cond.keys()) - allowed_ckeys)
+                        if unknown:
+                            raise SotError(
+                                f"[INV-09.unknown_condition_key] approval '{sid}' inline condition has unknown key(s): "
+                                f"{', '.join(unknown)} (allowed: {', '.join(sorted(allowed_ckeys))})"
+                            )
+                        ctargets = ([cond["target"]] if cond.get("target") else []) + list(cond.get("targets") or [])
+                        if not ctargets or not cond.get("field") or not cond.get("op") or "value" not in cond:
+                            raise SotError(
+                                f"[INV-09.invalid_approval_condition] approval '{sid}' inline condition requires "
+                                "target (or targets), field, op, and value"
+                            )
                         continue
                     rent = sim_ents.get(cond)
                     if not rent or rent.get("kind") != "requirement":
@@ -358,3 +380,28 @@ def apply_approval_event(st, ev):
         d["disposition_required"] = False
     bump_entity_version(ent, ev)
     return True
+
+
+def apply_approval_post_event(st, ev):
+    """When a replacement approval is created with data.supersedes, settle the prior approval as superseded."""
+    if ev.get("type") != "entity.created":
+        return
+    p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+    if p.get("kind") != "approval":
+        return
+    d = p.get("data") if isinstance(p.get("data"), dict) else {}
+    sup_id = str(d.get("supersedes") or "").strip()
+    if not sup_id:
+        return
+    prior = (st.get("entities") or {}).get(sup_id)
+    if not prior or prior.get("kind") != "approval":
+        return
+    pd = copy.deepcopy(prior.get("data") or {})
+    prior["data"] = pd
+    pd["state"] = "superseded"
+    pd["disposition_required"] = False
+    pd["suspect_reason"] = None
+    pd["superseded_by"] = ev.get("subject")
+    pd["superseded_at"] = ev.get("timestamp")
+    pd["superseded_event_id"] = ev.get("event_id")
+    bump_entity_version(prior, ev)

@@ -367,7 +367,7 @@ def cmd_bind_calc(a):
     in_contracts, out_contract = _jarg(getattr(a, "input_contracts", None)), _jarg(getattr(a, "output_contract", None))
     payload = {"purpose": a.purpose or "", "engine": eng_obj,
                "inputs": selectors, "expects": a.expects if a.expects is not None else (st["bindings"][a.id].get("expects", []) if record_run and a.id in st["bindings"] else []), "input_set_hash": snap["input_set_hash"],
-               "input_hash": sha(select_inputs(snap, selectors, st=st, exclude_binding_id=a.id)),
+               "input_hash": sha(__import__("sot_pkg.calcs_dag", fromlist=["checked_select_inputs"]).checked_select_inputs(snap, selectors, st=st, exclude_binding_id=a.id, explicit=bool(a.inputs))),
                "run_state": "complete" if result is not None else "pending_run", "result": result}
     if in_contracts is not None:
         payload["input_contracts"] = in_contracts

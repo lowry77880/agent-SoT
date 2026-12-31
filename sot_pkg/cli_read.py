@@ -468,7 +468,7 @@ def cmd_read(a):
 _SUMMARY_FIELDS = {
     "entity": ["id", "kind", "title", "status", "version"],
     "issue": ["id", "severity", "state", "affects", "summary"],
-    "binding": ["id", "input_set", "tool", "status"],
+    "binding": ["id", "input_set", "engine", "freshness", "suspect", "status"],
     "input_set": ["id", "kind", "status"],
 }
 
@@ -483,15 +483,20 @@ def cmd_query(a):
     fields = [f.strip() for f in a.fields.split(",") if f.strip()] if a.fields else None
     search_terms = [t.strip().lower() for t in (getattr(a, "search", None) or []) if t and t.strip()]
     use_summary = bool(getattr(a, "summary", False)) and not fields
+    _q_kind = a.kind
+    _q_where = list(getattr(a, "where", None) or [])
+    if _q_kind not in ("entity", "binding", "issue", "input_set"):
+        _q_where.append(f"kind={_q_kind}")
+        _q_kind = "entity"
     res = query_records(
         st,
-        kind=a.kind,
+        kind=_q_kind,
         input_set=a.input_set,
         status=a.status,
         id_prefix=a.id_prefix,
         active_only=bool(a.active_only),
-        fields=None if search_terms else (fields or (_SUMMARY_FIELDS.get(a.kind) if use_summary else None)),
-        where=getattr(a, "where", None),
+        fields=None if search_terms else (fields or (_SUMMARY_FIELDS.get(_q_kind) if use_summary else None)),
+        where=_q_where,
     )
     key = "items" if "items" in res else ("records" if "records" in res else None)
     if search_terms and key and isinstance(res.get(key), list):
@@ -515,7 +520,7 @@ def cmd_query(a):
             res[key] = page
             res["count"] = len(page)
             res["truncation"] = trunc_env
-    if a.kind == "entity" and key and isinstance(res.get(key), list) and (getattr(a, "full", False) or (not use_summary and not fields)):
+    if _q_kind == "entity" and key and isinstance(res.get(key), list) and (getattr(a, "full", False) or (not use_summary and not fields)):
         from .read_status import _safe_suspect_items, enrich_entity_read
         _qsus = _safe_suspect_items(st)
         res[key] = [

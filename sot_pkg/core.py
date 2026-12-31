@@ -197,7 +197,7 @@ def sha(obj):
 
 
 def now_iso():
-    return dt.datetime.now(ZoneInfo("America/Chicago")).replace(microsecond=0).isoformat()
+    return os.environ.get("SOT_AS_OF") or dt.datetime.now(ZoneInfo("America/Chicago")).replace(microsecond=0).isoformat()
 
 
 def read_json(path):

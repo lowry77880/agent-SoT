@@ -106,7 +106,7 @@ def select_inputs(snap, selectors, st=None, exclude_binding_id=None):
                     }
             continue
         for eid, e in ents.items():
-            ok = (s == "*" or (s.startswith("kind:") and e["kind"] == s[5:]) or
+            ok = (s == "*" or s == eid or (s.startswith("kind:") and e["kind"] == s[5:]) or
                   (s.startswith("id:") and eid == s[3:]) or
                   (s.startswith("tag:") and s[4:] in (e.get("tags") or [])) or
                   (s == "requirements" and e["kind"] == "requirement"))
@@ -169,12 +169,16 @@ def binding_state(st, b, _seen=None):
             freshness = "stale"
         elif b.get("run_state") != "complete":
             freshness = "unrun"
+        elif b.get("suspect"):
+            freshness = "suspect"
         else:
             freshness = "fresh"
         if b.get("run_state") != "complete":
             live_freshness = "unrun"
         elif (b.get("input_hash") and b["input_hash"] != live_in) or live_stale_upstream:
             live_freshness = "not_current"
+        elif b.get("suspect"):
+            live_freshness = "suspect"
         else:
             live_freshness = "current"
     from .set_bindings import is_set_query_selector
@@ -188,7 +192,7 @@ def binding_state(st, b, _seen=None):
             "recorded_input_hash": b.get("input_hash"), "current_input_hash": cur_in,
             "live_input_hash": live_in,
             "recorded_input_set_hash": b.get("input_set_hash"), "current_input_set_hash": snap["input_set_hash"],
-            "missing_expected_inputs": missing}
+            "missing_expected_inputs": missing, "suspect": bool(b.get("suspect")), "suspect_reason": b.get("suspect_reason")}
     if has_set_q:
         is_set_stale = (freshness == "stale" and not stale_upstream)
         out["stale_set_membership"] = is_set_stale
@@ -502,3 +506,23 @@ from .simulate import (  # noqa: E402,F401
     _allowed_roles,
     run_simulate,
 )
+
+
+def checked_select_inputs(snap, selectors, st=None, exclude_binding_id=None, explicit=False):
+    """Select calc inputs and reject any explicit selector that matches zero entities/bindings."""
+    from .set_bindings import is_set_query_selector
+    if explicit:
+        for sel in (selectors or []):
+            if not isinstance(sel, dict) or is_set_query_selector(sel):
+                continue
+            s = str(sel.get("selector") or "").strip()
+            if s == "*":
+                continue
+            if not select_inputs(snap, [sel], st=st, exclude_binding_id=exclude_binding_id) and (
+                st is None or not select_inputs(resolve_head(st), [sel], st=st, exclude_binding_id=exclude_binding_id)
+            ):
+                raise SotError(
+                    f"bind-calc --input selector '{s}' resolved to 0 items "
+                    "(valid syntax: '*', 'id:<entity_id>', 'kind:<kind>', 'tag:<tag>', 'requirements', 'calc:<binding_id>')"
+                )
+    return select_inputs(snap, selectors, st=st, exclude_binding_id=exclude_binding_id)

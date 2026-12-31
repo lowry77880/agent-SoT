@@ -110,7 +110,7 @@ def main(argv=None):
     from .cli_v3 import maybe_dispatch_v3; _v3rc = maybe_dispatch_v3(argv)
     if _v3rc is not None: return _v3rc
     ap = argparse.ArgumentParser(prog="sot.py", description="Agent-First Source of Truth — agent contract CLI")
-    ap.add_argument("--root", "--store", dest="root", help="Store root directory (overrides SOT_ROOT / default fixture)")
+    ap.add_argument("--root", "--store", dest="root", help="Store root directory (overrides SOT_ROOT / default fixture)"); ap.add_argument("--as-of", dest="global_as_of", help="override event timestamp clock (ISO-8601; sets SOT_AS_OF)")
     sp = ap.add_subparsers(dest="cmd", required=True)
 
     d = sp.add_parser("discover")
@@ -134,7 +134,7 @@ def main(argv=None):
     r.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
 
     q = sp.add_parser("query")
-    q.add_argument("--kind", required=True, choices=["entity", "binding", "issue", "input_set"])
+    q.add_argument("--kind", required=True, help="record type (entity|binding|issue|input_set) or an entity kind (e.g. equipment, project, requirement)")
     q.add_argument("--input-set", "-s", help="input set ID, 'default', or '@head'")
     q.add_argument("--status", choices=STATUSES)
     q.add_argument("--id-prefix", help="filter records whose id starts with this prefix")
@@ -186,7 +186,7 @@ def main(argv=None):
     b.add_argument("--tool", required=True)
     b.add_argument("--tool-version", required=True)
     b.add_argument("--purpose")
-    b.add_argument("--input", dest="inputs", action="append", default=[])
+    b.add_argument("--input", dest="inputs", action="append", default=[], help="input selector: '*', 'id:<entity_id>', 'kind:<kind>', 'tag:<tag>', 'requirements', 'calc:<binding_id>', or JSON")
     b.add_argument("--expect", dest="expects", action="append", default=[])
     b.add_argument("--result", help="JSON string or @file; if omitted, binding is pending")
     b.add_argument("--input-contracts", dest="input_contracts", help="JSON object or @file declaring typed calc input contracts (dimension, kind, unit)")
@@ -385,7 +385,7 @@ def main(argv=None):
     ini.add_argument("--input-set", default="baseline-v1", help="initial default input set id (default: baseline-v1)")
     ini.add_argument("--role", default="admin", help="acting role for genesis events (default: admin)")
     ini.add_argument("--actor", help="actor id for genesis events")
-    ini.add_argument("--force", action="store_true", help="overwrite existing store files if present")
+    ini.add_argument("--force", action="store_true", help="overwrite existing store files if present"); ini.add_argument("--v3", action="store_true", help="enable v3 schema_version 3.0 and v3 governance")
     ini.add_argument("--json", action="store_true", help="emit JSON metadata")
 
     iss = sp.add_parser("issues", help="list and filter store issues")
@@ -541,6 +541,7 @@ def main(argv=None):
     from .cli_claims import attach_claims_args, register_claims_subcommands; from .cli_artifacts import attach_alpha4_args, register_artifact_subcommands; from .gov_cli import register_gov_cli, run_with_principal; from .cli_cr_reads import attach_cr_read_args, register_cr_read_subcommands; from .source_index import register_source_subcommand; from .cli_refs import register_ref_subcommands
     attach_temporal_and_stage_args(read_p=r, view_ps=_view_ps, val_p=vl, prop_p=p); register_lifecycle_subparsers(sp); attach_claims_args(read_p=r, query_p=q, delta_p=dl, cmp_p=cm, mcp_p=mcpp); register_claims_subcommands(sp); attach_alpha4_args(prop_p=p, val_p=vl); register_artifact_subcommands(sp); register_gov_cli(sp, ap); register_source_subcommand(sp); register_ref_subcommands(sp); from .cli_review import register_review_subparsers; register_review_subparsers(sp); register_cr_read_subcommands(sp); attach_cr_read_args(sp, read_p=r, query_p=q)
     a = ap.parse_args(argv)
+    if getattr(a, "global_as_of", None): os.environ["SOT_AS_OF"] = a.global_as_of
     if a.root:
         set_root(a.root)
     if a.cmd in ("view", "project") and getattr(a, "name", None):

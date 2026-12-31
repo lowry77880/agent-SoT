@@ -2050,6 +2050,12 @@
             "potential",
             "open"
           ]
+        },
+        "required_parties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -2057,6 +2063,9 @@
       "type": "object",
       "properties": {
         "approval_note": {
+          "type": "string"
+        },
+        "party": {
           "type": "string"
         }
       }

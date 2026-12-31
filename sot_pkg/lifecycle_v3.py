@@ -164,7 +164,10 @@ def _find_ranges_in_data(data, prefix="", inside_concept_stage=False):
     """Yield (field_path, val, historical_only) for every concept range found in entity data."""
     if not isinstance(data, dict):
         return
+    _NON_CONCEPT_RANGE_KEYS = frozenset({"measuring_range", "measurement_range", "operating_range", "calibrated_range", "span"})
     for k, v in data.items():
+        if k in _NON_CONCEPT_RANGE_KEYS:
+            continue
         path = f"{prefix}.{k}" if prefix else str(k)
         if is_stage_envelope(v):
             stages = v.get("stages") or {}
@@ -292,7 +295,11 @@ def check_lifecycle_events(base_st, sealed_list, mdoc=None):
             from_stage = normalize_stage_name(p.get("from_stage") or sim_stage)
             if from_stage not in STAGE_ORDER:
                 raise SotError(f"[INV-07.invalid_stage] unknown from_stage '{p.get('from_stage')}'")
-            if STAGE_ORDER[to_stage] < STAGE_ORDER[from_stage] and not p.get("allow_rollback"):
+            has_explicit_stage = any(
+                (e.get("data") or {}).get("lifecycle_stage")
+                for e in sim_ents.values() if e.get("kind") == "project"
+            )
+            if has_explicit_stage and STAGE_ORDER[to_stage] < STAGE_ORDER[from_stage] and not p.get("allow_rollback"):
                 raise SotError(
                     f"[INV-07.stage_regression] cannot transition backward from '{from_stage}' to '{to_stage}'"
                 )
@@ -325,6 +332,28 @@ def check_lifecycle_events(base_st, sealed_list, mdoc=None):
         elif t in ("entity.created", "entity.revised"):
             kind = p.get("kind") or (sim_ents.get(sid) or {}).get("kind")
             data = p.get("data") if isinstance(p.get("data"), dict) else {}
+            if kind == "option_set" and "options" in data:
+                opts = data.get("options")
+                if not isinstance(opts, list) or not opts:
+                    raise SotError(f"[INV-07.invalid_option_item] option_set '{sid}' options[] must be a non-empty list")
+                allowed_okeys = {"id", "name", "title", "description", "summary", "metrics", "pros", "cons", "cost", "notes", "data"}
+                for idx, o in enumerate(opts):
+                    if isinstance(o, str):
+                        if not o.strip():
+                            raise SotError(f"[INV-07.invalid_option_item] option_set '{sid}' options[{idx}] must be non-empty")
+                    elif isinstance(o, dict):
+                        unknown = sorted(set(o.keys()) - allowed_okeys)
+                        if unknown:
+                            raise SotError(
+                                f"[INV-07.invalid_option_item] option_set '{sid}' options[{idx}] has unknown key(s): "
+                                f"{', '.join(unknown)} (use 'id' for option identifier; allowed: {', '.join(sorted(allowed_okeys))})"
+                            )
+                        if not str(o.get("id") or "").strip():
+                            raise SotError(
+                                f"[INV-07.invalid_option_item] option_set '{sid}' options[{idx}] requires non-empty string 'id'"
+                            )
+                    else:
+                        raise SotError(f"[INV-07.invalid_option_item] option_set '{sid}' options[{idx}] must be string or object")
             if kind == "project" and data.get("lifecycle_stage"):
                 ls = normalize_stage_name(data["lifecycle_stage"])
                 if ls in STAGE_ORDER:

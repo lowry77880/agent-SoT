@@ -2,6 +2,7 @@
 """Build a small generic v3 Phase 3 toy store (concept -> handover -> operations -> decommissioning)."""
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -76,17 +77,13 @@ def init_toy_phase3_store(store_dir, initial_stage="concept"):
     core.set_root(str(store_dir))
     st = core.cached_state()
     proj_id = next((eid for eid, e in st["entities"].items() if e.get("kind") == "project"), "project.toy_phase3_v3")
-    commit_events_locked([{
-        "type": "entity.revised",
-        "subject": proj_id,
-        "actor": "builder",
-        "role": "admin",
-        "rationale": f"Set initial lifecycle stage to {initial_stage}",
-        "status": "Preliminary",
-        "evidence": [{"kind": "statement", "ref": "initial toy stage"}],
-        "payload": {"data": {"lifecycle_stage": initial_stage}},
-    }])
     pfile, tokens = write_toy_principals(store_dir)
+    run_sot(
+        store_dir, "stage", "transition", proj_id, "--to", initial_stage,
+        "--actor", "alice.owner", "--role", "admin",
+        "--rationale", f"Set initial lifecycle stage to {initial_stage}",
+        principals_file=pfile, token=tokens["owner"],
+    )
     return store_dir, pfile, tokens, proj_id
 
 

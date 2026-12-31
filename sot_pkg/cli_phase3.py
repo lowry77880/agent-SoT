@@ -20,6 +20,7 @@ from .lifecycle_v3 import (
 PHASE3_VERB_SUBS = (
     ("stage", "transition"),
     ("stage", "status"),
+    ("option-set", "create"),
     ("option-set", "down-select"),
     ("asset", "rename"),
     ("asset", "replace"),
@@ -28,6 +29,7 @@ PHASE3_VERB_SUBS = (
     ("finding", "open"),
     ("finding", "submit-fix"),
     ("finding", "accept"),
+    ("approval", "create"),
     ("approval", "disposition"),
     ("status", "alerts"),
     ("change-order", "open"),
@@ -147,6 +149,43 @@ def cmd_stage_status(a):
     return 0
 
 
+
+def cmd_option_set_create(a):
+    opts = _parse_json_arg(a.options, "--options")
+    if not isinstance(opts, list) or not opts:
+        raise SotError("--options must be a non-empty JSON array of strings or {id, name?, ...} objects")
+    payload = {
+        "kind": "option_set",
+        "title": a.title or a.option_set_id,
+        "data": {"state": "open", "options": opts},
+    }
+    return _commit_one("entity.created", a.option_set_id, payload, a, extra_ev={"evidence": [{"kind": "statement", "ref": a.rationale}]})
+
+
+def cmd_approval_create(a):
+    data = {"state": "active"}
+    if a.bound_entities:
+        data["bound_entities"] = [x.strip() for x in a.bound_entities.split(",") if x.strip()]
+    if a.bound_baseline:
+        data["bound_baseline_id"] = a.bound_baseline
+    if a.conditions:
+        raw_c = str(a.conditions).strip()
+        if raw_c.startswith("[") or raw_c.startswith("{"):
+            parsed = _parse_json_arg(raw_c, "--conditions")
+            data["approval_conditions"] = parsed if isinstance(parsed, list) else [parsed]
+        else:
+            data["approval_conditions"] = [x.strip() for x in raw_c.split(",") if x.strip()]
+    if a.supersedes:
+        data["supersedes"] = a.supersedes
+    if a.expires_at:
+        data["expires_at"] = a.expires_at
+    if a.warn_before_days is not None:
+        data["warn_before_days"] = int(a.warn_before_days)
+    if a.authority:
+        data["authority"] = a.authority
+    payload = {"kind": "approval", "title": a.title or a.approval_id, "data": data}
+    return _commit_one("entity.created", a.approval_id, payload, a, extra_ev={"evidence": [{"kind": "statement", "ref": a.authority or a.rationale}]})
+
 def cmd_option_set_down_select(a):
     rej = _parse_json_arg(a.rejected, "--rejected")
     payload = {"selected_option": a.selected, "selection_rationale": a.rationale}
@@ -168,7 +207,11 @@ def cmd_asset_replace(a):
     if a.old_serial:
         payload["old_serial"] = a.old_serial
     if a.required_certs:
-        payload["required_cert_types"] = _parse_json_arg(a.required_certs, "--required-certs")
+        rc = str(a.required_certs).strip()
+        if rc.startswith("["):
+            payload["required_cert_types"] = _parse_json_arg(rc, "--required-certs")
+        else:
+            payload["required_cert_types"] = [x.strip() for x in rc.split(",") if x.strip()]
     return _commit_one("asset.replaced", a.entity_id, payload, a)
 
 
@@ -193,7 +236,36 @@ def cmd_asset_decommission(a):
     if a.location_ref:
         payload["location_ref"] = a.location_ref
     if a.signoff_evidence:
-        payload["regulatory_signoff_evidence"] = a.signoff_evidence
+        raw_se = str(a.signoff_evidence).strip()
+        if raw_se.startswith("{"):
+            art = _parse_json_arg(raw_se, "--signoff-evidence")
+            slug = "".join(c if c.isalnum() or c in "_-" else "_" for c in a.entity_id.lower())
+            ev_id = f"evidence.decomm_signoff_{slug}"
+            ev_ent = {
+                "type": "entity.created", "subject": ev_id,
+                "actor": a.actor or a.role, "role": a.role, "rationale": a.rationale,
+                "status": "Preliminary", "evidence": [{"kind": "statement", "ref": art.get("uri") or ev_id}],
+                "payload": {
+                    "kind": "evidence", "title": f"Decommissioning Signoff for {a.entity_id}",
+                    "data": {"evidence_type": "regulator_approval", "claim": a.rationale, "artifact": art, "state": "active"},
+                },
+            }
+            payload["regulatory_signoff_evidence"] = ev_id
+            decomm_ev = {
+                "type": "asset.decommissioned", "subject": a.entity_id,
+                "actor": a.actor or a.role, "role": a.role, "rationale": a.rationale,
+                "status": "Preliminary", "evidence": [], "payload": payload,
+            }
+            if getattr(a, "change_order", None):
+                payload["change_order"] = a.change_order
+                decomm_ev["change_request"] = a.change_order
+            if getattr(a, "dry_run", False):
+                _out({"dry_run": True, "events": [ev_ent, decomm_ev]})
+                return 0
+            res = commit_events_locked([ev_ent, decomm_ev])
+            _out({"committed": True, "event_id": res[-1]["event_id"], "evidence_id": ev_id, "type": "asset.decommissioned", "subject": a.entity_id})
+            return 0
+        payload["regulatory_signoff_evidence"] = raw_se
     return _commit_one("asset.decommissioned", a.entity_id, payload, a)
 
 
@@ -232,6 +304,10 @@ def cmd_status_alerts(a):
             {"baseline_id": b["baseline_id"], "freeze_kind": b.get("freeze_kind"), "freeze_state": b.get("freeze_state")}
             for b in active_frozen_baselines(st)
         ],
+        "operational_divergences": [
+            d for d in __import__("sot_pkg.stages", fromlist=["check_stage_divergence"]).check_stage_divergence(st)
+            if d.get("divergent_stage") == "as_operated"
+        ],
         "total_expiry_alerts": exp["total_alerts"],
     })
     return 0
@@ -245,11 +321,16 @@ def cmd_change_order_open(a):
         payload["scope_summary"] = a.scope
     if a.source_diff_ref:
         payload["source_diff_ref"] = a.source_diff_ref
+    if getattr(a, "required_parties", None):
+        payload["required_parties"] = [x.strip() for x in a.required_parties.split(",") if x.strip()]
     return _commit_one("change_order.opened", a.co_id, payload, a)
 
 
 def cmd_change_order_approve(a):
-    return _commit_one("change_order.approved", a.co_id, {"approval_note": a.rationale}, a)
+    payload = {"approval_note": a.rationale}
+    if getattr(a, "party", None):
+        payload["party"] = a.party
+    return _commit_one("change_order.approved", a.co_id, payload, a)
 
 
 def _add_write_args(ap, include_co=False):
@@ -273,6 +354,12 @@ def _configure_subparser(ap, key):
     if key == ("stage", "status"):
         ap.add_argument("--json", action="store_true", default=True)
         return cmd_stage_status
+    if key == ("option-set", "create"):
+        ap.add_argument("option_set_id")
+        ap.add_argument("--title")
+        ap.add_argument("--options", required=True, help="JSON array of option IDs or objects [{id, name?, description?, ...}] (key must be 'id')")
+        _add_write_args(ap)
+        return cmd_option_set_create
     if key == ("option-set", "down-select"):
         ap.add_argument("option_set_id")
         ap.add_argument("--selected", required=True)
@@ -288,7 +375,7 @@ def _configure_subparser(ap, key):
         ap.add_argument("entity_id")
         ap.add_argument("--new-serial", required=True)
         ap.add_argument("--old-serial")
-        ap.add_argument("--required-certs")
+        ap.add_argument("--required-certs", help="CSV list (e.g. vendor_test_cert,hydrotest_cert) or JSON array of required cert types")
         _add_write_args(ap, include_co=True)
         return cmd_asset_replace
     if key == ("asset", "rerate"):
@@ -303,7 +390,7 @@ def _configure_subparser(ap, key):
         ap.add_argument("--residual-inventory")
         ap.add_argument("--isolation-points")
         ap.add_argument("--location-ref")
-        ap.add_argument("--signoff-evidence")
+        ap.add_argument("--signoff-evidence", help="registered evidence entity ID, or inline JSON artifact {sha256, uri?} (auto-registers evidence atomically)")
         _add_write_args(ap, include_co=True)
         return cmd_asset_decommission
     if key == ("finding", "open"):
@@ -325,6 +412,18 @@ def _configure_subparser(ap, key):
         ap.add_argument("finding_id")
         _add_write_args(ap)
         return cmd_finding_accept
+    if key == ("approval", "create"):
+        ap.add_argument("approval_id")
+        ap.add_argument("--title")
+        ap.add_argument("--bound-entities", help="comma-separated entity IDs covered by this approval")
+        ap.add_argument("--bound-baseline", help="baseline ID this approval is bound to")
+        ap.add_argument("--conditions", help="CSV of requirement IDs or JSON array of inline conditions [{target, field, op, value, unit?}]")
+        ap.add_argument("--supersedes", help="prior approval ID settled/superseded by this replacement permit")
+        ap.add_argument("--expires-at", help="ISO-8601 expiry timestamp")
+        ap.add_argument("--warn-before-days", type=int)
+        ap.add_argument("--authority", help="issuing regulator / authority")
+        _add_write_args(ap)
+        return cmd_approval_create
     if key == ("approval", "disposition"):
         ap.add_argument("approval_id")
         ap.add_argument("--disposition", required=True, choices=list(VALID_DISPOSITIONS))
@@ -341,9 +440,11 @@ def _configure_subparser(ap, key):
         ap.add_argument("--scope")
         ap.add_argument("--source-diff-ref")
         ap.add_argument("--status", default="potential", choices=["potential", "open"])
+        ap.add_argument("--required-parties", help="optional CSV of required approving parties (e.g. contractor,owner)")
         _add_write_args(ap)
         return cmd_change_order_open
     ap.add_argument("co_id")
+    ap.add_argument("--party", help="optional approving party label (defaults to token-bound principal party)")
     _add_write_args(ap)
     return cmd_change_order_approve
 
@@ -359,10 +460,10 @@ def register_phase3_subparsers(sp):
     """Register v3 Phase 3 command groups on the main CLI parser so --help and group help list them."""
     groups = {
         "stage": ("v3 lifecycle stage status & gate transitions", [("transition", "transition project/entity lifecycle stage"), ("status", "show current stage, phase mapping, option sets, and as-built deviations")]),
-        "option-set": ("v3 concept option-set down-selection", [("down-select", "record human down-selection and preserve losing options as rejected_alternative records")]),
+        "option-set": ("v3 concept option-set creation & down-selection", [("create", "create a concept option_set with strict {id, ...} options[]"), ("down-select", "record human down-selection and preserve losing options as rejected_alternative records")]),
         "asset": ("v3 asset continuity: rename, replace, rerate, decommission", [("rename", "history-preserving tag rename on an immutable asset_id"), ("replace", "record physical serial replacement and flag missing replacement certs"), ("rerate", "CR-backed design rerate with suspect propagation and approval re-evaluation"), ("decommission", "record decommissioning disposition (policy-governed per INV-17)")]),
         "finding": ("v3 inspection finding lifecycle: open, submit-fix, accept", [("open", "open an inspection finding with opening evidence"), ("submit-fix", "submit corrective-action fix with one or more evidence artifacts"), ("accept", "independent human reviewer acceptance of submitted fix")]),
-        "approval": ("v3 regulator approval disposition", [("disposition", "human disposition (still_covered|amend|resubmit) for a suspect approval")]),
+        "approval": ("v3 regulator approval creation & disposition", [("create", "register a regulator approval with bound entities/baseline, conditions[], and optional supersedes"), ("disposition", "human disposition (still_covered|amend|resubmit) for a suspect approval")]),
         "change-order": ("v3 post-freeze change orders: open, approve", [("open", "open a potential or draft change order"), ("approve", "human approval authorizing post-freeze engineering edits")]),
         "status": ("v3 store operational & compliance alerts", [("alerts", "list expiry, open findings, unsettled approvals, missing certs, and frozen baselines")]),
     }

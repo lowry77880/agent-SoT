@@ -18,6 +18,62 @@ from .v3_registry import is_v3_store
 from .views_v3 import check_anti_hoarding
 
 
+
+# Canonical registry of entity data fields controlled exclusively by dedicated human-only v3 events.
+# Generic entity.revised (including pid edit) must never bypass these events.
+HUMAN_ONLY_CONTROLLED_FIELDS = (
+    {"kind": "*", "field": "lifecycle_stage", "event": "stage.transitioned / asset.decommissioned", "values": None},
+    {"kind": "option_set", "field": "selected_option", "event": "option_set.down_selected", "values": None},
+    {"kind": "option_set", "field": "down_selected_by", "event": "option_set.down_selected", "values": None},
+    {"kind": "option_set", "field": "state", "event": "option_set.down_selected", "values": ("down_selected",)},
+    {"kind": "finding", "field": "state", "event": "finding.accepted", "values": ("accepted", "closed")},
+    {"kind": "finding", "field": "accepted_by", "event": "finding.accepted", "values": None},
+    {"kind": "finding", "field": "accepted_at", "event": "finding.accepted", "values": None},
+    {"kind": "approval", "field": "disposition", "event": "approval.dispositioned", "values": None},
+    {"kind": "approval", "field": "disposition_by", "event": "approval.dispositioned", "values": None},
+    {"kind": "approval", "field": "disposition_at", "event": "approval.dispositioned", "values": None},
+    {"kind": "change_order", "field": "status", "event": "change_order.approved", "values": ("approved",)},
+    {"kind": "change_order", "field": "approved_by", "event": "change_order.approved", "values": None},
+    {"kind": "change_order", "field": "approved_at", "event": "change_order.approved", "values": None},
+    {"kind": "requirement", "field": "req_status", "event": "requirement.agreed", "values": ("agreed",)},
+    {"kind": "requirement", "field": "lifecycle_state", "event": "requirement.agreed", "values": ("agreed",)},
+)
+
+
+def check_human_only_field_bypass(base_st, sealed_list, mdoc=None):
+    """Block generic entity.revised from writing fields controlled by dedicated human-only events."""
+    from .core import SotError
+    if not is_v3_store(base_st, mdoc):
+        return
+    ents = dict(base_st.get("entities") or {})
+    for ev in sealed_list:
+        t = ev.get("type")
+        sid = ev.get("subject")
+        p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+        if t == "entity.created":
+            ents[sid] = {"id": sid, "kind": p.get("kind"), "data": dict(p.get("data") or {})}
+            continue
+        if t != "entity.revised":
+            continue
+        ent = ents.get(sid) or {}
+        kind = ent.get("kind") or p.get("kind") or ""
+        old_data = ent.get("data") if isinstance(ent.get("data"), dict) else {}
+        new_data = p.get("data") if isinstance(p.get("data"), dict) else {}
+        for rule in HUMAN_ONLY_CONTROLLED_FIELDS:
+            if rule["kind"] != "*" and rule["kind"] != kind:
+                continue
+            fname = rule["field"]
+            if fname not in new_data:
+                continue
+            val = new_data[fname]
+            if val == old_data.get(fname):
+                continue
+            if rule["values"] is None or val in rule["values"]:
+                raise SotError(
+                    f"[INV-17.human_event_bypass] cannot modify '{fname}' on '{sid}' via generic entity.revised; "
+                    f"use dedicated governed event {rule['event']}"
+                )
+
 def run_v3_precommit_checks(base_st, sealed_list, mdoc=None):
     """Run all v3 commit-gate checks before any event is appended to events.jsonl."""
     for ev in sealed_list:
@@ -34,6 +90,7 @@ def run_v3_precommit_checks(base_st, sealed_list, mdoc=None):
     check_finding_events(base_st, sealed_list, mdoc=mdoc)
     check_approval_events(base_st, sealed_list, mdoc=mdoc)
     check_handover_and_co_events(base_st, sealed_list, mdoc=mdoc)
+    check_human_only_field_bypass(base_st, sealed_list, mdoc=mdoc)
 
 
 def validate_v3_state(st, mdoc=None):
