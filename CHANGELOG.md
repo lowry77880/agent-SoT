@@ -4,6 +4,19 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [Unreleased] - v3.0.0-slice1
+
+Slice 1 of **agent-SoT v3** (open-source, agent-operated Source of Truth for physical engineering) implements **UC-02, UC-03, and UC-05** on branch `v3/slice1`, keeping `main` (v2.0.0) untouched and all existing tests passing.
+
+### Added — v3 Slice 1 (Stdlib-Only Core Modules)
+- **Registry & Authority Table (`sot_pkg/v3_registry.py`):** Added 6 append-only events (`requirement.agreed`, `requirement.deleted`, `baseline.signed`, `fact.merged`, `source.diff_recorded`, `source.section_dispositioned`) and 4 entity kinds (`equipment`, `evidence`, `clarification_query`, `stakeholder_need`) registered in `schemas/event.schema.json`, `schemas/entity.schema.json`, and fail-closed `AUTHORITY_TABLE`.
+- **Fact-Once (`sot_pkg/fact_once.py`):** Canonical `$fact_ref` pointer resolution with cycle detection, write-time duplicate-fact blocking (`INV-02.duplicate_fact`) across registered physical engineering property classes, store-wide `sot.py fact audit` (including unregistered literal fan-out detection), and gated `sot.py fact merge` (`fact.merged`).
+- **Requirements v3 & Clause Pointers (`sot_pkg/req_quality.py`):** Write-time requirement quality checks (`INV-11`: singular, verifiable, typed units, rationale, verification method), 5 neutral authority levels, verbatim `clause_pointer` + `quote_sha256` verification against registered sources (`INV-13`), human-only `requirement.agreed` (`FR-33`), tombstone-only `requirement.deleted` (never erased), contradictory constraint detector (`FR-32`), on-demand margin calculation (`sot.py req margin`), and Requirements Baseline 0 / two-party `baseline.signed` freeze gates (`INV-06`).
+- **Controlled-Source Parsing, Coverage & Rev A → Rev B Diff (`sot_pkg/source_diff.py`):** PDF (`pdftotext -layout`) and text parser, `sot.py source register`, `sot.py req coverage`, human `sot.py source disposition`, and single-command `sot.py source diff <doc_id> --from <revA> --to <revB>` flagging `source_changed`, `cosmetic_edit` (non-suspect), `deleted_clauses` (proposed tombstone), `uncovered_clause`, `potential_change_order`, and selective `vv.recorded` proof suspect propagation.
+- **Provisional Propagation & Evidence Bindings (`sot_pkg/provisional.py`):** Downstream provisional propagation (`INV-14`) across `$fact_ref`, `refs[]`, `calc.bound`, and views with explicit root-item pointers and blast-radius ranking (`sot.py provisional status`), version-bound `evidence` entity checks (`INV-08`), and suspect propagation when bound entity fields change.
+- **Stamped Generated Views & Anti-Hoarding (`sot_pkg/views_v3.py`):** Deterministic renderers for `requirements_spec`, `traceability_matrix`, and `equipment_datasheet` stamped with `(baseline_id, event_seq, state_hash)` (`sot.py view render-v3`), `sot.py view verify-stamp` (`FRESH` / `STALE` / `TAMPERED`), and commit-gate `FR-30.generated_view_not_authority` blocking generated views from being registered as authoritative `document` entities.
+- **One Earth Energy Rev A Extraction & Runbook (`fixtures/v3/one-earth/`, `docs/v3/slice1-runbook.md`):** Real UC-02 extraction on `OSTI 3022392` (35 requirements, 100% verified `quote_sha256`, 17 sections audited, 4 clarification queries including the real `633 ppmv` vs `663 ppmv` discrepancy) plus synthetic toy Rev A/Rev B fixtures for UC-03 and end-to-end tests (`tests/test_v3_slice1.py`).
+
 ## [2.0.0] - 2026-12-30
 
 v2 is frozen with this release, and new feature work moves to v3. v2 shows that governance of a shared physical engineering record can be enforced at write time: there is a single commit gate, provenance and claim states, a missing-input register (FR-28), a deliverable review chain with an assumption queue (FR-29), change control (CRs, holds, interfaces, waivers, baselines, suspect propagation), and token-bound identity.

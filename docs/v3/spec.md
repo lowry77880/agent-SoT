@@ -1,4 +1,4 @@
-> **Status: DRAFT FOR REVIEW** — Draft architecture prepared by the project's agents. No v3 code has been written; implementation begins with Slice 1.
+> **Status: SLICE 1 IMPLEMENTED (`v3/slice1`)** — Slice 1 (UC-02, UC-03, UC-05) is implemented and verified on branch `v3/slice1` (`docs/v3/slice1-runbook.md`); Phases 2–5 remain design specification.
 
 # agent-SoT v3 Specification
 
@@ -305,7 +305,7 @@ In v2.0.0 (`dfb1668`), the store has **34 event types** (`schemas/event.schema.j
   ```
   `unwrap_stage_value()` / `resolve_fact()` dereferences `$fact_ref` at read, calc, predicate, and view-render time (with cycle detection).
 - **New in v3 — Duplicate-Fact Checker, Registered Property Classes & Gated Merge (`sot_pkg/fact_once.py`):**
-  - **Registered property classes:** `semantic_key` (`(asset_or_stream_scope, property_class, operating_case, stage)`) is enforced across a registered, extensible list of physical engineering property classes (design pressure, design temperature, operating pressure/temperature, flow rate, composition, pressure/flange ratings, material class, nozzle size, duty, etc.) maintained in project policy and grown over time.
+  - **Registered property classes:** `semantic_key` (`(asset_or_stream_scope, property_class, operating_case, stage)`) is enforced across a registered, extensible list of physical engineering property classes *(Slice 1: `asset_or_stream_scope` is keyed by explicit `fact_scope` / `asset_scope` / `stream_scope` / `scope` / `service` fields on the entity)* (design pressure, design temperature, operating pressure/temperature, flow rate, composition, pressure/flange ratings, material class, nozzle size, duty, etc.) maintained in project policy and grown over time.
   - **Unregistered-value fan-out check:** Even outside registered property classes, any unregistered literal value referenced or repeated across 2 or more records is flagged as a candidate duplicate so shared facts cannot proliferate silently.
   - **Store-wide collision audit & gated merge (`fact.merged` event, NEW):** Agents can run `sot.py fact audit` to list all duplicate-fact collisions store-wide and resolve each through a gated `fact.merged` write that collapses duplicates into one canonical owning fact plus `$fact_ref` pointers on all consumers, permanently recording who merged what and why.
   - Policy knob `duplicate_fact_policy`: `"error"` (default on v3 stores) or `"warn"` (during brownfield migration).
@@ -329,7 +329,7 @@ In v2.0.0 (`dfb1668`), the store has **34 event types** (`schemas/event.schema.j
       "status": "BASELINED"
     }
     ```
-  - **New CLI/MCP command:** `sot.py view verify-stamp <file-or-stamp-json>` compares the stamp's `baseline_id`, `event_seq`, and `state_hash` against the current store and reports `FRESH`, `STALE (N newer events affecting scope)`, or `TAMPERED (hash mismatch)`.
+  - **New CLI/MCP command:** `sot.py view verify-stamp <file-or-stamp-json>` compares the stamp's `baseline_id`, `event_seq`, and `state_hash` against the current store and reports `FRESH`, `STALE (N newer events / superseding baseline)`, or `TAMPERED (hash mismatch)` *(Slice 1 renders stamped `requirements_spec`, `traceability_matrix`, and `equipment_datasheet` via `sot.py view render-v3`; render-fit checks and `diff-since-viewed` are scheduled for Slice 2)*.
   - **Anti-hoarding rule:** `document` entities in v3 are restricted to controlled external inputs (client BoD, standards) and evidence records. Registering a generated view output back into the store as an authoritative `document` is rejected by the commit gate (`FR-30.generated_view_not_authority`).
   - **No per-change revision numbering; milestone-only labels:** The append-only event log (`seq`, `event_id`, `state_hash`) already holds exact history. Revision labels (`Rev A`, `IFC 1`, etc.) are project-specific policy data (with a clearly marked default template) applied only at project-defined milestones—ideally major handover freezes—never bumped on every individual edit.
   - **Per-principal access tracking & "changes since I last viewed" (extends v2 HTTP audit log):** The store records when each authenticated principal last viewed each view (`view.accessed` / extended audit log). Any human or agent can query `sot.py view diff-since-viewed <view_id>` ("show the changes to PFD 123 since I last viewed it"), returning every change to objects on that view since their last access, grouped by cause (`change_request`, `commercial_co`, root provisional/blocking item, `vendor_update`, or `layout.updated`) with full field-level details on demand.
@@ -464,7 +464,7 @@ There is no external P&ID authoring tool. P&ID engineering content is stored dir
     4. **Rationale:** Non-empty `rationale` explaining why the requirement exists.
     5. **Verification method:** Declared `verification_method` (`analysis | inspection | test | demonstration`) or `verification_plan[]`.
 - **New in v3 — Margin Tracking & Trends:**
-  - For every numeric requirement constraint evaluated against a governing entity field or live calc binding output, the store computes **margin** (`(limit - actual)` or `(actual - limit)` normalized to constraint unit, plus percentage margin) and appends a margin sample on each relevant revision/calc run so `sot.py req margin <req_id>` reports current margin and historical trend (e.g., shrinking margin warning).
+  - For every numeric requirement constraint evaluated against a governing entity field or live calc binding output, the store computes **margin** (`(limit - actual)` or `(actual - limit)` normalized to constraint unit, plus percentage margin) via `sot.py req margin <req_id>` *(Slice 1 computes current margin on demand; historical margin trend series belong to Phase 3 / UC-06)*.
 - **New in v3 — Applicability & Effectivity:**
   - Requirements carry `applicability`: `{phases: [...], operating_conditions: [...], asset_tags?: [...]}` plus bi-temporal `effective_at` / `effective_until` (reused from v2 `temporal.py`). Predicates evaluate only when the target matches applicability and effective window.
 - **New in v3 — Contradictory Constraint Detector:**
@@ -494,7 +494,7 @@ There is no external P&ID authoring tool. P&ID engineering content is stored dir
 - **Clarification query (`clarification_query` entity kind, NEW):** Opened when a source clause is ambiguous, missing units, or internally contradictory (e.g., `633 ppmv` vs `663 ppmv`). Tracks `clause_pointer`, `question`, `client_response`, `response_evidence_ref`, and `status: "open" | "answered" | "closed"`. Open clarification queries block freezing Requirements Baseline 0 unless explicitly waived/held.
 - **Requirements Baseline 0:** Signed via `baseline.created` (`freeze_kind: "requirements_baseline"`, `required_parties: ["owner", "client"]`) + `baseline.signed`.
 - **Proof of fulfillment:** Uses v2 `vv.recorded` (independent verifier) bound to either (a) a live `calc.bound` output with positive margin (`method: "analysis"`) or (b) a version-pinned `evidence` entity (`method: "inspection" | "test" | "demonstration"`). Automatically flips `suspect` when bound design values, calc inputs, or source clauses change.
-- **Rev B Clause-by-Clause Diff (`sot.py source diff <doc_id> --from "Rev A" --to "Rev B"`, NEW):**
+- **Rev B Clause-by-Clause Diff (`sot.py source diff <doc_id> --from "Rev A" --to "Rev B" [--record --role <role>]`, NEW; Slice 1 uses `pdftotext -layout` for PDFs and records `source.diff_recorded` when `--record` or `--role` is supplied):**
   - Aligns clauses by section/heading and quote hash.
   - **Changed clauses:** Flags every linked requirement as `source_changed` and marks its verification proof `suspect`.
   - **New clauses:** Flags as `uncovered_clause` (blocking next baseline until extracted or dispositioned).
