@@ -6,17 +6,18 @@ import subprocess
 
 from .core import SotError
 from .req_quality import sha256_text
-
-_NUM_UNIT_RE = re.compile(
-    r"(\d+(?:,\d{3})*(?:\.\d+)?)\s*"
-    r"(psig|psia|psi|°F|°C|degF|degC|F|C|MMSCFD|MMscf|lb/MMscf|MTD|mtpd|ppmv|ppm|mol%|%|ft\.?|in\.\s*H2O|VAC|kW|MW|HP|hp|dBA|mm|cm|m|miles?|days/yr|days/year|gallons/year|MM\s*gallons/year|tonnes/year|tonnes/day)?",
-    re.IGNORECASE,
+from .source_diff_units import (
+    _NUM_UNIT_RE,
+    check_open_clarification_queries,
+    classify_clause_change,
+    extract_num_units,
+    templatize_quantities,
 )
+
 _OBLIGATION_RE = re.compile(
     r"\b(shall|must|will|required|require|limit|maximum|minimum|max|min|target|not|no|without|spared|unattended|prohibited|design(?:ed)?\s+to)\b",
     re.IGNORECASE,
 )
-_POLARITY_RE = re.compile(r"\b(not|no|without|never|prohibited|excluded|exempt)\b", re.IGNORECASE)
 _STOPWORDS = frozenset({
     "the", "a", "an", "and", "or", "of", "to", "in", "on", "for", "at", "by", "from", "with",
     "as", "is", "are", "be", "been", "being", "that", "this", "these", "those", "it", "its",
@@ -30,6 +31,7 @@ _TOC_DOTS_RE = re.compile(r"\.{4,}\s*[ivxlcdm\d]+\s*$", re.IGNORECASE)
 _PAGE_NUM_RE = re.compile(r"^\s*(?:[ivxlcdm]+|\d+)\s*$", re.IGNORECASE)
 _NUMBERED_HDR_RE = re.compile(r"^\s*(\d{1,2}(?:\.\d{1,2})*)\.?\s+([A-Z][^\n]{2,80})$")
 _TABLE_HDR_RE = re.compile(r"^\s*(Table\s+\d+[.\-:]?\s+[^\n]{3,100})$", re.IGNORECASE)
+_SENT_SPLIT_RE = re.compile(r"(?<=[.!?])(?<!\bin\.)(?<!\bvs\.)(?<!\bNo\.)(?<!\bFig\.)(?<!\bEq\.)(?<!\bapprox\.)(?<!\be\.g\.)(?<!\bi\.e\.)\s+(?=[A-Z0-9])")
 
 
 def load_source_text(file_path):
@@ -88,60 +90,75 @@ def _is_heading_line(line, prev_blank, toc_titles):
     low = _norm_ws(s).lower()
     if low in toc_titles:
         return _norm_ws(s)
-    # Standalone ALL-CAPS section heading (e.g. INTRODUCTION, EXECUTIVE SUMMARY, DISCLAIMER)
     if prev_blank and len(s) >= 4 and s.isupper() and any(c.isalpha() for c in s) and len(s.split()) <= 8:
         return _norm_ws(s)
-    # Markdown heading (# ...)
     if s.startswith("#"):
         return _norm_ws(s.lstrip("#").strip())
     return None
 
 
-def _split_clauses_from_lines(section, page, line_entries):
-    """Split a block of (line_no, text) lines into clause dicts with exact line spans and sha256."""
-    clauses = []
-    is_table = section.lower().startswith("table ")
-    if is_table:
-        # Each non-empty non-header line group in a table is a clause
-        buf_lines = []
-        start_ln = None
-        end_ln = None
-        for ln, raw in line_entries:
-            s = raw.strip()
-            if not s or _PAGE_NUM_RE.match(s):
-                if buf_lines:
-                    txt = _norm_ws(" ".join(buf_lines))
-                    if len(txt) >= 6:
-                        clauses.append({
-                            "section": section, "page": page,
-                            "line_start": start_ln, "line_end": end_ln,
-                            "quote": txt, "quote_sha256": sha256_text(txt),
-                        })
-                    buf_lines, start_ln, end_ln = [], None, None
-                continue
-            # Flush on new numbered footnote or distinct row with numeric value
-            if buf_lines and (re.match(r"^\d+\s+", s) or (len(buf_lines) >= 1 and _NUM_UNIT_RE.search(s) and _NUM_UNIT_RE.search(buf_lines[-1]))):
-                txt = _norm_ws(" ".join(buf_lines))
-                if len(txt) >= 6:
+def _emit_narrow_clauses(clauses, section, page, start_ln, end_ln, text, split_sentences=True):
+    """Append one or more narrow clause dicts (splitting multi-sentence blocks when appropriate)."""
+    txt = _norm_ws(text)
+    if len(txt) < 6:
+        return
+    if split_sentences:
+        sents = _SENT_SPLIT_RE.split(txt)
+        if len(sents) > 1:
+            for sent in sents:
+                sent = sent.strip()
+                if len(sent) >= 6:
                     clauses.append({
                         "section": section, "page": page,
                         "line_start": start_ln, "line_end": end_ln,
-                        "quote": txt, "quote_sha256": sha256_text(txt),
+                        "quote": sent, "quote_sha256": sha256_text(sent),
                     })
-                buf_lines, start_ln, end_ln = [s], ln, ln
-            else:
-                if start_ln is None:
-                    start_ln = ln
-                buf_lines.append(s)
-                end_ln = ln
-        if buf_lines:
-            txt = _norm_ws(" ".join(buf_lines))
-            if len(txt) >= 6:
-                clauses.append({
-                    "section": section, "page": page,
-                    "line_start": start_ln, "line_end": end_ln,
-                    "quote": txt, "quote_sha256": sha256_text(txt),
-                })
+            return
+    clauses.append({
+        "section": section, "page": page,
+        "line_start": start_ln, "line_end": end_ln,
+        "quote": txt, "quote_sha256": sha256_text(txt),
+    })
+
+
+def _split_clauses_from_lines(section, page, line_entries):
+    """Split a block of (line_no, text) lines into narrow clause dicts with exact line spans and sha256."""
+    clauses = []
+    is_table = section.lower().startswith("table ")
+    if is_table:
+        buf_lines = []
+        start_ln = None
+        end_ln = None
+
+        def _flush():
+            nonlocal buf_lines, start_ln, end_ln
+            if buf_lines:
+                _emit_narrow_clauses(clauses, section, page, start_ln, end_ln, " ".join(buf_lines), split_sentences=True)
+            buf_lines, start_ln, end_ln = [], None, None
+
+        for ln, raw in line_entries:
+            s = raw.strip()
+            if not s or _PAGE_NUM_RE.match(s):
+                _flush()
+                continue
+            prev_has_qty = bool(buf_lines and _NUM_UNIT_RE.search(buf_lines[-1]))
+            cur_has_qty = bool(_NUM_UNIT_RE.search(s))
+            is_footnote = bool(re.match(r"^\d+\s+", s))
+            # Flush on new numbered footnote, consecutive numeric rows, or new label row after a value row
+            is_new_label_after_val = (
+                prev_has_qty
+                and not cur_has_qty
+                and len(s) <= 45
+                and s[0].isupper()
+                and not s.endswith(",")
+            )
+            if buf_lines and (is_footnote or (prev_has_qty and cur_has_qty) or is_new_label_after_val):
+                _flush()
+            if start_ln is None:
+                start_ln = ln
+            buf_lines.append(s)
+            end_ln = ln
+        _flush()
         return clauses
 
     # Prose section: split paragraphs into sentences preserving page/line range
@@ -162,8 +179,7 @@ def _split_clauses_from_lines(section, page, line_entries):
         start_ln = para[0][0]
         end_ln = para[-1][0]
         joined = _norm_ws(" ".join(s for _, s in para))
-        # Split into sentences on '. ' followed by capital letter or digit (avoiding 'in. H2O', 'ft.', 'vs.')
-        sents = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", joined)
+        sents = _SENT_SPLIT_RE.split(joined)
         for sent in sents:
             sent = sent.strip()
             if len(sent) < 10:
@@ -185,9 +201,9 @@ def parse_source_document(file_path):
         raw_pages = raw_pages[:-1]
 
     sections_order = []
-    sections_map = {}  # sec_name -> {"name", "page_start", "page_end", "clauses": []}
+    sections_map = {}
     cur_sec = "Cover"
-    cur_block = []  # (page, line_no, text)
+    cur_block = []
 
     def _flush_block():
         nonlocal cur_block
@@ -198,7 +214,6 @@ def parse_source_document(file_path):
             sections_map[cur_sec] = {"name": cur_sec, "page_start": cur_block[0][0], "page_end": cur_block[-1][0], "clauses": []}
         else:
             sections_map[cur_sec]["page_end"] = max(sections_map[cur_sec]["page_end"], cur_block[-1][0])
-        # Group by page for clean page pointers
         by_pg = {}
         for pg, ln, raw in cur_block:
             by_pg.setdefault(pg, []).append((ln, raw))
@@ -295,19 +310,8 @@ def compute_coverage_report(st, doc_id, revision):
 
 
 def _tokens(text):
-    words = re.findall(r"[a-z0-9]+(?:\.[a-z0-9]+)?", str(text or "").lower())
+    words = re.findall(r"[a-z0-9]+(?:\.[a-z0-9]+)?|<qty:[a-z_]+>|<num>", str(text or "").lower())
     return [w for w in words if w not in _STOPWORDS and len(w) > 1]
-
-
-def _extract_num_units(text):
-    out = []
-    for num_s, unit_s in _NUM_UNIT_RE.findall(str(text or "")):
-        try:
-            val = float(num_s.replace(",", ""))
-        except ValueError:
-            continue
-        out.append((val, (unit_s or "").strip().lower().rstrip(".")))
-    return out
 
 
 def _similarity(text_a, text_b):
@@ -317,34 +321,89 @@ def _similarity(text_a, text_b):
     return len(ta & tb) / float(len(ta | tb))
 
 
-def _classify_clause_change(quote_a, quote_b):
-    """Classify a matched Rev A -> Rev B clause pair as unchanged, cosmetic_edit, or source_changed."""
-    na, nb = _norm_ws(quote_a), _norm_ws(quote_b)
-    if na == nb:
-        return "unchanged", {"reason": "exact_match"}
-    if na.lower() == nb.lower():
-        return "cosmetic_edit", {"reason": "case_only"}
+def _unit_aware_similarity(text_a, text_b):
+    """Similarity that treats same-dimension quantity/unit substitutions as matching templates."""
+    raw = _similarity(text_a, text_b)
+    tmpl = _similarity(templatize_quantities(text_a), templatize_quantities(text_b))
+    return max(raw, tmpl * 0.95)
 
-    nums_a = _extract_num_units(na)
-    nums_b = _extract_num_units(nb)
-    if nums_a != nums_b:
-        return "source_changed", {
-            "reason": "quantitative_change",
-            "before_values": nums_a,
-            "after_values": nums_b,
-            "scope_or_threshold_changed": True,
-        }
 
-    pol_a = sorted(m.lower() for m in _POLARITY_RE.findall(na))
-    pol_b = sorted(m.lower() for m in _POLARITY_RE.findall(nb))
-    if pol_a != pol_b:
-        return "source_changed", {"reason": "obligation_polarity_changed", "scope_or_threshold_changed": True}
+def _expand_narrow_spans(clause):
+    """Return [clause] plus narrow sub-spans (sentences / semicolon clauses) for neighbor-isolated matching."""
+    q = _norm_ws(clause["quote"])
+    spans = [clause]
+    parts = [p.strip() for p in re.split(r"(?<=[.!?;])\s+", q) if len(p.strip()) >= 8]
+    if len(parts) > 1:
+        for part in parts:
+            spans.append({
+                "section": clause["section"],
+                "page": clause["page"],
+                "line_start": clause["line_start"],
+                "line_end": clause["line_end"],
+                "quote": part,
+                "quote_sha256": sha256_text(part),
+                "_parent_sha256": clause["quote_sha256"],
+            })
+    return spans
 
-    sim = _similarity(na, nb)
-    if sim < 0.65:
-        return "source_changed", {"reason": "substantive_text_change", "similarity": round(sim, 3), "scope_or_threshold_changed": True}
 
-    return "cosmetic_edit", {"reason": "rewording_no_normative_change", "similarity": round(sim, 3)}
+def _match_quote_in_rev_b(qa, sec_key, b_by_sec, clauses_b):
+    """Find best Rev B clause/span for Rev A quote qa. Returns (matched_cb, score, moved_section_bool)."""
+    na = _norm_ws(qa)
+    same_sec = b_by_sec.get(sec_key) or []
+
+    # 1. Exact or verbatim substring match in same section (isolates narrow quotes from neighbor edits)
+    for cb in same_sec:
+        nb = _norm_ws(cb["quote"])
+        if nb == na:
+            return cb, 1.0, False
+        if len(na) >= 12 and na in nb:
+            return {**cb, "quote": na, "quote_sha256": sha256_text(na), "_parent_sha256": cb["quote_sha256"]}, 1.0, False
+
+    # 2. Exact or verbatim substring match in ANY other section -> moved clause!
+    for cb in clauses_b:
+        if _norm_ws(cb["section"]).lower() == sec_key:
+            continue
+        nb = _norm_ws(cb["quote"])
+        if nb == na:
+            return cb, 1.0, True
+        if len(na) >= 12 and na in nb:
+            return {**cb, "quote": na, "quote_sha256": sha256_text(na), "_parent_sha256": cb["quote_sha256"]}, 1.0, True
+
+    # 3. Unit-aware similarity search in same section (including narrow sub-spans)
+    best_cb = None
+    best_score = -1.0
+    for cb in same_sec:
+        for sp in _expand_narrow_spans(cb):
+            sc = _unit_aware_similarity(na, sp["quote"])
+            if sc > best_score:
+                best_score, best_cb = sc, sp
+
+    # 4. Global fallback across all sections (handles moved + slightly edited or renamed section)
+    moved = False
+    if best_score < 0.50:
+        for cb in clauses_b:
+            if _norm_ws(cb["section"]).lower() == sec_key:
+                continue
+            for sp in _expand_narrow_spans(cb):
+                sc = _unit_aware_similarity(na, sp["quote"])
+                if sc > best_score:
+                    best_score, best_cb = sc, sp
+                    moved = True
+    return best_cb, best_score, moved
+
+
+def _make_clause_pointer(doc_id, rev, cb):
+    return {
+        "doc_id": doc_id,
+        "revision": str(rev),
+        "section": cb["section"],
+        "page": cb["page"],
+        "line_start": cb["line_start"],
+        "line_end": cb["line_end"],
+        "quote": cb["quote"],
+        "quote_sha256": cb["quote_sha256"],
+    }
 
 
 def _is_normative_clause(clause):
@@ -355,7 +414,7 @@ def _is_normative_clause(clause):
     if _TOC_DOTS_RE.search(q) or len(q) < 15:
         return False
     has_obl = bool(_OBLIGATION_RE.search(q))
-    has_qty = any(u for _, u in _extract_num_units(q))
+    has_qty = any(u for _, u in extract_num_units(q))
     return has_obl or has_qty or sec.startswith("table ")
 
 
@@ -368,8 +427,9 @@ def _doc_is_contract_frozen(st, doc_id, rev_a):
     return False
 
 
+
 def diff_source_revisions(st, doc_id, rev_a, rev_b):
-    """Compare Rev A to Rev B at clause level, flagging changed/new/deleted clauses and selective suspect proofs."""
+    """Compare Rev A to Rev B at clause level, flagging changed/new/deleted/moved clauses, queries, and selective suspect proofs."""
     ents = st.get("entities") or {}
     doc = ents.get(doc_id)
     if not doc or doc.get("kind") != "document":
@@ -388,13 +448,13 @@ def diff_source_revisions(st, doc_id, rev_a, rev_b):
     clauses_b = parsed_b["clauses"]
     contract_frozen = _doc_is_contract_frozen(st, doc_id, rev_a)
 
-    # Index Rev B clauses by normalized section name
     b_by_sec = {}
     for cb in clauses_b:
         b_by_sec.setdefault(_norm_ws(cb["section"]).lower(), []).append(cb)
 
     changed_reqs = []
     cosmetic_edits = []
+    moved_clauses = []
     deleted_clauses = []
     unchanged_reqs = []
     matched_b_hashes = set()
@@ -410,24 +470,8 @@ def diff_source_revisions(st, doc_id, rev_a, rev_b):
             continue
         qa = str(cp.get("quote") or "")
         sec_key = _norm_ws(cp.get("section") or "").lower()
-        candidates = b_by_sec.get(sec_key) or clauses_b
 
-        best_cb = None
-        best_score = -1.0
-        for cb in candidates:
-            if _norm_ws(cb["quote"]) == _norm_ws(qa):
-                best_cb, best_score = cb, 1.0
-                break
-            sc = _similarity(qa, cb["quote"])
-            if sc > best_score:
-                best_score, best_cb = sc, cb
-
-        # Fallback global search if section renamed/reorganized
-        if best_score < 0.35 and candidates is not clauses_b:
-            for cb in clauses_b:
-                sc = _similarity(qa, cb["quote"])
-                if sc > best_score:
-                    best_score, best_cb = sc, cb
+        best_cb, best_score, moved = _match_quote_in_rev_b(qa, sec_key, b_by_sec, clauses_b)
 
         if best_cb is None or best_score < 0.30:
             deleted_clauses.append({
@@ -440,8 +484,26 @@ def diff_source_revisions(st, doc_id, rev_a, rev_b):
             continue
 
         matched_b_hashes.add(best_cb["quote_sha256"])
-        cls, detail = _classify_clause_change(qa, best_cb["quote"])
-        if cls == "unchanged":
+        if best_cb.get("_parent_sha256"):
+            matched_b_hashes.add(best_cb["_parent_sha256"])
+
+        cls, detail = classify_clause_change(qa, best_cb["quote"], _similarity)
+        if moved and cls in ("unchanged", "cosmetic_edit"):
+            moved_clauses.append({
+                "req_id": rid,
+                "classification": "moved",
+                "substantive": False,
+                "from_section": cp.get("section"),
+                "to_section": best_cb["section"],
+                "from_page": cp.get("page"),
+                "to_page": best_cb["page"],
+                "line_start": best_cb["line_start"],
+                "line_end": best_cb["line_end"],
+                "quote": best_cb["quote"],
+                "quote_sha256": best_cb["quote_sha256"],
+                "updated_clause_pointer": _make_clause_pointer(doc_id, rev_b, best_cb),
+            })
+        elif cls == "unchanged":
             unchanged_reqs.append(rid)
         elif cls == "cosmetic_edit":
             cosmetic_edits.append({
@@ -473,7 +535,7 @@ def diff_source_revisions(st, doc_id, rev_a, rev_b):
             continue
         if not _is_normative_clause(cb):
             continue
-        best_a = max((_similarity(cb["quote"], ca["quote"]) for ca in clauses_a), default=0.0)
+        best_a = max((_unit_aware_similarity(cb["quote"], ca["quote"]) for ca in clauses_a), default=0.0)
         if best_a < 0.45:
             uncovered_clauses.append({
                 "flag": "uncovered_clause",
@@ -486,7 +548,14 @@ def diff_source_revisions(st, doc_id, rev_a, rev_b):
                 "potential_change_order": contract_frozen,
             })
 
-    # Selective proof suspect propagation (M8 = 100%, M9 = 0%)
+    # Check open clarification queries against Rev B (Defect 1)
+    cq_updates = check_open_clarification_queries(
+        ents, doc_id, rev_a, rev_b, b_by_sec, clauses_b, changed_reqs,
+        _match_quote_in_rev_b, _similarity, _unit_aware_similarity, _make_clause_pointer, _norm_ws,
+    )
+    proposed_closures = [u for u in cq_updates if u.get("action") == "propose_close_clarification_query"]
+
+    # Selective proof suspect propagation: only substantive changes & deletions (never rewords/moves)
     affected_req_ids = {c["req_id"] for c in changed_reqs} | {d["req_id"] for d in deleted_clauses}
     suspect_proofs = []
     untouched_proofs = []
@@ -525,8 +594,11 @@ def diff_source_revisions(st, doc_id, rev_a, rev_b):
         "changed_requirements": changed_reqs,
         "deleted_clauses": deleted_clauses,
         "uncovered_clauses": uncovered_clauses,
+        "moved_clauses": moved_clauses,
         "cosmetic_edits": cosmetic_edits,
         "unchanged_requirements": unchanged_reqs,
+        "clarification_query_updates": cq_updates,
+        "proposed_query_closures": proposed_closures,
         "potential_change_orders": pcos,
         "suspect_proofs": suspect_proofs,
         "untouched_proofs": untouched_proofs,
@@ -534,8 +606,11 @@ def diff_source_revisions(st, doc_id, rev_a, rev_b):
             "changed": len(changed_reqs),
             "deleted": len(deleted_clauses),
             "uncovered": len(uncovered_clauses),
+            "moved": len(moved_clauses),
             "cosmetic": len(cosmetic_edits),
             "unchanged": len(unchanged_reqs),
+            "clarification_query_updates": len(cq_updates),
+            "proposed_query_closures": len(proposed_closures),
             "potential_change_orders": len(pcos),
             "suspect_proofs": len(suspect_proofs),
             "untouched_proofs": len(untouched_proofs),

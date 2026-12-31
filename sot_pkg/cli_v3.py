@@ -13,6 +13,7 @@ from .provisional import compute_provisional_status
 from .req_quality import compute_requirement_margin
 from .source_diff import compute_coverage_report, diff_source_revisions, parse_source_document, sha256_file
 from .views_v3 import (
+    check_file_not_generated_view,
     render_equipment_datasheet,
     render_requirements_spec,
     render_traceability_matrix,
@@ -31,6 +32,7 @@ def cmd_source_register(a):
     """Register a controlled external source document (Rev A / Rev B) with SHA-256 and section index."""
     st = cached_state()
     fpath = os.path.abspath(a.file)
+    check_file_not_generated_view(fpath, subject=a.doc_id)
     digest, nbytes = sha256_file(fpath)
     parsed = parse_source_document(fpath)
     sections = [s["name"] for s in parsed["sections"]]
@@ -148,6 +150,8 @@ def cmd_source_diff(a):
                 "changed_requirements": rep["changed_requirements"],
                 "deleted_clauses": rep["deleted_clauses"],
                 "uncovered_clauses": rep["uncovered_clauses"],
+                "moved_clauses": rep["moved_clauses"],
+                "clarification_query_updates": rep["clarification_query_updates"],
                 "potential_change_orders": rep["potential_change_orders"],
                 "suspect_proofs": rep["suspect_proofs"],
                 "cosmetic_edits": rep["cosmetic_edits"],

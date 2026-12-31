@@ -20,9 +20,9 @@
           "section": "Table 1. Ambient Conditions for Site",
           "page": 7,
           "line_start": 21,
-          "line_end": 22,
-          "quote": "Heating Dry Bulb* 3.0 °F Elevation#",
-          "quote_sha256": "sha256:0b93d5f73c9594ee3b1a19ce8bbc8842042fb52908207a5ab7fa8f96af8c8073"
+          "line_end": 21,
+          "quote": "Heating Dry Bulb* 3.0 °F",
+          "quote_sha256": "sha256:114905cedb73a6618ad3ad952353861df29b3f11c135caaf66a6549770798ef7"
         },
         "constraints": [
           {
@@ -39,7 +39,7 @@
       "provenance": {
         "role": "contributor",
         "actor": "extraction-agent",
-        "timestamp": "2026-12-30T20:49:48-06:00",
+        "timestamp": "2026-12-30T21:21:45-06:00",
         "rationale": "ASHRAE 99% winter heating dry-bulb basis for heat tracing and winterization.",
         "evidence": [
           {
@@ -65,9 +65,9 @@
       "section": "Table 1. Ambient Conditions for Site",
       "page": 7,
       "line_start": 21,
-      "line_end": 22,
-      "quote": "Heating Dry Bulb* 3.0 °F Elevation#",
-      "quote_sha256": "sha256:0b93d5f73c9594ee3b1a19ce8bbc8842042fb52908207a5ab7fa8f96af8c8073"
+      "line_end": 21,
+      "quote": "Heating Dry Bulb* 3.0 °F",
+      "quote_sha256": "sha256:114905cedb73a6618ad3ad952353861df29b3f11c135caaf66a6549770798ef7"
     },
     "constraints": [
       {
@@ -84,7 +84,7 @@
   "provenance": {
     "role": "contributor",
     "actor": "extraction-agent",
-    "timestamp": "2026-12-30T20:49:48-06:00",
+    "timestamp": "2026-12-30T21:21:45-06:00",
     "rationale": "ASHRAE 99% winter heating dry-bulb basis for heat tracing and winterization.",
     "evidence": [
       {

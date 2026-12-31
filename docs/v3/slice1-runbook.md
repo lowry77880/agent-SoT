@@ -69,19 +69,73 @@ python3 sot.py --root <store> source diff document.oee-pdb \
 ```
 
 Omit `--record` and `--role` for a read-only dry diff report. The JSON output reports:
-- `changed_requirements[]` — requirements on substantively/quantitatively modified clauses (`flag: "source_changed"`)
-- `cosmetic_edits[]` — non-normative rewording edits (NOT flagged `source_changed`; do NOT flip proofs to `suspect`)
+- `changed_requirements[]` — requirements on substantively/quantitatively modified clauses (`flag: "source_changed"`), including unit-normalized value/unit changes (`unit_change`, `numerically_equivalent`, `normalized_before`, `normalized_after`) and modal/negation shifts
+- `moved_clauses[]` — identical obligations relocated to a new section/page (`substantive: false`; `--record` updates `clause_pointer` automatically and does NOT mark proofs `suspect`)
+- `cosmetic_edits[]` — non-substantive rewords (`classification: "reword"` when numbers, units, modal verbs, and negations are unchanged; do NOT flip proofs to `suspect`)
 - `deleted_clauses[]` — requirements whose Rev A clause was removed (`action: "propose_requirement_deleted"`, never auto-deleted)
 - `uncovered_clauses[]` — newly added normative Rev B clauses (`flag: "uncovered_clause"`)
+- `clarification_query_updates[]` & `proposed_query_closures[]` — open `clarification_query` items resolved by Rev B (discrepancy now agrees or TBD filled; agent proposes closure with Rev B `evidence_clause_pointer`, disposition stays governed) or touched by a changed clause
 - `potential_change_orders[]` — scope/threshold changes on a contract-frozen baseline
-- `suspect_proofs[]` and `untouched_proofs[]` — selective proof suspect propagation (only proofs bound to changed/deleted clauses flip `suspect`)
+- `suspect_proofs[]` and `untouched_proofs[]` — selective proof suspect propagation (only proofs bound to substantively changed/deleted clauses flip `suspect`)
 
-### Tombstoning a Deleted Requirement (Never Erased)
+### Post-Diff Agent Steps (Reconciling the Store Through the Gate)
+
+After `source diff --record`, reconcile each diff bucket through the commit gate:
+
+#### A. Update a changed requirement (revise statement, constraints, and Rev B `clause_pointer`)
+```bash
+# Compute sha256:<hex> for the verbatim Rev B quote
+Q_REV_B="<verbatim Rev B quote>"
+H_REV_B=$(python3 -c 'import hashlib,sys; print("sha256:"+hashlib.sha256(sys.argv[1].encode()).hexdigest())' "$Q_REV_B")
+
+python3 sot.py --root <store> propose \
+  --type entity.revised --subject <req_id> \
+  --role contributor --actor agent \
+  --rationale "Update <req_id> to Rev B value and clause pointer" \
+  --evidence "document:<doc_id>:Rev B" \
+  --data '{"statement":"<updated statement>","constraints":[{"field":"<field>","op":"<=","value":1650,"unit":"psig"}],"lifecycle_state":"proposed","clause_pointer":{"doc_id":"<doc_id>","revision":"Rev B","section":"<section>","page":1,"line_start":5,"line_end":5,"quote":"'"$Q_REV_B"'","quote_sha256":"'"$H_REV_B"'"}}'
+```
+
+#### B. Add a newly uncovered Rev B requirement
+```bash
+python3 sot.py --root <store> propose \
+  --type requirement.defined --subject <new_req_id> \
+  --role contributor --actor agent \
+  --rationale "Extract newly added Rev B obligation" \
+  --evidence "document:<doc_id>:Rev B" \
+  --title "<requirement title>" \
+  --data '{"statement":"<single-shall statement>","verification_method":"analysis","rationale":"<rationale>","constraints":[{"field":"<field>","op":"<=","value":10,"unit":"ppmv"}],"clause_pointer":{"doc_id":"<doc_id>","revision":"Rev B","section":"<section>","page":1,"line_start":10,"line_end":10,"quote":"'"$Q_REV_B"'","quote_sha256":"'"$H_REV_B"'"}}'
+```
+
+#### C. Tombstone a deleted requirement (token-bound human ONLY; tombstones are immutable)
 ```bash
 python3 sot.py --root <store> \
   --principals-file <store>/principals.json --principal-token <owner_token> \
   req delete <req_id> --reason "Deleted in Rev B under CR-001" \
   --change-request cr.001 --role admin
+```
+
+#### D. Handle open clarification queries (close proposed closures or record response through the gate)
+```bash
+# Review proposed_query_closures[] from source diff; close through the gate with Rev B evidence
+python3 sot.py --root <store> propose \
+  --type entity.revised --subject <cq_id> \
+  --role reviewer --actor <human_actor> \
+  --rationale "Rev B resolves recorded discrepancy/TBD" \
+  --evidence "document:<doc_id>:Rev B" \
+  --data '{"status":"closed","client_response":"Resolved in Rev B.","response_evidence_ref":"<doc_id>:Rev B"}'
+```
+
+#### E. Check downstream impact, suspect proofs, provisional propagation, and strict validation
+```bash
+# Traverse clause_pointer citations & downstream dependencies for the revised document
+python3 sot.py --root <store> impact <doc_id> --json
+
+# Check provisional roots and downstream blast radius
+python3 sot.py --root <store> provisional status
+
+# Strict store-wide validation (hash chain, INV-02, INV-11, INV-13, FR-30, FR-32)
+python3 sot.py --root <store> validate --strict --json
 ```
 
 ---

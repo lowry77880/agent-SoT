@@ -331,8 +331,55 @@ def verify_stamp(st, file_or_dict):
     }
 
 
+def check_file_not_generated_view(fp, subject=None):
+    """Reject any file carrying a SoT Provenance Stamp or generated-view payload (FR-30)."""
+    if not isinstance(fp, str) or not os.path.isfile(fp):
+        return
+    text = ""
+    try:
+        if fp.lower().endswith(".pdf"):
+            from .source_diff import load_source_text
+            text = load_source_text(fp)[:65536]
+        else:
+            with open(fp, "r", encoding="utf-8", errors="ignore") as _f:
+                text = _f.read(65536)
+    except Exception:
+        return
+    ctx = f" for '{subject}'" if subject else ""
+    if "SOT_STAMP_JSON" in text or _STAMP_RE.search(text):
+        raise SotError(
+            f"[FR-30.generated_view_not_authority] file '{fp}' carries a SoT provenance stamp "
+            f"and cannot be registered as an authoritative source{ctx}"
+        )
+    if "## Provenance Stamp" in text and "**State Hash:**" in text and "**View ID:**" in text:
+        raise SotError(
+            f"[FR-30.generated_view_not_authority] file '{fp}' is a stamped generated view "
+            f"and cannot be registered as an authoritative source{ctx}"
+        )
+    stripped = text.lstrip()
+    if stripped.startswith("{"):
+        try:
+            doc = json.loads(text)
+        except Exception:
+            doc = None
+        if isinstance(doc, dict):
+            st_obj = doc.get("stamp") if isinstance(doc.get("stamp"), dict) else doc
+            if isinstance(st_obj, dict) and st_obj.get("state_hash"):
+                dcls = str(st_obj.get("document_class") or "").strip().lower()
+                if dcls in GENERATED_DOCUMENT_CLASSES or (st_obj.get("view_id") and st_obj.get("event_seq") is not None):
+                    raise SotError(
+                        f"[FR-30.generated_view_not_authority] JSON file '{fp}' is a stamped generated view "
+                        f"('{dcls or st_obj.get('view_id')}') and cannot be registered as an authoritative source{ctx}"
+                    )
+    elif '"document_class"' in text and '"state_hash"' in text:
+        raise SotError(
+            f"[FR-30.generated_view_not_authority] file '{fp}' is a stamped generated view "
+            f"and cannot be registered as an authoritative source{ctx}"
+        )
+
+
 def check_anti_hoarding(ev):
-    """Commit-gate FR-30 check: reject registering a generated view output as an authoritative document."""
+    """Commit-gate FR-30 check: reject registering a generated view output as an authoritative document/source."""
     t = ev.get("type")
     if t not in ("entity.created", "entity.revised"):
         return
@@ -341,28 +388,27 @@ def check_anti_hoarding(ev):
     sid = ev.get("subject") or ""
     pdata = p.get("data") if isinstance(p.get("data"), dict) else {}
     is_doc = (kind == "document") or sid.startswith("document.")
-    if not is_doc:
+    is_client_src_ev = (kind == "evidence" or sid.startswith("evidence.")) and pdata.get("evidence_type") == "client_source"
+    if not is_doc and not is_client_src_ev:
         return
-    # Check explicit generated_view markers or generated document classes
-    if pdata.get("generated_view") is True or pdata.get("stamp") is not None:
-        raise SotError(
-            f"[FR-30.generated_view_not_authority] cannot register generated view output as authoritative document '{sid}'"
-        )
-    doc_cls = str(pdata.get("document_class") or "").strip().lower()
-    if doc_cls in GENERATED_DOCUMENT_CLASSES:
-        raise SotError(
-            f"[FR-30.generated_view_not_authority] document_class '{doc_cls}' is a generated view, not an authoritative document"
-        )
-    # Check if a referenced source file contains a SOT_STAMP_JSON marker
+    if is_doc:
+        if pdata.get("generated_view") is True or pdata.get("stamp") is not None:
+            raise SotError(
+                f"[FR-30.generated_view_not_authority] cannot register generated view output as authoritative document '{sid}'"
+            )
+        doc_cls = str(pdata.get("document_class") or "").strip().lower()
+        if doc_cls in GENERATED_DOCUMENT_CLASSES:
+            raise SotError(
+                f"[FR-30.generated_view_not_authority] document_class '{doc_cls}' is a generated view, not an authoritative document"
+            )
     for path_key in ("source_path", "file_path", "path"):
-        fp = pdata.get(path_key)
-        if isinstance(fp, str) and os.path.isfile(fp) and not fp.lower().endswith(".pdf"):
-            try:
-                with open(fp, "r", encoding="utf-8", errors="ignore") as _f:
-                    head = _f.read(4096)
-                if "SOT_STAMP_JSON" in head or '"document_class"' in head and '"state_hash"' in head:
-                    raise SotError(
-                        f"[FR-30.generated_view_not_authority] file '{fp}' is a stamped generated view and cannot be registered as an authoritative document"
-                    )
-            except OSError:
-                pass
+        check_file_not_generated_view(pdata.get(path_key), subject=sid)
+    revs = pdata.get("revisions")
+    if isinstance(revs, dict):
+        for rev_entry in revs.values():
+            if isinstance(rev_entry, dict):
+                for path_key in ("source_path", "file_path", "path"):
+                    check_file_not_generated_view(rev_entry.get(path_key), subject=sid)
+    art = pdata.get("artifact")
+    if isinstance(art, dict):
+        check_file_not_generated_view(art.get("uri"), subject=sid)

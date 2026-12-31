@@ -202,9 +202,21 @@ def check_requirement_lifecycle_rules(ev, base_st, mdoc=None):
             raise SotError(f"[INV-11.requirement_deleted] cannot agree tombstoned requirement '{sid}'")
 
     elif t == "requirement.deleted":
+        is_human = ev.get("principal_type") == "human" and ev.get("actor_assurance") == "token_bound"
+        if not is_human:
+            raise SotError(
+                f"[FR-33.agent_cannot_delete_requirement] requirement.deleted on '{sid}' requires a "
+                "token-bound human principal; agents may only propose deletion"
+            )
         ent = (base_st.get("entities") or {}).get(sid)
         if not ent or ent.get("kind") != "requirement":
             raise SotError(f"[INV-11.unknown_requirement] requirement.deleted target '{sid}' is not a requirement")
+        edata = ent.get("data") or {}
+        if edata.get("deleted") is True or str(edata.get("lifecycle_state") or "").lower() == "deleted":
+            raise SotError(
+                f"[INV-11.tombstone_immutable] requirement '{sid}' is already tombstoned; "
+                "tombstones are immutable and cannot be deleted again"
+            )
         reason = str(p.get("reason") or ev.get("rationale") or "").strip()
         if not reason:
             raise SotError(f"[INV-11.delete_requires_reason] requirement.deleted on '{sid}' requires a non-empty reason")
@@ -220,10 +232,15 @@ def check_requirement_lifecycle_rules(ev, base_st, mdoc=None):
                     f"[INV-11.requirement_never_erased] requirement '{sid}' cannot be erased; "
                     "use requirement.deleted to tombstone with reason"
                 )
-            if edata.get("deleted") is True and ("deleted" in pdata and pdata["deleted"] is None or pdata.get("tombstone") is None and "tombstone" in pdata):
-                raise SotError(
-                    f"[INV-11.requirement_never_erased] cannot erase tombstone metadata on deleted requirement '{sid}'"
-                )
+            if edata.get("deleted") is True:
+                if (
+                    ("deleted" in pdata and pdata["deleted"] is not True)
+                    or ("tombstone" in pdata and pdata["tombstone"] != edata.get("tombstone"))
+                    or ("lifecycle_state" in pdata and str(pdata["lifecycle_state"]).lower() != "deleted")
+                ):
+                    raise SotError(
+                        f"[INV-11.tombstone_immutable] cannot modify or erase tombstone metadata on deleted requirement '{sid}'"
+                    )
 
 
 def _to_si_number(val, unit):

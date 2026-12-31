@@ -61,7 +61,7 @@ def extend_v3_authority_table(tbl, make_rule, all_scopes):
     tbl[("source.section_dispositioned", "store")] = make_rule(principal="token_bound_human")
     for kind in all_scopes:
         tbl[("requirement.agreed", kind)] = make_rule(principal="token_bound_human")
-        tbl[("requirement.deleted", kind)] = make_rule(principal="human_if_protected")
+        tbl[("requirement.deleted", kind)] = make_rule(principal="token_bound_human")
 
 
 def _prov(ev):
@@ -218,6 +218,8 @@ def apply_v3_event(st, ev):
             "deleted_clauses": copy.deepcopy(p.get("deleted_clauses") or []),
             "uncovered_clauses": copy.deepcopy(p.get("uncovered_clauses") or []),
             "potential_change_orders": copy.deepcopy(p.get("potential_change_orders") or []),
+            "moved_clauses": copy.deepcopy(p.get("moved_clauses") or []),
+            "clarification_query_updates": copy.deepcopy(p.get("clarification_query_updates") or []),
             "suspect_proofs": copy.deepcopy(p.get("suspect_proofs") or []),
             "cosmetic_edits": copy.deepcopy(p.get("cosmetic_edits") or []),
             "timestamp": ev.get("timestamp"),
@@ -242,6 +244,23 @@ def apply_v3_event(st, ev):
                     flags.append("proposed_deletion")
                 if dl.get("potential_change_order") and "potential_change_order" not in flags:
                     flags.append("potential_change_order")
+        for mv in rec["moved_clauses"]:
+            rid = mv.get("req_id")
+            ucp = mv.get("updated_clause_pointer")
+            if rid in ents and isinstance(ucp, dict):
+                ents[rid].setdefault("data", {})["clause_pointer"] = copy.deepcopy(ucp)
+                ents[rid]["history"].append(ev["event_id"])
+        for cqu in rec["clarification_query_updates"]:
+            qid = cqu.get("query_id")
+            if qid in ents and ents[qid].get("kind") == "clarification_query":
+                qd = ents[qid].setdefault("data", {})
+                flags = qd.setdefault("v3_flags", [])
+                if cqu.get("action") == "propose_close_clarification_query":
+                    if "proposed_closure" not in flags:
+                        flags.append("proposed_closure")
+                    qd["proposed_resolution"] = copy.deepcopy(cqu)
+                elif "source_changed" not in flags:
+                    flags.append("source_changed")
         sus_ids = {sp.get("proof_event_id") or sp.get("vv_id") for sp in rec["suspect_proofs"] if isinstance(sp, dict)}
         for ent in ents.values():
             for vv in (ent.get("vv_results") or {}).values():
@@ -297,3 +316,16 @@ def apply_v3_post_event(st, ev):
                                     if eid in ev_refs:
                                         vv["v3_suspect"] = True
                                         vv["v3_suspect_reason"] = f"bound evidence {eid} became suspect"
+
+
+def clause_pointer_relations(data, target_set):
+    """Return list of 'clause_pointer:<doc_id>[@<rev>]' relation strings for any clause_pointer citing target_set."""
+    if not isinstance(data, dict) or not target_set:
+        return []
+    rels = []
+    for key in ("clause_pointer", "conflicting_clause_pointer"):
+        cp = data.get(key)
+        if isinstance(cp, dict) and cp.get("doc_id") in target_set:
+            rev_s = f"@{cp['revision']}" if cp.get("revision") else ""
+            rels.append(f"clause_pointer:{cp['doc_id']}{rev_s}")
+    return rels

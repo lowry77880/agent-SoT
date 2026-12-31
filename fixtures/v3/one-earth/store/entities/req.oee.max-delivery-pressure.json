@@ -21,8 +21,8 @@
           "page": 10,
           "line_start": 9,
           "line_end": 16,
-          "quote": "1,500 psig (maximum) at normal delivery temperature. Note that well characteristics will set the actual operating pressure; rotating equipment will be Normal Pressure at Injection sized to deliver CO2 to the wellhead at this pressure. Operating below the critical Wellhead pressure of 1,057 psig could lead to two phase operation of the injection pipeline and/or injection well. Maximum Temperature at",
-          "quote_sha256": "sha256:94f743bd8c30ae74f19400cae7a56b7740bf21a5494dac7ec2194fc997432032"
+          "quote": "1,500 psig (maximum) at normal delivery temperature.",
+          "quote_sha256": "sha256:eeff0000847fc765e162233a8d00eab91f8f61d8347bc5da77bea4019fe044c0"
         },
         "constraints": [
           {
@@ -39,7 +39,7 @@
       "provenance": {
         "role": "contributor",
         "actor": "extraction-agent",
-        "timestamp": "2026-12-30T20:49:48-06:00",
+        "timestamp": "2026-12-30T21:21:45-06:00",
         "rationale": "Maximum wellhead delivery pressure rating for compression train.",
         "evidence": [
           {
@@ -66,8 +66,8 @@
       "page": 10,
       "line_start": 9,
       "line_end": 16,
-      "quote": "1,500 psig (maximum) at normal delivery temperature. Note that well characteristics will set the actual operating pressure; rotating equipment will be Normal Pressure at Injection sized to deliver CO2 to the wellhead at this pressure. Operating below the critical Wellhead pressure of 1,057 psig could lead to two phase operation of the injection pipeline and/or injection well. Maximum Temperature at",
-      "quote_sha256": "sha256:94f743bd8c30ae74f19400cae7a56b7740bf21a5494dac7ec2194fc997432032"
+      "quote": "1,500 psig (maximum) at normal delivery temperature.",
+      "quote_sha256": "sha256:eeff0000847fc765e162233a8d00eab91f8f61d8347bc5da77bea4019fe044c0"
     },
     "constraints": [
       {
@@ -84,7 +84,7 @@
   "provenance": {
     "role": "contributor",
     "actor": "extraction-agent",
-    "timestamp": "2026-12-30T20:49:48-06:00",
+    "timestamp": "2026-12-30T21:21:45-06:00",
     "rationale": "Maximum wellhead delivery pressure rating for compression train.",
     "evidence": [
       {

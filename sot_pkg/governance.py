@@ -1063,6 +1063,7 @@ def check_change_control_events(base_st, sealed_events, mdoc=None):
 def compute_impact_analysis(st, targets, fields=None):
     """Compute transitive downstream dependencies of one or more target subjects (entities or calc bindings)."""
     from .predicates import REF_OPS, parse_constraint_ref, requirement_constraints_with_cases, requirement_targets
+    from .v3_registry import clause_pointer_relations
 
     target_list = [t for t in (targets if isinstance(targets, (list, tuple, set)) else [targets]) if t]
     direct_set = set(target_list)
@@ -1113,10 +1114,8 @@ def compute_impact_analysis(st, targets, fields=None):
             if eid in visited_targets:
                 continue
             d = e.get("data") or {}
-            linked = False
             refs = [r.get("id") if isinstance(r, dict) else r for r in (e.get("refs") or [])]
-            if any(r in frontier for r in refs):
-                linked = True
+            linked = any(r in frontier for r in refs) or bool(clause_pointer_relations(d, frontier))
             if not linked and e.get("kind") == "requirement":
                 if d.get("parent_id") in frontier:
                     linked = True
@@ -1219,6 +1218,7 @@ def compute_impact_analysis(st, targets, fields=None):
                             "via_binding": rid_ref,
                             "via_requirement": eid,
                         })
+        rels.extend(clause_pointer_relations(d, target_set))
         for r in e.get("refs") or []:
             rid = r.get("id") if isinstance(r, dict) else r
             if rid in target_set or rid in affected_binding_ids:

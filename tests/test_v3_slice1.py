@@ -893,5 +893,609 @@ class TestViewsStampsAndRoundTrip(unittest.TestCase):
             self.assertEqual(verify_stamp(st2, spec_file)["status"], "FRESH")
 
 
+
+class TestV3Slice1DefectFixes(unittest.TestCase):
+    """Toy-fixture regression tests proving Slice 1 fix-round defects 1..7."""
+
+    def tearDown(self):
+        clear_principal_context()
+
+    def _init_toy_v3_store(self):
+        td = tempfile.mkdtemp(prefix="sot-v3-fix-")
+        self.addCleanup(lambda: shutil.rmtree(td, ignore_errors=True))
+        sdir, pfile = make_v3_store(td, name="toy-fix")
+        set_root(str(sdir))
+        return Path(td), sdir, pfile, "tok-owner"
+
+    def _cli(self, sdir, *args, pfile=None, token=None):
+        proc = run_cli(sdir, *args, principals_file=pfile, token=token)
+        return proc.returncode, proc.stdout, proc.stderr
+
+    def _register_text_rev(self, sdir, doc_id, rev, text, fname):
+        fpath = sdir.parent / fname
+        fpath.write_text(text, encoding="utf-8")
+        code, out, err = self._cli(sdir, "source", "register", doc_id,
+            "--file", str(fpath), "--rev", rev, "--role", "contributor",
+        )
+        self.assertEqual(code, 0, f"source register failed: {err}\n{out}")
+        return fpath, parse_source_document(str(fpath))
+
+    def _cp_for(self, parsed, doc_id, rev, section_sub, needle):
+        for s in parsed["sections"]:
+            if section_sub.lower() in s["name"].lower():
+                for c in s["clauses"]:
+                    if needle.lower() in c["quote"].lower():
+                        return {
+                            "doc_id": doc_id,
+                            "revision": rev,
+                            "section": s["name"],
+                            "page": c["page"],
+                            "line_start": c["line_start"],
+                            "line_end": c["line_end"],
+                            "quote": c["quote"],
+                            "quote_sha256": sha256_text(c["quote"]),
+                        }
+        raise AssertionError(f"Clause not found: {needle!r} in {section_sub!r}")
+
+    def test_defect1_source_diff_resolves_and_touches_open_clarification_queries(self):
+        """Defect 1: source diff proposes closing resolved discrepancy & TBD queries and flags touched open queries."""
+        _, sdir, _, _ = self._init_toy_v3_store()
+        rev_a_txt = (
+            "1. Process Specifications\n"
+            "Maximum water content shall not exceed 30 lb/MMscf (633 ppmv).\n"
+            "Dehydration equipment may be located indoors or outdoors per client preference.\n"
+            "\n"
+            "Table 1. Delivery Limits\n"
+            "Maximum Water Content 30 lb/MMscf or 663 ppmv (limit).\n"
+            "Minimum Injection Temperature To be supplied by permitting team.\n"
+        )
+        rev_b_txt = (
+            "1. Process Specifications\n"
+            "Maximum water content shall not exceed 30 lb/MMscf (633 ppmv).\n"
+            "Dehydration equipment shall be located indoors in a heated building or shelter.\n"
+            "\n"
+            "Table 1. Delivery Limits\n"
+            "Maximum Water Content 30 lb/MMscf or 633 ppmv (limit).\n"
+            "Minimum Injection Temperature 40 °F.\n"
+        )
+        _, pa = self._register_text_rev(sdir, "document.toy-cq", "Rev A", rev_a_txt, "cq-a.txt")
+        self._register_text_rev(sdir, "document.toy-cq", "Rev B", rev_b_txt, "cq-b.txt")
+
+        cp_633 = self._cp_for(pa, "document.toy-cq", "Rev A", "Process Specifications", "633 ppmv")
+        cp_663 = self._cp_for(pa, "document.toy-cq", "Rev A", "Table 1", "663 ppmv")
+        cp_tbd = self._cp_for(pa, "document.toy-cq", "Rev A", "Table 1", "To be supplied")
+        cp_loc = self._cp_for(pa, "document.toy-cq", "Rev A", "Process Specifications", "indoors or outdoors")
+
+        set_root(str(sdir))
+        commit_events_locked([
+            {
+                "type": "entity.created",
+                "subject": "cq.toy.water-discrepancy",
+                "role": "contributor",
+                "actor": "extract-agent",
+                "rationale": "Conflicting water ppmv values",
+                "status": "Preliminary",
+                "evidence": [{"kind": "statement", "ref": "rev-a"}],
+                "payload": {
+                    "kind": "clarification_query",
+                    "title": "633 ppmv vs 663 ppmv discrepancy",
+                    "data": {
+                        "status": "open",
+                        "clause_pointer": cp_633,
+                        "conflicting_clause_pointer": cp_663,
+                        "question": "Section 1 says 633 ppmv while Table 1 says 663 ppmv.",
+                    },
+                },
+            },
+            {
+                "type": "entity.created",
+                "subject": "cq.toy.min-temp-tbd",
+                "role": "contributor",
+                "actor": "extract-agent",
+                "rationale": "TBD minimum temperature",
+                "status": "Preliminary",
+                "evidence": [{"kind": "statement", "ref": "rev-a"}],
+                "payload": {
+                    "kind": "clarification_query",
+                    "title": "TBD minimum injection temperature",
+                    "data": {
+                        "status": "open",
+                        "clause_pointer": cp_tbd,
+                        "question": "Minimum injection temperature is TBD pending permitting.",
+                    },
+                },
+            },
+            {
+                "type": "entity.created",
+                "subject": "cq.toy.dehy-location",
+                "role": "contributor",
+                "actor": "extract-agent",
+                "rationale": "Indoor vs outdoor preference",
+                "status": "Preliminary",
+                "evidence": [{"kind": "statement", "ref": "rev-a"}],
+                "payload": {
+                    "kind": "clarification_query",
+                    "title": "Indoor vs outdoor dehydration placement",
+                    "data": {
+                        "status": "open",
+                        "clause_pointer": cp_loc,
+                        "question": "Confirm indoor or outdoor placement.",
+                    },
+                },
+            },
+        ])
+
+        code, out, err = self._cli(sdir, "source", "diff", "document.toy-cq", "--from", "Rev A", "--to", "Rev B",
+            "--record", "--role", "contributor",
+        )
+        self.assertEqual(code, 0, f"source diff failed: {err}\n{out}")
+        rep = json.loads(out)
+
+        closures = {u["query_id"]: u for u in rep["proposed_query_closures"]}
+        self.assertIn("cq.toy.water-discrepancy", closures)
+        self.assertEqual(closures["cq.toy.water-discrepancy"]["resolution_kind"], "discrepancy_resolved")
+        self.assertEqual(closures["cq.toy.water-discrepancy"]["evidence_clause_pointer"]["revision"], "Rev B")
+
+        self.assertIn("cq.toy.min-temp-tbd", closures)
+        self.assertEqual(closures["cq.toy.min-temp-tbd"]["resolution_kind"], "tbd_filled")
+        self.assertIn("40", closures["cq.toy.min-temp-tbd"]["evidence_clause_pointer"]["quote"])
+
+        all_updates = {u["query_id"]: u for u in rep["clarification_query_updates"]}
+        self.assertIn("cq.toy.dehy-location", all_updates)
+        self.assertEqual(all_updates["cq.toy.dehy-location"]["action"], "review_open_clarification_query")
+
+        # Governance check: queries stay open until explicitly closed through the gate
+        set_root(str(sdir))
+        st = cached_state()
+        for qid in ("cq.toy.water-discrepancy", "cq.toy.min-temp-tbd", "cq.toy.dehy-location"):
+            self.assertEqual(st["entities"][qid]["data"]["status"], "open")
+        self.assertIn("proposed_closure", st["entities"]["cq.toy.water-discrepancy"]["data"]["v3_flags"])
+
+    def test_defect2_unit_change_matched_with_normalization_not_delete_and_new(self):
+        """Defect 2: °F -> °C unit changes (equivalent and non-equivalent) match the same requirement with SI normalization."""
+        _, sdir, _, _ = self._init_toy_v3_store()
+        rev_a_txt = (
+            "1. Thermal Basis\n"
+            "The design inlet gas temperature shall be 80 °F at normal operating conditions.\n"
+            "Maximum pipeline inlet temperature shall not exceed 120 °F.\n"
+        )
+        rev_b_txt = (
+            "1. Thermal Basis\n"
+            "The design inlet gas temperature shall be 26.7 °C at normal operating conditions.\n"
+            "Maximum pipeline inlet temperature shall not exceed 60 °C.\n"
+        )
+        _, pa = self._register_text_rev(sdir, "document.toy-unit", "Rev A", rev_a_txt, "unit-a.txt")
+        self._register_text_rev(sdir, "document.toy-unit", "Rev B", rev_b_txt, "unit-b.txt")
+
+        cp_inlet = self._cp_for(pa, "document.toy-unit", "Rev A", "Thermal Basis", "80 °F")
+        cp_max = self._cp_for(pa, "document.toy-unit", "Rev A", "Thermal Basis", "120 °F")
+        set_root(str(sdir))
+        commit_events_locked([
+            {
+                "type": "requirement.defined",
+                "subject": "req.toy.inlet-temp",
+                "role": "contributor",
+                "actor": "agent",
+                "rationale": "Inlet gas temperature basis",
+                "status": "Preliminary",
+                "evidence": [{"kind": "statement", "ref": "rev-a"}],
+                "payload": {
+                    "title": "Inlet gas temperature",
+                    "data": {
+                        "statement": "Design inlet gas temperature shall be 80 °F.",
+                        "verification_method": "analysis",
+                        "rationale": "Thermal basis",
+                        "clause_pointer": cp_inlet,
+                        "constraints": [{"field": "inlet_temp", "op": "==", "value": 80, "unit": "degF"}],
+                    },
+                },
+            },
+            {
+                "type": "requirement.defined",
+                "subject": "req.toy.max-temp",
+                "role": "contributor",
+                "actor": "agent",
+                "rationale": "Pipeline inlet temperature limit",
+                "status": "Preliminary",
+                "evidence": [{"kind": "statement", "ref": "rev-a"}],
+                "payload": {
+                    "title": "Max pipeline inlet temperature",
+                    "data": {
+                        "statement": "Maximum pipeline inlet temperature shall not exceed 120 °F.",
+                        "verification_method": "analysis",
+                        "rationale": "Coating protection",
+                        "clause_pointer": cp_max,
+                        "constraints": [{"field": "max_inlet_temp", "op": "<=", "value": 120, "unit": "degF"}],
+                    },
+                },
+            },
+        ])
+
+        rep = diff_source_revisions(cached_state(), "document.toy-unit", "Rev A", "Rev B")
+        self.assertEqual(rep["deleted_clauses"], [])
+        self.assertEqual(rep["uncovered_clauses"], [])
+        by_id = {c["req_id"]: c for c in rep["changed_requirements"]}
+        self.assertEqual(set(by_id.keys()), {"req.toy.inlet-temp", "req.toy.max-temp"})
+
+        self.assertTrue(by_id["req.toy.inlet-temp"]["unit_change"])
+        self.assertTrue(by_id["req.toy.inlet-temp"]["numerically_equivalent"])
+        self.assertEqual(by_id["req.toy.inlet-temp"]["reason"], "unit_change_equivalent")
+        self.assertFalse(by_id["req.toy.inlet-temp"]["scope_or_threshold_changed"])
+
+        self.assertTrue(by_id["req.toy.max-temp"]["unit_change"])
+        self.assertFalse(by_id["req.toy.max-temp"]["numerically_equivalent"])
+        self.assertEqual(by_id["req.toy.max-temp"]["reason"], "value_and_unit_change")
+        self.assertTrue(by_id["req.toy.max-temp"]["scope_or_threshold_changed"])
+
+    def test_defect3_quote_granularity_neighbor_isolation_and_reword_detection(self):
+        """Defect 3: narrow quotes isolate unchanged neighbors; synonym rewords are non-substantive and not suspect; modal shifts are substantive."""
+        _, sdir, _, _ = self._init_toy_v3_store()
+        rev_a_txt = (
+            "1. Design Basis\n"
+            "The booster compressor shall deliver CO2 at 1500 psig maximum. The suction drum shall be carbon steel.\n"
+            "Instrument air shall be supplied dry at 100 psig without oil carryover.\n"
+            "Relief valve shall open at 200 psig.\n"
+        )
+        rev_b_txt = (
+            "1. Design Basis\n"
+            "The booster compressor shall deliver CO2 at 1650 psig maximum. The suction drum shall be carbon steel.\n"
+            "Plant instrument air shall be provided moisture-free at 100 psig without lubricant entrainment.\n"
+            "Relief valve should open at 200 psig.\n"
+        )
+        _, pa = self._register_text_rev(sdir, "document.toy-gran", "Rev A", rev_a_txt, "gran-a.txt")
+        self._register_text_rev(sdir, "document.toy-gran", "Rev B", rev_b_txt, "gran-b.txt")
+
+        cp_a = self._cp_for(pa, "document.toy-gran", "Rev A", "Design Basis", "1500 psig")
+        cp_b = self._cp_for(pa, "document.toy-gran", "Rev A", "Design Basis", "suction drum")
+        cp_rw = self._cp_for(pa, "document.toy-gran", "Rev A", "Design Basis", "Instrument air")
+        cp_mod = self._cp_for(pa, "document.toy-gran", "Rev A", "Design Basis", "200 psig")
+        self.assertNotEqual(cp_a["quote"], cp_b["quote"])
+
+        set_root(str(sdir))
+        req_defs = [
+            ("req.toy.neighbor-a", cp_a, "Booster compressor shall deliver CO2 at 1500 psig.", [{"target": "equipment.toy-unit", "field": "p", "op": "<=", "value": {"v": 1500, "unit": "psig"}}]),
+            ("req.toy.neighbor-b", cp_b, "Suction drum shall be carbon steel.", []),
+            ("req.toy.reword", cp_rw, "Instrument air shall be dry at 100 psig without oil.", [{"target": "equipment.toy-unit", "field": "ia_p", "op": "==", "value": {"v": 100, "unit": "psig"}}]),
+            ("req.toy.modal-shift", cp_mod, "Relief valve shall open at 200 psig.", [{"target": "equipment.toy-unit", "field": "relief_p", "op": "<=", "value": {"v": 200, "unit": "psig"}}]),
+        ]
+        commit_events_locked([
+            {
+                "type": "entity.created",
+                "subject": "equipment.toy-unit",
+                "role": "contributor",
+                "actor": "agent",
+                "rationale": "Toy unit for verification",
+                "status": "Preliminary",
+                "evidence": [{"kind": "statement", "ref": "rev-a"}],
+                "payload": {
+                    "kind": "equipment",
+                    "title": "Toy Booster Unit",
+                    "data": {
+                        "p": {"v": 1450, "unit": "psig"},
+                        "ia_p": {"v": 100, "unit": "psig"},
+                        "relief_p": {"v": 195, "unit": "psig"},
+                    },
+                },
+            },
+            *[
+                {
+                    "type": "requirement.defined",
+                    "subject": rid,
+                    "role": "contributor",
+                    "actor": "agent",
+                    "rationale": "Extract",
+                    "status": "Preliminary",
+                    "evidence": [{"kind": "statement", "ref": "rev-a"}],
+                    "payload": {
+                        "title": rid,
+                        "data": {
+                            "statement": stmt,
+                            "verification_method": "analysis" if cstr else "inspection",
+                            "verification_plan": [{"id": f"plan.{rid}", "method": "analysis" if cstr else "inspection", "criteria": "all"}],
+                            "rationale": "Test requirement",
+                            "target": "equipment.toy-unit",
+                            "clause_pointer": cp,
+                            "constraints": cstr,
+                            **({} if cstr else {"acceptance_criterion": "Material certificate confirms carbon steel."}),
+                        },
+                    },
+                }
+                for rid, cp, stmt, cstr in req_defs
+            ],
+            {
+                "type": "entity.created",
+                "subject": "document.toy-insp",
+                "role": "reviewer",
+                "actor": "insp-author",
+                "rationale": "Inspection record",
+                "status": "Preliminary",
+                "evidence": [{"kind": "document", "ref": "insp-01"}],
+                "payload": {
+                    "kind": "document",
+                    "title": "Inspection Report",
+                    "refs": ["req.toy.neighbor-b"],
+                    "data": {
+                        "record_type": "inspection",
+                        "result": "pass",
+                        "requirements": ["req.toy.neighbor-b"],
+                        "inspected_item": "equipment.toy-unit",
+                        "revision": 1,
+                        "findings": "Conforms",
+                        "report_id": "INSP-GRAN",
+                    },
+                },
+            },
+        ])
+        commit_events_locked([
+            {
+                "type": "vv.recorded",
+                "subject": rid,
+                "role": "reviewer",
+                "actor": "verifier",
+                "rationale": "Verify",
+                "status": "Preliminary",
+                "evidence": [{"kind": "document", "ref": "document.toy-insp"}],
+                "payload": {
+                    "plan_id": f"plan.{rid}",
+                    "result": "pass",
+                    "method": "analysis" if cstr else "inspection",
+                    "evidence": [{"kind": "predicate", "ref": rid}] if cstr else [{"kind": "inspection", "ref": "document.toy-insp"}],
+                },
+            }
+            for rid, _, _, cstr in req_defs
+        ])
+
+        rep = diff_source_revisions(cached_state(), "document.toy-gran", "Rev A", "Rev B")
+        changed_ids = {c["req_id"] for c in rep["changed_requirements"]}
+        self.assertEqual(changed_ids, {"req.toy.neighbor-a", "req.toy.modal-shift"})
+        self.assertIn("req.toy.neighbor-b", rep["unchanged_requirements"])
+
+        cosmetic_by_id = {c["req_id"]: c for c in rep["cosmetic_edits"]}
+        self.assertIn("req.toy.reword", cosmetic_by_id)
+        self.assertEqual(cosmetic_by_id["req.toy.reword"]["classification"], "reword")
+        self.assertFalse(cosmetic_by_id["req.toy.reword"]["substantive"])
+
+        suspect_reqs = {sp["requirement"] for sp in rep["suspect_proofs"]}
+        self.assertEqual(suspect_reqs, {"req.toy.neighbor-a", "req.toy.modal-shift"})
+        self.assertNotIn("req.toy.neighbor-b", suspect_reqs)
+        self.assertNotIn("req.toy.reword", suspect_reqs)
+
+    def test_defect4_moved_clause_updates_pointer_not_substantive_not_suspect(self):
+        """Defect 4: identical obligation moved to a new section is classified as moved, updates pointer, not substantive, not suspect."""
+        _, sdir, _, _ = self._init_toy_v3_store()
+        rev_a_txt = (
+            "1. Process Operating Basis\n"
+            "The booster compressor shall deliver CO2 at 1500 psig.\n"
+            "Major rotating equipment shall not be spared.\n"
+            "\n"
+            "2. Reliability\n"
+            "Cooling water pumps shall be spared.\n"
+        )
+        rev_b_txt = (
+            "1. Process Operating Basis\n"
+            "The booster compressor shall deliver CO2 at 1500 psig.\n"
+            "\n"
+            "2. Reliability\n"
+            "Cooling water pumps shall be spared.\n"
+            "Major rotating equipment shall not be spared.\n"
+        )
+        _, pa = self._register_text_rev(sdir, "document.toy-move", "Rev A", rev_a_txt, "move-a.txt")
+        self._register_text_rev(sdir, "document.toy-move", "Rev B", rev_b_txt, "move-b.txt")
+
+        cp_sp = self._cp_for(pa, "document.toy-move", "Rev A", "Process Operating Basis", "shall not be spared")
+        set_root(str(sdir))
+        commit_events_locked([
+            {
+                "type": "entity.created",
+                "subject": "equipment.toy-unit",
+                "role": "contributor",
+                "actor": "agent",
+                "rationale": "Toy unit",
+                "status": "Preliminary",
+                "evidence": [{"kind": "statement", "ref": "rev-a"}],
+                "payload": {"kind": "equipment", "title": "Toy Unit", "data": {}},
+            },
+            {
+                "type": "requirement.defined",
+                "subject": "req.toy.sparing",
+                "role": "contributor",
+                "actor": "agent",
+                "rationale": "Single-train basis",
+                "status": "Preliminary",
+                "evidence": [{"kind": "statement", "ref": "rev-a"}],
+                "payload": {
+                    "title": "No major sparing",
+                    "data": {
+                        "statement": "Major rotating equipment shall not be spared.",
+                        "verification_method": "inspection",
+                        "verification_plan": [{"id": "plan.sparing", "method": "inspection", "criteria": "all"}],
+                        "rationale": "Capital cost basis",
+                        "acceptance_criterion": "Equipment list shows single unspared compressor.",
+                        "clause_pointer": cp_sp,
+                    },
+                },
+            },
+            {
+                "type": "entity.created",
+                "subject": "document.toy-insp-move",
+                "role": "reviewer",
+                "actor": "insp-author",
+                "rationale": "Inspection record",
+                "status": "Preliminary",
+                "evidence": [{"kind": "document", "ref": "insp-move"}],
+                "payload": {
+                    "kind": "document",
+                    "title": "Inspection Report",
+                    "refs": ["req.toy.sparing"],
+                    "data": {
+                        "record_type": "inspection",
+                        "result": "pass",
+                        "requirements": ["req.toy.sparing"],
+                        "inspected_item": "equipment.toy-unit",
+                        "revision": 1,
+                        "findings": "Single unspared train verified",
+                        "report_id": "INSP-MOVE",
+                    },
+                },
+            },
+            {
+                "type": "vv.recorded",
+                "subject": "req.toy.sparing",
+                "role": "reviewer",
+                "actor": "verifier",
+                "rationale": "Verified equipment list",
+                "status": "Preliminary",
+                "evidence": [{"kind": "document", "ref": "document.toy-insp-move"}],
+                "payload": {
+                    "plan_id": "plan.sparing",
+                    "result": "pass",
+                    "method": "inspection",
+                    "evidence": [{"kind": "inspection", "ref": "document.toy-insp-move"}],
+                },
+            },
+        ])
+
+        code, out, err = self._cli(sdir, "source", "diff", "document.toy-move", "--from", "Rev A", "--to", "Rev B",
+            "--record", "--role", "contributor",
+        )
+        self.assertEqual(code, 0, f"source diff failed: {err}\n{out}")
+        rep = json.loads(out)
+        self.assertEqual(rep["changed_requirements"], [])
+        self.assertEqual(rep["deleted_clauses"], [])
+        self.assertEqual(rep["uncovered_clauses"], [])
+        self.assertEqual(rep["suspect_proofs"], [])
+        self.assertEqual(len(rep["moved_clauses"]), 1)
+        mv = rep["moved_clauses"][0]
+        self.assertEqual(mv["req_id"], "req.toy.sparing")
+        self.assertFalse(mv["substantive"])
+        self.assertIn("Reliability", mv["to_section"])
+
+        # Pointer updated in store and store validates strictly
+        set_root(str(sdir))
+        st = cached_state()
+        new_cp = st["entities"]["req.toy.sparing"]["data"]["clause_pointer"]
+        self.assertEqual(new_cp["revision"], "Rev B")
+        self.assertIn("Reliability", new_cp["section"])
+        vcode, _, verr = self._cli(sdir, "validate", "--strict")
+        self.assertEqual(vcode, 0, f"validate --strict failed after move pointer update: {verr}")
+
+    def test_defect5_source_register_rejects_stamped_generated_view(self):
+        """Defect 5: source register and commit gate reject Markdown and JSON stamped generated views (FR-30)."""
+        td, sdir, _, _ = self._init_toy_v3_store()
+        md_view = td / "req-spec.md"
+        json_view = td / "req-spec.json"
+
+        code, _, err = self._cli(sdir, "view", "render-v3", "--class", "requirements_spec", "--format", "markdown", "-o", str(md_view),
+        )
+        self.assertEqual(code, 0, err)
+        code, _, err = self._cli(sdir, "view", "render-v3", "--class", "requirements_spec", "--format", "json", "-o", str(json_view),
+        )
+        self.assertEqual(code, 0, err)
+
+        for idx, vf in enumerate((md_view, json_view), 1):
+            rc, out, serr = self._cli(sdir, "source", "register", f"document.hoarded-{idx}",
+                "--file", str(vf), "--rev", "Rev A", "--role", "contributor",
+            )
+            self.assertNotEqual(rc, 0, f"source register should have rejected {vf}")
+            self.assertIn("FR-30.generated_view_not_authority", out + serr)
+
+        # Also prove the commit gate rejects direct entity.created with revisions[*].source_path pointing to a stamped view
+        set_root(str(sdir))
+        with self.assertRaises(SotError) as ctx:
+            commit_events_locked([{
+                "type": "entity.created",
+                "subject": "document.hoarded-direct",
+                "role": "contributor",
+                "actor": "agent",
+                "rationale": "Try bypassing CLI",
+                "status": "Preliminary",
+                "evidence": [{"kind": "statement", "ref": "test"}],
+                "payload": {
+                    "kind": "document",
+                    "title": "Sneaky View",
+                    "data": {"revisions": {"Rev A": {"source_path": str(md_view)}}},
+                },
+            }])
+        self.assertIn("FR-30.generated_view_not_authority", str(ctx.exception))
+
+    def test_defect6_req_delete_requires_token_bound_human_and_tombstone_immutable(self):
+        """Defect 6: req delete requires token-bound human principal; tombstones are immutable (second delete rejected)."""
+        _, sdir, pfile, token = self._init_toy_v3_store()
+        set_root(str(sdir))
+        commit_events_locked([{
+            "type": "requirement.defined",
+            "subject": "req.toy.del-target",
+            "role": "contributor",
+            "actor": "agent",
+            "rationale": "Initial requirement",
+            "status": "Preliminary",
+            "evidence": [{"kind": "statement", "ref": "rev-a"}],
+            "payload": {
+                "title": "Delete Target",
+                "data": {
+                    "statement": "Strainer shall be installed at suction.",
+                    "verification_method": "inspection",
+                    "rationale": "Startup protection",
+                    "acceptance_criterion": "Strainer shown on P&ID.",
+                },
+            },
+        }])
+
+        # 1. Agent (no human token) cannot delete
+        rc, out, err = self._cli(sdir, "req", "delete", "req.toy.del-target", "--reason", "Agent trying to delete", "--role", "admin",
+        )
+        self.assertNotEqual(rc, 0)
+        self.assertTrue(
+            "FR-33.agent_cannot_delete_requirement" in (out + err) or "token_bound_human" in (out + err) or "human" in (out + err).lower(),
+            f"unexpected error: {out} {err}",
+        )
+
+        # 2. Token-bound human succeeds once
+        rc, out, err = self._cli(sdir, "req", "delete", "req.toy.del-target", "--reason", "Removed in Rev B", "--role", "admin", pfile=pfile, token=token)
+        self.assertEqual(rc, 0, f"human req delete failed: {err}\n{out}")
+
+        # 3. Second delete on already-tombstoned requirement is rejected
+        rc2, out2, err2 = self._cli(sdir, "req", "delete", "req.toy.del-target", "--reason", "Duplicate delete attempt", "--role", "admin", pfile=pfile, token=token)
+        self.assertNotEqual(rc2, 0)
+        self.assertIn("INV-11.tombstone_immutable", out2 + err2)
+
+    def test_defect7_impact_document_traverses_clause_pointer_citations(self):
+        """Defect 7: impact <document> traverses clause_pointer citations so citing requirements appear."""
+        _, sdir, _, _ = self._init_toy_v3_store()
+        rev_a_txt = (
+            "1. Process Operating Basis\n"
+            "The booster compressor shall deliver CO2 at 1500 psig.\n"
+        )
+        _, pa = self._register_text_rev(sdir, "document.toy-imp", "Rev A", rev_a_txt, "imp-a.txt")
+        cp = self._cp_for(pa, "document.toy-imp", "Rev A", "Process Operating Basis", "1500 psig")
+        set_root(str(sdir))
+        commit_events_locked([{
+            "type": "requirement.defined",
+            "subject": "req.toy.cited",
+            "role": "contributor",
+            "actor": "agent",
+            "rationale": "Cites document only via clause_pointer",
+            "status": "Preliminary",
+            "evidence": [{"kind": "statement", "ref": "rev-a"}],
+            "payload": {
+                "title": "Cited Requirement",
+                "data": {
+                    "statement": "The booster compressor shall deliver CO2 at 1500 psig.",
+                    "verification_method": "analysis",
+                    "rationale": "Delivery basis",
+                    "clause_pointer": cp,
+                    "constraints": [{"field": "p", "op": "<=", "value": 1500, "unit": "psig"}],
+                },
+            },
+        }])
+
+        code, out, err = self._cli(sdir, "impact", "document.toy-imp", "--json")
+        self.assertEqual(code, 0, f"impact failed: {err}\n{out}")
+        imp = json.loads(out)
+        req_map = {r["id"]: r for r in imp["requirements"]}
+        self.assertIn("req.toy.cited", req_map)
+        self.assertIn("clause_pointer:document.toy-imp@Rev A", req_map["req.toy.cited"]["relations"])
+
+
 if __name__ == "__main__":
     unittest.main()
