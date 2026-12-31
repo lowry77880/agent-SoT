@@ -10,6 +10,10 @@ V3_EVENT_TYPES = (
     "source.diff_recorded",
     "source.section_dispositioned",
     "source.uncovered_change_dispositioned",
+    "connectivity.linked",
+    "connectivity.unlinked",
+    "layout.updated",
+    "milestone.labeled",
 )
 
 V3_ENTITY_KINDS = (
@@ -17,6 +21,10 @@ V3_ENTITY_KINDS = (
     "evidence",
     "clarification_query",
     "stakeholder_need",
+    "process_line",
+    "line_spec",
+    "valve",
+    "control_loop",
 )
 
 V3_STORE_SCOPED_EVENTS = frozenset({
@@ -25,6 +33,10 @@ V3_STORE_SCOPED_EVENTS = frozenset({
     "source.diff_recorded",
     "source.section_dispositioned",
     "source.uncovered_change_dispositioned",
+    "connectivity.linked",
+    "connectivity.unlinked",
+    "layout.updated",
+    "milestone.labeled",
 })
 
 V3_DEFAULT_LAYERS = [
@@ -63,6 +75,10 @@ def extend_v3_authority_table(tbl, make_rule, all_scopes):
     tbl[("source.diff_recorded", "store")] = make_rule(principal="any")
     tbl[("source.section_dispositioned", "store")] = make_rule(principal="token_bound_human")
     tbl[("source.uncovered_change_dispositioned", "store")] = make_rule(principal="any")
+    tbl[("connectivity.linked", "store")] = make_rule(principal="any")
+    tbl[("connectivity.unlinked", "store")] = make_rule(principal="any")
+    tbl[("layout.updated", "store")] = make_rule(principal="any")
+    tbl[("milestone.labeled", "store")] = make_rule(principal="token_bound_human")
     for kind in all_scopes:
         tbl[("requirement.agreed", kind)] = make_rule(principal="token_bound_human")
         tbl[("requirement.deleted", kind)] = make_rule(principal="token_bound_human")
@@ -328,6 +344,66 @@ def apply_v3_event(st, ev):
                 if vv.get("event_id") in sus_ids:
                     vv["v3_suspect"] = True
                     vv["v3_suspect_reason"] = f"source_diff:{rec['doc_id']}:{rec['from_rev']}->{rec['to_rev']}"
+        return True
+
+    if t == "connectivity.linked":
+        cid = str(p.get("conn_id") or sid or "").strip()
+        if not cid:
+            st["errors"].append(f"{ev.get('event_id')}: connectivity.linked missing conn_id")
+            return True
+        rec = copy.deepcopy(p)
+        rec["conn_id"] = cid
+        rec["event_id"] = ev.get("event_id")
+        rec["provenance"] = _prov(ev)
+        st.setdefault("v3_connections", {})[cid] = rec
+        return True
+
+    if t == "connectivity.unlinked":
+        cid = str(p.get("conn_id") or sid or "").strip()
+        st.setdefault("v3_connections", {}).pop(cid, None)
+        return True
+
+    if t == "layout.updated":
+        sheet_id = str(p.get("sheet_id") or "").strip()
+        if not sheet_id:
+            st["errors"].append(f"{ev.get('event_id')}: layout.updated missing sheet_id")
+            return True
+        lay = st.setdefault("v3_layout_hints", {}).setdefault(sheet_id, {
+            "sheet_id": sheet_id,
+            "sheet_width": 1200,
+            "sheet_height": 800,
+            "margin": 40,
+            "objects": {},
+            "routes": {},
+        })
+        for k in ("sheet_width", "sheet_height", "margin"):
+            if p.get(k) is not None:
+                lay[k] = int(p[k])
+        if isinstance(p.get("objects"), dict):
+            for oid, hint in p["objects"].items():
+                lay.setdefault("objects", {})[oid] = copy.deepcopy(hint)
+        if isinstance(p.get("routes"), dict):
+            for lid, rhint in p["routes"].items():
+                lay.setdefault("routes", {})[lid] = copy.deepcopy(rhint)
+        lay["last_event_id"] = ev.get("event_id")
+        return True
+
+    if t == "milestone.labeled":
+        label = str(p.get("label") or "").strip()
+        if not label:
+            st["errors"].append(f"{ev.get('event_id')}: milestone.labeled missing label")
+            return True
+        st.setdefault("v3_milestones", {})[label] = {
+            "label": label,
+            "baseline_id": p.get("baseline_id"),
+            "event_seq": int(p.get("event_seq") or st.get("event_count", 0)),
+            "state_hash": p.get("state_hash"),
+            "event_id": ev.get("event_id"),
+            "actor": ev.get("actor"),
+            "role": ev.get("role"),
+            "timestamp": ev.get("timestamp"),
+            "rationale": ev.get("rationale"),
+        }
         return True
 
     return False

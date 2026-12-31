@@ -1,0 +1,87 @@
+{
+  "id": "equipment.e101",
+  "kind": "equipment",
+  "history": [
+    "evt-0007"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "equipment_type": "exchanger",
+        "duty": {
+          "v": 1.2,
+          "unit": "MW"
+        },
+        "nozzles": [
+          {
+            "port_id": "N1",
+            "size": "3 in",
+            "rating": "150#",
+            "side": "left",
+            "service": "tube_in"
+          },
+          {
+            "port_id": "N2",
+            "size": "3 in",
+            "rating": "150#",
+            "side": "right",
+            "service": "tube_out"
+          }
+        ],
+        "tag": "E-101",
+        "sheet_id": "PID-001"
+      },
+      "title": "Feed Preheater",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "pid-agent",
+        "timestamp": "2026-12-30T22:45:39-06:00",
+        "rationale": "add P&ID equipment equipment.e101",
+        "evidence": []
+      },
+      "event_id": "evt-0007"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "equipment_type": "exchanger",
+    "duty": {
+      "v": 1.2,
+      "unit": "MW"
+    },
+    "nozzles": [
+      {
+        "port_id": "N1",
+        "size": "3 in",
+        "rating": "150#",
+        "side": "left",
+        "service": "tube_in"
+      },
+      {
+        "port_id": "N2",
+        "size": "3 in",
+        "rating": "150#",
+        "side": "right",
+        "service": "tube_out"
+      }
+    ],
+    "tag": "E-101",
+    "sheet_id": "PID-001"
+  },
+  "title": "Feed Preheater",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "pid-agent",
+    "timestamp": "2026-12-30T22:45:39-06:00",
+    "rationale": "add P&ID equipment equipment.e101",
+    "evidence": []
+  },
+  "materialized": true
+}

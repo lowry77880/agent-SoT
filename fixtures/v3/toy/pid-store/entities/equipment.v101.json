@@ -1,0 +1,87 @@
+{
+  "id": "equipment.v101",
+  "kind": "equipment",
+  "history": [
+    "evt-0005"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "equipment_type": "vessel",
+        "design_pressure": {
+          "v": 150,
+          "unit": "psig"
+        },
+        "nozzles": [
+          {
+            "port_id": "N1",
+            "size": "4 in",
+            "rating": "150#",
+            "side": "left",
+            "service": "inlet"
+          },
+          {
+            "port_id": "N2",
+            "size": "4 in",
+            "rating": "150#",
+            "side": "right",
+            "service": "outlet"
+          }
+        ],
+        "tag": "V-101",
+        "sheet_id": "PID-001"
+      },
+      "title": "Feed Surge Vessel",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "pid-agent",
+        "timestamp": "2026-12-30T22:45:39-06:00",
+        "rationale": "add P&ID equipment equipment.v101",
+        "evidence": []
+      },
+      "event_id": "evt-0005"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "equipment_type": "vessel",
+    "design_pressure": {
+      "v": 150,
+      "unit": "psig"
+    },
+    "nozzles": [
+      {
+        "port_id": "N1",
+        "size": "4 in",
+        "rating": "150#",
+        "side": "left",
+        "service": "inlet"
+      },
+      {
+        "port_id": "N2",
+        "size": "4 in",
+        "rating": "150#",
+        "side": "right",
+        "service": "outlet"
+      }
+    ],
+    "tag": "V-101",
+    "sheet_id": "PID-001"
+  },
+  "title": "Feed Surge Vessel",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "pid-agent",
+    "timestamp": "2026-12-30T22:45:39-06:00",
+    "rationale": "add P&ID equipment equipment.v101",
+    "evidence": []
+  },
+  "materialized": true
+}

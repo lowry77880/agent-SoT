@@ -40,7 +40,11 @@
         "equipment",
         "evidence",
         "clarification_query",
-        "stakeholder_need"
+        "stakeholder_need",
+        "process_line",
+        "line_spec",
+        "valve",
+        "control_loop"
       ]
     },
     "version": {

@@ -1,0 +1,63 @@
+{
+  "name": "toy-pid-v3",
+  "version": "0.1.0",
+  "title": "Toy P&ID Store (v3 Slice 2)",
+  "primary_record": "events/events.jsonl",
+  "default_input_set": "baseline-v1",
+  "live_index": "views/index.json",
+  "status_vocabulary": [
+    "Preliminary",
+    "Calculated",
+    "Verified"
+  ],
+  "requirement_layers": [
+    "regulatory",
+    "policy",
+    "owner",
+    "delivery"
+  ],
+  "floor_layers": [
+    "regulatory",
+    "policy"
+  ],
+  "roles": [
+    "admin",
+    "contributor",
+    "reviewer",
+    "observer"
+  ],
+  "agent_contract": [
+    {
+      "op": "discover",
+      "usage": "sot.py discover [--role <r>] [--since <evt>] [--all] [--json]"
+    },
+    {
+      "op": "read",
+      "usage": "sot.py read [<id>] [-s <set|@head>] --role <r> --purpose <why>"
+    },
+    {
+      "op": "propose",
+      "usage": "sot.py propose --type <t> --subject <id> --role <r> --rationale <why>"
+    },
+    {
+      "op": "bind-calc",
+      "usage": "sot.py bind-calc --id <id> -s <set> --tool <n> --tool-version <v> --role <r>"
+    },
+    {
+      "op": "view",
+      "usage": "sot.py view <view|renderer> [-s <set>] [--format markdown|json] [--full]"
+    }
+  ],
+  "schemas": [
+    "schemas/binding.schema.json",
+    "schemas/entity.schema.json",
+    "schemas/event.schema.json",
+    "schemas/input-set.schema.json",
+    "schemas/requirement.schema.json",
+    "schemas/simulate.schema.json",
+    "schemas/view-spec.schema.json"
+  ],
+  "calcs_dir": "calcs",
+  "schema_version": "3.0",
+  "v3_enabled": true
+}

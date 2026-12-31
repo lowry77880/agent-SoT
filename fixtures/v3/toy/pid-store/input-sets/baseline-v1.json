@@ -1,0 +1,30 @@
+{
+  "id": "baseline-v1",
+  "kind": "baseline",
+  "title": "toy-pid-v3 (baseline-v1)",
+  "description": "",
+  "extends": null,
+  "members": {
+    "project.toy_pid_v3": 1
+  },
+  "overrides": {},
+  "status": "Preliminary",
+  "provenance": {
+    "role": "admin",
+    "actor": "builder",
+    "timestamp": "2026-12-30T22:45:39-06:00",
+    "rationale": "Pin initial baseline input set 'baseline-v1'.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "sot.py init"
+      }
+    ]
+  },
+  "event_id": "evt-0002",
+  "resolved_input_set_hash": "f169cd3b3df5b63cce54ff5292c39cdb50ba21b68a90839507c61760e442df1c",
+  "resolved_members": {
+    "project.toy_pid_v3": 1
+  },
+  "materialized": true
+}

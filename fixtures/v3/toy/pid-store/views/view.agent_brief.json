@@ -1,0 +1,26 @@
+{
+  "id": "view.agent_brief",
+  "renderer": "agent_brief",
+  "input_set": "baseline-v1",
+  "select": [],
+  "format": "markdown",
+  "description": "Orientation brief for toy-pid-v3: project, entities, requirements, calc bindings, open issues.",
+  "status": "Preliminary",
+  "provenance": {
+    "role": "admin",
+    "actor": "builder",
+    "timestamp": "2026-12-30T22:45:39-06:00",
+    "rationale": "Register default agent orientation brief view.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "sot.py init"
+      }
+    ]
+  },
+  "event_id": "evt-0003",
+  "history": [
+    "evt-0003"
+  ],
+  "materialized": true
+}

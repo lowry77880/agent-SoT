@@ -1,0 +1,51 @@
+{
+  "id": "valve.xv101",
+  "kind": "valve",
+  "history": [
+    "evt-0010"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "valve_type": "gate",
+        "fail_position": "none",
+        "line_ref": "process_line.l101",
+        "tag": "XV-101",
+        "sheet_id": "PID-001"
+      },
+      "title": "XV-101",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "pid-agent",
+        "timestamp": "2026-12-30T22:45:40-06:00",
+        "rationale": "add P&ID valve valve.xv101",
+        "evidence": []
+      },
+      "event_id": "evt-0010"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "valve_type": "gate",
+    "fail_position": "none",
+    "line_ref": "process_line.l101",
+    "tag": "XV-101",
+    "sheet_id": "PID-001"
+  },
+  "title": "XV-101",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "pid-agent",
+    "timestamp": "2026-12-30T22:45:40-06:00",
+    "rationale": "add P&ID valve valve.xv101",
+    "evidence": []
+  },
+  "materialized": true
+}

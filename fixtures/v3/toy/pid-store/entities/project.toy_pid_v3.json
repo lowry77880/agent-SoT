@@ -1,0 +1,53 @@
+{
+  "id": "project.toy_pid_v3",
+  "kind": "project",
+  "history": [
+    "evt-0001"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "domain": "general"
+      },
+      "title": "Toy P&ID Store (v3 Slice 2)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "builder",
+        "timestamp": "2026-12-30T22:45:39-06:00",
+        "rationale": "Initialize event-sourced store 'toy-pid-v3'.",
+        "evidence": [
+          {
+            "kind": "note",
+            "ref": "sot.py init"
+          }
+        ]
+      },
+      "event_id": "evt-0001"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "domain": "general"
+  },
+  "title": "Toy P&ID Store (v3 Slice 2)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "builder",
+    "timestamp": "2026-12-30T22:45:39-06:00",
+    "rationale": "Initialize event-sourced store 'toy-pid-v3'.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "sot.py init"
+      }
+    ]
+  },
+  "materialized": true
+}

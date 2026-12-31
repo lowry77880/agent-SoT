@@ -1,0 +1,1942 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "toy-pid-v3/schemas/event.schema.json",
+  "title": "Event (the only primary record)",
+  "type": "object",
+  "required": [
+    "seq",
+    "event_id",
+    "type",
+    "subject",
+    "actor",
+    "role",
+    "timestamp",
+    "rationale",
+    "evidence",
+    "parents",
+    "status",
+    "payload",
+    "prev_hash",
+    "hash"
+  ],
+  "properties": {
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "event_id": {
+      "type": "string",
+      "pattern": "^evt-[0-9]{4,}$"
+    },
+    "type": {
+      "enum": [
+        "project.defined",
+        "entity.created",
+        "entity.revised",
+        "requirement.defined",
+        "input_set.defined",
+        "calc.bound",
+        "calc.run_recorded",
+        "view.defined",
+        "status.changed",
+        "decision.recorded",
+        "issue.raised",
+        "issue.resolved",
+        "calc.retired",
+        "view.updated",
+        "input_set.promoted",
+        "checkpoint.sealed",
+        "baseline.created",
+        "approval.recorded",
+        "suspect.confirmed",
+        "waiver.granted",
+        "waiver.closed",
+        "unit.defined",
+        "calibration.drift_discovered",
+        "policy.updated",
+        "vv.recorded",
+        "principal.revoked",
+        "conflict.resolved",
+        "store.governance_enabled",
+        "reference.recorded",
+        "review.checked",
+        "review.issued_for_review",
+        "review.approved",
+        "review.issued",
+        "review.assumption_dispositioned",
+        "requirement.agreed",
+        "requirement.deleted",
+        "baseline.signed",
+        "fact.merged",
+        "source.diff_recorded",
+        "source.section_dispositioned",
+        "source.uncovered_change_dispositioned",
+        "requirement.clause_moved",
+        "connectivity.linked",
+        "connectivity.unlinked",
+        "layout.updated",
+        "milestone.labeled"
+      ]
+    },
+    "subject": {
+      "type": "string",
+      "description": "ID of the entity/input set/binding/view/requirement the event is about."
+    },
+    "actor": {
+      "type": "string",
+      "description": "Stable identifier of the person or agent acting in that role."
+    },
+    "role": {
+      "enum": [
+        "admin",
+        "contributor",
+        "reviewer",
+        "observer",
+        "system"
+      ],
+      "description": "Default domain-neutral roles; runtime validation binds this enum to manifest.json roles."
+    },
+    "timestamp": {
+      "type": "string",
+      "description": "ISO-8601 with UTC offset (recorded time)."
+    },
+    "effective_at": {
+      "type": "string",
+      "description": "Optional valid-time ISO-8601 date or timestamp (defaults to timestamp)."
+    },
+    "effective_until": {
+      "type": "string",
+      "description": "Optional valid-time expiry ISO-8601 date or timestamp."
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "ref"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "web_source",
+              "document",
+              "drawing",
+              "calculation",
+              "event",
+              "statement",
+              "assumption",
+              "standard",
+              "script",
+              "entity",
+              "calc_binding",
+              "calc_run",
+              "calc_spec",
+              "binding",
+              "decision",
+              "issue",
+              "note",
+              "baseline",
+              "change_request",
+              "approval",
+              "waiver"
+            ]
+          },
+          "ref": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "confidence": {
+            "enum": [
+              "verified_source",
+              "secondary_source",
+              "unverified"
+            ]
+          }
+        }
+      }
+    },
+    "parents": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Causal parent event_ids (must be earlier events)."
+    },
+    "input_set": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Named input set this event is bound to, if any."
+    },
+    "status": {
+      "enum": [
+        "Preliminary",
+        "Calculated",
+        "Verified"
+      ]
+    },
+    "payload": {
+      "type": "object"
+    },
+    "prev_hash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "hash of previous event (tamper-evident chain)."
+    },
+    "hash": {
+      "type": "string",
+      "description": "sha256 of canonical JSON of this event without the hash field."
+    },
+    "actor_assurance": {
+      "enum": [
+        "self_asserted",
+        "token_bound"
+      ],
+      "description": "Whether actor/role was self-asserted (CLI/stdio) or bound to an authenticated server principal (HTTP MCP)."
+    },
+    "tx_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional client idempotency key; retried writes with the same tx_id return the original event without appending."
+    }
+  },
+  "$defs": {
+    "payload_project_defined": {
+      "type": "object",
+      "description": "Define the root project entity.",
+      "required": [
+        "kind",
+        "title",
+        "data"
+      ],
+      "properties": {
+        "kind": {
+          "const": "project"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "data": {
+          "type": "object"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "field_provenance": {
+          "type": "object",
+          "description": "Optional per-field provenance map keyed by field name. sources[] items use {document, page?, table?, ref?}; competing[] items use {value, source}.",
+          "additionalProperties": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "sourced",
+                  "assumed",
+                  "conflicted",
+                  "derived"
+                ]
+              },
+              "sources": {
+                "type": "array",
+                "description": "Canonical source citations: {document, page?, table?, ref?}. Legacy strings are normalized with a warning.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "document"
+                      ],
+                      "properties": {
+                        "document": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "page": {
+                          "type": [
+                            "string",
+                            "integer"
+                          ]
+                        },
+                        "table": {
+                          "type": "string"
+                        },
+                        "ref": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                }
+              },
+              "competing": {
+                "type": "array",
+                "description": "Competing values for conflicted fields: {value, source}. Legacy strings are normalized with a warning.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "source"
+                      ],
+                      "properties": {
+                        "value": {},
+                        "source": {
+                          "type": [
+                            "string",
+                            "object"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                }
+              },
+              "rationale": {
+                "type": "string"
+              },
+              "decision_ref": {
+                "type": "string"
+              },
+              "basis": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "cited",
+                      "measured",
+                      "derived",
+                      "decided",
+                      "assumed",
+                      "inherited",
+                      "projected"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "binding",
+                      "output"
+                    ],
+                    "properties": {
+                      "binding": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "output": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "value_at_time": {},
+                      "run_event_id": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "required": [
+                  "kind"
+                ]
+              },
+              {
+                "required": [
+                  "basis"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "payload_entity_created": {
+      "type": "object",
+      "description": "Create a new versioned domain entity (v1).",
+      "required": [
+        "kind",
+        "title",
+        "data"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$",
+          "description": "Built-in entity kind or snake_case/dotted kind declared by a manifest domain plugin (enforced fail-closed by validate())."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "data": {
+          "type": "object"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "enum": [
+            "Preliminary",
+            "Calculated",
+            "Verified"
+          ]
+        },
+        "field_provenance": {
+          "type": "object",
+          "description": "Optional per-field provenance map keyed by field name. sources[] items use {document, page?, table?, ref?}; competing[] items use {value, source}.",
+          "additionalProperties": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "sourced",
+                  "assumed",
+                  "conflicted",
+                  "derived"
+                ]
+              },
+              "sources": {
+                "type": "array",
+                "description": "Canonical source citations: {document, page?, table?, ref?}. Legacy strings are normalized with a warning.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "document"
+                      ],
+                      "properties": {
+                        "document": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "page": {
+                          "type": [
+                            "string",
+                            "integer"
+                          ]
+                        },
+                        "table": {
+                          "type": "string"
+                        },
+                        "ref": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                }
+              },
+              "competing": {
+                "type": "array",
+                "description": "Competing values for conflicted fields: {value, source}. Legacy strings are normalized with a warning.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "source"
+                      ],
+                      "properties": {
+                        "value": {},
+                        "source": {
+                          "type": [
+                            "string",
+                            "object"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                }
+              },
+              "rationale": {
+                "type": "string"
+              },
+              "decision_ref": {
+                "type": "string"
+              },
+              "basis": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "cited",
+                      "measured",
+                      "derived",
+                      "decided",
+                      "assumed",
+                      "inherited",
+                      "projected"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "binding",
+                      "output"
+                    ],
+                    "properties": {
+                      "binding": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "output": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "value_at_time": {},
+                      "run_event_id": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "required": [
+                  "kind"
+                ]
+              },
+              {
+                "required": [
+                  "basis"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "payload_entity_revised": {
+      "type": "object",
+      "description": "Create a new version (vN+1) of an existing entity. Data uses RFC 7396 merge: set a key to null (or pass --unset k1,k2) to delete it and its orphaned field_provenance entry. Empty data {} is allowed for provenance-only revisions.",
+      "required": [
+        "data"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "description": "Partial data object merged into entity data; null values delete keys (null-tombstone) and remove orphaned field_provenance entries. May be {} for provenance-only revisions."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "field_provenance": {
+          "type": "object",
+          "description": "Optional per-field provenance map keyed by field name. sources[] items use {document, page?, table?, ref?}; competing[] items use {value, source}.",
+          "additionalProperties": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "sourced",
+                  "assumed",
+                  "conflicted",
+                  "derived"
+                ]
+              },
+              "sources": {
+                "type": "array",
+                "description": "Canonical source citations: {document, page?, table?, ref?}. Legacy strings are normalized with a warning.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "document"
+                      ],
+                      "properties": {
+                        "document": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "page": {
+                          "type": [
+                            "string",
+                            "integer"
+                          ]
+                        },
+                        "table": {
+                          "type": "string"
+                        },
+                        "ref": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                }
+              },
+              "competing": {
+                "type": "array",
+                "description": "Competing values for conflicted fields: {value, source}. Legacy strings are normalized with a warning.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "source"
+                      ],
+                      "properties": {
+                        "value": {},
+                        "source": {
+                          "type": [
+                            "string",
+                            "object"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                }
+              },
+              "rationale": {
+                "type": "string"
+              },
+              "decision_ref": {
+                "type": "string"
+              },
+              "basis": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "cited",
+                      "measured",
+                      "derived",
+                      "decided",
+                      "assumed",
+                      "inherited",
+                      "projected"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "binding",
+                      "output"
+                    ],
+                    "properties": {
+                      "binding": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "output": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "value_at_time": {},
+                      "run_event_id": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "required": [
+                  "kind"
+                ]
+              },
+              {
+                "required": [
+                  "basis"
+                ]
+              }
+            ]
+          }
+        },
+        "decision_ref": {
+          "type": "string",
+          "description": "Optional decision entity id authorizing overwrite of a sourced field."
+        }
+      }
+    },
+    "payload_requirement_defined": {
+      "type": "object",
+      "description": "Define a layered requirement entity with optional machine-enforced entity predicates (target + constraints).",
+      "required": [
+        "title",
+        "data"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "data": {
+          "type": "object",
+          "description": "Requirement body: layered parameter claims (parameters/layers) and/or machine-enforced entity predicates (target, layer, constraints).",
+          "properties": {
+            "target": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              ],
+              "description": "Target entity id or list of entity ids to check against constraints."
+            },
+            "applies_to": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Entities this requirement applies to (fallback target list when 'target' is omitted)."
+            },
+            "layer": {
+              "type": "string",
+              "description": "Requirement layer (floor layers from manifest.floor_layers block violating entity writes)."
+            },
+            "constraints": {
+              "type": "array",
+              "description": "Machine-enforced predicates checked against target entity data in simulate, propose, and validate.",
+              "items": {
+                "type": "object",
+                "required": [
+                  "op"
+                ],
+                "properties": {
+                  "field": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Field or dotted path in target entity data."
+                  },
+                  "fields": {
+                    "type": "array",
+                    "minItems": 2,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "Ordered list of fields for op='ordered' cross-field invariants (S9)."
+                  },
+                  "strict": {
+                    "type": "boolean"
+                  },
+                  "operators": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "<",
+                        "<="
+                      ]
+                    }
+                  },
+                  "min_gap": {},
+                  "gaps": {
+                    "type": "array"
+                  },
+                  "allow_missing": {
+                    "type": "boolean"
+                  },
+                  "op": {
+                    "enum": [
+                      "<=",
+                      "<",
+                      ">=",
+                      ">",
+                      "==",
+                      "!=",
+                      "in",
+                      "not_in",
+                      "exists",
+                      "non_empty",
+                      "eq_ref",
+                      "gte_ref",
+                      "lte_ref",
+                      "gt_ref",
+                      "lt_ref",
+                      "all_equal",
+                      "ordered",
+                      "ordering"
+                    ]
+                  },
+                  "value": {},
+                  "layer": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "ref_entity": {
+                    "type": "string"
+                  },
+                  "ref_field": {
+                    "type": "string"
+                  },
+                  "ref_binding": {
+                    "type": "string"
+                  },
+                  "ref_output": {
+                    "type": "string"
+                  },
+                  "tolerance": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              }
+            },
+            "target_kind": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Target all entities matching this kind (or list of kinds)."
+            }
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "field_provenance": {
+          "type": "object",
+          "description": "Optional per-field provenance map keyed by field name. sources[] items use {document, page?, table?, ref?}; competing[] items use {value, source}.",
+          "additionalProperties": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "sourced",
+                  "assumed",
+                  "conflicted",
+                  "derived"
+                ]
+              },
+              "sources": {
+                "type": "array",
+                "description": "Canonical source citations: {document, page?, table?, ref?}. Legacy strings are normalized with a warning.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "document"
+                      ],
+                      "properties": {
+                        "document": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "page": {
+                          "type": [
+                            "string",
+                            "integer"
+                          ]
+                        },
+                        "table": {
+                          "type": "string"
+                        },
+                        "ref": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                }
+              },
+              "competing": {
+                "type": "array",
+                "description": "Competing values for conflicted fields: {value, source}. Legacy strings are normalized with a warning.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "source"
+                      ],
+                      "properties": {
+                        "value": {},
+                        "source": {
+                          "type": [
+                            "string",
+                            "object"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                }
+              },
+              "rationale": {
+                "type": "string"
+              },
+              "decision_ref": {
+                "type": "string"
+              },
+              "basis": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "cited",
+                      "measured",
+                      "derived",
+                      "decided",
+                      "assumed",
+                      "inherited",
+                      "projected"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "binding",
+                      "output"
+                    ],
+                    "properties": {
+                      "binding": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "output": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "value_at_time": {},
+                      "run_event_id": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "required": [
+                  "kind"
+                ]
+              },
+              {
+                "required": [
+                  "basis"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "payload_input_set_defined": {
+      "type": "object",
+      "description": "Define an immutable named input set pinning entity versions and optional overrides.",
+      "required": [
+        "kind",
+        "members"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "baseline",
+            "scenario",
+            "approval_basis",
+            "as_built"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "extends": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "members": {
+          "oneOf": [
+            {
+              "const": "*"
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          ]
+        },
+        "overrides": {
+          "type": "object"
+        }
+      }
+    },
+    "payload_calc_bound": {
+      "type": "object",
+      "description": "Bind an external deterministic calculator to an input set with input selectors.",
+      "required": [
+        "engine",
+        "inputs"
+      ],
+      "properties": {
+        "engine": {
+          "type": "object",
+          "required": [
+            "name",
+            "version"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "object"
+            ]
+          }
+        },
+        "expects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "run_state": {
+          "enum": [
+            "pending",
+            "pending_run",
+            "recorded",
+            "complete"
+          ]
+        },
+        "input_hash": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "input_set_hash": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "result": {
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      }
+    },
+    "payload_calc_run_recorded": {
+      "type": "object",
+      "description": "Record the output and input hash of a deterministic calculation run.",
+      "required": [
+        "input_hash",
+        "result"
+      ],
+      "properties": {
+        "input_hash": {
+          "type": "string",
+          "minLength": 1
+        },
+        "input_set_hash": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "result": {
+          "type": "object"
+        },
+        "run_state": {
+          "type": "string"
+        },
+        "engine": {
+          "type": "object"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "object"
+            ]
+          }
+        },
+        "expects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "purpose": {
+          "type": "string"
+        }
+      }
+    },
+    "payload_view_defined": {
+      "type": "object",
+      "description": "Register a named live projection view.",
+      "required": [
+        "renderer"
+      ],
+      "properties": {
+        "renderer": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "Builtin or manifest-declared plugin renderer name (enforced against available_renderers() on write)."
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "format": {
+          "enum": [
+            "markdown",
+            "json"
+          ]
+        },
+        "input_set": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "select": {
+          "type": [
+            "array",
+            "object"
+          ]
+        }
+      }
+    },
+    "payload_status_changed": {
+      "type": "object",
+      "description": "Transition an entity, input set, binding, or view status (Preliminary/Calculated/Verified).",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "Preliminary",
+            "Calculated",
+            "Verified"
+          ]
+        }
+      }
+    },
+    "payload_decision_recorded": {
+      "type": "object",
+      "description": "Record a design, jurisdiction, or governance decision entity.",
+      "required": [
+        "title",
+        "data"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "data": {
+          "type": "object"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "field_provenance": {
+          "type": "object",
+          "description": "Optional per-field provenance map keyed by field name. sources[] items use {document, page?, table?, ref?}; competing[] items use {value, source}.",
+          "additionalProperties": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "sourced",
+                  "assumed",
+                  "conflicted",
+                  "derived"
+                ]
+              },
+              "sources": {
+                "type": "array",
+                "description": "Canonical source citations: {document, page?, table?, ref?}. Legacy strings are normalized with a warning.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "document"
+                      ],
+                      "properties": {
+                        "document": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "page": {
+                          "type": [
+                            "string",
+                            "integer"
+                          ]
+                        },
+                        "table": {
+                          "type": "string"
+                        },
+                        "ref": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                }
+              },
+              "competing": {
+                "type": "array",
+                "description": "Competing values for conflicted fields: {value, source}. Legacy strings are normalized with a warning.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "source"
+                      ],
+                      "properties": {
+                        "value": {},
+                        "source": {
+                          "type": [
+                            "string",
+                            "object"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ]
+                }
+              },
+              "rationale": {
+                "type": "string"
+              },
+              "decision_ref": {
+                "type": "string"
+              },
+              "basis": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "cited",
+                      "measured",
+                      "derived",
+                      "decided",
+                      "assumed",
+                      "inherited",
+                      "projected"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "binding",
+                      "output"
+                    ],
+                    "properties": {
+                      "binding": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "output": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "value_at_time": {},
+                      "run_event_id": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "required": [
+                  "kind"
+                ]
+              },
+              {
+                "required": [
+                  "basis"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "payload_issue_raised": {
+      "type": "object",
+      "description": "Open a tracked design/code/calculation issue with severity and affected targets.",
+      "required": [
+        "summary",
+        "affects",
+        "severity"
+      ],
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "affects": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "severity": {
+          "enum": [
+            "info",
+            "warning",
+            "error",
+            "blocker"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "description": "Alias for summary (consistent with entity.created)."
+        },
+        "details": {
+          "type": [
+            "object",
+            "string"
+          ]
+        },
+        "refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Alias for affects (consistent with entity.created)."
+        },
+        "data": {
+          "type": "object",
+          "description": "Optional structured payload (entity.created-compatible alias)."
+        }
+      }
+    },
+    "payload_issue_resolved": {
+      "type": "object",
+      "description": "Close an open issue with resolution summary and optional resolving reference.",
+      "required": [
+        "summary"
+      ],
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resolved_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "payload_calc_retired": {
+      "type": "object",
+      "description": "Retire an obsolete calculation binding with optional superseding lineage.",
+      "properties": {
+        "superseded_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "payload_view_updated": {
+      "type": "object",
+      "description": "Update metadata, input_set, or selector of an existing live view.",
+      "properties": {
+        "renderer": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "Builtin or manifest-declared plugin renderer name (enforced against available_renderers() on write)."
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "format": {
+          "enum": [
+            "markdown",
+            "json"
+          ]
+        },
+        "input_set": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "select": {
+          "type": [
+            "array",
+            "object"
+          ]
+        }
+      }
+    },
+    "payload_input_set_promoted": {
+      "type": "object",
+      "description": "Promote an existing input set to become the store's default_input_set.",
+      "properties": {
+        "previous_default": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "payload_checkpoint_sealed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sealed_through_event",
+        "sealed_through_seq",
+        "sealed_through_hash",
+        "state_hash",
+        "event_count"
+      ],
+      "properties": {
+        "sealed_through_event": {
+          "type": "string",
+          "pattern": "^evt-[0-9]{4,}$"
+        },
+        "sealed_through_seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sealed_through_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "state_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "event_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "archive_segment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sig_alg": {
+          "type": "string",
+          "enum": [
+            "hmac-sha256"
+          ]
+        },
+        "key_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "payload_unit_defined": {
+      "type": "object",
+      "required": [
+        "unit",
+        "dimension",
+        "scale"
+      ],
+      "properties": {
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dimension": {
+          "type": "string",
+          "minLength": 1
+        },
+        "si_unit": {
+          "type": "string"
+        },
+        "scale": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "offset": {
+          "type": "number"
+        },
+        "kind": {
+          "enum": [
+            "linear",
+            "absolute",
+            "delta"
+          ]
+        },
+        "ref": {
+          "enum": [
+            "gauge",
+            "absolute",
+            null
+          ]
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "project.defined"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_project_defined"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "entity.created"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_entity_created"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "entity.revised"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_entity_revised"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "requirement.defined"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_requirement_defined"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "input_set.defined"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_input_set_defined"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "calc.bound"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_calc_bound"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "calc.run_recorded"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_calc_run_recorded"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "view.defined"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_view_defined"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "status.changed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_status_changed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "decision.recorded"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_decision_recorded"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "issue.raised"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_issue_raised"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "issue.resolved"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_issue_resolved"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "calc.retired"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_calc_retired"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "view.updated"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_view_updated"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "input_set.promoted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_input_set_promoted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "checkpoint.sealed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/payload_checkpoint_sealed"
+          }
+        }
+      }
+    }
+  ]
+}

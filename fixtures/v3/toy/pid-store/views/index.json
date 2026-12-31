@@ -1,0 +1,49 @@
+{
+  "generated_from": "events/events.jsonl",
+  "log_head": "c7b1d138fbda4b8722392dc4f4cd06eca019531371f910f645cfdb69ff77da51",
+  "head_event": "evt-0022",
+  "default_input_set": "baseline-v1",
+  "counts": {
+    "events": 22,
+    "entities": 12,
+    "input_sets": 1,
+    "input_sets_active": 1,
+    "bindings": 0,
+    "bindings_retired": 0,
+    "views": 1,
+    "issues": 0,
+    "issues_open": 0,
+    "issues_resolved": 0
+  },
+  "status_counts": {
+    "Preliminary": 14,
+    "Calculated": 0,
+    "Verified": 0
+  },
+  "entities": [
+    "control_loop.loop101 (control_loop v1, Preliminary)",
+    "equipment.e101 (equipment v1, Preliminary)",
+    "equipment.p101 (equipment v1, Preliminary)",
+    "equipment.v101 (equipment v1, Preliminary)",
+    "instrument.fic101 (instrument v2, Preliminary)",
+    "instrument.ft101 (instrument v2, Preliminary)",
+    "line_spec.cs150 (line_spec v1, Preliminary)",
+    "process_line.l101 (process_line v1, Preliminary)",
+    "process_line.l102 (process_line v1, Preliminary)",
+    "project.toy_pid_v3 (project v1, Preliminary)",
+    "valve.fcv101 (valve v1, Preliminary)",
+    "valve.xv101 (valve v1, Preliminary)"
+  ],
+  "input_sets": [
+    "baseline-v1 (baseline, Preliminary)"
+  ],
+  "historical_input_sets_count": 0,
+  "bindings": [],
+  "other_set_bindings_counts": {},
+  "retired_bindings_count": 0,
+  "views": [
+    "view.agent_brief renderer=agent_brief input_set=baseline-v1"
+  ],
+  "issues": [],
+  "resolved_issues_count": 0
+}

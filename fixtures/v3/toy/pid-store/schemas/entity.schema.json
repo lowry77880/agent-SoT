@@ -1,0 +1,291 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "toy-pid-v3/schemas/entity.schema.json",
+  "title": "Entity envelope (materialized from events; never edited directly)",
+  "type": "object",
+  "required": [
+    "id",
+    "kind",
+    "version",
+    "status",
+    "data",
+    "provenance",
+    "history"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z]+\\.[a-z0-9_.\\-]+$"
+    },
+    "kind": {
+      "enum": [
+        "project",
+        "site",
+        "assembly",
+        "material",
+        "system",
+        "requirement",
+        "decision",
+        "issue",
+        "document",
+        "change_request",
+        "instrument",
+        "rejected_alternative",
+        "hold_item",
+        "interface_boundary",
+        "missing_input",
+        "equipment",
+        "evidence",
+        "clarification_query",
+        "stakeholder_need",
+        "process_line",
+        "line_spec",
+        "valve",
+        "control_loop"
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "title": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "Preliminary",
+        "Calculated",
+        "Verified"
+      ]
+    },
+    "data": {
+      "type": "object"
+    },
+    "refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "description": "Provenance attached to every event and therefore every materialized fact.",
+      "required": [
+        "role",
+        "actor",
+        "timestamp",
+        "rationale",
+        "evidence"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "admin",
+            "contributor",
+            "reviewer",
+            "observer",
+            "system"
+          ],
+          "description": "Default domain-neutral roles; runtime validation binds this enum to manifest.json roles."
+        },
+        "actor": {
+          "type": "string",
+          "description": "Stable identifier of the person or agent acting in that role."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "ISO-8601 with UTC offset."
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "ref"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "web_source",
+                  "document",
+                  "drawing",
+                  "calculation",
+                  "event",
+                  "statement",
+                  "assumption",
+                  "standard",
+                  "script",
+                  "entity",
+                  "calc_binding",
+                  "calc_run",
+                  "calc_spec",
+                  "binding",
+                  "decision",
+                  "issue",
+                  "note",
+                  "baseline",
+                  "change_request",
+                  "approval",
+                  "waiver"
+                ]
+              },
+              "ref": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "confidence": {
+                "enum": [
+                  "verified_source",
+                  "secondary_source",
+                  "unverified"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "event_ids that produced this entity, oldest first."
+    },
+    "versions": {
+      "type": "object",
+      "description": "All versions keyed by version number (for pinned input sets)."
+    },
+    "field_provenance": {
+      "type": "object",
+      "description": "Optional per-field provenance map keyed by field name. sources[] items use {document, page?, table?, ref?}; competing[] items use {value, source}.",
+      "additionalProperties": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "sourced",
+              "assumed",
+              "conflicted",
+              "derived"
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "description": "Canonical source citations: {document, page?, table?, ref?}. Legacy strings are normalized with a warning.",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "document"
+                  ],
+                  "properties": {
+                    "document": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "page": {
+                      "type": [
+                        "string",
+                        "integer"
+                      ]
+                    },
+                    "table": {
+                      "type": "string"
+                    },
+                    "ref": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            }
+          },
+          "competing": {
+            "type": "array",
+            "description": "Competing values for conflicted fields: {value, source}. Legacy strings are normalized with a warning.",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "value",
+                    "source"
+                  ],
+                  "properties": {
+                    "value": {},
+                    "source": {
+                      "type": [
+                        "string",
+                        "object"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            }
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "decision_ref": {
+            "type": "string"
+          },
+          "basis": {
+            "oneOf": [
+              {
+                "enum": [
+                  "cited",
+                  "derived",
+                  "measured",
+                  "decided",
+                  "assumed",
+                  "inherited",
+                  "projected"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "binding": {
+                    "type": "string"
+                  },
+                  "output": {
+                    "type": "string"
+                  }
+                }
+              }
+            ],
+            "description": "Canonical provenance basis enum (preferred over legacy kind)."
+          }
+        },
+        "description": "Canonical v2 provenance uses basis (cited|derived|measured|decided|assumed|inherited|projected) plus competing[] for active conflicts; legacy kind is still accepted."
+      }
+    }
+  }
+}

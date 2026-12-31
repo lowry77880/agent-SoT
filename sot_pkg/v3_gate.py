@@ -1,5 +1,6 @@
 """Single v3 Slice 1 pre-commit gate and store validation orchestrator (stdlib only)."""
 from .fact_once import audit_facts, check_duplicate_fact_events
+from .pid_graph import check_pid_graph_events, validate_pid_graph
 from .provisional import check_evidence_references, compute_provisional_status
 from .req_quality import (
     check_baseline_readiness,
@@ -22,6 +23,7 @@ def run_v3_precommit_checks(base_st, sealed_list, mdoc=None):
         check_clause_pointer_integrity(ev, base_st, mdoc=mdoc)
     check_duplicate_fact_events(base_st, sealed_list, mdoc=mdoc)
     check_evidence_references(base_st, sealed_list, mdoc=mdoc)
+    check_pid_graph_events(base_st, sealed_list, mdoc=mdoc)
 
 
 def validate_v3_state(st, mdoc=None):
@@ -56,4 +58,7 @@ def validate_v3_state(st, mdoc=None):
             f"[INV-14.provisional] {prov['provisional_count']} provisional item(s) "
             f"from {prov['root_count']} root(s)"
         )
+    pid_errs, pid_warns = validate_pid_graph(st, mdoc=mdoc)
+    errors.extend(pid_errs)
+    warnings.extend(pid_warns)
     return errors, warnings

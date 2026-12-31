@@ -18,10 +18,14 @@ Open-source, agent-operated Source of Truth data architecture for physical engin
 - Track assumptions and propagate provisional status downstream until evidence replaces them.
 - Generate requirements specifications, traceability matrices, and equipment datasheets with stamps that reveal stale or tampered views.
 
-### Planned capabilities
+### Implemented in Slice 2
 
-- Store connectivity and render P&IDs, line lists, and related views from one model, with checks on generated documents.
-- Show each reviewer the changes since they last viewed the data.
+- Store physical engineering P&ID connectivity directly in the store (`equipment`, nozzles, `line_spec`, `process_line`, `valve`, `instrument`, `control_loop`, and typed `process`/`impulse`/`signal` connections) with commit-gate graph integrity checks (no dangling ports, no duplicate tags, valid connection endpoint types).
+- Persist sheet layout hints keyed by stable internal object IDs so attribute edits and tag renames leave coordinates byte-identical, while topology additions or label overflows raise targeted agent layout tasks through deterministic font-metric render-fit checks.
+- Render stamped SVG P&ID sheets, Line Lists, and Instrument Indexes from one connectivity graph, verified with `view verify-stamp` and protected against re-registration as authoritative sources.
+- Apply milestone-only revision labels (`milestone.labeled`) and track per-actor view access separately from physical engineering events so `view diff-since-viewed` reports field-level changes grouped by object, change kind, and cause (or between two milestone labels).
+
+### Planned capabilities
 - Track assets, changes, inspection findings, and conditional approvals through the full lifecycle to plant closure.
 - Freeze the store at contractual handover.
 - Connect external simulation and client-required tools through mapped inputs and governed write-back.

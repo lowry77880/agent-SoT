@@ -235,4 +235,65 @@ python3 sot.py --root <store> view verify-stamp projections/req-spec-b0.md
 python3 sot.py --root <store> validate --strict --json
 ```
 
+---
+
+## 7. Slice 2 — Native P&ID Connectivity, Layout Stability, Render-Fit & Diff-Since-Viewed
+
+Build the generic synthetic toy P&ID store (vessel `V-101`, pump `P-101`, preheater `E-101`, two process lines referencing `line_spec.cs150`, isolation and control valves, flow transmitter/controller, and `LOOP-101`):
+
+```bash
+python3 fixtures/v3/toy/build_toy_pid_store.py
+python3 sot.py --root fixtures/v3/toy/pid-store validate
+```
+
+### 7.1 Connectivity Graph, Persisted Layout & Stamped SVG P&ID
+
+```bash
+# Inspect persisted layout hints (keyed by stable internal object ID)
+python3 sot.py --root fixtures/v3/toy/pid-store pid layout show PID-001
+
+# Deterministic render-fit check (unplaced objects, label overflow, collisions, sheet bounds)
+python3 sot.py --root fixtures/v3/toy/pid-store view fit-check PID-001
+
+# Render stamped SVG P&ID (enforces fit check with --strict-fit) and verify stamp
+python3 sot.py --root fixtures/v3/toy/pid-store view render-pid PID-001 --strict-fit -o fixtures/v3/toy/pid-sample/PID-001.svg
+python3 sot.py --root fixtures/v3/toy/pid-store view verify-stamp fixtures/v3/toy/pid-sample/PID-001.svg
+
+# Render stamped Line List and Instrument Index from the same connectivity graph
+python3 sot.py --root fixtures/v3/toy/pid-store view render-v3 --class line_list --format markdown
+python3 sot.py --root fixtures/v3/toy/pid-store view render-v3 --class instrument_index --format markdown
+```
+
+### 7.2 Attribute Edits, New Object Placement & Targeted Layout Fixes
+
+```bash
+# Pure attribute edit (tag rename or line_spec update) leaves persisted layout hints byte-identical
+python3 sot.py --root <store> pid edit equipment.p101 --tag P-101A --role contributor --rationale "Rename pump tag"
+
+# Adding a new object on PID-001 triggers an unplaced_object layout task on fit-check
+python3 sot.py --root <store> pid add instrument.pt101 --kind instrument --tag PT-101 --sheet PID-001 \
+  --data '{"function":"transmitter","measured_variable":"pressure","connected_to":{"object_id":"process_line.l101","port_id":"TAP"}}' \
+  --role contributor --actor pid-agent
+python3 sot.py --root <store> view fit-check PID-001 --raise-tasks --role contributor --actor fit-checker
+
+# Place only the new object via presentation-only layout.updated (other coordinates stay fixed)
+python3 sot.py --root <store> pid layout set PID-001 --object instrument.pt101 \
+  --x 320 --y 180 --width 44 --height 44 \
+  --role contributor --actor layout-agent --rationale "Place PT-101 on PID-001"
+```
+
+### 7.3 Non-Engineering Access Tracking, Milestone Labels & Diff-Since-Viewed
+
+```bash
+# Record view access (stored in view_access.jsonl; does not modify events.jsonl or state_hash)
+python3 sot.py --root <store> view mark-viewed PID-001 --actor alice-checker
+
+# Apply milestone-only revision labels (token-bound human under enforced governance)
+python3 sot.py --root <store> baseline milestone IFA-0 --role admin --actor alice-checker --rationale "Issue for Approval 0"
+
+# Return field-level changes since the reviewer last viewed PID-001, or between two milestones
+python3 sot.py --root <store> view diff-since-viewed PID-001 --actor alice-checker
+python3 sot.py --root <store> view diff-since-viewed PID-001 --from-milestone IFA-0 --to-milestone IFC-1
+```
+
 Scenario-level test material and detailed evaluation reports are kept in a separate development repository.

@@ -1,0 +1,73 @@
+{
+  "id": "control_loop.loop101",
+  "kind": "control_loop",
+  "history": [
+    "evt-0014"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "sensors": [
+          "instrument.ft101"
+        ],
+        "controller": "instrument.fic101",
+        "final_elements": [
+          "valve.fcv101"
+        ],
+        "interlocks": [
+          {
+            "trigger": "low_low_flow",
+            "action": "trip_pump_p101",
+            "sil_tier": "SIL-1"
+          }
+        ],
+        "loop_id": "LOOP-101",
+        "sheet_id": "PID-001"
+      },
+      "title": "LOOP-101",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "pid-agent",
+        "timestamp": "2026-12-30T22:45:40-06:00",
+        "rationale": "add P&ID control_loop control_loop.loop101",
+        "evidence": []
+      },
+      "event_id": "evt-0014"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "sensors": [
+      "instrument.ft101"
+    ],
+    "controller": "instrument.fic101",
+    "final_elements": [
+      "valve.fcv101"
+    ],
+    "interlocks": [
+      {
+        "trigger": "low_low_flow",
+        "action": "trip_pump_p101",
+        "sil_tier": "SIL-1"
+      }
+    ],
+    "loop_id": "LOOP-101",
+    "sheet_id": "PID-001"
+  },
+  "title": "LOOP-101",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "pid-agent",
+    "timestamp": "2026-12-30T22:45:40-06:00",
+    "rationale": "add P&ID control_loop control_loop.loop101",
+    "evidence": []
+  },
+  "materialized": true
+}

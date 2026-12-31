@@ -12,6 +12,8 @@ from .gov_principals import clear_principal_context, resolve_token_principal, se
 from .provisional import compute_provisional_status
 from .req_quality import compute_requirement_margin
 from .source_diff import compute_coverage_report, diff_source_revisions, parse_source_document, sha256_file
+from .cli_pid import SLICE2_VERB_SUBS, build_slice2_subparser, register_pid_subparsers
+from .pid_render import render_instrument_index, render_line_list
 from .views_v3 import (
     check_file_not_generated_view,
     render_equipment_datasheet,
@@ -331,6 +333,10 @@ def cmd_view_render_v3(a):
         if not a.entity:
             raise SotError("--entity is required for equipment_datasheet")
         text, payload = render_equipment_datasheet(st, a.entity, view_id=a.view_id, baseline_id=a.baseline, fmt=a.format)
+    elif doc_cls == "line_list":
+        text, payload = render_line_list(st, view_id=a.view_id or "view.line_list", baseline_id=a.baseline, fmt=a.format)
+    elif doc_cls == "instrument_index":
+        text, payload = render_instrument_index(st, view_id=a.view_id or "view.instrument_index", baseline_id=a.baseline, fmt=a.format)
     else:
         raise SotError(f"unsupported v3 view class '{doc_cls}'")
     if a.output:
@@ -412,6 +418,7 @@ def register_v3_subparsers(sp):
     ps = psp.add_parser("status", help="list all provisional roots and downstream affected items")
     ps.add_argument("--json", action="store_true", default=True)
     ps.set_defaults(fn=cmd_provisional_status)
+    register_pid_subparsers(sp)
 
 
 def _strip_global_opts(argv):
@@ -446,11 +453,13 @@ def maybe_dispatch_v3(argv):
         ("source", "register"), ("source", "diff"), ("source", "disposition"),
         ("source", "disposition-change"),
         ("view", "render-v3"), ("view", "verify-stamp"), ("baseline", "sign"),
-    ):
+    ) + SLICE2_VERB_SUBS:
         return None
 
     ap = argparse.ArgumentParser(prog=f"sot.py {verb} {sub}")
-    if key == ("source", "register"):
+    if key in SLICE2_VERB_SUBS:
+        ap, fn = build_slice2_subparser(key)
+    elif key == ("source", "register"):
         ap.add_argument("doc_id")
         ap.add_argument("--file", required=True)
         ap.add_argument("--rev", required=True)
@@ -498,7 +507,7 @@ def maybe_dispatch_v3(argv):
         ap.add_argument("--dry-run", action="store_true")
         fn = cmd_source_disposition
     elif key == ("view", "render-v3"):
-        ap.add_argument("--class", dest="doc_class", required=True, choices=["requirements_spec", "traceability_matrix", "equipment_datasheet"])
+        ap.add_argument("--class", dest="doc_class", required=True, choices=["requirements_spec", "traceability_matrix", "equipment_datasheet", "line_list", "instrument_index"])
         ap.add_argument("--view-id")
         ap.add_argument("--baseline")
         ap.add_argument("--entity")

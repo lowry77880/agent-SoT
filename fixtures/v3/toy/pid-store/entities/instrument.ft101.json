@@ -1,0 +1,85 @@
+{
+  "id": "instrument.ft101",
+  "kind": "instrument",
+  "history": [
+    "evt-0012",
+    "evt-0015"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "function": "transmitter",
+        "measured_variable": "flow",
+        "connected_to": {
+          "object_id": "process_line.l102",
+          "port_id": "TAP"
+        },
+        "tag": "FT-101",
+        "sheet_id": "PID-001"
+      },
+      "title": "FT-101",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "pid-agent",
+        "timestamp": "2026-12-30T22:45:40-06:00",
+        "rationale": "add P&ID instrument instrument.ft101",
+        "evidence": []
+      },
+      "event_id": "evt-0012"
+    },
+    "2": {
+      "version": 2,
+      "status": "Preliminary",
+      "data": {
+        "function": "transmitter",
+        "measured_variable": "flow",
+        "connected_to": {
+          "object_id": "process_line.l102",
+          "port_id": "TAP"
+        },
+        "tag": "FT-101",
+        "sheet_id": "PID-001",
+        "loop_ref": "control_loop.loop101"
+      },
+      "title": "FT-101",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "pid-agent",
+        "timestamp": "2026-12-30T22:45:40-06:00",
+        "rationale": "edit P&ID object instrument.ft101",
+        "evidence": []
+      },
+      "event_id": "evt-0015"
+    }
+  },
+  "version": 2,
+  "status": "Preliminary",
+  "data": {
+    "function": "transmitter",
+    "measured_variable": "flow",
+    "connected_to": {
+      "object_id": "process_line.l102",
+      "port_id": "TAP"
+    },
+    "tag": "FT-101",
+    "sheet_id": "PID-001",
+    "loop_ref": "control_loop.loop101"
+  },
+  "title": "FT-101",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "pid-agent",
+    "timestamp": "2026-12-30T22:45:40-06:00",
+    "rationale": "edit P&ID object instrument.ft101",
+    "evidence": []
+  },
+  "materialized": true
+}

@@ -71,7 +71,11 @@
         "source.diff_recorded",
         "source.section_dispositioned",
         "source.uncovered_change_dispositioned",
-        "requirement.clause_moved"
+        "requirement.clause_moved",
+        "connectivity.linked",
+        "connectivity.unlinked",
+        "layout.updated",
+        "milestone.labeled"
       ]
     },
     "subject": {

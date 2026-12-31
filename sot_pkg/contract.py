@@ -597,6 +597,7 @@ def build_mcp_tools():
         *__import__("sot_pkg.cli_lifecycle", fromlist=["build_lifecycle_mcp_tools"]).build_lifecycle_mcp_tools(role_prop),
         *__import__("sot_pkg.cli_artifacts", fromlist=["artifact_mcp_tools"]).artifact_mcp_tools(),
         *__import__("sot_pkg.cli_review", fromlist=["build_review_mcp_tools"]).build_review_mcp_tools(role_prop),
+        *(__import__("sot_pkg.pid_mcp", fromlist=["build_v3_slice2_mcp_tools"]).build_v3_slice2_mcp_tools(role_prop) if __import__("sot_pkg.v3_registry", fromlist=["is_v3_store"]).is_v3_store(None, manifest() if os.path.isfile(os.path.join(core.ROOT, "manifest.json")) else None) else []),
     ]
 
 

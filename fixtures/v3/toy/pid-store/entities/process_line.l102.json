@@ -1,0 +1,61 @@
+{
+  "id": "process_line.l102",
+  "kind": "process_line",
+  "history": [
+    "evt-0009"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "from_object": "equipment.p101",
+        "from_port": "N2",
+        "to_object": "equipment.e101",
+        "to_port": "N1",
+        "line_spec_ref": "line_spec.cs150",
+        "nominal_size": "3 in",
+        "fluid_service": "process_feed",
+        "insulation": "personal_protection",
+        "line_number": "3-P-102-CS150",
+        "sheet_id": "PID-001"
+      },
+      "title": "3-P-102-CS150",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "pid-agent",
+        "timestamp": "2026-12-30T22:45:39-06:00",
+        "rationale": "add P&ID process_line process_line.l102",
+        "evidence": []
+      },
+      "event_id": "evt-0009"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "from_object": "equipment.p101",
+    "from_port": "N2",
+    "to_object": "equipment.e101",
+    "to_port": "N1",
+    "line_spec_ref": "line_spec.cs150",
+    "nominal_size": "3 in",
+    "fluid_service": "process_feed",
+    "insulation": "personal_protection",
+    "line_number": "3-P-102-CS150",
+    "sheet_id": "PID-001"
+  },
+  "title": "3-P-102-CS150",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "pid-agent",
+    "timestamp": "2026-12-30T22:45:39-06:00",
+    "rationale": "add P&ID process_line process_line.l102",
+    "evidence": []
+  },
+  "materialized": true
+}
