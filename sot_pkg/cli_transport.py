@@ -188,7 +188,7 @@ def cmd_context_pack(a):
         return emit_error(SotError("context-pack requires a subject (positional or --subject <id>)"))
     if getattr(a, "role", None):
         check_role(a.role, "read")
-    pack = context_pack(subject, budget=a.budget, depth=a.depth, max_events=a.max_events, since=getattr(a, "since", None), role=getattr(a, "role", None))
+    pack = context_pack(subject, budget=a.budget, depth=a.depth, max_events=a.max_events, since=getattr(a, "since", None), role=getattr(a, "role", None), read_mode=getattr(a, "read_mode", None))
     # Compact JSON so raw stdout bytes match the budget accounting (ceil(bytes/4)) used by MCP.
     print(json.dumps(pack, separators=(",", ":"), ensure_ascii=False))
     return 0

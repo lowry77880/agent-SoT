@@ -118,6 +118,19 @@ def _find_provisional_roots(st):
                     "rationale": str(edata.get("suspect_reason") or "external model result is provisional/suspect"),
                     "affected_targets": out_targets,
                 })
+    # 5. Active calc bindings produced from read_mode == 'head' are provisional (INV-23)
+    for bid, b in sorted((st.get("bindings") or {}).items()):
+        if not isinstance(b, dict) or b.get("retired"):
+            continue
+        if b.get("read_mode") == "head" or b.get("provisional") is True:
+            roots.append({
+                "root_id": bid,
+                "root_entity": bid,
+                "root_field": None,
+                "basis": "head_read",
+                "rationale": f"binding '{bid}' produced from read_mode='head' (exploratory/provisional)",
+                "affected_targets": [bid],
+            })
     return roots
 
 

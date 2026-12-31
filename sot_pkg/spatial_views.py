@@ -34,7 +34,8 @@ def _failed_subjects(check_rep):
     return bad
 
 
-def render_spatial_view(st, kind="plan", *, root=None, mdoc=None, baseline_id=None):
+def render_spatial_view(st, kind="plan", *, root=None, mdoc=None, baseline_id=None, read_mode=None):
+    from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(st, read_mode=read_mode or (f"baseline:{baseline_id}" if baseline_id else None))
     """Render a stamped Plan or Isometric spatial view as {svg, table_markdown, rows, stamp, checks}."""
     kind = str(kind or "plan").strip().lower()
     if kind not in ("plan", "iso"):

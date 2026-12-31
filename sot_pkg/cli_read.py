@@ -363,7 +363,12 @@ def _resolve_single_read(a, st, snap, set_id, target, suspect_items=None):
     if issue_matches:
         return issue_matches[-1]
     if target in snap["entities"]:
-        body = snap["entities"][target]
+        from .governed_reads import is_governed_reads_active, resolve_entity_read
+        _rm = getattr(a, "read_mode", None)
+        if is_governed_reads_active(st, explicit_mode=_rm):
+            body = resolve_entity_read(st, target, read_mode=_rm, stage=getattr(a, "stage", None), compact=bool(getattr(a, "compact", False))) or snap["entities"][target]
+        else:
+            body = snap["entities"][target]
         if target in snap["requirements"]:
             body = dict(body, resolved=snap["requirements"][target])
         if getattr(a, "normalized", False):
@@ -453,6 +458,9 @@ def cmd_read(a):
         receipt["as_of"] = a.as_of
     if getattr(a, "effective_at", None) is not None:
         receipt["effective_at"] = a.effective_at
+    from .governed_reads import is_governed_reads_active, parse_read_mode
+    if is_governed_reads_active(st, explicit_mode=getattr(a, "read_mode", None)):
+        receipt["read_mode"] = parse_read_mode(getattr(a, "read_mode", None), st=st)
     fields = [f.strip() for f in (getattr(a, "fields", None) or "").split(",") if f.strip()] or None
     compact = bool(getattr(a, "compact", False))
     dump_kw = {"separators": (",", ":"), "ensure_ascii": False} if compact else {"indent": 2, "ensure_ascii": False}
@@ -477,6 +485,8 @@ def cmd_query(a):
     if a.role:
         check_role(a.role, "read")
     st = cached_state()
+    from .governed_reads import resolve_store_state_for_mode
+    st = resolve_store_state_for_mode(st, read_mode=getattr(a, "read_mode", None))
     if a.role:
         from .acl import scoped_state
         st, _ = scoped_state(st, role=a.role)

@@ -104,7 +104,12 @@
         "spatial.route_confirmed",
         "spatial.zone_defined",
         "spatial.check_recorded",
-        "spatial.migrated"
+        "spatial.migrated",
+        "fact.accepted",
+        "fact.proposal_disposed",
+        "consumer.classified",
+        "view.issued",
+        "governed_reads.migrated"
       ]
     },
     "subject": {

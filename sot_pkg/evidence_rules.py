@@ -49,6 +49,11 @@ PHASE3_SELF_EVIDENCING_RULES = {
     "spatial.zone_defined": "Spatial reserved zone definition (maintenance, lifting, access, hazardous_area).",
     "spatial.check_recorded": "Deterministic spatial check run pinned to feature, frame, and policy versions.",
     "spatial.migrated": "Opt-in migration record of legacy v3 geometry (converted or linked as import_debt).",
+    "fact.accepted": "Human acceptance promoting a recorded field proposal to governing status.",
+    "fact.proposal_disposed": "Disposition record marking a field proposal refused, rejected, withdrawn, or superseded.",
+    "consumer.classified": "Consumer classification record (display_only vs judgement).",
+    "view.issued": "Issued deliverable revision pinning governing field values at issue.",
+    "governed_reads.migrated": "Opt-in governed reads migration record with inferred acceptances and migration debt.",
 }
 
 

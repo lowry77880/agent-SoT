@@ -392,6 +392,7 @@ def cmd_batch_get(a):
     receipt = {
         "op": "batch_get",
         "role": role,
+        **({"read_mode": __import__("sot_pkg.governed_reads", fromlist=["parse_read_mode"]).parse_read_mode(getattr(a, "read_mode", None), st=st)} if __import__("sot_pkg.governed_reads", fromlist=["is_governed_reads_active"]).is_governed_reads_active(st, explicit_mode=getattr(a, "read_mode", None)) else {}),
         "input_set": set_id,
         "input_set_hash": snap["input_set_hash"],
         "log_head": state_head(st)[1],
@@ -515,7 +516,7 @@ def register_cr_read_subcommands(sp):
     bg = sp.add_parser("batch-get", help="fetch multiple entities in one call with full enrichment")
     bg.add_argument("targets", nargs="*", help="entity IDs, aliases, or comma-separated IDs")
     bg.add_argument("--kind", help="fetch all entities of this kind")
-    bg.add_argument("--set", dest="input_set")
+    bg.add_argument("--set", dest="input_set"); bg.add_argument("--read-mode", default=None, help="governed read mode: governing | head | baseline:<id>")
     bg.add_argument("--role")
     bg.add_argument("--fields", help="comma-separated fields to project")
     bg.add_argument("--context", dest="context_filter", help="filter $context_values fields")

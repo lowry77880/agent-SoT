@@ -302,8 +302,7 @@ def cmd_propose(a):
 
 def cmd_bind_calc(a):
     check_role(a.role, "bind-calc")
-    st = replay(load_events())
-    snap = resolve(st, a.input_set)
+    from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(replay(load_events()), read_mode=getattr(a, "read_mode", None)); snap = resolve(st, a.input_set)
     record_run = bool(getattr(a, "record_run", False))
     tool_path = getattr(a, "tool_path", None)
     if not tool_path:
@@ -365,7 +364,7 @@ def cmd_bind_calc(a):
         eng_obj["path"] = tool_path
     def _jarg(v): return None if not v else (v if isinstance(v, dict) else json.loads(open(v[1:], encoding="utf-8").read() if v.startswith("@") else v))
     in_contracts, out_contract = _jarg(getattr(a, "input_contracts", None)), _jarg(getattr(a, "output_contract", None))
-    payload = {"purpose": a.purpose or "", "engine": eng_obj,
+    _rm = getattr(a, "read_mode", None); payload = {**({"read_mode": _rm, "provisional": _rm == "head"} if _rm else {}), "purpose": a.purpose or "", "engine": eng_obj,
                "inputs": selectors, "expects": a.expects if a.expects is not None else (st["bindings"][a.id].get("expects", []) if record_run and a.id in st["bindings"] else []), "input_set_hash": snap["input_set_hash"],
                "input_hash": sha(__import__("sot_pkg.calcs_dag", fromlist=["checked_select_inputs"]).checked_select_inputs(snap, selectors, st=st, exclude_binding_id=a.id, explicit=bool(a.inputs))),
                "run_state": "complete" if result is not None else "pending_run", "result": result}
@@ -504,8 +503,7 @@ def cmd_recompute(a):
     base_events = load_events()
     expected_head = getattr(a, "expected_head", None)
     check_expected_head(base_events, expected_head)
-    st = replay(base_events)
-    input_set = default_input_set(st) if a.input_set == "default" else a.input_set
+    from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(replay(base_events), read_mode=getattr(a, "read_mode", None)); input_set = default_input_set(st) if a.input_set == "default" else a.input_set
     if input_set not in st["input_sets"]:
         raise SotError(f"unknown input set {input_set}")
     snap = resolve(st, input_set)
@@ -551,8 +549,8 @@ def cmd_recompute(a):
         for b, (result, eng_info, err) in zip(runnable, outcomes):
             if err:
                 raise SotError(err)
-            payload = {
-                "purpose": b.get("purpose", ""),
+            _rm_rc = getattr(a, "read_mode", None) or b.get("read_mode"); payload = {
+                "purpose": b.get("purpose", ""), **({"read_mode": _rm_rc, "provisional": _rm_rc == "head"} if _rm_rc else {}),
                 "engine": eng_info,
                 "inputs": b["inputs"],
                 "expects": b.get("expects", []),

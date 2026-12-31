@@ -258,7 +258,8 @@ def _select_route_ids(st, route_ids=None, targets=None):
     return out
 
 
-def run_route_connection_check(st, route_ids=None, targets=None):
+def run_route_connection_check(st, route_ids=None, targets=None, read_mode=None):
+    from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(st, read_mode=read_mode)
     rids = _select_route_ids(st, route_ids=route_ids, targets=targets)
     results, feat_vers, frame_vers = [], {}, {}
     if not rids:
@@ -351,7 +352,8 @@ def _pair_clash_eval(a, b, min_gap):
     return "pass", "exact_primitive", "clear"
 
 
-def run_clash_check(st, targets=None):
+def run_clash_check(st, targets=None, read_mode=None):
+    from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(st, read_mode=read_mode)
     limits = resolve_spatial_limits(st)
     min_gap = limits["min_clash_gap_m"]
     ents = st.get("entities") or {}
@@ -422,7 +424,8 @@ def run_clash_check(st, targets=None):
     }
 
 
-def run_clearance_check(st, targets=None):
+def run_clearance_check(st, targets=None, read_mode=None):
+    from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(st, read_mode=read_mode)
     limits = resolve_spatial_limits(st)
     min_gap = limits["min_clearance_gap_m"]
     ents = st.get("entities") or {}
@@ -487,7 +490,8 @@ def run_clearance_check(st, targets=None):
     }
 
 
-def run_slope_check(st, route_ids=None, targets=None):
+def run_slope_check(st, route_ids=None, targets=None, read_mode=None):
+    from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(st, read_mode=read_mode)
     limits = resolve_spatial_limits(st)
     grav = (st.get("v3_spatial") or {}).get("gravity")
     ents = st.get("entities") or {}
@@ -556,7 +560,8 @@ def run_slope_check(st, route_ids=None, targets=None):
     }
 
 
-def run_all_spatial_checks(st, targets=None):
+def run_all_spatial_checks(st, targets=None, read_mode=None):
+    from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(st, read_mode=read_mode)
     parts = [
         run_route_connection_check(st, targets=targets),
         run_clash_check(st, targets=targets),

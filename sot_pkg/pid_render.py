@@ -140,7 +140,8 @@ def _render_instrument_svg(eid, ent, pos, label_lines, fsize):
     return "\n".join(parts)
 
 
-def render_pid_svg(st, sheet_id, view_id=None, baseline_id=None, milestone_label=None, mdoc=None, strict_fit=False):
+def render_pid_svg(st, sheet_id, view_id=None, baseline_id=None, milestone_label=None, mdoc=None, strict_fit=False, read_mode=None):
+    from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(st, read_mode=read_mode)
     """Render a stamped SVG P&ID view from the store connectivity graph and persisted layout hints."""
     vid = view_id or f"view.pid.{sheet_id.lower()}"
     render_st, res_bl, res_ms = resolve_view_state(st, baseline_id=baseline_id, milestone_label=milestone_label)
@@ -266,7 +267,8 @@ def render_pid_svg(st, sheet_id, view_id=None, baseline_id=None, milestone_label
     return svg_text, payload
 
 
-def render_line_list(st, view_id="view.line_list", baseline_id=None, milestone_label=None, fmt="markdown", mdoc=None):
+def render_line_list(st, view_id="view.line_list", baseline_id=None, milestone_label=None, fmt="markdown", mdoc=None, read_mode=None):
+    from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(st, read_mode=read_mode)
     """Render a stamped Line List from the single connectivity graph with dereferenced line_spec properties."""
     render_st, res_bl, res_ms = resolve_view_state(st, baseline_id=baseline_id, milestone_label=milestone_label)
     stamp = build_stamp(st, view_id, "line_list", baseline_id=res_bl, milestone_label=res_ms, mdoc=mdoc)
@@ -305,7 +307,8 @@ def render_line_list(st, view_id="view.line_list", baseline_id=None, milestone_l
     return "\n".join(lines), payload
 
 
-def render_instrument_index(st, view_id="view.instrument_index", baseline_id=None, milestone_label=None, fmt="markdown", mdoc=None):
+def render_instrument_index(st, view_id="view.instrument_index", baseline_id=None, milestone_label=None, fmt="markdown", mdoc=None, read_mode=None):
+    from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(st, read_mode=read_mode)
     """Render a stamped Instrument Index from the single connectivity graph."""
     render_st, res_bl, res_ms = resolve_view_state(st, baseline_id=baseline_id, milestone_label=milestone_label)
     stamp = build_stamp(st, view_id, "instrument_index", baseline_id=res_bl, milestone_label=res_ms, mdoc=mdoc)

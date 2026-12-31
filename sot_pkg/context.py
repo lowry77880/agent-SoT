@@ -99,7 +99,7 @@ def _forms(st, nid, meta):
     return stub, stub, stub
 
 
-def context_pack(subject, budget=2000, depth=2, max_events=8, st=None, since=None, role=None):
+def context_pack(subject, budget=2000, depth=2, max_events=8, st=None, since=None, role=None, read_mode=None):
     """Pack the provenance-linked subgraph around subject into <= budget estimated tokens.
 
     since=<evt|hash|last-checkpoint> makes the pack incremental: only lineage nodes, issues and subject
@@ -110,6 +110,8 @@ def context_pack(subject, budget=2000, depth=2, max_events=8, st=None, since=Non
     if budget < 64:
         raise SotError("context-pack --budget must be >= 64 tokens")
     st = st or cached_state()
+    from .governed_reads import resolve_store_state_for_mode
+    st = resolve_store_state_for_mode(st, read_mode=read_mode)
     _redacted_nodes = 0
     _redacted_fields = 0
     if role:

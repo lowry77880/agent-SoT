@@ -1,0 +1,648 @@
+"""Governed Reads (v3 §3.12, INV-23): THE single shared read-only resolver for CLI, MCP, context packs, bulk queries, calculators, spatial checks, and views."""
+import copy
+
+from .core import SotError, load_events, replay, sha
+from .fact_once import is_fact_ref
+from .governed_reads_events import (
+    DEFAULT_CONSUMER_DEFAULTS,
+    SKIP_HISTORY_FIELDS,
+    _extract_val_unit,
+    ensure_gr_state,
+)
+from .provisional import PROVISIONAL_BASES, compute_provisional_status
+from .quantities import build_unit_table, convert_quantity
+from .governed_reads_events import _is_v3
+
+INLINE_STATUS_ORDER = (
+    "blocked",
+    "conflicted",
+    "held",
+    "suspect",
+    "stale",
+    "provisional",
+    "candidate-only",
+    "none",
+)
+
+
+def is_governed_reads_active(st, explicit_mode=None):
+    """Return True if governed reads resolution should run for this store and request."""
+    if not isinstance(st, dict):
+        return False
+    if explicit_mode is not None and str(explicit_mode).strip():
+        return True
+    if not _is_v3(st):
+        return False
+    gr = st.get("v3_governed_reads")
+    if isinstance(gr, dict) and gr.get("enabled"):
+        return True
+    pol = st.get("policy") if isinstance(st.get("policy"), dict) else {}
+    if isinstance(pol.get("governed_reads"), dict) and pol["governed_reads"].get("enabled"):
+        return True
+    return False
+
+
+def parse_read_mode(raw_mode, st=None):
+    """Validate and normalize a read_mode string: 'governing', 'head', or 'baseline:<id>'."""
+    if raw_mode is None or not str(raw_mode).strip():
+        return "governing" if is_governed_reads_active(st) else "head"
+    m = str(raw_mode).strip()
+    if m in ("governing", "head"):
+        return m
+    if m.startswith("baseline:"):
+        bid = m[len("baseline:"):].strip()
+        if not bid:
+            raise SotError("[INV-23.invalid_read_mode] baseline read mode requires a baseline ID: 'baseline:<id>'")
+        if st is not None:
+            baselines = st.get("baselines") or {}
+            input_sets = st.get("input_sets") or {}
+            if bid not in baselines and bid not in input_sets:
+                raise SotError(f"[INV-23.unknown_baseline] unknown baseline '{bid}'")
+        return f"baseline:{bid}"
+    raise SotError(f"[INV-23.invalid_read_mode] invalid read_mode '{m}'; expected 'governing', 'head', or 'baseline:<id>'")
+
+
+def _get_baseline_state(st, baseline_id):
+    """Reconstruct immutable read-only replay state at baseline_id (in-memory cached, never writes)."""
+    cache = st.setdefault("_gr_baseline_cache", {})
+    if baseline_id in cache:
+        return cache[baseline_id]
+    all_evts = st.get("events")
+    if not isinstance(all_evts, list):
+        try:
+            all_evts = load_events()
+        except Exception:
+            all_evts = []
+    bs = (st.get("baselines") or {}).get(baseline_id)
+    if isinstance(bs, dict):
+        bseq = bs.get("seq") if bs.get("seq") is not None else bs.get("event_seq")
+        if bseq is not None:
+            sub_evts = [e for e in all_evts if (e.get("seq") or 0) <= int(bseq)]
+            bst = replay(sub_evts)
+            cache[baseline_id] = (bst, bs)
+            return bst, bs
+    # Fallback: input_set frozen baseline
+    iset = (st.get("input_sets") or {}).get(baseline_id)
+    if isinstance(iset, dict):
+        bseq = iset.get("seq") if iset.get("seq") is not None else iset.get("event_seq")
+        if bseq is not None:
+            sub_evts = [e for e in all_evts if (e.get("seq") or 0) <= int(bseq)]
+            bst = replay(sub_evts)
+        else:
+            bst = st
+        cache[baseline_id] = (bst, iset)
+        return bst, iset
+    raise SotError(f"[INV-23.unknown_baseline] unknown baseline '{baseline_id}'")
+
+
+def _collect_inline_causes(st, entity_id, field, ent, base_statuses, base_causes):
+    """Aggregate inline statuses and root-cause pointers for (entity_id, field)."""
+    statuses = set(base_statuses)
+    causes = list(base_causes)
+    ef_key = f"{entity_id}.{field}"
+
+    # 1. Held status
+    if str((ent or {}).get("status") or "").strip().lower() == "held":
+        statuses.add("held")
+        causes.append({"kind": "hold", "id": entity_id, "reason": "entity status is held"})
+    for iss in (st.get("issues") or []):
+        if iss.get("state") == "open" and entity_id in (iss.get("affects") or []) and "hold" in str(iss.get("summary") or "").lower():
+            statuses.add("held")
+            causes.append({"kind": "hold_issue", "id": iss.get("id"), "reason": iss.get("summary") or "open hold issue"})
+
+    # 2. Field provenance provisional / conflicted
+    fp = (ent or {}).get("field_provenance") if isinstance((ent or {}).get("field_provenance"), dict) else {}
+    fmeta = fp.get(field) if isinstance(fp.get(field), dict) else {}
+    basis = str(fmeta.get("basis") or "").strip().lower()
+    if basis in PROVISIONAL_BASES:
+        statuses.add("provisional")
+        causes.append({"kind": "provisional_basis", "id": ef_key, "field": field, "reason": fmeta.get("rationale") or f"basis={basis}"})
+    if fmeta.get("conflicted") or str(fmeta.get("status") or "").lower() == "conflicted":
+        statuses.add("conflicted")
+        causes.append({"kind": "provenance_conflict", "id": ef_key, "field": field, "reason": "conflicting provenance claims"})
+
+    # 3. Provisional propagation (import_debt, missing_input, head-produced calc outputs)
+    try:
+        prov = compute_provisional_status(st)
+        for root in (prov.get("roots") or []):
+            targs = root.get("affected_targets") or []
+            if ef_key in targs or entity_id in targs or root.get("root_entity") == entity_id and (root.get("root_field") in (None, field)):
+                statuses.add("provisional")
+                causes.append({
+                    "kind": root.get("basis") or "provisional",
+                    "id": root.get("root_id") or root.get("root_entity"),
+                    "field": root.get("root_field"),
+                    "reason": root.get("rationale") or "provisional root",
+                })
+    except Exception:
+        pass
+
+    # 4. Suspect / stale bindings targeting this entity
+    try:
+        from .governance import compute_suspect_items
+        for s in (compute_suspect_items(st) or []):
+            if s.get("subject") == entity_id or s.get("entity_id") == entity_id or s.get("id") == entity_id:
+                statuses.add("suspect")
+                causes.append({"kind": "suspect", "id": s.get("id") or entity_id, "reason": s.get("reason") or "suspect item"})
+    except Exception:
+        pass
+
+    # 5. Check if any active binding produced this entity/field from read_mode == 'head'
+    for bid, b in (st.get("bindings") or {}).items():
+        if b.get("retired"):
+            continue
+        if b.get("read_mode") == "head" and (entity_id in (b.get("outputs") or []) or b.get("subject") == entity_id):
+            statuses.add("provisional")
+            causes.append({"kind": "head_read_basis", "id": bid, "reason": "derived from head read mode"})
+
+    # Deduplicate causes by (kind, id, field)
+    seen = set()
+    uniq_causes = []
+    for c in causes:
+        ck = (c.get("kind"), c.get("id"), c.get("field"), c.get("reason"))
+        if ck not in seen:
+            seen.add(ck)
+            uniq_causes.append(c)
+
+    ordered = [s for s in INLINE_STATUS_ORDER if s != "none" and s in statuses]
+    primary = ordered[0] if ordered else "none"
+    return primary, ordered, uniq_causes
+
+
+def _compact_field_result(res):
+    """Shorten provenance in compact mode while NEVER omitting status, statuses, root_causes, or pending_proposals."""
+    out = dict(res)
+    if isinstance(out.get("fact_version"), dict):
+        out["fact_version"] = {
+            "event_id": out["fact_version"].get("event_id"),
+            "seq": out["fact_version"].get("seq"),
+        }
+    if isinstance(out.get("governing_source"), dict):
+        out["governing_source"] = {
+            "kind": out["governing_source"].get("kind"),
+            "id": out["governing_source"].get("id"),
+        }
+    return out
+
+
+def resolve_field(st, entity_id, field, read_mode=None, stage=None, operating_case=None, compact=False, _visited=None):
+    """Resolve a single (entity_id, field) through the shared governed read resolver. Never writes."""
+    mode = parse_read_mode(read_mode, st=st)
+    visited = set(_visited or ())
+    key = (entity_id, field)
+    if key in visited:
+        res = {
+            "entity_id": entity_id,
+            "field": field,
+            "value": None,
+            "unit": None,
+            "read_mode": mode,
+            "fact_version": None,
+            "governing_source": None,
+            "fact_ref": None,
+            "status": "blocked",
+            "statuses": ["blocked"],
+            "root_causes": [{"kind": "fact_ref_cycle", "code": "INV-23.fact_ref_cycle", "id": f"{entity_id}.{field}", "reason": f"cyclic $fact_ref detected at {entity_id}.{field}"}],
+            "pending_proposals": [],
+        }
+        return _compact_field_result(res) if compact else res
+    visited.add(key)
+
+    # Baseline mode: evaluate against immutable baseline replay state
+    if mode.startswith("baseline:"):
+        bid = mode[len("baseline:"):]
+        bst, bmeta = _get_baseline_state(st, bid)
+        ent = (bst.get("entities") or {}).get(entity_id)
+        if not isinstance(ent, dict):
+            res = {
+                "entity_id": entity_id, "field": field, "value": None, "unit": None,
+                "read_mode": mode, "fact_version": None,
+                "governing_source": {"kind": "baseline", "id": bid, "event_id": bmeta.get("event_id"), "seq": bmeta.get("event_seq")},
+                "fact_ref": None, "status": "blocked", "statuses": ["blocked"],
+                "root_causes": [{"kind": "missing_in_baseline", "id": entity_id, "reason": f"entity '{entity_id}' absent in baseline '{bid}'"}],
+                "pending_proposals": [],
+            }
+            return _compact_field_result(res) if compact else res
+        d = ent.get("data") if isinstance(ent.get("data"), dict) else {}
+        raw = d.get(field)
+        bgr = ensure_gr_state(bst)
+        hist = (bgr["field_history"].get(entity_id) or {}).get(field) or []
+        latest = hist[-1] if hist else None
+        fact_ver = {
+            "event_id": latest["event_id"] if latest else bmeta.get("event_id"),
+            "seq": latest["seq"] if latest else bmeta.get("event_seq"),
+            "entity_version": ent.get("version", 1),
+            "stage": latest["stage"] if latest else (stage or "design"),
+            "operating_case": latest["operating_case"] if latest else (operating_case or "normal"),
+        }
+        gov_src = {"kind": "baseline", "id": bid, "event_id": bmeta.get("event_id"), "seq": bmeta.get("event_seq"), "state_hash": bmeta.get("state_hash")}
+        return _finalize_resolved_raw(bst, entity_id, field, ent, raw, mode, fact_ver, gov_src, [], [], [], compact, visited)
+
+    ent = (st.get("entities") or {}).get(entity_id)
+    if not isinstance(ent, dict):
+        res = {
+            "entity_id": entity_id, "field": field, "value": None, "unit": None,
+            "read_mode": mode, "fact_version": None, "governing_source": None,
+            "fact_ref": None, "status": "blocked", "statuses": ["blocked"],
+            "root_causes": [{"kind": "missing_entity", "code": "INV-23.fact_ref_missing", "id": entity_id, "reason": f"entity '{entity_id}' does not exist"}],
+            "pending_proposals": [],
+        }
+        return _compact_field_result(res) if compact else res
+
+    gr = ensure_gr_state(st)
+    d = ent.get("data") if isinstance(ent.get("data"), dict) else {}
+    hist = (gr["field_history"].get(entity_id) or {}).get(field) or []
+    disps = (gr["dispositions"].get(entity_id) or {}).get(field) or {}
+    if stage:
+        hist_f = [h for h in hist if h.get("stage") == stage]
+    else:
+        hist_f = list(hist)
+    if operating_case:
+        hist_f = [h for h in hist_f if h.get("operating_case") == operating_case]
+    active_hist = [h for h in hist_f if h.get("event_id") not in disps]
+
+    # Head mode: newest recorded non-disposed value
+    if mode == "head":
+        latest = active_hist[-1] if active_hist else (hist[-1] if hist else None)
+        raw = latest["raw"] if latest is not None else d.get(field)
+        fact_ver = {
+            "event_id": latest["event_id"] if latest else None,
+            "seq": latest["seq"] if latest else None,
+            "entity_version": latest["entity_version"] if latest else ent.get("version", 1),
+            "stage": latest["stage"] if latest else (stage or "design"),
+            "operating_case": latest["operating_case"] if latest else (operating_case or "normal"),
+        }
+        gov_src = {"kind": "head", "id": latest["event_id"] if latest else entity_id, "event_id": latest["event_id"] if latest else None, "seq": latest["seq"] if latest else None}
+        return _finalize_resolved_raw(st, entity_id, field, ent, raw, mode, fact_ver, gov_src, [], [], [], compact, visited)
+
+    # Governing mode
+    accs = list((gr["acceptances"].get(entity_id) or {}).get(field) or [])
+    if stage:
+        accs = [a for a in accs if a.get("stage") == stage]
+    if operating_case:
+        accs = [a for a in accs if a.get("operating_case") == operating_case]
+
+    # Determine active (non-superseded) acceptances
+    active_accs = []
+    for a in accs:
+        if a.get("supersedes_all_prior", True) and not a.get("parallel_conflict"):
+            active_accs = [a]
+        else:
+            sup = a.get("supersedes_event_id")
+            if sup:
+                active_accs = [x for x in active_accs if x.get("event_id") != sup]
+            active_accs.append(a)
+
+    # Check for conflicting accepted values
+    distinct_hashes = {}
+    for a in active_accs:
+        vh = sha({"value": a.get("value"), "unit": a.get("unit")})
+        distinct_hashes.setdefault(vh, []).append(a)
+    if len(distinct_hashes) > 1:
+        conflict_causes = [
+            {
+                "kind": "conflicting_acceptance",
+                "id": a.get("event_id"),
+                "field": field,
+                "value": a.get("value"),
+                "unit": a.get("unit"),
+                "actor": a.get("actor"),
+                "reason": f"conflicting accepted value {a.get('value')!r} ({a.get('unit') or 'unitless'})",
+            }
+            for a in active_accs
+        ]
+        primary, ordered, causes = _collect_inline_causes(st, entity_id, field, ent, ["conflicted"], conflict_causes)
+        res = {
+            "entity_id": entity_id, "field": field, "value": None, "unit": None,
+            "read_mode": mode, "fact_version": None, "governing_source": None,
+            "fact_ref": None, "status": primary, "statuses": ordered,
+            "root_causes": causes, "pending_proposals": [],
+        }
+        return _compact_field_result(res) if compact else res
+
+    # No accepted value yet -> candidate-only
+    if not active_accs:
+        pending = [
+            {
+                "event_id": h.get("event_id"),
+                "seq": h.get("seq"),
+                "value": copy.deepcopy(h.get("value")),
+                "unit": h.get("unit"),
+                "evidence": copy.deepcopy(h.get("evidence") or []),
+                "proposer": h.get("proposer"),
+                "role": h.get("role"),
+                "status": h.get("status"),
+                "basis": h.get("basis"),
+            }
+            for h in active_hist
+        ]
+        if not pending and field in d:
+            v0, u0 = _extract_val_unit(d[field])
+            pending.append({"event_id": None, "seq": None, "value": copy.deepcopy(v0), "unit": u0, "evidence": [], "proposer": None, "role": None, "status": ent.get("status"), "basis": None})
+        base_causes = [{"kind": "candidate_only", "id": f"{entity_id}.{field}", "field": field, "reason": "no accepted value yet"}]
+        primary, ordered, causes = _collect_inline_causes(st, entity_id, field, ent, ["candidate-only"], base_causes)
+        res = {
+            "entity_id": entity_id, "field": field, "value": None, "unit": None,
+            "read_mode": mode, "fact_version": None, "governing_source": None,
+            "fact_ref": None, "status": primary, "statuses": ordered,
+            "root_causes": causes, "pending_proposals": pending,
+        }
+        return _compact_field_result(res) if compact else res
+
+    # Single governing acceptance
+    gov = active_accs[-1]
+    gov_seq = gov.get("seq") or 0
+    # Collect newer unaccepted, non-disposed proposals after the governing target event
+    target_ev_seq = gov_seq
+    for h in hist_f:
+        if h.get("event_id") == gov.get("target_event_id") and h.get("seq") is not None:
+            target_ev_seq = max(target_ev_seq, h["seq"])
+    pending = []
+    for h in active_hist:
+        if (h.get("seq") or 0) > target_ev_seq and h.get("event_id") != gov.get("target_event_id"):
+            pending.append({
+                "event_id": h.get("event_id"),
+                "seq": h.get("seq"),
+                "value": copy.deepcopy(h.get("value")),
+                "unit": h.get("unit"),
+                "evidence": copy.deepcopy(h.get("evidence") or []),
+                "proposer": h.get("proposer"),
+                "role": h.get("role"),
+                "status": h.get("status"),
+                "basis": h.get("basis"),
+            })
+    fact_ver = {
+        "event_id": gov.get("target_event_id") or gov.get("event_id"),
+        "seq": target_ev_seq,
+        "entity_version": gov.get("entity_version", ent.get("version", 1)),
+        "stage": gov.get("stage") or (stage or "design"),
+        "operating_case": gov.get("operating_case") or (operating_case or "normal"),
+    }
+    gov_src = {
+        "kind": gov.get("kind") or "acceptance",
+        "id": gov.get("baseline_id") or gov.get("event_id"),
+        "event_id": gov.get("event_id"),
+        "seq": gov.get("seq"),
+        "actor": gov.get("actor"),
+        "approved_at": gov.get("approved_at"),
+    }
+    base_statuses = []
+    base_causes = []
+    if gov.get("as_working_basis"):
+        base_statuses.append("provisional")
+        base_causes.append({"kind": "working_basis_assumption", "id": gov.get("event_id"), "field": field, "reason": "human-accepted assumption governing as working basis"})
+    return _finalize_resolved_raw(st, entity_id, field, ent, gov.get("raw", gov.get("value")), mode, fact_ver, gov_src, base_statuses, base_causes, pending, compact, visited)
+
+
+def _finalize_resolved_raw(st, entity_id, field, ent, raw, mode, fact_ver, gov_src, base_statuses, base_causes, pending, compact, visited):
+    fact_ref_ptr = None
+    extra_statuses = list(base_statuses)
+    extra_causes = list(base_causes)
+
+    if is_fact_ref(raw):
+        fr = raw["$fact_ref"]
+        te, tf = fr.get("entity"), fr.get("field")
+        fact_ref_ptr = {"entity": te, "field": tf}
+        if not te or not tf or te not in (st.get("entities") or {}):
+            res = {
+                "entity_id": entity_id, "field": field, "value": None, "unit": None,
+                "read_mode": mode, "fact_version": fact_ver, "governing_source": gov_src,
+                "fact_ref": fact_ref_ptr, "status": "blocked", "statuses": ["blocked"],
+                "root_causes": [{"kind": "fact_ref_missing", "code": "INV-23.fact_ref_missing", "id": f"{te}.{tf}", "reason": f"$fact_ref target '{te}.{tf}' not found"}],
+                "pending_proposals": pending,
+            }
+            return _compact_field_result(res) if compact else res
+        target_res = resolve_field(st, te, tf, read_mode=mode, compact=False, _visited=visited)
+        val = target_res.get("value")
+        unit = target_res.get("unit")
+        extra_statuses.extend(target_res.get("statuses") or [])
+        extra_causes.extend(target_res.get("root_causes") or [])
+        if not pending and target_res.get("pending_proposals"):
+            pending = list(target_res["pending_proposals"])
+    else:
+        val, unit = _extract_val_unit(raw)
+
+    primary, ordered, causes = _collect_inline_causes(st, entity_id, field, ent, extra_statuses, extra_causes)
+    res = {
+        "entity_id": entity_id,
+        "field": field,
+        "value": copy.deepcopy(val),
+        "unit": unit,
+        "read_mode": mode,
+        "fact_version": fact_ver,
+        "governing_source": gov_src,
+        "fact_ref": fact_ref_ptr,
+        "status": primary,
+        "statuses": ordered,
+        "root_causes": causes,
+        "pending_proposals": pending,
+    }
+    return _compact_field_result(res) if compact else res
+
+
+def resolve_entity_read(st, entity_id, read_mode=None, stage=None, operating_case=None, fields=None, compact=False):
+    """Resolve an entire entity through the shared governed read resolver. Never writes."""
+    mode = parse_read_mode(read_mode, st=st)
+    if mode.startswith("baseline:"):
+        bst, _ = _get_baseline_state(st, mode[len("baseline:"):])
+        base_ent = (bst.get("entities") or {}).get(entity_id)
+    else:
+        base_ent = (st.get("entities") or {}).get(entity_id)
+    if not isinstance(base_ent, dict):
+        return None
+
+    ent_out = copy.deepcopy(base_ent)
+    raw_data = base_ent.get("data") if isinstance(base_ent.get("data"), dict) else {}
+    target_fields = [f for f in sorted(raw_data.keys()) if f not in SKIP_HISTORY_FIELDS and (fields is None or f in fields)]
+    # Also include any fields in acceptances/history not currently in raw_data
+    gr = ensure_gr_state(st)
+    for fk in sorted(set((gr["acceptances"].get(entity_id) or {}).keys()) | set((gr["field_history"].get(entity_id) or {}).keys())):
+        if fk not in SKIP_HISTORY_FIELDS and fk not in target_fields and (fields is None or fk in fields):
+            target_fields.append(fk)
+
+    gov_fields = {}
+    resolved_data = dict(raw_data)
+    all_statuses = set()
+    pending_count = 0
+    for fk in target_fields:
+        fr = resolve_field(st, entity_id, fk, read_mode=mode, stage=stage, operating_case=operating_case, compact=compact)
+        gov_fields[fk] = fr
+        all_statuses.update(fr.get("statuses") or [])
+        pending_count += len(fr.get("pending_proposals") or [])
+        if fr["status"] in ("candidate-only", "conflicted", "blocked"):
+            resolved_data[fk] = None
+        elif fr.get("unit") is not None:
+            resolved_data[fk] = {"value": fr["value"], "unit": fr["unit"]}
+        else:
+            resolved_data[fk] = fr["value"]
+
+    ordered = [s for s in INLINE_STATUS_ORDER if s != "none" and s in all_statuses]
+    ent_out["data"] = resolved_data
+    vers = ent_out.get("versions")
+    if isinstance(vers, dict):
+        cv = ent_out.get("version")
+        if cv in vers and isinstance(vers[cv], dict):
+            vers[cv] = dict(vers[cv], data=copy.deepcopy(resolved_data))
+        elif str(cv) in vers and isinstance(vers[str(cv)], dict):
+            vers[str(cv)] = dict(vers[str(cv)], data=copy.deepcopy(resolved_data))
+    ent_out["read_mode"] = mode
+    ent_out["governed_fields"] = gov_fields
+    ent_out["inline_status"] = ordered[0] if ordered else "none"
+    ent_out["inline_statuses"] = ordered
+    ent_out["pending_proposals_count"] = pending_count
+    return ent_out
+
+
+def resolve_consumer_class(st, consumer_id, consumer_kind=None):
+    """Return 'display_only' or 'judgement' for a consumer (stored -> policy default -> built-in default -> judgement)."""
+    gr = ensure_gr_state(st)
+    stored = (gr.get("consumers") or {}).get(consumer_id)
+    if isinstance(stored, dict) and stored.get("consumer_class") in ("display_only", "judgement"):
+        return stored["consumer_class"]
+    pol = st.get("policy") if isinstance(st.get("policy"), dict) else {}
+    pol_defs = ((pol.get("governed_reads") or {}).get("consumer_defaults")) if isinstance(pol.get("governed_reads"), dict) else {}
+    if consumer_kind:
+        if isinstance(pol_defs, dict) and consumer_kind in pol_defs:
+            return str(pol_defs[consumer_kind]).strip().lower()
+        if consumer_kind in DEFAULT_CONSUMER_DEFAULTS:
+            return DEFAULT_CONSUMER_DEFAULTS[consumer_kind]
+    return "judgement"
+
+
+def resolve_display_item(st, view_id, item_key, entity_id, field, read_mode=None, unit=None, fmt=None, compact=False):
+    """Resolve a display_only item via the shared read resolver with unit conversion and changed-since-last-issue marking."""
+    res = resolve_field(st, entity_id, field, read_mode=read_mode, compact=compact)
+    val = res.get("value")
+    u = res.get("unit")
+    if unit and val is not None and u and str(u) != str(unit):
+        try:
+            conv = convert_quantity({"value": val, "unit": u}, str(unit), unit_table=build_unit_table(st))
+            val, u = conv["value"], conv["unit"]
+        except Exception:
+            pass
+    formatted = (fmt.format(val) if (fmt and val is not None) else None)
+
+    gr = ensure_gr_state(st)
+    revs = (gr.get("issued_revisions") or {}).get(view_id) or []
+    changed = False
+    prev_val = None
+    prev_unit = None
+    last_rev = None
+    if revs:
+        last = revs[-1]
+        last_rev = last.get("revision")
+        pinned = (last.get("pinned_items") or {}).get(item_key) or (last.get("pinned_items") or {}).get(f"{entity_id}.{field}")
+        if isinstance(pinned, dict):
+            prev_val = pinned.get("value")
+            prev_unit = pinned.get("unit")
+            if sha({"v": prev_val, "u": prev_unit}) != sha({"v": res.get("value"), "u": res.get("unit")}):
+                changed = True
+
+    return {
+        "view_id": view_id,
+        "item_key": item_key,
+        "consumer_class": resolve_consumer_class(st, f"{view_id}:{item_key}", consumer_kind="callout"),
+        "entity_id": entity_id,
+        "field": field,
+        "value": val,
+        "unit": u,
+        "formatted": formatted,
+        "read_mode": res["read_mode"],
+        "fact_version": res["fact_version"],
+        "governing_source": res["governing_source"],
+        "fact_ref": res["fact_ref"],
+        "status": res["status"],
+        "statuses": res["statuses"],
+        "root_causes": res["root_causes"],
+        "pending_proposals": res["pending_proposals"],
+        "changed_since_last_issue": changed,
+        "previous_issued_value": prev_val,
+        "previous_issued_unit": prev_unit,
+        "last_issued_revision": last_rev,
+    }
+
+
+def get_issued_revision(st, view_id, revision=None):
+    """Return a pinned issued revision snapshot for view_id (latest if revision is None)."""
+    gr = ensure_gr_state(st)
+    revs = (gr.get("issued_revisions") or {}).get(view_id) or []
+    if not revs:
+        return None
+    if revision is None:
+        return copy.deepcopy(revs[-1])
+    for r in reversed(revs):
+        if r.get("revision") == revision or r.get("event_id") == revision:
+            return copy.deepcopy(r)
+    return None
+
+
+def resolve_store_state_for_mode(st, read_mode=None):
+    """Return a read-only projected state whose entities['*']['data'] reflect read_mode via the shared resolver.
+
+    Used by calculators, spatial checks, context packs, bulk queries, and views so every consumer shares ONE read path.
+    """
+    if not is_governed_reads_active(st, explicit_mode=read_mode):
+        return st
+    mode = parse_read_mode(read_mode, st=st)
+    if mode.startswith("baseline:"):
+        bst, _ = _get_baseline_state(st, mode[len("baseline:"):])
+        base = bst
+    else:
+        base = st
+    proj = dict(base)
+    proj_ents = {}
+    for eid in sorted((base.get("entities") or {}).keys()):
+        proj_ents[eid] = resolve_entity_read(st, eid, read_mode=mode)
+    proj["entities"] = proj_ents
+    proj["_read_mode"] = mode
+    return proj
+
+
+def governed_binding_suspect_items(st):
+    """Return suspect items for active judgement bindings whose governing input changed after the binding's last run."""
+    if not is_governed_reads_active(st):
+        return []
+    gr = ensure_gr_state(st)
+    accs = gr.get("acceptances") or {}
+    items = []
+    for bid, b in sorted((st.get("bindings") or {}).items()):
+        if not isinstance(b, dict) or b.get("retired"):
+            continue
+        if resolve_consumer_class(st, bid, consumer_kind="calc_binding") != "judgement":
+            continue
+        b_seq = b.get("last_seq") or 0
+        if not b_seq:
+            hist = b.get("history") or []
+            if hist:
+                try:
+                    b_seq = int(str(hist[-1]).split("-")[-1])
+                except Exception:
+                    b_seq = 0
+        # Collect entity IDs referenced by binding inputs
+        inp_eids = set()
+        for sel in (b.get("inputs") or []):
+            s = sel.get("selector") if isinstance(sel, dict) else str(sel)
+            if not s or s == "*":
+                inp_eids.update(accs.keys())
+            else:
+                base_id = s.split(":", 1)[0].split(".", 2)
+                if len(base_id) >= 2 and f"{base_id[0]}.{base_id[1]}" in accs:
+                    inp_eids.add(f"{base_id[0]}.{base_id[1]}")
+                elif s in accs:
+                    inp_eids.add(s)
+        changed = []
+        for eid in sorted(inp_eids):
+            for fk, alist in sorted((accs.get(eid) or {}).items()):
+                for a in alist:
+                    if (a.get("seq") or 0) > b_seq:
+                        changed.append(f"{eid}.{fk}@{a.get('event_id')}")
+        if changed:
+            items.append({
+                "id": bid,
+                "kind": "binding",
+                "subject": bid,
+                "reason": f"governing input changed after binding pinned version: {', '.join(changed[:4])}",
+                "changed_inputs": changed,
+                "read_mode": b.get("read_mode") or "governing",
+            })
+    return items

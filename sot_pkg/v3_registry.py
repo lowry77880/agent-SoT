@@ -42,7 +42,7 @@ V3_EVENT_TYPES = (
     "spatial.route_confirmed",
     "spatial.zone_defined",
     "spatial.check_recorded",
-    "spatial.migrated",
+    "spatial.migrated", "fact.accepted", "fact.proposal_disposed", "consumer.classified", "view.issued", "governed_reads.migrated",
 )
 
 V3_ENTITY_KINDS = (
@@ -104,7 +104,7 @@ V3_STORE_SCOPED_EVENTS = frozenset({
     "spatial.route_confirmed",
     "spatial.zone_defined",
     "spatial.check_recorded",
-    "spatial.migrated",
+    "spatial.migrated", "fact.accepted", "fact.proposal_disposed", "consumer.classified", "view.issued", "governed_reads.migrated",
 })
 
 V3_DEFAULT_LAYERS = [
@@ -176,6 +176,11 @@ def extend_v3_authority_table(tbl, make_rule, all_scopes):
     tbl[("spatial.zone_defined", "store")] = make_rule(principal="any")
     tbl[("spatial.check_recorded", "store")] = make_rule(principal="any")
     tbl[("spatial.migrated", "store")] = make_rule(principal="any")
+    tbl[("fact.accepted", "store")] = make_rule(principal="token_bound_human")
+    tbl[("fact.proposal_disposed", "store")] = make_rule(principal="any")
+    tbl[("consumer.classified", "store")] = make_rule(principal="any")
+    tbl[("view.issued", "store")] = make_rule(principal="token_bound_human")
+    tbl[("governed_reads.migrated", "store")] = make_rule(principal="any")
     for kind in all_scopes:
         tbl[("requirement.agreed", kind)] = make_rule(principal="token_bound_human")
         tbl[("requirement.deleted", kind)] = make_rule(principal="token_bound_human")
@@ -592,6 +597,8 @@ def apply_v3_event(st, ev):
     if t and t.startswith("spatial."):
         from .spatial_v3 import apply_spatial_event
         return apply_spatial_event(st, ev)
+    if t in ("fact.accepted", "fact.proposal_disposed", "consumer.classified", "view.issued", "governed_reads.migrated"):
+        return True
     return False
 
 

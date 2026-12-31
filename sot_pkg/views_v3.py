@@ -229,7 +229,8 @@ def _fmt_qty(val):
     return str(val)
 
 
-def render_requirements_spec(st, view_id="view.req_spec", baseline_id=None, fmt="markdown", mdoc=None):
+def render_requirements_spec(st, view_id="view.req_spec", baseline_id=None, fmt="markdown", mdoc=None, read_mode=None):
+    from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(st, read_mode=read_mode)
     """Render a stamped Requirements Specification from store state."""
     stamp = build_stamp(st, view_id, "requirements_spec", baseline_id=baseline_id, mdoc=mdoc)
     ents = st.get("entities") or {}
@@ -272,7 +273,8 @@ def render_requirements_spec(st, view_id="view.req_spec", baseline_id=None, fmt=
     return "\n".join(lines), payload
 
 
-def render_traceability_matrix(st, view_id="view.rtm", baseline_id=None, fmt="markdown", mdoc=None):
+def render_traceability_matrix(st, view_id="view.rtm", baseline_id=None, fmt="markdown", mdoc=None, read_mode=None):
+    from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(st, read_mode=read_mode)
     """Render a stamped Requirements Traceability Matrix (RTM) from store state."""
     stamp = build_stamp(st, view_id, "traceability_matrix", baseline_id=baseline_id, mdoc=mdoc)
     ents = st.get("entities") or {}
@@ -336,7 +338,8 @@ def render_traceability_matrix(st, view_id="view.rtm", baseline_id=None, fmt="ma
     return "\n".join(lines), payload
 
 
-def render_equipment_datasheet(st, entity_id, view_id=None, baseline_id=None, fmt="markdown", mdoc=None):
+def render_equipment_datasheet(st, entity_id, view_id=None, baseline_id=None, fmt="markdown", mdoc=None, read_mode=None):
+    from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(st, read_mode=read_mode)
     """Render a stamped Equipment Datasheet resolving $fact_ref values and reporting provisional status."""
     ents = st.get("entities") or {}
     ent = ents.get(entity_id)
@@ -576,7 +579,8 @@ def check_anti_hoarding(ev):
         check_file_not_generated_view(art.get("uri"), subject=sid)
 
 
-def render_geometry_layout(st, kind=None, view_id=None, baseline_id=None, milestone_label=None, fmt="markdown", mdoc=None):
+def render_geometry_layout(st, kind=None, view_id=None, baseline_id=None, milestone_label=None, fmt="markdown", mdoc=None, read_mode=None):
+    from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(st, read_mode=read_mode)
     """Render a stamped store-owned Geometry & Plot-Plan Layout table for any entity kind with geometry_3d."""
     vid = view_id or "view.geometry_layout"
     stamp = build_stamp(st, vid, "geometry_layout", baseline_id=baseline_id, milestone_label=milestone_label, mdoc=mdoc)

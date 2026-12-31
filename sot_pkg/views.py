@@ -434,8 +434,8 @@ def render_json(st, view_id, renderer, snap, vs, full=False):
     base["bindings"] = [_binding_brief(st, b) for b in sorted(active_bs, key=lambda x: x["id"])]
     return base
 
-
-def render(st, view_id, set_id=None, fmt=None, full=False):
+def render(st, view_id, set_id=None, fmt=None, full=False, read_mode=None):
+    from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(st, read_mode=read_mode)
     avail = available_renderers()
     vs = st["views"].get(view_id)
     if vs:

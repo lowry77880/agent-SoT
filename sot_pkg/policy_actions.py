@@ -67,6 +67,11 @@ EVENT_POLICY_ACTIONS = {
     "spatial.zone_defined": "assert",
     "spatial.check_recorded": "assert",
     "spatial.migrated": "assert",
+    "fact.accepted": "approve",
+    "fact.proposal_disposed": "assert",
+    "consumer.classified": "assert",
+    "view.issued": "approve",
+    "governed_reads.migrated": "approve",
     "milestone.labeled": "baseline",
 
     # Sources, requirements, facts, and baselines
@@ -173,6 +178,11 @@ ANY_PRINCIPAL_REASONS = {
     "spatial.zone_defined": "Defines or updates a spatial reserved_zone (maintenance, lifting, access, hazardous_area).",
     "spatial.check_recorded": "Records deterministic spatial check results pinned to feature, frame, and policy versions.",
     "spatial.migrated": "Records opt-in migration of legacy v3 geometry (converted or linked as import_debt).",
+    "fact.accepted": "Accepts a specific entity field value as governing for governed reads (INV-23).",
+    "fact.proposal_disposed": "Marks a pending field proposal refused, rejected, withdrawn, or superseded.",
+    "consumer.classified": "Classifies a consumer as display_only or judgement (INV-23).",
+    "view.issued": "Issues a pinned revision of a view or deliverable and resets changed-since-last-issue.",
+    "governed_reads.migrated": "Opts a v3 store into governed reads using only real version-pinned approvals/baselines.",
 }
 
 _KIND_DEFAULTS = {
@@ -223,6 +233,11 @@ _KIND_DEFAULTS = {
     "spatial.zone_defined": "reserved_zone",
     "spatial.check_recorded": "project",
     "spatial.migrated": "equipment",
+    "fact.accepted": "store",
+    "fact.proposal_disposed": "store",
+    "consumer.classified": "store",
+    "view.issued": "store",
+    "governed_reads.migrated": "store",
 }
 
 _PID_KINDS = frozenset({"equipment", "line_spec", "process_line", "valve", "instrument", "control_loop"})

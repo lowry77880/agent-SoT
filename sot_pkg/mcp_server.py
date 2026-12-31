@@ -61,7 +61,7 @@ def _tool_args_to_argv(name, args):
         _add_opt(argv, "--input-set", a.get("input_set"))
         _add_opt(argv, "--role", a.get("role"))
         _add_opt(argv, "--purpose", a.get("purpose"))
-        _add_opt(argv, "--normalized", bool(a.get("normalized", False))); _add_opt(argv, "--as-of", a.get("as_of")); _add_opt(argv, "--effective-at", a.get("effective_at")); _add_opt(argv, "--stage", a.get("stage"))
+        _add_opt(argv, "--normalized", bool(a.get("normalized", False))); _add_opt(argv, "--as-of", a.get("as_of")); _add_opt(argv, "--effective-at", a.get("effective_at")); _add_opt(argv, "--stage", a.get("stage")); _add_opt(argv, "--read-mode", a.get("read_mode")); _add_opt(argv, "--compact", bool(a.get("compact", False)))
     elif name == "query":
         _add_opt(argv, "--kind", a.get("kind"))
         _add_opt(argv, "--input-set", a.get("input_set"))
@@ -73,7 +73,7 @@ def _tool_args_to_argv(name, args):
             f = a["fields"]
             _add_opt(argv, "--fields", ",".join(f) if isinstance(f, list) else str(f))
         _add_opt(argv, "--role", a.get("role"))
-        _add_opt(argv, "--purpose", a.get("purpose"))
+        _add_opt(argv, "--purpose", a.get("purpose")); _add_opt(argv, "--read-mode", a.get("read_mode"))
         _add_opt(argv, "--json", bool(a.get("json", True)))
     elif name == "propose":
         _add_opt(argv, "--type", a.get("type"))

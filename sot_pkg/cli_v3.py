@@ -16,6 +16,7 @@ from .cli_pid import SLICE2_VERB_SUBS, build_slice2_subparser, register_pid_subp
 from .cli_phase3 import PHASE3_VERB_SUBS, build_phase3_subparser, register_phase3_subparsers
 from .cli_phase4 import PHASE4_VERB_SUBS, build_phase4_subparser, register_phase4_subparsers
 from .cli_phase5 import PHASE5_VERB_SUBS, build_phase5_subparser, register_phase5_subparsers
+from .cli_governed_reads import GOVERNED_READS_VERB_SUBS, build_governed_reads_subparser, register_governed_reads_subparsers
 from .pid_render import render_instrument_index, render_line_list
 from .views_v3 import (
     resolve_view_state,
@@ -432,6 +433,7 @@ def register_v3_subparsers(sp):
     register_phase3_subparsers(sp)
     register_phase4_subparsers(sp)
     register_phase5_subparsers(sp)
+    register_governed_reads_subparsers(sp)
 
 
 def _strip_global_opts(argv):
@@ -468,7 +470,7 @@ def maybe_dispatch_v3(argv):
         ("source", "register"), ("source", "diff"), ("source", "disposition"),
         ("source", "disposition-change"),
         ("view", "render-v3"), ("view", "verify-stamp"), ("baseline", "sign"),
-    ) + SLICE2_VERB_SUBS + PHASE3_VERB_SUBS + PHASE4_VERB_SUBS + PHASE5_VERB_SUBS:
+    ) + SLICE2_VERB_SUBS + PHASE3_VERB_SUBS + PHASE4_VERB_SUBS + PHASE5_VERB_SUBS + GOVERNED_READS_VERB_SUBS:
         return None
 
     ap = argparse.ArgumentParser(prog=f"sot.py {verb} {sub}")
@@ -480,6 +482,8 @@ def maybe_dispatch_v3(argv):
         ap, fn = build_phase4_subparser(key)
     elif key in PHASE5_VERB_SUBS:
         ap, fn = build_phase5_subparser(key)
+    elif key in GOVERNED_READS_VERB_SUBS:
+        ap, fn = build_governed_reads_subparser(key)
     elif key == ("source", "register"):
         ap.add_argument("doc_id")
         ap.add_argument("--file", required=True)

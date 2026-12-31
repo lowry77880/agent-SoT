@@ -41,7 +41,7 @@ from .mcp_server import _err, _snapshot_tracker, check_external_updates, handle_
 
 __all__ = ["READ_ONLY_TOOLS", "make_http_server", "serve_http", "parse_http_addr"]
 
-READ_ONLY_TOOLS = frozenset({"discover", "delta", "read", "query", "compare", "view", "validate", "check-stale",
+READ_ONLY_TOOLS = frozenset({"discover", "delta", "read", "query", "compare", "view", "validate", "check-stale", "governed_resolve", "governed_display_item", "governed_show_issued",
                              "export-delta", "lineage", "schema", "simulate", "recompute", "propose"})
 _PATH_ARGS = ("out", "output", "path", "dest", "dest_dir")
 
