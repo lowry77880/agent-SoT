@@ -1,8 +1,8 @@
 # Round 2 Controlled Evaluation Harness: Evolving State, Ruled-Out Options, Concurrency & Handover
 
-**Result:** All four runs scored 60/60. The round is inconclusive, and the original docs-arm cost logs are invalid. See the [analysis](../analysis-round2.md). The logging changes below apply to new sandboxes.
+**Result:** All four runs scored 60/60. The round is inconclusive, and the original docs-arm cost logs are invalid. See the archived analysis in the separate development repository. The logging changes below apply to new sandboxes.
 
-Implements the [Round 2 design](../round2-design.md) against `agent-SoT` main (`c396d15+`, including P4-1..P4-5 and CLI read ergonomics fixes).
+Implements the Round 2 design (kept in the separate development repository) against `agent-SoT` main (`c396d15+`, including P4-1..P4-5 and CLI read ergonomics fixes).
 
 - **30 known-answer questions** (`questions.json`, answer-free, tag/alias-based with zero entity IDs or document names) across 5 categories (6 each):
   - `revisions_superseded` (`Q01`–`Q06`): multi-revision history, late-arriving superseded docs, unapproved candidates, reverted values, unapproved items.
@@ -41,7 +41,7 @@ New sandboxes check filesystem access times before and after each logged command
 {"runs": {"arm-b-run1": [{"path": "docs/example.txt", "bytes": 1234}]}}
 ```
 
-This check does not prevent an agent from altering files inside its own sandbox. The [round 3 design](../round3-design.md) requires logging outside the participant's reach.
+This check does not prevent an agent from altering files inside its own sandbox. The round 3 design (kept in the separate development repository) requires logging outside the participant's reach.
 
 To reproduce scoring of the original round 2 runs (requires the original sandboxes and unblinding map):
 

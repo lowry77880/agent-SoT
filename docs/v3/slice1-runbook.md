@@ -1,18 +1,18 @@
-# agent-SoT v3 Slice 1 Runbook (UC-02, UC-03, UC-05)
+# agent-SoT v3 Slice 1 Runbook
 
-This runbook documents the exact commands for operating **agent-SoT v3 Slice 1** (physical engineering Design-Basis Rev A ingestion, Rev A → Rev B clause-level diffing, fact-once governance, provisional propagation, and stamped generated views). It is designed so an independent outside scorer can run the Rev B evaluation pipeline in a single command against the real Rev B PDF.
+This runbook documents the exact commands for operating **agent-SoT v3 Slice 1** (physical engineering Design-Basis Rev A ingestion, Rev A → Rev B clause-level diffing, fact-once governance, provisional propagation, and stamped generated views). Run the commands from the repository root. The sample uses the small synthetic documents in [`fixtures/v3/toy`](../../fixtures/v3/toy).
 
-> **Prerequisites:** Python 3.10–3.13 (standard library only) and `pdftotext` (from `poppler-utils`) on `PATH`.
+> **Prerequisites:** Python 3.10–3.13 (standard library only). `pdftotext` (from `poppler-utils`) is needed only for PDF inputs.
 
 ---
 
-## 1. Rev A Registration & Extraction (UC-02)
+## 1. Rev A Registration & Extraction
 
-### Build the One Earth Energy Rev A store (`OSTI 3022392`)
+### Build a synthetic toy store
 ```bash
-python3 fixtures/v3/one-earth/extract_oee_rev_a.py
+python3 fixtures/v3/toy/build_toy_store.py --store /tmp/agent-sot-toy
 ```
-This initializes `fixtures/v3/one-earth/store` with `schema_version: "3.0"` / `v3_enabled: true`, registers `fixtures/v3/one-earth/rev-a/one-earth-pdb-rev-a.pdf` (`document.oee-pdb`, `Rev A`) with its SHA-256 digest and `evidence.oee-pdb.rev-a`, extracts 35 normative requirements with verbatim `clause_pointer` (`section`, `page`, `line_start..end`, `quote`, `quote_sha256`), and opens 4 `clarification_query` items (including `cq.oee.water-content-ppmv-discrepancy` for the `633 ppmv` vs `663 ppmv` discrepancy).
+This creates a fresh v3 store, registers the synthetic Rev A document, records seven requirements with verbatim clause pointers, and opens a clarification query for two conflicting pressure values. The script refuses to overwrite an existing directory. In the commands below, replace `<store>` with `/tmp/agent-sot-toy` and `<doc_id>` with `document.toy-coverage` unless you are using your own store.
 
 ### Register any controlled source document revision
 ```bash
@@ -25,7 +25,7 @@ python3 sot.py --root <store> source register <doc_id> \
 
 ### Section-by-section Extraction Coverage Report
 ```bash
-python3 sot.py --root fixtures/v3/one-earth/store req coverage document.oee-pdb "Rev A"
+python3 sot.py --root <store> req coverage <doc_id> "Rev A"
 ```
 Lists every section and table, extracted requirement count, clarification query count, and explicitly flags every undispositioned zero-requirement section.
 
@@ -34,8 +34,8 @@ Lists every section and table, extracted requirement count, clarification query 
 # Disposition a non-normative zero-requirement section (token-bound human required)
 python3 sot.py --root <store> \
   --principals-file <store>/principals.json --principal-token <owner_token> \
-  source disposition <doc_id> --rev "Rev A" --section "DISCLAIMER" \
-  --disposition non_normative_section --role admin --rationale "Standard DOE disclaimer"
+  source disposition <doc_id> --rev "Rev A" --section "5 Notes" \
+  --disposition non_normative_section --role admin --rationale "Introductory or explanatory notes"
 
 # Agree a requirement (token-bound human ONLY; agents are denied with FR-33)
 python3 sot.py --root <store> \
@@ -50,20 +50,20 @@ python3 sot.py --root <store> \
 
 ---
 
-## 2. Single-Command Rev A → Rev B Clause Diff Pipeline (UC-03)
+## 2. Single-Command Rev A → Rev B Clause Diff Pipeline
 
-To evaluate a real Rev B PDF against an existing Rev A store:
+To compare the synthetic Rev B document with the toy store created above:
 
 ```bash
-# Step 1: Register the Rev B PDF on the existing controlled source document
-python3 sot.py --root <store> source register document.oee-pdb \
-  --file <path/to/one-earth-pdb-rev-b.pdf> \
+# Step 1: Register the Rev B document on the existing controlled source document
+python3 sot.py --root /tmp/agent-sot-toy source register document.toy-coverage \
+  --file fixtures/v3/toy/coverage/coverage-rev-b.txt \
   --rev "Rev B" \
   --role contributor \
-  --rationale "Register client Design Basis Rev B"
+  --rationale "Register synthetic toy Design Basis Rev B"
 
 # Step 2: Run the clause-by-clause diff (single command; --record commits flags & selective proof suspects)
-python3 sot.py --root <store> source diff document.oee-pdb \
+python3 sot.py --root /tmp/agent-sot-toy source diff document.toy-coverage \
   --from "Rev A" --to "Rev B" \
   --record --role contributor
 ```
@@ -155,7 +155,7 @@ python3 sot.py --root <store> fact merge \
 
 ---
 
-## 4. Provisional Propagation Status (UC-05 / INV-14)
+## 4. Provisional Propagation Status (INV-14)
 
 ```bash
 python3 sot.py --root <store> provisional status
@@ -191,5 +191,7 @@ python3 sot.py --root <store> view verify-stamp projections/req-spec-b0.md
 ## 6. Store Validation
 
 ```bash
-python3 sot.py --root fixtures/v3/one-earth/store validate --strict --json
+python3 sot.py --root <store> validate --strict --json
 ```
+
+Scenario-level test material and detailed evaluation reports are kept in a separate development repository.

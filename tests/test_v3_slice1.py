@@ -1,4 +1,4 @@
-"""agent-SoT v3 Slice 1 tests: UC-02, UC-03, UC-05, Fact-Once (INV-02), Stamped Views & Round-Trip."""
+"""agent-SoT v3 Slice 1 tests: source registration, revision diffing, provisional propagation, Fact-Once (INV-02), Stamped Views & Round-Trip."""
 import json
 import os
 import shutil
@@ -12,7 +12,6 @@ ROOT = Path(__file__).resolve().parent.parent
 SOT = str(ROOT / "sot.py")
 TOY_REV_A = ROOT / "fixtures" / "v3" / "toy" / "rev-a" / "toy-pdb-rev-a.txt"
 TOY_REV_B = ROOT / "fixtures" / "v3" / "toy" / "rev-b" / "toy-pdb-rev-b.txt"
-OEE_STORE = ROOT / "fixtures" / "v3" / "one-earth" / "store"
 
 import sot  # noqa: E402
 from sot_pkg.commit_gate import commit_events_locked  # noqa: E402
@@ -75,29 +74,40 @@ class TestUC02DesignBasisRevA(unittest.TestCase):
     def tearDown(self):
         clear_principal_context()
 
-    def test_one_earth_rev_a_store_and_coverage(self):
-        """Real One Earth Energy Rev A store passes strict validation, coverage, and raises 633 vs 663 ppmv query."""
-        r_val = run_cli(OEE_STORE, "validate", "--strict", "--json")
-        self.assertEqual(r_val.returncode, 0, r_val.stdout + r_val.stderr)
-        val = json.loads(r_val.stdout)
-        self.assertTrue(val["ok"])
-        self.assertEqual(val["errors"], [])
+    def test_toy_rev_a_store_and_coverage(self):
+        """Synthetic toy store passes strict validation, coverage, and raises a conflicting-values query."""
+        import importlib.util
+        path = ROOT / "fixtures" / "v3" / "toy" / "build_toy_store.py"
+        spec = importlib.util.spec_from_file_location("build_toy_store", path)
+        builder = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(builder)
+        with tempfile.TemporaryDirectory() as td:
+            store = Path(td) / "toy-store"
+            builder.build(store)
+            r_val = run_cli(store, "validate", "--strict", "--json")
+            self.assertEqual(r_val.returncode, 0, r_val.stdout + r_val.stderr)
+            val = json.loads(r_val.stdout)
+            self.assertTrue(val["ok"])
+            self.assertEqual(val["errors"], [])
 
-        r_cov = run_cli(OEE_STORE, "req", "coverage", "document.oee-pdb", "Rev A")
-        self.assertEqual(r_cov.returncode, 0, r_cov.stdout + r_cov.stderr)
-        cov = json.loads(r_cov.stdout)
-        self.assertEqual(cov["total_requirements"], 35)
-        self.assertEqual(cov["total_clarification_queries"], 4)
-        self.assertIn("DISCLAIMER", cov["undispositioned_zero_req_sections"])
+            r_cov = run_cli(store, "req", "coverage", "document.toy-coverage", "Rev A")
+            self.assertEqual(r_cov.returncode, 0, r_cov.stdout + r_cov.stderr)
+            cov = json.loads(r_cov.stdout)
+            self.assertEqual(cov["total_requirements"], 7)
+            self.assertEqual(cov["total_clarification_queries"], 1)
+            self.assertIn("5 Notes", cov["undispositioned_zero_req_sections"])
 
-        # Verify 633 vs 663 ppmv clarification query is tracked
-        set_root(str(OEE_STORE))
-        st = cached_state()
-        cq = st["entities"].get("cq.oee.water-content-ppmv-discrepancy")
-        self.assertIsNotNone(cq)
-        self.assertEqual(cq["data"]["status"], "open")
-        self.assertIn("633 ppmv", cq["data"]["question"])
-        self.assertIn("663 ppmv", cq["data"]["question"])
+            set_root(str(store))
+            st = cached_state()
+            for entity in st["entities"].values():
+                cp = entity.get("data", {}).get("clause_pointer")
+                if isinstance(cp, dict):
+                    self.assertEqual(cp["quote_sha256"], sha256_text(cp["quote"]))
+            cq = st["entities"].get("cq.toy.pressure-discrepancy")
+            self.assertIsNotNone(cq)
+            self.assertEqual(cq["data"]["status"], "open")
+            self.assertIn("40 psig", cq["data"]["question"])
+            self.assertIn("45 psig", cq["data"]["question"])
 
     def test_requirement_quality_and_clause_pointer_gates_enforced(self):
         """Real commit gate enforces INV-11 quality checks and INV-13 quote_sha256 / source resolution."""
@@ -672,7 +682,7 @@ class TestUC05ProvisionalAndVendorData(unittest.TestCase):
                         },
                         "field_provenance": {
                             "motor_power": {"basis": "assumed", "rationale": "Vendor datasheet not yet received"},
-                            "design_pressure": {"basis": "cited", "sources": ["oee-pdb-rev-a"]},
+                            "design_pressure": {"basis": "cited", "sources": ["toy-pdb-rev-a"]},
                         },
                     },
                 },

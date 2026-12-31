@@ -1,8 +1,10 @@
-> **Status: SLICE 1 IMPLEMENTED (`v3/slice1`)** — Slice 1 (UC-02, UC-03, UC-05) is implemented and verified on branch `v3/slice1` (`docs/v3/slice1-runbook.md`); Phases 2–5 remain design specification.
+> **Status: SLICE 1 IMPLEMENTED (`v3/slice1`)** — Slice 1 (design-basis ingestion, revision comparison, and assumption replacement) is implemented and verified on branch `v3/slice1` (`docs/v3/slice1-runbook.md`); Phases 2–5 remain design specification.
 
 # agent-SoT v3 Specification
 
 **Scope:** Open-source, agent-operated Source of Truth (data architecture) for physical engineering projects, from initial concept evaluation through plant closure and abandonment.
+
+Scenario-level test material and detailed evaluation reports are kept in a separate development repository.
 
 **Baseline reference:** `agent-SoT v2.0.0` (`main` at commit `dfb1668`, frozen 2026-12-30). Every "reused" or "extended" claim below is grounded in the v2.0.0 schemas (`schemas/*.schema.json`), core package (`sot_pkg/`), and architecture docs (`ARCHITECTURE.md`, `docs/paper.md`, `docs/known-gaps.md`, `docs/security/KNOWN-ISSUES.md`).
 
@@ -212,11 +214,11 @@ The project's agents settled these decisions on 2026-12-30, informed by a discus
 | Topic | Decision | Where Specified |
 |---|---|---|
 | **Mechanism vs. policy** | Store supplies mechanism; project procedures (approval matrices, escalation rules, revision labels) are ingested as versioned project data enforced by the gate, mutable only via `policy.updated` SoD, with clearly marked default templates. | Overview, `INV-17`, §3.2, §3.5, §3.8 |
-| **Q1 — Duplicate-fact keys** | Registered, extensible list of property classes; also flag any unregistered value referenced by >= 2 records; store-wide collision audit + gated merge (`fact.merged`) recording who merged what. | §3.1, `INV-02`, `UC-10` |
-| **Q2 — Deviation authority** | Never hard-coded; driven by project approval matrix keyed by deviation type, phase, authority level, discipline, and value thresholds, with a default source-owner fallback template. | §3.8, `INV-12`, `UC-11` |
-| **Q3 — Provisional work & blocking** | Work proceeds until truly blocked; placeholders, assumptions, and open `import_debt` mark values `provisional` and propagate downstream with root-item pointers; graph-computed blast radius drives root-cause tickets and escalation; handover requires zero provisional items unless project policy explicitly accepts them. | §3.5, `INV-14`, `UC-14` |
-| **Q4 — Revisions & access tracking** | No per-change revision numbers (event log holds history); project-defined milestone labels only; extend v2 HTTP audit log with per-principal view access tracking for "changes since I last viewed" grouped by cause. | §3.2, §3.6, `INV-03`, `INV-05`, `UC-07` |
-| **Q5 — First slice** | Slice 1 confirmed as `UC-02`, `UC-03`, `UC-05` (kept simple); Slice 2 = P&ID connectivity (`UC-07`, `UC-08`) + since-last-viewed change view; broader multi-use-case test follows once v3 matures. | §7, `use-cases.md` |
+| **Q1 — Duplicate-fact keys** | Registered, extensible list of property classes; also flag any unregistered value referenced by >= 2 records; store-wide collision audit + gated merge (`fact.merged`) recording who merged what. | §3.1, `INV-02` |
+| **Q2 — Deviation authority** | Never hard-coded; driven by project approval matrix keyed by deviation type, phase, authority level, discipline, and value thresholds, with a default source-owner fallback template. | §3.8, `INV-12` |
+| **Q3 — Provisional work & blocking** | Work proceeds until truly blocked; placeholders, assumptions, and open `import_debt` mark values `provisional` and propagate downstream with root-item pointers; graph-computed blast radius drives root-cause tickets and escalation; handover requires zero provisional items unless project policy explicitly accepts them. | §3.5, `INV-14` |
+| **Q4 — Revisions & access tracking** | No per-change revision numbers (event log holds history); project-defined milestone labels only; extend v2 HTTP audit log with per-principal view access tracking for "changes since I last viewed" grouped by cause. | §3.2, §3.6, `INV-03`, `INV-05` |
+| **Q5 — First slice** | Slice 1 covers design-basis ingestion, revision comparison, and replacing assumptions with vendor data; Slice 2 covers P&ID connectivity, generated-document render checks, and a since-last-viewed change view; broader testing follows once v3 matures. | §7 |
 
 ---
 
@@ -333,7 +335,7 @@ In v2.0.0 (`dfb1668`), the store has **34 event types** (`schemas/event.schema.j
   - Every rendered view carries a machine-readable and human-visible **Provenance Stamp**:
     ```json
     {
-      "store_id": "oee-co2-feed",
+      "store_id": "toy-store",
       "view_id": "view.req_spec",
       "document_class": "requirements_spec",
       "baseline_id": "baseline.req-0",
@@ -478,7 +480,7 @@ There is no external P&ID authoring tool. P&ID engineering content is stored dir
     4. **Rationale:** Non-empty `rationale` explaining why the requirement exists.
     5. **Verification method:** Declared `verification_method` (`analysis | inspection | test | demonstration`) or `verification_plan[]`.
 - **New in v3 — Margin Tracking & Trends:**
-  - For every numeric requirement constraint evaluated against a governing entity field or live calc binding output, the store computes **margin** (`(limit - actual)` or `(actual - limit)` normalized to constraint unit, plus percentage margin) via `sot.py req margin <req_id>` *(Slice 1 computes current margin on demand; historical margin trend series belong to Phase 3 / UC-06)*.
+  - For every numeric requirement constraint evaluated against a governing entity field or live calc binding output, the store computes **margin** (`(limit - actual)` or `(actual - limit)` normalized to constraint unit, plus percentage margin) via `sot.py req margin <req_id>` *(Slice 1 computes current margin on demand; historical margin trend series belong to Phase 3, including historical margin trends)*.
 - **New in v3 — Applicability & Effectivity:**
   - Requirements carry `applicability`: `{phases: [...], operating_conditions: [...], asset_tags?: [...]}` plus bi-temporal `effective_at` / `effective_until` (reused from v2 `temporal.py`). Predicates evaluate only when the target matches applicability and effective window.
 - **New in v3 — Contradictory Constraint Detector:**
@@ -488,13 +490,13 @@ There is no external P&ID authoring tool. P&ID engineering content is stored dir
   - Two-way traceability: up to `stakeholder_need` or `clause_pointer`; down to allocated entities, live design values with margin, and verification proof.
   - Both the **Requirements Specification** and **Traceability Matrix** are generated views (`views.py`).
 
-### 3.9 Design-Basis Storyboard Structures (Decision 8)
+### 3.9 Controlled Sources and Revision Structures (Decision 8)
 
 - **Controlled source registration:** Client Design Basis Rev A is ingested as a `document` + `evidence` (`evidence_type: "client_source"`) with file SHA-256 and bound to `baseline.contract_freeze`.
 - **Clause-level pointer (`clause_pointer` object, NEW):**
   ```json
   {
-    "doc_id": "document.oee-pdb",
+    "doc_id": "document.toy-pdb",
     "revision": "Rev A",
     "section": "3.2",
     "page": 6,
@@ -505,7 +507,7 @@ There is no external P&ID authoring tool. P&ID engineering content is stored dir
   }
   ```
 - **Extraction coverage report (`sot.py req coverage <doc_id> <rev>`, NEW):** Lists every numbered section/table in the controlled source, count of extracted requirements, count of clarification queries, and explicitly flags every section that yielded zero requirements (requiring either extraction or a human `"non_normative_section"` disposition).
-- **Clarification query (`clarification_query` entity kind, NEW):** Opened when a source clause is ambiguous, missing units, or internally contradictory (e.g., `633 ppmv` vs `663 ppmv`). Tracks `clause_pointer`, `question`, `client_response`, `response_evidence_ref`, and `status: "open" | "answered" | "closed"`. Open clarification queries block freezing Requirements Baseline 0 unless explicitly waived/held.
+- **Clarification query (`clarification_query` entity kind, NEW):** Opened when a source clause is ambiguous, missing units, or internally contradictory (e.g., two sections stating different values for the same limit). Tracks `clause_pointer`, `question`, `client_response`, `response_evidence_ref`, and `status: "open" | "answered" | "closed"`. Open clarification queries block freezing Requirements Baseline 0 unless explicitly waived/held.
 - **Requirements Baseline 0:** Signed via `baseline.created` (`freeze_kind: "requirements_baseline"`, `required_parties: ["owner", "client"]`) + `baseline.signed`.
 - **Proof of fulfillment:** Uses v2 `vv.recorded` (independent verifier) bound to either (a) a live `calc.bound` output with positive margin (`method: "analysis"`) or (b) a version-pinned `evidence` entity (`method: "inspection" | "test" | "demonstration"`). Automatically flips `suspect` when bound design values, calc inputs, or source clauses change.
 - **Rev B Clause-by-Clause Diff (`sot.py source diff <doc_id> --from "Rev A" --to "Rev B" [--record --role <role>]`, NEW; Slice 1 uses `pdftotext -layout` for PDFs and records `source.diff_recorded` when `--record` or `--role` is supplied):**
@@ -607,7 +609,7 @@ v3 must not break existing v1/v2 fixture stores or historical ledgers (`tests/te
 No code is written until the owner reviews this draft. After sign-off, build proceeds in narrow, testable vertical slices:
 
 ### Phase 1 (Slice 1 — Confirmed) — Design-Basis & Vendor-Data Core
-*Validates Use Cases **UC-02, UC-03, and UC-05** in `docs/v3/use-cases.md` (kept intentionally simple) and runs the `docs/v3/test-plan.md` storyboard. A broader multi-use-case benchmark follows once v3 matures.*
+*Validates design-basis ingestion, revision comparison, and replacement of assumptions with vendor data. Broader lifecycle testing follows once v3 matures.*
 1. **Fact-once & `$fact_ref` + duplicate-fact check** (`sot_pkg/fact_once.py`).
 2. **Requirements v3 core:** 5 neutral authority levels + deviation authority, `stakeholder_need`, write-time quality checks, `requirement.agreed` (human-only), `requirement.deleted` (tombstone), `clause_pointer` with `quote_sha256`, `clarification_query`, margin calculation, contradiction detector.
 3. **Controlled-source Rev A/B diff & coverage report:** `sot.py req coverage`, `sot.py source diff`, `potential_change_order` flagging.
@@ -616,21 +618,21 @@ No code is written until the owner reviews this draft. After sign-off, build pro
 6. **Two-party signed baseline freeze:** `baseline.signed` event for Requirements Baseline 0 / 1.
 
 ### Phase 2 (Slice 2 — Confirmed) — Connectivity Model, Native P&ID & Since-Last-Viewed Access Tracking
-*Validates **UC-07** and **UC-08**.*
+*Validates connectivity modeling, tracking tag changes, generated P&IDs and line lists, since-last-viewed changes, and deterministic render checks.*
 1. Connectivity entities (`equipment` nozzles, `line_spec`, `process_line`, `valve`, extended `instrument`, `control_loop`) + graph integrity checks at commit gate.
 2. Non-authoritative `sheet_layout_hint` store + deterministic font-metric render-fit checks.
 3. Deterministic renderers: P&ID sheet (SVG/JSON), PFD-level view, Line List, Instrument Index, Cause-and-Effect table—all generated from one graph with milestone-only revision labels.
 4. Per-principal view access tracking (extending v2's HTTP audit log) and `sot.py view diff-since-viewed` grouped by cause.
 
 ### Phase 3 — Full Lifecycle, Asset Continuity, Findings & Regulator Approvals
-*Validates **UC-01, UC-04, UC-06, UC-10, UC-11, UC-12, UC-13, UC-14, UC-15**.*
+*Validates concept selection, change orders, calculation reruns, duplicate-fact handling, deviations, conditional approvals, inspection findings, contractual handover, and operational changes.*
 1. 7-stage lifecycle (`concept` ranges, `option_set` down-selection, `as_operated`, `decommissioned`).
 2. Asset continuity events (`asset.renamed`, `asset.replaced` with serial-bound cert retention, `asset.rerated`, `asset.decommissioned` with left-in-place record).
 3. Inspection `finding` lifecycle (`finding.opened` -> `finding.fix_submitted` -> `finding.accepted`).
 4. Regulator `approval_conditions[]` -> requirement links + `approval.dispositioned` workflow + pre-expiry alerts.
 
 ### Phase 4 — External-System Adapters & Brownfield Round-Trip
-*Validates **UC-08** and brownfield ingestion.*
+*Validates deterministic render checks and brownfield ingestion.*
 1. External-system role registry (`(a)/(b)/(c)`) enforced in manifest & commit gate.
 2. Role `(b)` 3D CAD / plot-plan adapter writing attributes and geometry through the gate (no private copy).
 3. `import_debt` entity kind + `sot.py roundtrip diff` scorer for brownfield PDFs.
