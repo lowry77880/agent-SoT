@@ -209,6 +209,20 @@ def diff_since_viewed(st, view_id, actor=None, from_milestone=None, to_milestone
                         "new": new_ent.get("title"),
                     })
 
+        elif t == "pid.removed":
+            old_ent = (cur_st.get("entities") or {}).get(sid) or {}
+            if not is_sheet_scoped or sid in direct_ids or sid in spec_ids or entity_sheet_id(old_ent) == view_id:
+                changes.append({
+                    **base_meta,
+                    "object_id": sid,
+                    "object_tag": entity_tag(old_ent) or sid,
+                    "change_kind": "object_removed",
+                    "field": "deleted",
+                    "old": False,
+                    "new": True,
+                    "reason": p.get("reason") or ev.get("rationale") or "",
+                })
+
         elif t in ("connectivity.linked", "connectivity.unlinked"):
             fo = p.get("from_object")
             to = p.get("to_object")

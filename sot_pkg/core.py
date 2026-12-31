@@ -64,7 +64,7 @@ EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requireme
                "input_set.defined", "input_set.promoted", "calc.bound", "calc.run_recorded", "calc.retired",
                "view.defined", "view.updated", "status.changed", "decision.recorded",
                "issue.raised", "issue.resolved", "checkpoint.sealed",
-               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined", "calibration.drift_discovered", "policy.updated", "vv.recorded", "principal.revoked", "conflict.resolved", "store.governance_enabled", "reference.recorded", "review.checked", "review.issued_for_review", "review.approved", "review.issued", "review.assumption_dispositioned", "requirement.agreed", "requirement.deleted", "baseline.signed", "fact.merged", "source.diff_recorded", "source.section_dispositioned", "source.uncovered_change_dispositioned", "requirement.clause_moved", "connectivity.linked", "connectivity.unlinked", "layout.updated", "milestone.labeled"]
+               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined", "calibration.drift_discovered", "policy.updated", "vv.recorded", "principal.revoked", "conflict.resolved", "store.governance_enabled", "reference.recorded", "review.checked", "review.issued_for_review", "review.approved", "review.issued", "review.assumption_dispositioned", "requirement.agreed", "requirement.deleted", "baseline.signed", "fact.merged", "source.diff_recorded", "source.section_dispositioned", "source.uncovered_change_dispositioned", "requirement.clause_moved", "connectivity.linked", "connectivity.unlinked", "layout.updated", "milestone.labeled", "pid.removed"]
 BUILTIN_RENDERERS = ["agent_brief", "requirements", "status_board",
                      "assumptions", "schedule", "staleness",
                      "traceability", "suspect", "changes", "baselines", "authority", "waivers"]
@@ -350,6 +350,8 @@ def apply_event(st, ev):
             data = copy.deepcopy(e["data"])
             deleted_keys = []
             from .claims import is_candidate_envelope, merge_candidate_into_field
+            for k in (p.get("unset") or []):
+                if k in data: data.pop(k, None); deleted_keys.append(k)
             for k, v in (p.get("data") or {}).items():
                 if v is None:
                     data.pop(k, None)

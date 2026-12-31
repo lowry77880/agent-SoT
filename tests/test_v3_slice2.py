@@ -436,5 +436,303 @@ class TestV3Slice2PidAndViews(unittest.TestCase):
             self.assertTrue(body["ok"])
 
 
+
+    def test_pid_remove_tombstone_no_dangling_refs_and_edit_unset(self):
+        with tempfile.TemporaryDirectory(prefix="sot_s2_rm_") as td:
+            sdir = Path(td) / "pid-store"
+            build_toy_pid_store(sdir)
+
+            # 1. Removing an in-use equipment is rejected fail-closed
+            r_inuse = _run_cli(sdir, "pid", "remove", "equipment.p101", "--reason", "try remove active pump", "--role", "contributor")
+            self.assertNotEqual(r_inuse.returncode, 0)
+            self.assertIn("INV-05.object_in_use", r_inuse.stderr)
+
+            # 2. Add a standalone instrument + asset_id + impulse connection + layout hint, then remove cleanly
+            self.assertEqual(
+                _run_cli(
+                    sdir, "pid", "add", "instrument.pt901", "--kind", "instrument", "--tag", "PT-901", "--sheet", "PID-001",
+                    "--data", json.dumps({"asset_id": "asset.pt901", "function": "transmitter", "measured_variable": "pressure", "connected_to": {"object_id": "process_line.l101", "port_id": "TAP"}}),
+                    "--role", "contributor", "--actor", "pid-agent",
+                ).returncode,
+                0,
+            )
+            self.assertEqual(
+                _run_cli(
+                    sdir, "pid", "connect", "conn.imp.pt901", "--type", "impulse",
+                    "--from-object", "process_line.l101", "--from-port", "TAP",
+                    "--to-object", "instrument.pt901", "--to-port", "PROCESS",
+                    "--role", "contributor", "--actor", "pid-agent",
+                ).returncode,
+                0,
+            )
+            self.assertEqual(
+                _run_cli(
+                    sdir, "pid", "layout", "set", "PID-001", "--object", "instrument.pt901",
+                    "--x", "220", "--y", "160", "--width", "44", "--height", "44",
+                    "--role", "contributor", "--actor", "layout-agent",
+                ).returncode,
+                0,
+            )
+
+            # Mark viewed before removal so diff-since-viewed records object_removed
+            self.assertEqual(_run_cli(sdir, "view", "mark-viewed", "PID-001", "--actor", "checker").returncode, 0)
+
+            # Without --unlink-connections -> rejected
+            r_blk = _run_cli(sdir, "pid", "remove", "instrument.pt901", "--reason", "de-scoped", "--role", "contributor")
+            self.assertNotEqual(r_blk.returncode, 0)
+            self.assertIn("INV-05.object_in_use", r_blk.stderr)
+
+            # With --unlink-connections -> succeeds atomically
+            r_rm = _run_cli(
+                sdir, "pid", "remove", "instrument.pt901", "--reason", "de-scoped",
+                "--unlink-connections", "--role", "contributor", "--actor", "pid-agent",
+            )
+            self.assertEqual(r_rm.returncode, 0, r_rm.stdout + r_rm.stderr)
+            rm_out = json.loads(r_rm.stdout)
+            self.assertTrue(rm_out["removed"])
+            self.assertEqual(rm_out["unlinked_count"], 1)
+
+            set_root(str(sdir))
+            st = cached_state()
+            # Tombstoned in history (never erased), layout hint retired, connection unlinked
+            self.assertTrue(st["entities"]["instrument.pt901"]["data"]["deleted"])
+            self.assertGreaterEqual(len(st["entities"]["instrument.pt901"]["history"]), 2)
+            self.assertNotIn("conn.imp.pt901", st.get("v3_connections") or {})
+            self.assertNotIn("instrument.pt901", st["v3_layout_hints"]["PID-001"]["objects"])
+
+            # ID and asset_id cannot be reused; removed object cannot be revised
+            r_reuse_id = _run_cli(sdir, "pid", "add", "instrument.pt901", "--kind", "instrument", "--tag", "PT-901B", "--sheet", "PID-001", "--role", "contributor")
+            self.assertNotEqual(r_reuse_id.returncode, 0)
+            self.assertIn("INV-05.asset_id_retired", r_reuse_id.stderr)
+
+            r_reuse_asset = _run_cli(
+                sdir, "pid", "add", "instrument.pt902", "--kind", "instrument", "--tag", "PT-902", "--sheet", "PID-001",
+                "--data", json.dumps({"asset_id": "asset.pt901"}), "--role", "contributor",
+            )
+            self.assertNotEqual(r_reuse_asset.returncode, 0)
+            self.assertIn("INV-05.asset_id_retired", r_reuse_asset.stderr)
+
+            r_rev_rm = _run_cli(sdir, "pid", "edit", "instrument.pt901", "--tag", "PT-901X", "--role", "contributor")
+            self.assertNotEqual(r_rev_rm.returncode, 0)
+            self.assertIn("INV-05.removed_object_immutable", r_rev_rm.stderr)
+
+            # Absent from rendered SVG and Instrument Index
+            svg_path = Path(td) / "after_rm.svg"
+            self.assertEqual(_run_cli(sdir, "view", "render-pid", "PID-001", "--strict-fit", "--output", str(svg_path)).returncode, 0)
+            self.assertNotIn("PT-901", svg_path.read_text(encoding="utf-8"))
+            r_ii = _run_cli(sdir, "view", "render-v3", "--class", "instrument_index", "--format", "json")
+            self.assertEqual(r_ii.returncode, 0)
+            ii_ids = [row["id"] for row in json.loads(r_ii.stdout)["instruments"]]
+            self.assertNotIn("instrument.pt901", ii_ids)
+
+            # diff-since-viewed shows object_removed
+            r_diff = _run_cli(sdir, "view", "diff-since-viewed", "PID-001", "--actor", "checker")
+            self.assertEqual(r_diff.returncode, 0)
+            diff = json.loads(r_diff.stdout)
+            self.assertIn("object_removed", diff["by_change_kind"])
+
+            # 3. pid edit --unset actually removes fields and rejects missing/protected fields
+            r_unset_ok = _run_cli(sdir, "pid", "edit", "process_line.l101", "--unset", "insulation", "--role", "contributor")
+            self.assertEqual(r_unset_ok.returncode, 0, r_unset_ok.stdout + r_unset_ok.stderr)
+            set_root(str(sdir))
+            self.assertNotIn("insulation", cached_state()["entities"]["process_line.l101"]["data"])
+
+            r_unset_bad = _run_cli(sdir, "pid", "edit", "process_line.l101", "--unset", "nonexistent_field", "--role", "contributor")
+            self.assertNotEqual(r_unset_bad.returncode, 0)
+            self.assertIn("INV-05.unset_missing_field", r_unset_bad.stderr)
+
+    def test_milestone_labels_in_stamps_title_block_and_verify_stamp(self):
+        with tempfile.TemporaryDirectory(prefix="sot_s2_ms_") as td:
+            sdir = Path(td) / "pid-store"
+            build_toy_pid_store(sdir)
+
+            # Create a baseline and apply a milestone label bound to it (token-bound human admin)
+            pfile = Path(td) / "principals.json"
+            pfile.write_text(json.dumps({"tok-lead": {"actor": "lead", "role": "admin", "principal_type": "human"}}), encoding="utf-8")
+            r_bl = _run_cli(sdir, "baseline", "create", "baseline.ifa0", "--role", "admin", "--actor", "lead", "--rationale", "Freeze IFA-0", principals_file=pfile, token="tok-lead")
+            self.assertEqual(r_bl.returncode, 0, r_bl.stdout + r_bl.stderr)
+            r_ms = _run_cli(sdir, "baseline", "milestone", "IFA-0", "--baseline", "baseline.ifa0", "--role", "admin", "--actor", "lead", "--rationale", "Label IFA-0", principals_file=pfile, token="tok-lead")
+            self.assertEqual(r_ms.returncode, 0, r_ms.stdout + r_ms.stderr)
+
+            # Render at @head with zero changes since milestone -> AT_MILESTONE with label + baseline_id
+            svg_at = Path(td) / "at_ms.svg"
+            r_svg = _run_cli(sdir, "view", "render-pid", "PID-001", "--strict-fit", "--output", str(svg_at))
+            self.assertEqual(r_svg.returncode, 0, r_svg.stdout + r_svg.stderr)
+            out_svg = json.loads(r_svg.stdout)
+            self.assertEqual(out_svg["stamp"]["milestone_label"], "IFA-0")
+            self.assertEqual(out_svg["stamp"]["baseline_id"], "baseline.ifa0")
+            self.assertEqual(out_svg["stamp"]["milestone_status"], "AT_MILESTONE")
+            self.assertEqual(out_svg["stamp"]["changes_since_milestone"], 0)
+            svg_txt = svg_at.read_text(encoding="utf-8")
+            self.assertIn("IFA-0", svg_txt)
+            self.assertIn("baseline.ifa0", svg_txt)
+
+            # view verify-stamp reports FRESH + milestone_label + baseline_id
+            r_ver = _run_cli(sdir, "view", "verify-stamp", str(svg_at))
+            self.assertEqual(r_ver.returncode, 0, r_ver.stdout + r_ver.stderr)
+            ver = json.loads(r_ver.stdout)
+            self.assertEqual(ver["status"], "FRESH")
+            self.assertEqual(ver["milestone_label"], "IFA-0")
+            self.assertEqual(ver["baseline_id"], "baseline.ifa0")
+
+            # Make a post-milestone edit -> old stamp becomes STALE; new @head stamp shows CHANGES_SINCE
+            self.assertEqual(_run_cli(sdir, "pid", "edit", "equipment.p101", "--tag", "P-101B", "--role", "contributor").returncode, 0)
+            r_ver_stale = _run_cli(sdir, "view", "verify-stamp", str(svg_at))
+            self.assertEqual(json.loads(r_ver_stale.stdout)["status"], "STALE")
+
+            svg_after = Path(td) / "after_edit.svg"
+            r_svg2 = _run_cli(sdir, "view", "render-pid", "PID-001", "--strict-fit", "--output", str(svg_after))
+            self.assertEqual(r_svg2.returncode, 0, r_svg2.stdout + r_svg2.stderr)
+            st2 = json.loads(r_svg2.stdout)["stamp"]
+            self.assertEqual(st2["milestone_label"], "IFA-0")
+            self.assertEqual(st2["milestone_status"], "CHANGES_SINCE")
+            self.assertEqual(st2["changes_since_milestone"], 1)
+            self.assertIn("IFA-0 (+1 changes since)", svg_after.read_text(encoding="utf-8"))
+
+            r_ver2 = _run_cli(sdir, "view", "verify-stamp", str(svg_after))
+            ver2 = json.loads(r_ver2.stdout)
+            self.assertEqual(ver2["status"], "FRESH")
+            self.assertEqual(ver2["milestone_status"], "CHANGES_SINCE")
+            self.assertEqual(ver2["changes_since_milestone"], 1)
+
+            # Rendering explicitly at --milestone IFA-0 replays historical tag P-101
+            svg_hist = Path(td) / "hist_ifa0.svg"
+            r_hist = _run_cli(sdir, "view", "render-pid", "PID-001", "--milestone", "IFA-0", "--output", str(svg_hist))
+            self.assertEqual(r_hist.returncode, 0, r_hist.stdout + r_hist.stderr)
+            hist_txt = svg_hist.read_text(encoding="utf-8")
+            self.assertIn("P-101", hist_txt)
+            self.assertNotIn("P-101B", hist_txt)
+
+    def test_validate_strict_clean_pid_store_and_inv02_per_object_attributes(self):
+        with tempfile.TemporaryDirectory(prefix="sot_s2_val_") as td:
+            sdir = Path(td) / "pid-store"
+            build_toy_pid_store(sdir)
+            # Add a second 4 in line so nominal_size repeats across two independent lines
+            self.assertEqual(
+                _run_cli(
+                    sdir, "pid", "add", "process_line.l103", "--kind", "process_line", "--tag", "4-P-103-CS150", "--sheet", "PID-001",
+                    "--data", json.dumps({"from_object": "equipment.v101", "from_port": "N2", "to_object": "equipment.p101", "to_port": "N1", "line_spec_ref": "line_spec.cs150", "nominal_size": "4 in", "fluid_service": "process_feed"}),
+                    "--role", "contributor",
+                ).returncode,
+                0,
+            )
+            self.assertEqual(
+                _run_cli(
+                    sdir, "pid", "layout", "set", "PID-001", "--route", "process_line.l103",
+                    "--waypoints", json.dumps([[200, 440], [360, 440]]), "--label-box", json.dumps({"x": 280, "y": 465, "max_width": 180}),
+                    "--role", "contributor",
+                ).returncode,
+                0,
+            )
+            r_val = _run_cli(sdir, "validate", "--strict", "--json")
+            self.assertEqual(r_val.returncode, 0, r_val.stdout + r_val.stderr)
+            val = json.loads(r_val.stdout)
+            self.assertTrue(val["ok"])
+            self.assertEqual(val["errors"], [])
+            self.assertEqual(val["warnings"], [])
+
+            r_fa = _run_cli(sdir, "fact", "audit")
+            self.assertEqual(r_fa.returncode, 0)
+            self.assertEqual(json.loads(r_fa.stdout)["fanout_count"], 0)
+
+    def test_fit_check_observer_readonly_and_distinct_layout_task_ids(self):
+        with tempfile.TemporaryDirectory(prefix="sot_s2_obs_") as td:
+            sdir = Path(td) / "pid-store"
+            build_toy_pid_store(sdir)
+            pfile = Path(td) / "principals.json"
+            pfile.write_text(json.dumps({
+                "tok-obs": {"actor": "bob-observer", "role": "observer", "principal_type": "human"},
+                "tok-contrib": {"actor": "pid-agent", "role": "contributor", "principal_type": "agent"},
+            }, indent=2), encoding="utf-8")
+
+            # Observer runs read-only fit-check without explicit --role override -> passes
+            r_obs = _run_cli(sdir, "view", "fit-check", "PID-001", principals_file=pfile, token="tok-obs")
+            self.assertEqual(r_obs.returncode, 0, r_obs.stdout + r_obs.stderr)
+            self.assertTrue(json.loads(r_obs.stdout)["ok"])
+
+            # Create two distinct fit problems: overflow on V-101 + unplaced instrument PT-201
+            self.assertEqual(
+                _run_cli(sdir, "pid", "edit", "equipment.v101", "--data", json.dumps({"display_name": "WWWW-MAIN-FEED-SURGE-VESSEL-01"}), "--role", "contributor").returncode,
+                0,
+            )
+            self.assertEqual(
+                _run_cli(sdir, "pid", "add", "instrument.pt201", "--kind", "instrument", "--tag", "PT-201", "--sheet", "PID-001", "--role", "contributor").returncode,
+                0,
+            )
+
+            # Observer cannot --raise-tasks
+            r_obs_mut = _run_cli(sdir, "view", "fit-check", "PID-001", "--raise-tasks", principals_file=pfile, token="tok-obs")
+            self.assertNotEqual(r_obs_mut.returncode, 0)
+
+            # Contributor raises 2 distinct issue IDs
+            r_t1 = _run_cli(sdir, "view", "fit-check", "PID-001", "--raise-tasks", principals_file=pfile, token="tok-contrib")
+            self.assertEqual(r_t1.returncode, 1, r_t1.stdout + r_t1.stderr)
+            out1 = json.loads(r_t1.stdout)
+            ids1 = [t["issue_id"] for t in out1["raised_tasks"]]
+            self.assertEqual(len(ids1), 2)
+            self.assertEqual(len(set(ids1)), 2)
+
+            # Re-running with same unresolved problems reuses both IDs without duplicating
+            r_t2 = _run_cli(sdir, "view", "fit-check", "PID-001", "--raise-tasks", principals_file=pfile, token="tok-contrib")
+            out2 = json.loads(r_t2.stdout)
+            self.assertEqual(out2["raised_tasks"], [])
+            self.assertEqual(sorted(t["issue_id"] for t in out2["reused_tasks"]), sorted(ids1))
+
+            # Adding a 3rd distinct problem allocates a 3rd distinct ID
+            self.assertEqual(
+                _run_cli(sdir, "pid", "add", "instrument.pt202", "--kind", "instrument", "--tag", "PT-202", "--sheet", "PID-001", "--role", "contributor").returncode,
+                0,
+            )
+            r_t3 = _run_cli(sdir, "view", "fit-check", "PID-001", "--raise-tasks", principals_file=pfile, token="tok-contrib")
+            out3 = json.loads(r_t3.stdout)
+            self.assertEqual(len(out3["raised_tasks"]), 1)
+            self.assertNotIn(out3["raised_tasks"][0]["issue_id"], ids1)
+
+    def test_pid_batch_atomic_layout_prune_and_optional_evidence(self):
+        with tempfile.TemporaryDirectory(prefix="sot_s2_batch_") as td:
+            sdir = Path(td) / "pid-store"
+            build_toy_pid_store(sdir)
+            set_root(str(sdir))
+            seq_before = cached_state()["head_seq"]
+
+            # 1. Failing batch is atomic (all-or-nothing: 0 events committed)
+            bad_ops = Path(td) / "bad_ops.json"
+            bad_ops.write_text(json.dumps([
+                {"op": "add", "id": "instrument.pt301", "kind": "instrument", "tag": "PT-301", "sheet": "PID-001"},
+                {"op": "connect", "conn_id": "conn.bad", "connection_type": "impulse", "from_object": "process_line.l101", "from_port": "NO_SUCH_PORT", "to_object": "instrument.pt301", "to_port": "PROCESS"},
+            ]), encoding="utf-8")
+            r_bad = _run_cli(sdir, "pid", "batch", "--file", str(bad_ops), "--role", "contributor", "--actor", "pid-agent")
+            self.assertNotEqual(r_bad.returncode, 0)
+            set_root(str(sdir))
+            self.assertEqual(cached_state()["head_seq"], seq_before)
+            self.assertNotIn("instrument.pt301", cached_state()["entities"])
+
+            # 2. Valid batch commits atomically with optional --evidence
+            good_ops = Path(td) / "good_ops.json"
+            good_ops.write_text(json.dumps({"ops": [
+                {"op": "add", "id": "instrument.pt301", "kind": "instrument", "tag": "PT-301", "sheet": "PID-001", "data": {"function": "transmitter", "measured_variable": "pressure", "connected_to": {"object_id": "process_line.l101", "port_id": "TAP"}}},
+                {"op": "connect", "conn_id": "conn.imp.pt301", "connection_type": "impulse", "from_object": "process_line.l101", "from_port": "TAP", "to_object": "instrument.pt301", "to_port": "PROCESS"},
+                {"op": "layout_set", "sheet_id": "PID-001", "objects": {"instrument.pt301": {"x": 210, "y": 170, "width": 44, "height": 44}}},
+            ]}), encoding="utf-8")
+            r_ok = _run_cli(sdir, "pid", "batch", "--file", str(good_ops), "--role", "contributor", "--actor", "pid-agent", "--evidence", "drawing:PID-001-REV0")
+            self.assertEqual(r_ok.returncode, 0, r_ok.stdout + r_ok.stderr)
+            ok_out = json.loads(r_ok.stdout)
+            self.assertEqual(ok_out["event_count"], 3)
+            set_root(str(sdir))
+            st = cached_state()
+            self.assertIn("instrument.pt301", st["entities"])
+            self.assertIn("conn.imp.pt301", st["v3_connections"])
+            self.assertEqual(st["entities"]["instrument.pt301"]["provenance"]["evidence"][0]["ref"], "PID-001-REV0")
+
+            # 3. layout prune cleans up orphaned hints when an object moves off-sheet
+            self.assertEqual(_run_cli(sdir, "pid", "edit", "instrument.pt301", "--data", json.dumps({"sheet_id": "PID-002"}), "--role", "contributor").returncode, 0)
+            r_prune = _run_cli(sdir, "pid", "layout", "prune", "PID-001", "--role", "contributor", "--actor", "layout-agent")
+            self.assertEqual(r_prune.returncode, 0, r_prune.stdout + r_prune.stderr)
+            prune_out = json.loads(r_prune.stdout)
+            self.assertIn("instrument.pt301", prune_out["removed_objects"])
+            set_root(str(sdir))
+            self.assertNotIn("instrument.pt301", cached_state()["v3_layout_hints"]["PID-001"]["objects"])
+
+
 if __name__ == "__main__":
     unittest.main()

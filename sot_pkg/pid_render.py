@@ -3,13 +3,13 @@ import html
 import json
 
 from .core import SotError
-from .pid_graph import entity_tag, get_sheet_objects, resolve_line_spec
+from .pid_graph import entity_tag, get_sheet_objects, is_pid_deleted, resolve_line_spec
 from .pid_layout import (
     check_sheet_fit,
     object_display_label,
     wrap_label_lines,
 )
-from .views_v3 import _stamp_md_header, build_stamp
+from .views_v3 import _stamp_md_header, build_stamp, resolve_view_state
 
 
 def _esc(val):
@@ -140,13 +140,12 @@ def _render_instrument_svg(eid, ent, pos, label_lines, fsize):
     return "\n".join(parts)
 
 
-def render_pid_svg(st, sheet_id, view_id=None, baseline_id=None, mdoc=None, strict_fit=False):
+def render_pid_svg(st, sheet_id, view_id=None, baseline_id=None, milestone_label=None, mdoc=None, strict_fit=False):
     """Render a stamped SVG P&ID view from the store connectivity graph and persisted layout hints."""
     vid = view_id or f"view.pid.{sheet_id.lower()}"
-    stamp = build_stamp(st, vid, "pid_sheet", baseline_id=baseline_id, mdoc=mdoc)
-    milestone = _milestone_for_stamp(st, stamp)
-    if milestone:
-        stamp["milestone_label"] = milestone
+    render_st, res_bl, res_ms = resolve_view_state(st, baseline_id=baseline_id, milestone_label=milestone_label)
+    stamp = build_stamp(st, vid, "pid_sheet", baseline_id=res_bl, milestone_label=res_ms, mdoc=mdoc)
+    st = render_st
 
     fit = check_sheet_fit(st, sheet_id)
     if strict_fit and not fit["ok"]:
@@ -189,8 +188,11 @@ def render_pid_svg(st, sheet_id, view_id=None, baseline_id=None, mdoc=None, stri
             svg.append(f'    <text x="{lx:.1f}" y="{ly + dy:.1f}" font-size="{fsize}" text-anchor="middle" fill="#0f172a">{_esc(ln)}</text>')
         svg.append("  </g>")
 
+    _ents = st.get("entities") or {}
     for cid, conn in sorted((st.get("v3_connections") or {}).items()):
         fo, to = conn.get("from_object"), conn.get("to_object")
+        if is_pid_deleted(_ents.get(fo)) or is_pid_deleted(_ents.get(to)):
+            continue
         ctype = conn.get("connection_type")
         if ctype == "process":
             continue
@@ -230,7 +232,15 @@ def render_pid_svg(st, sheet_id, view_id=None, baseline_id=None, mdoc=None, stri
 
     tb_w, tb_h = 370, 96
     tb_x, tb_y = sw - margin / 2 - tb_w, sh - margin / 2 - tb_h
-    rev_lbl = milestone or stamp["status"]
+    ms_lbl = stamp.get("milestone_label")
+    ms_st = stamp.get("milestone_status")
+    ch_since = stamp.get("changes_since_milestone")
+    if ms_lbl and ms_st == "CHANGES_SINCE":
+        rev_lbl = f"{ms_lbl} (+{ch_since} changes since)"
+    elif ms_lbl:
+        rev_lbl = ms_lbl
+    else:
+        rev_lbl = stamp["status"]
     fit_lbl = "PASS" if fit["ok"] else "NEEDS LAYOUT"
     bl_lbl = stamp["baseline_id"] or "@head"
     h_pref = str(stamp["state_hash"])[:22]
@@ -256,16 +266,17 @@ def render_pid_svg(st, sheet_id, view_id=None, baseline_id=None, mdoc=None, stri
     return svg_text, payload
 
 
-def render_line_list(st, view_id="view.line_list", baseline_id=None, fmt="markdown", mdoc=None):
+def render_line_list(st, view_id="view.line_list", baseline_id=None, milestone_label=None, fmt="markdown", mdoc=None):
     """Render a stamped Line List from the single connectivity graph with dereferenced line_spec properties."""
-    stamp = build_stamp(st, view_id, "line_list", baseline_id=baseline_id, mdoc=mdoc)
-    ents = st.get("entities") or {}
+    render_st, res_bl, res_ms = resolve_view_state(st, baseline_id=baseline_id, milestone_label=milestone_label)
+    stamp = build_stamp(st, view_id, "line_list", baseline_id=res_bl, milestone_label=res_ms, mdoc=mdoc)
+    ents = render_st.get("entities") or {}
     rows = []
     for lid, ent in sorted(ents.items()):
-        if ent.get("kind") != "process_line":
+        if ent.get("kind") != "process_line" or is_pid_deleted(ent):
             continue
         d = ent.get("data") or {}
-        spec_id, spec_data = resolve_line_spec(st, ent)
+        spec_id, spec_data = resolve_line_spec(render_st, ent)
         rows.append({
             "id": lid,
             "line_number": entity_tag(ent) or lid,
@@ -294,13 +305,14 @@ def render_line_list(st, view_id="view.line_list", baseline_id=None, fmt="markdo
     return "\n".join(lines), payload
 
 
-def render_instrument_index(st, view_id="view.instrument_index", baseline_id=None, fmt="markdown", mdoc=None):
+def render_instrument_index(st, view_id="view.instrument_index", baseline_id=None, milestone_label=None, fmt="markdown", mdoc=None):
     """Render a stamped Instrument Index from the single connectivity graph."""
-    stamp = build_stamp(st, view_id, "instrument_index", baseline_id=baseline_id, mdoc=mdoc)
-    ents = st.get("entities") or {}
+    render_st, res_bl, res_ms = resolve_view_state(st, baseline_id=baseline_id, milestone_label=milestone_label)
+    stamp = build_stamp(st, view_id, "instrument_index", baseline_id=res_bl, milestone_label=res_ms, mdoc=mdoc)
+    ents = render_st.get("entities") or {}
     rows = []
     for iid, ent in sorted(ents.items()):
-        if ent.get("kind") != "instrument":
+        if ent.get("kind") != "instrument" or is_pid_deleted(ent):
             continue
         d = ent.get("data") or {}
         ct = d.get("connected_to")

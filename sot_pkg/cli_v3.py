@@ -15,6 +15,7 @@ from .source_diff import compute_coverage_report, diff_source_revisions, parse_s
 from .cli_pid import SLICE2_VERB_SUBS, build_slice2_subparser, register_pid_subparsers
 from .pid_render import render_instrument_index, render_line_list
 from .views_v3 import (
+    resolve_view_state,
     check_file_not_generated_view,
     render_equipment_datasheet,
     render_requirements_spec,
@@ -324,19 +325,21 @@ def cmd_baseline_sign(a):
 
 def cmd_view_render_v3(a):
     st = cached_state()
+    ms = getattr(a, "milestone", None)
+    render_st, res_bl, res_ms = resolve_view_state(st, baseline_id=a.baseline, milestone_label=ms)
     doc_cls = a.doc_class
     if doc_cls == "requirements_spec":
-        text, payload = render_requirements_spec(st, view_id=a.view_id or "view.req_spec", baseline_id=a.baseline, fmt=a.format)
+        text, payload = render_requirements_spec(render_st, view_id=a.view_id or "view.req_spec", baseline_id=res_bl, fmt=a.format)
     elif doc_cls == "traceability_matrix":
-        text, payload = render_traceability_matrix(st, view_id=a.view_id or "view.rtm", baseline_id=a.baseline, fmt=a.format)
+        text, payload = render_traceability_matrix(render_st, view_id=a.view_id or "view.rtm", baseline_id=res_bl, fmt=a.format)
     elif doc_cls == "equipment_datasheet":
         if not a.entity:
             raise SotError("--entity is required for equipment_datasheet")
-        text, payload = render_equipment_datasheet(st, a.entity, view_id=a.view_id, baseline_id=a.baseline, fmt=a.format)
+        text, payload = render_equipment_datasheet(render_st, a.entity, view_id=a.view_id, baseline_id=res_bl, fmt=a.format)
     elif doc_cls == "line_list":
-        text, payload = render_line_list(st, view_id=a.view_id or "view.line_list", baseline_id=a.baseline, fmt=a.format)
+        text, payload = render_line_list(render_st, view_id=a.view_id or "view.line_list", baseline_id=res_bl, milestone_label=res_ms, fmt=a.format)
     elif doc_cls == "instrument_index":
-        text, payload = render_instrument_index(st, view_id=a.view_id or "view.instrument_index", baseline_id=a.baseline, fmt=a.format)
+        text, payload = render_instrument_index(render_st, view_id=a.view_id or "view.instrument_index", baseline_id=res_bl, milestone_label=res_ms, fmt=a.format)
     else:
         raise SotError(f"unsupported v3 view class '{doc_cls}'")
     if a.output:
@@ -510,6 +513,7 @@ def maybe_dispatch_v3(argv):
         ap.add_argument("--class", dest="doc_class", required=True, choices=["requirements_spec", "traceability_matrix", "equipment_datasheet", "line_list", "instrument_index"])
         ap.add_argument("--view-id")
         ap.add_argument("--baseline")
+        ap.add_argument("--milestone")
         ap.add_argument("--entity")
         ap.add_argument("--format", choices=["markdown", "json"], default="markdown")
         ap.add_argument("--output", "-o")
@@ -550,6 +554,10 @@ def maybe_dispatch_v3(argv):
                 known_parties=info.get("known_parties"),
                 known_actors=info.get("known_actors"),
             )
+            if getattr(args, "actor", None) is None:
+                setattr(args, "actor", info["actor"])
+            if getattr(args, "role", None) is None:
+                setattr(args, "role", info["role"])
         return fn(args)
     except SotError as exc:
         print(f"error: {exc}", file=sys.stderr)

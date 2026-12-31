@@ -282,14 +282,45 @@ python3 sot.py --root <store> pid layout set PID-001 --object instrument.pt101 \
   --role contributor --actor layout-agent --rationale "Place PT-101 on PID-001"
 ```
 
-### 7.3 Non-Engineering Access Tracking, Milestone Labels & Diff-Since-Viewed
+### 7.3 Tombstone Removal, Atomic Batching, Layout Pruning & Strict Validation
+
+- **Removal policy (`pid remove`):** Removing an object appends a `pid.removed` tombstone event (history is never erased; `id` and `asset_id` are never reused; layout hints are retired automatically). By default the commit gate rejects removal if any active connection or P&ID object still references the target (`INV-05.object_in_use`); pass `--unlink-connections` to unlink touching connections atomically in the same commit, or use `pid batch --file ops.json` for multi-step atomic edits (all or nothing).
+- **`validate --strict` on P&ID stores:** Designer-originated P&ID graph authoring (`entity.created`/`entity.revised` on P&ID kinds, `connectivity.linked`/`unlinked`, `pid.removed`), presentation metadata (`layout.updated`), and `milestone.labeled` do not demand external evidence records (optional `--evidence kind:ref` is supported where evidence applies). Independent per-object attributes (such as `nominal_size` across separate process lines) do not trigger `INV-02.unregistered_fanout`; fan-out is scoped to records sharing an explicit engineering scope.
+
+```bash
+# Strict validation on the clean toy P&ID store (0 errors, 0 warnings)
+python3 sot.py --root fixtures/v3/toy/pid-store validate --strict --json
+
+# Unset an attribute cleanly (rejects unknown or protected fields loudly)
+python3 sot.py --root <store> pid edit process_line.l101 --unset insulation --role contributor
+
+# Tombstone a P&ID object and atomically unlink touching connections (never erases history)
+python3 sot.py --root <store> pid remove instrument.pt901 --reason "De-scoped" --unlink-connections --role contributor --actor pid-agent
+
+# Apply multiple P&ID operations atomically through the commit gate (all or nothing)
+python3 sot.py --root <store> pid batch --file ops.json --role contributor --actor pid-agent --evidence drawing:PID-001-REV0
+
+# Prune any orphaned layout hints on a sheet
+python3 sot.py --root <store> pid layout prune PID-001 --role contributor --actor layout-agent
+```
+
+### 7.4 Non-Engineering Access Tracking, Milestone Labels & Diff-Since-Viewed
 
 ```bash
 # Record view access (stored in view_access.jsonl; does not modify events.jsonl or state_hash)
 python3 sot.py --root <store> view mark-viewed PID-001 --actor alice-checker
 
 # Apply milestone-only revision labels (token-bound human under enforced governance)
-python3 sot.py --root <store> baseline milestone IFA-0 --role admin --actor alice-checker --rationale "Issue for Approval 0"
+python3 sot.py --root <store> baseline create baseline.ifa0 --role admin --actor alice-checker --rationale "Freeze IFA-0"
+python3 sot.py --root <store> baseline milestone IFA-0 --baseline baseline.ifa0 --role admin --actor alice-checker --rationale "Issue for Approval 0"
+
+# Render at @head (stamps AT_MILESTONE or CHANGES_SINCE) or replay a historical milestone, then verify stamp
+python3 sot.py --root <store> view render-pid PID-001 --strict-fit -o PID-001.svg
+python3 sot.py --root <store> view render-pid PID-001 --milestone IFA-0 -o PID-001-IFA0.svg
+python3 sot.py --root <store> view verify-stamp PID-001.svg
+
+# Read-only fit-check works for observer principals without a role override; --raise-tasks allocates distinct IDs per problem
+python3 sot.py --root <store> view fit-check PID-001
 
 # Return field-level changes since the reviewer last viewed PID-001, or between two milestones
 python3 sot.py --root <store> view diff-since-viewed PID-001 --actor alice-checker

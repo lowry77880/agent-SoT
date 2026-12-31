@@ -47,6 +47,14 @@ DEFAULT_PORTS_BY_KIND = {
 }
 
 
+def is_pid_deleted(ent):
+    """Return True if a P&ID entity has been tombstoned via pid.removed."""
+    if not isinstance(ent, dict):
+        return False
+    d = ent.get("data")
+    return bool(isinstance(d, dict) and d.get("deleted"))
+
+
 def entity_tag(ent):
     """Return canonical human-facing tag/code for a P&ID entity, or None."""
     if not isinstance(ent, dict):
@@ -98,7 +106,7 @@ def get_sheet_objects(st, sheet_id):
     out = {}
     for eid in sorted(ents.keys()):
         ent = ents[eid]
-        if ent.get("kind") not in PID_SHEET_OBJECT_KINDS:
+        if ent.get("kind") not in PID_SHEET_OBJECT_KINDS or is_pid_deleted(ent):
             continue
         if entity_sheet_id(ent) == sheet_id:
             out[eid] = ent
@@ -125,6 +133,8 @@ def _validate_port_ref(ents, obj_id, port_id, ctx_label):
     if not obj_id or obj_id not in ents:
         raise SotError(f"[INV-05.dangling_port] {ctx_label}: unknown target object '{obj_id}'")
     ent = ents[obj_id]
+    if is_pid_deleted(ent):
+        raise SotError(f"[INV-05.dangling_port] {ctx_label}: target object '{obj_id}' has been removed")
     if ent.get("kind") not in PID_ENTITY_KINDS:
         raise SotError(
             f"[INV-05.invalid_endpoint] {ctx_label}: object '{obj_id}' has kind '{ent.get('kind')}', "
@@ -142,6 +152,8 @@ def _validate_port_ref(ents, obj_id, port_id, ctx_label):
 
 def _check_entity_graph_integrity(ents, eid, ent):
     """Validate a single P&ID entity's internal port and reference integrity against ents."""
+    if is_pid_deleted(ent):
+        return
     kind = ent.get("kind")
     d = ent.get("data") if isinstance(ent.get("data"), dict) else {}
 
@@ -176,13 +188,13 @@ def _check_entity_graph_integrity(ents, eid, ent):
         if spec_ref is not None:
             sid = spec_ref["$fact_ref"].get("entity") if is_fact_ref(spec_ref) else str(spec_ref)
             se = ents.get(sid)
-            if not se or se.get("kind") != "line_spec":
+            if not se or is_pid_deleted(se) or se.get("kind") != "line_spec":
                 raise SotError(
                     f"[INV-05.dangling_line_spec] process_line '{eid}' references unknown line_spec '{sid}'"
                 )
         for comp_id in d.get("inline_components") or []:
             ce = ents.get(comp_id)
-            if not ce or ce.get("kind") not in ("valve", "equipment", "instrument"):
+            if not ce or is_pid_deleted(ce) or ce.get("kind") not in ("valve", "equipment", "instrument"):
                 raise SotError(
                     f"[INV-05.dangling_component] process_line '{eid}' inline_component '{comp_id}' "
                     f"does not exist or is not an inline component"
@@ -192,7 +204,7 @@ def _check_entity_graph_integrity(ents, eid, ent):
         lref = d.get("line_ref")
         if lref:
             le = ents.get(lref)
-            if not le or le.get("kind") != "process_line":
+            if not le or is_pid_deleted(le) or le.get("kind") != "process_line":
                 raise SotError(f"[INV-05.dangling_line_ref] valve '{eid}' references unknown process_line '{lref}'")
 
     elif kind == "instrument":
@@ -216,26 +228,26 @@ def _check_entity_graph_integrity(ents, eid, ent):
         lref = d.get("loop_ref")
         if lref:
             le = ents.get(lref)
-            if not le or le.get("kind") != "control_loop":
+            if not le or is_pid_deleted(le) or le.get("kind") != "control_loop":
                 raise SotError(f"[INV-05.dangling_loop_ref] instrument '{eid}' references unknown control_loop '{lref}'")
 
     elif kind == "control_loop":
         for s_id in d.get("sensors") or []:
             se = ents.get(s_id)
-            if not se or se.get("kind") != "instrument":
+            if not se or is_pid_deleted(se) or se.get("kind") != "instrument":
                 raise SotError(
                     f"[INV-05.invalid_connection_type] control_loop '{eid}' sensor '{s_id}' must be an existing instrument"
                 )
         ctrl_id = d.get("controller")
         if ctrl_id:
             ce = ents.get(ctrl_id)
-            if not ce or ce.get("kind") != "instrument":
+            if not ce or is_pid_deleted(ce) or ce.get("kind") != "instrument":
                 raise SotError(
                     f"[INV-05.invalid_connection_type] control_loop '{eid}' controller '{ctrl_id}' must be an existing instrument"
                 )
         for fe_id in d.get("final_elements") or []:
             fe = ents.get(fe_id)
-            if not fe or fe.get("kind") not in ("valve", "equipment"):
+            if not fe or is_pid_deleted(fe) or fe.get("kind") not in ("valve", "equipment"):
                 raise SotError(
                     f"[INV-05.invalid_connection_type] control_loop '{eid}' final_element '{fe_id}' "
                     f"must be an existing valve or equipment"
@@ -264,7 +276,7 @@ def _check_connection_payload(ents, conn_id, payload):
     line_id = payload.get("line_id")
     if line_id:
         le = ents.get(line_id)
-        if not le or le.get("kind") != "process_line":
+        if not le or is_pid_deleted(le) or le.get("kind") != "process_line":
             raise SotError(
                 f"[INV-05.dangling_port] connection '{conn_id}' references unknown process_line '{line_id}'"
             )
@@ -290,11 +302,47 @@ def _check_unique_tags(ents):
         seen[norm] = eid
 
 
+def find_pid_dependents(ents, conns, target_id):
+    """Return active connections and active P&ID entities that still reference target_id."""
+    blocking_conns = []
+    for cid, conn in sorted((conns or {}).items()):
+        if target_id in (conn.get("from_object"), conn.get("to_object"), conn.get("line_id")):
+            blocking_conns.append(cid)
+    blocking_ents = []
+    for eid, ent in sorted((ents or {}).items()):
+        if eid == target_id or is_pid_deleted(ent) or ent.get("kind") not in PID_ENTITY_KINDS:
+            continue
+        d = ent.get("data") if isinstance(ent.get("data"), dict) else {}
+        refs = []
+        for k in ("from_object", "to_object", "line_ref", "loop_ref", "controller"):
+            if d.get(k) == target_id:
+                refs.append(k)
+        sref = d.get("line_spec_ref")
+        sid = sref["$fact_ref"].get("entity") if is_fact_ref(sref) else (sref if isinstance(sref, str) else None)
+        if sid == target_id:
+            refs.append("line_spec_ref")
+        ct = d.get("connected_to")
+        ct_id = ct.get("object_id") if isinstance(ct, dict) else (ct if isinstance(ct, str) else None)
+        if ct_id == target_id:
+            refs.append("connected_to")
+        for lk in ("inline_components", "sensors", "final_elements"):
+            if target_id in (d.get(lk) or []):
+                refs.append(lk)
+        if refs:
+            blocking_ents.append({"entity_id": eid, "fields": refs})
+    return {"connections": blocking_conns, "entities": blocking_ents}
+
+
 def check_pid_graph_events(base_st, sealed_list, mdoc=None):
-    """Pre-commit gate check for P&ID graph integrity, unique tags, layout events, and milestone labels."""
+    """Pre-commit gate check for P&ID graph integrity, removal safety, unique tags, layout events, and milestone labels."""
     sim_ents = copy.deepcopy(base_st.get("entities") or {})
     sim_conns = copy.deepcopy(base_st.get("v3_connections") or {})
     sim_milestones = copy.deepcopy(base_st.get("v3_milestones") or {})
+    sim_retired_assets = set(str(x) for x in (base_st.get("v3_retired_asset_ids") or []))
+    for _eid, _ent in sim_ents.items():
+        _aid = (_ent.get("data") or {}).get("asset_id")
+        if _aid and is_pid_deleted(_ent):
+            sim_retired_assets.add(str(_aid))
     touched_pid = False
 
     for ev in sealed_list:
@@ -304,11 +352,21 @@ def check_pid_graph_events(base_st, sealed_list, mdoc=None):
 
         if t == "entity.created":
             kind = p.get("kind")
+            if sid in sim_ents and is_pid_deleted(sim_ents[sid]):
+                raise SotError(
+                    f"[INV-05.asset_id_retired] entity ID '{sid}' was removed and cannot be reused"
+                )
+            pdata = copy.deepcopy(p.get("data") or {})
+            aid = pdata.get("asset_id")
+            if aid and str(aid) in sim_retired_assets:
+                raise SotError(
+                    f"[INV-05.asset_id_retired] asset_id '{aid}' was retired and cannot be reused"
+                )
             sim_ents[sid] = {
                 "id": sid,
                 "kind": kind,
                 "title": p.get("title") or sid,
-                "data": copy.deepcopy(p.get("data") or {}),
+                "data": pdata,
             }
             if kind in PID_ENTITY_KINDS:
                 touched_pid = True
@@ -316,15 +374,51 @@ def check_pid_graph_events(base_st, sealed_list, mdoc=None):
 
         elif t == "entity.revised" and sid in sim_ents:
             ent = sim_ents[sid]
-            if isinstance(p.get("data"), dict):
-                ent.setdefault("data", {}).update(copy.deepcopy(p["data"]))
+            if ent.get("kind") in PID_ENTITY_KINDS and is_pid_deleted(ent):
+                raise SotError(
+                    f"[INV-05.removed_object_immutable] removed P&ID object '{sid}' cannot be revised"
+                )
             for k in p.get("unset") or []:
                 ent.setdefault("data", {}).pop(k, None)
+            if isinstance(p.get("data"), dict):
+                for dk, dv in p["data"].items():
+                    if dv is None:
+                        ent.setdefault("data", {}).pop(dk, None)
+                    else:
+                        ent.setdefault("data", {})[dk] = copy.deepcopy(dv)
             if p.get("title") is not None:
                 ent["title"] = p["title"]
             if ent.get("kind") in PID_ENTITY_KINDS:
                 touched_pid = True
                 _check_entity_graph_integrity(sim_ents, sid, ent)
+
+        elif t == "pid.removed":
+            if sid not in sim_ents:
+                raise SotError(f"[INV-05.unknown_object] pid.removed targets unknown object '{sid}'")
+            ent = sim_ents[sid]
+            if ent.get("kind") not in PID_ENTITY_KINDS:
+                raise SotError(
+                    f"[INV-05.invalid_kind] pid.removed only applies to P&ID entities, not '{ent.get('kind')}'"
+                )
+            if is_pid_deleted(ent):
+                raise SotError(f"[INV-05.already_removed] P&ID object '{sid}' is already removed")
+            deps = find_pid_dependents(sim_ents, sim_conns, sid)
+            if deps["connections"] or deps["entities"]:
+                parts = []
+                if deps["connections"]:
+                    parts.append(f"connections={deps['connections']}")
+                if deps["entities"]:
+                    eb = [f"{x['entity_id']}({','.join(x['fields'])})" for x in deps["entities"]]
+                    parts.append(f"referencing_entities={eb}")
+                raise SotError(
+                    f"[INV-05.object_in_use] cannot remove '{sid}' while still referenced ({'; '.join(parts)}); "
+                    f"unlink connections and update referencing objects first (or use --unlink-connections / pid batch)"
+                )
+            ent.setdefault("data", {})["deleted"] = True
+            aid = ent["data"].get("asset_id")
+            if aid:
+                sim_retired_assets.add(str(aid))
+            touched_pid = True
 
         elif t == "connectivity.linked":
             conn_id = str(p.get("conn_id") or sid or "").strip()
@@ -348,19 +442,23 @@ def check_pid_graph_events(base_st, sealed_list, mdoc=None):
                 if not isinstance(objs, dict):
                     raise SotError("[INV-05.invalid_layout] layout.updated payload.objects must be a dict keyed by object ID")
                 for oid in objs:
-                    if oid not in sim_ents:
+                    if oid not in sim_ents or is_pid_deleted(sim_ents[oid]):
                         raise SotError(
-                            f"[INV-05.dangling_layout_object] layout.updated on '{sheet_id}' references unknown object '{oid}'"
+                            f"[INV-05.dangling_layout_object] layout.updated on '{sheet_id}' references unknown or removed object '{oid}'"
                         )
             routes = p.get("routes")
             if routes is not None:
                 if not isinstance(routes, dict):
                     raise SotError("[INV-05.invalid_layout] layout.updated payload.routes must be a dict keyed by line ID")
                 for lid in routes:
-                    if lid not in sim_ents:
+                    if lid not in sim_ents or is_pid_deleted(sim_ents[lid]):
                         raise SotError(
-                            f"[INV-05.dangling_layout_route] layout.updated on '{sheet_id}' references unknown route '{lid}'"
+                            f"[INV-05.dangling_layout_route] layout.updated on '{sheet_id}' references unknown or removed route '{lid}'"
                         )
+            for rk in ("remove_objects", "remove_routes"):
+                rv = p.get(rk)
+                if rv is not None and (not isinstance(rv, list) or not all(isinstance(x, str) for x in rv)):
+                    raise SotError(f"[INV-05.invalid_layout] layout.updated payload.{rk} must be a list of IDs")
 
         elif t == "milestone.labeled":
             label = str(p.get("label") or "").strip()
@@ -419,4 +517,14 @@ def validate_pid_graph(st, mdoc=None):
                     warnings.append(
                         f"[INV-05.unplaced_object] {kind} '{oid}' on sheet '{sheet_id}' has no persisted layout position"
                     )
+        for oid in sorted(placed_objs.keys()):
+            if oid not in sheet_objs:
+                warnings.append(
+                    f"[INV-05.orphaned_layout_hint] object hint '{oid}' on sheet '{sheet_id}' refers to an inactive or removed object"
+                )
+        for lid in sorted(placed_routes.keys()):
+            if lid not in sheet_objs:
+                warnings.append(
+                    f"[INV-05.orphaned_layout_hint] route hint '{lid}' on sheet '{sheet_id}' refers to an inactive or removed line"
+                )
     return errors, warnings

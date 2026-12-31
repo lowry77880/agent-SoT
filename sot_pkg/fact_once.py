@@ -40,6 +40,10 @@ _IGNORED_FANOUT_FIELDS = frozenset({
     "agreed_at", "agreed_event_id", "clause_pointer", "layers", "constraints", "parameters",
     "verification_plan", "applicability", "revisions", "sections", "bindings", "artifact",
     "tag", "name", "serial_number", "po_number",
+    "nominal_size", "size", "rating", "facing", "schedule", "wall_thickness",
+    "corrosion_allowance", "nde_class", "temp_limits", "heat_tracing", "material",
+    "class_code", "line_number", "loop_id", "display_name", "port_id", "side", "sil_tier",
+    "removed_at", "removed_event_id", "removal_reason", "asset_id",
 })
 
 
@@ -217,7 +221,7 @@ def check_duplicate_fact_events(base_st, events, mdoc=None):
                 if is_ref:
                     continue
                 for other_id, other_ent in ents.items():
-                    if other_id == sid:
+                    if other_id == sid or (other_ent.get("data") or {}).get("deleted"):
                         continue
                     if not _scopes_collide(cand, other_ent):
                         continue
@@ -261,6 +265,8 @@ def audit_facts(st, mdoc=None):
         if not isinstance(ent, dict):
             continue
         edata = ent.get("data") or {}
+        if edata.get("deleted"):
+            continue
         scope = _entity_scope(ent)
         for fk, fv in sorted(edata.items()):
             for stg, op_case, val, is_ref in _iter_field_entries(ent, fk, fv):
@@ -272,10 +278,10 @@ def audit_facts(st, mdoc=None):
                     continue
                 if fk in reg_classes and scope:
                     reg_index.setdefault((scope, fk, op_case, stg), []).append({"entity": eid, "value": val})
-                elif fk not in _IGNORED_FANOUT_FIELDS and fk not in reg_classes:
+                elif fk not in _IGNORED_FANOUT_FIELDS and fk not in reg_classes and scope:
                     ck = _canon_literal_key(val)
                     if ck is not None:
-                        unreg_index.setdefault((fk, ck), []).append({"entity": eid, "field": fk, "value": val})
+                        unreg_index.setdefault((scope, fk, ck), []).append({"entity": eid, "field": fk, "value": val})
 
     registered_collisions = [
         {
@@ -288,8 +294,9 @@ def audit_facts(st, mdoc=None):
 
     unregistered_fanout = [
         {
-            "field": k[0],
-            "canonical_value": json.loads(k[1]),
+            "scope": k[0],
+            "field": k[1],
+            "canonical_value": json.loads(k[2]),
             "records": items,
             "count": len(items),
         }

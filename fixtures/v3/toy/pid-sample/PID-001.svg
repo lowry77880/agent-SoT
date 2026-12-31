@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- SOT_STAMP_JSON: {"baseline_id": null, "document_class": "pid_sheet", "event_seq": 22, "rendered_at": "2026-12-30T22:45:41-06:00", "state_hash": "8824db4c830383d73f92cb30a57c5874c1394b01e1911ed0d76154f21dbbacd8", "status": "UNBASELINED DRAFT", "store_id": "project.toy_pid_v3", "view_id": "view.pid.pid-001"} -->
+<!-- SOT_STAMP_JSON: {"baseline_id": null, "changes_since_milestone": null, "document_class": "pid_sheet", "event_seq": 22, "milestone_label": null, "milestone_status": "NONE", "rendered_at": "2026-12-30T23:24:39-06:00", "state_hash": "a2ee79b9d0919e8a42fe90d05ab91fe7a34711565fa210d612ae15465bebc02e", "status": "UNBASELINED DRAFT", "store_id": "project.toy_pid_v3", "view_id": "view.pid.pid-001"} -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" font-family="Helvetica, Arial, sans-serif">
   <rect x="0" y="0" width="1200" height="800" fill="#ffffff"/>
   <rect x="20" y="20" width="1160" height="760" fill="none" stroke="#334155" stroke-width="1.5"/>
@@ -70,7 +70,7 @@
     <text x="820.0" y="704.0" font-size="13" font-weight="700" fill="#0f172a">P&amp;ID Sheet: PID-001</text>
     <text x="820.0" y="722.0" font-size="10" fill="#334155">Store: project.toy_pid_v3 | View: view.pid.pid-001</text>
     <text x="820.0" y="738.0" font-size="10" fill="#334155">Status/Milestone: UNBASELINED DRAFT | Baseline: @head</text>
-    <text x="820.0" y="754.0" font-size="10" fill="#334155">Event Seq: 22 | Hash: 8824db4c830383d73f92cb...</text>
+    <text x="820.0" y="754.0" font-size="10" fill="#334155">Event Seq: 22 | Hash: a2ee79b9d0919e8a42fe90...</text>
     <text x="820.0" y="770.0" font-size="9" fill="#64748b">Generated view (non-authoritative) | Fit: PASS</text>
   </g>
 </svg>

@@ -419,9 +419,12 @@ def build_layout_updated_event(
     objects_patch=None,
     routes_patch=None,
     sheet_dims=None,
+    remove_objects=None,
+    remove_routes=None,
     role="contributor",
     actor="agent",
     rationale="update P&ID sheet layout hints",
+    evidence=None,
 ):
     """Build a presentation-only layout.updated event (exempt from engineering CRs)."""
     payload = {"sheet_id": sheet_id, "presentation_only": True}
@@ -433,7 +436,11 @@ def build_layout_updated_event(
         payload["objects"] = copy.deepcopy(objects_patch)
     if routes_patch is not None:
         payload["routes"] = copy.deepcopy(routes_patch)
-    return {
+    if remove_objects:
+        payload["remove_objects"] = list(remove_objects)
+    if remove_routes:
+        payload["remove_routes"] = list(remove_routes)
+    ev = {
         "type": "layout.updated",
         "subject": f"layout.{sheet_id}",
         "role": role,
@@ -442,38 +449,87 @@ def build_layout_updated_event(
         "status": "Preliminary",
         "payload": payload,
     }
+    if evidence:
+        ev["evidence"] = list(evidence)
+    return ev
+
+
+def _fit_problem_key(sheet_id, issue):
+    """Stable deterministic fingerprint for a single fit-check problem."""
+    kind = str(issue.get("kind") or "unknown")
+    oid = str(issue.get("object_id") or "")
+    other = str(issue.get("collides_with") or "")
+    if kind == "label_collision" and other:
+        a, b = sorted((oid, other))
+        return f"{sheet_id}:{kind}:{a}:{b}"
+    return f"{sheet_id}:{kind}:{oid}"
+
+
+def build_layout_task_events(st, sheet_id, fit_report, role="contributor", actor="renderer"):
+    """Build distinct issue.raised events per distinct fit problem; reuse open issue IDs only for the same unresolved problem."""
+    if fit_report.get("ok"):
+        return [], []
+    issues = fit_report.get("issues") or []
+    existing_issues = st.get("issues") or []
+    used_ids = set()
+    open_by_key = {}
+    for iss in existing_issues:
+        if not isinstance(iss, dict):
+            continue
+        iid = iss.get("id")
+        if iid:
+            used_ids.add(iid)
+        if iss.get("state") != "resolved":
+            summ = str(iss.get("summary") or "")
+            if "[key:" in summ:
+                kpart = summ.split("[key:", 1)[1].split("]", 1)[0].strip()
+                if kpart:
+                    open_by_key[kpart] = iid
+
+    grouped = {}
+    for it in issues:
+        pk = _fit_problem_key(sheet_id, it)
+        grouped.setdefault(pk, []).append(it)
+
+    new_events = []
+    reused = []
+    idx = 1
+    prefix = f"issue.layout.{sheet_id.lower()}."
+    for pk in sorted(grouped.keys()):
+        group = grouped[pk]
+        if pk in open_by_key:
+            reused.append({"issue_id": open_by_key[pk], "problem_key": pk})
+            continue
+        while f"{prefix}{idx:03d}" in used_ids:
+            idx += 1
+        issue_id = f"{prefix}{idx:03d}"
+        used_ids.add(issue_id)
+        targets = sorted({i.get("object_id") for i in group if i.get("object_id")})
+        summary = "; ".join(i.get("message", i.get("kind", "")) for i in group[:3])
+        new_events.append({
+            "type": "issue.raised",
+            "subject": issue_id,
+            "role": role,
+            "actor": actor,
+            "rationale": f"Deterministic render-fit check failed on {sheet_id}: {summary}",
+            "status": "Preliminary",
+            "payload": {
+                "summary": f"Layout task for {sheet_id} [key:{pk}]: {summary}",
+                "affects": targets or [f"sheet.{sheet_id}"],
+                "severity": "warning",
+                "details": {
+                    "category": "layout_task",
+                    "sheet_id": sheet_id,
+                    "problem_key": pk,
+                    "target_objects": targets,
+                    "fit_issues": copy.deepcopy(group),
+                },
+            },
+        })
+    return new_events, reused
 
 
 def build_layout_task_event(st, sheet_id, fit_report, role="contributor", actor="renderer"):
-    """Build a governed issue.raised layout task event for an agent when fit-check fails."""
-    if fit_report.get("ok"):
-        return None
-    issues = fit_report.get("issues") or []
-    targets = sorted({i.get("object_id") for i in issues if i.get("object_id")})
-    existing = st.get("issues") or {}
-    idx = 1
-    while f"issue.layout.{sheet_id.lower()}.{idx:03d}" in existing:
-        idx += 1
-    issue_id = f"issue.layout.{sheet_id.lower()}.{idx:03d}"
-    summary = "; ".join(i.get("message", i.get("kind", "")) for i in issues[:4])
-    if len(issues) > 4:
-        summary += f" (+{len(issues) - 4} more)"
-    return {
-        "type": "issue.raised",
-        "subject": issue_id,
-        "role": role,
-        "actor": actor,
-        "rationale": f"Deterministic render-fit check failed on {sheet_id}: {summary}",
-        "status": "Preliminary",
-        "payload": {
-            "summary": f"Layout task for {sheet_id}: {summary}",
-            "affects": targets or [f"sheet.{sheet_id}"],
-            "severity": "warning",
-            "details": {
-                "category": "layout_task",
-                "sheet_id": sheet_id,
-                "target_objects": targets,
-                "fit_issues": copy.deepcopy(issues),
-            },
-        },
-    }
+    """Backwards-compatible helper returning the first new layout task event, or None."""
+    evs, _ = build_layout_task_events(st, sheet_id, fit_report, role=role, actor=actor)
+    return evs[0] if evs else None

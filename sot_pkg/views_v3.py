@@ -34,38 +34,179 @@ def _store_id(st, mdoc=None):
     return "sot-store"
 
 
-def build_stamp(st, view_id, document_class, baseline_id=None, mdoc=None):
-    """Build mandatory v3 Provenance Stamp (baseline_id, event_seq, state_hash)."""
+def _latest_milestone(st):
+    """Return the latest milestone.labeled record (highest event_seq, then labeled_seq), or None."""
+    milestones = st.get("v3_milestones") or {}
+    if not milestones:
+        return None
+    best = None
+    best_key = (-1, -1, "")
+    for label, rec in milestones.items():
+        if not isinstance(rec, dict):
+            continue
+        key = (int(rec.get("event_seq") or 0), int(rec.get("labeled_seq") or 0), str(label))
+        if key > best_key:
+            best_key = key
+            best = {**rec, "label": label}
+    return best
+
+
+def _matching_milestone(st, baseline_id=None, event_seq=None, state_hash=None):
+    """Return milestone label matching baseline_id or (event_seq, state_hash), or None."""
+    milestones = st.get("v3_milestones") or {}
+    matches = []
+    for label, rec in sorted(milestones.items()):
+        if not isinstance(rec, dict):
+            continue
+        if baseline_id and rec.get("baseline_id") == baseline_id:
+            matches.append((int(rec.get("labeled_seq") or 0), label, rec))
+        elif event_seq is not None and int(rec.get("event_seq") or -1) == int(event_seq):
+            if not state_hash or rec.get("state_hash") == state_hash:
+                matches.append((int(rec.get("labeled_seq") or 0), label, rec))
+    if not matches:
+        return None
+    matches.sort()
+    return matches[-1][1]
+
+
+def _changes_after_seq(events, seq):
+    """Count non-milestone-labeling events strictly after seq."""
+    cnt = 0
+    for ev in events[seq:]:
+        if ev.get("type") == "milestone.labeled":
+            continue
+        cnt += 1
+    return cnt
+
+
+def resolve_view_state(st, baseline_id=None, milestone_label=None):
+    """Return (render_state, resolved_baseline_id, resolved_milestone_label) for historical or head rendering."""
+    milestones = st.get("v3_milestones") or {}
     baselines = st.get("baselines") or {}
-    if baseline_id:
-        if baseline_id not in baselines:
+    target_seq = None
+    res_bl = baseline_id
+    res_ms = milestone_label
+
+    if milestone_label:
+        if milestone_label not in milestones:
+            raise SotError(f"unknown milestone '{milestone_label}'")
+        ms = milestones[milestone_label]
+        target_seq = int(ms.get("event_seq") or 0)
+        res_bl = ms.get("baseline_id") or res_bl
+    elif baseline_id:
+        if baseline_id in baselines:
+            target_seq = int(baselines[baseline_id].get("seq") or 0)
+        elif baseline_id in milestones:
+            ms = milestones[baseline_id]
+            target_seq = int(ms.get("event_seq") or 0)
+            res_ms = baseline_id
+            res_bl = ms.get("baseline_id")
+        else:
+            raise SotError(f"unknown baseline '{baseline_id}'")
+
+    if target_seq is None:
+        return st, res_bl, res_ms
+
+    events = load_events()
+    if target_seq <= len(events):
+        hist_st = replay(events[:target_seq])
+        hist_st["v3_milestones"] = dict(milestones)
+        hist_st["baselines"] = dict(baselines)
+        return hist_st, res_bl, res_ms
+    return st, res_bl, res_ms
+
+
+def build_stamp(st, view_id, document_class, baseline_id=None, milestone_label=None, mdoc=None):
+    """Build mandatory v3 Provenance Stamp (baseline_id, milestone_label, event_seq, state_hash)."""
+    baselines = st.get("baselines") or {}
+    milestones = st.get("v3_milestones") or {}
+    ms_label = None
+    ms_status = "NONE"
+    changes_since = None
+
+    if milestone_label:
+        if milestone_label not in milestones:
+            raise SotError(f"unknown milestone '{milestone_label}' for stamped view '{view_id}'")
+        ms = milestones[milestone_label]
+        ev_seq = int(ms.get("event_seq") or st.get("head_seq", 0))
+        st_hash = ms.get("state_hash") or compute_state_hash(st)
+        baseline_id = ms.get("baseline_id") or baseline_id
+        ms_label = milestone_label
+        ms_status = "AT_MILESTONE"
+        changes_since = 0
+        status = "BASELINED" if baseline_id else "MILESTONE"
+    elif baseline_id:
+        if baseline_id in baselines:
+            bl = baselines[baseline_id]
+            ev_seq = int(bl.get("seq", st.get("head_seq", 0)))
+            st_hash = bl.get("state_hash") or compute_state_hash(st)
+            status = "BASELINED"
+            m_lbl = _matching_milestone(st, baseline_id=baseline_id, event_seq=ev_seq, state_hash=st_hash)
+            if m_lbl:
+                ms_label = m_lbl
+                ms_status = "AT_MILESTONE"
+                changes_since = 0
+        elif baseline_id in milestones:
+            ms = milestones[baseline_id]
+            ev_seq = int(ms.get("event_seq") or st.get("head_seq", 0))
+            st_hash = ms.get("state_hash") or compute_state_hash(st)
+            ms_label = baseline_id
+            baseline_id = ms.get("baseline_id")
+            ms_status = "AT_MILESTONE"
+            changes_since = 0
+            status = "BASELINED" if baseline_id else "MILESTONE"
+        else:
             raise SotError(f"unknown baseline '{baseline_id}' for stamped view '{view_id}'")
-        bl = baselines[baseline_id]
-        ev_seq = bl.get("seq", st.get("head_seq", 0))
-        st_hash = bl.get("state_hash") or compute_state_hash(st)
-        status = "BASELINED"
     else:
-        ev_seq = st.get("head_seq", st.get("event_count", 0))
+        ev_seq = int(st.get("head_seq", st.get("event_count", 0)))
         st_hash = compute_state_hash(st)
-        status = "UNBASELINED DRAFT"
-    return {
+        latest = _latest_milestone(st)
+        if latest:
+            events = load_events()
+            changes_since = _changes_after_seq(events, int(latest.get("event_seq") or 0))
+            ms_label = latest["label"]
+            baseline_id = latest.get("baseline_id")
+            if changes_since == 0:
+                ms_status = "AT_MILESTONE"
+                status = "BASELINED" if baseline_id else "MILESTONE"
+            else:
+                ms_status = "CHANGES_SINCE"
+                status = f"UNBASELINED DRAFT ({changes_since} change(s) since {ms_label})"
+        else:
+            status = "UNBASELINED DRAFT"
+
+    stamp = {
         "store_id": _store_id(st, mdoc),
         "view_id": view_id,
         "document_class": document_class,
         "baseline_id": baseline_id,
+        "milestone_label": ms_label,
+        "milestone_status": ms_status,
+        "changes_since_milestone": changes_since,
         "event_seq": ev_seq,
         "state_hash": st_hash,
         "rendered_at": now_iso(),
         "status": status,
     }
+    return stamp
 
 
 def _stamp_md_header(stamp):
+    ms_lbl = stamp.get("milestone_label")
+    ms_st = stamp.get("milestone_status")
+    ch_since = stamp.get("changes_since_milestone")
+    if ms_lbl and ms_st == "CHANGES_SINCE":
+        ms_display = f"{ms_lbl} (+{ch_since} change(s) since)"
+    elif ms_lbl:
+        ms_display = f"{ms_lbl} ({ms_st or 'AT_MILESTONE'})"
+    else:
+        ms_display = "NONE"
     lines = [
         f"<!-- SOT_STAMP_JSON: {json.dumps(stamp, sort_keys=True, ensure_ascii=False)} -->",
         "## Provenance Stamp",
         f"- **View ID:** `{stamp['view_id']}` (`{stamp['document_class']}`)",
         f"- **Status:** `{stamp['status']}`",
+        f"- **Milestone:** `{ms_display}`",
         f"- **Baseline:** `{stamp['baseline_id'] or 'NONE (@head)'}`",
         f"- **Event Seq:** `{stamp['event_seq']}`",
         f"- **State Hash:** `{stamp['state_hash']}`",
@@ -73,7 +214,6 @@ def _stamp_md_header(stamp):
         "",
     ]
     return "\n".join(lines)
-
 
 def _fmt_qty(val):
     if isinstance(val, dict) and "v" in val:
@@ -271,22 +411,36 @@ def extract_stamp(file_or_dict):
 
 
 def verify_stamp(st, file_or_dict):
-    """Compare a rendered view stamp against the current store -> FRESH, STALE, or TAMPERED."""
+    """Compare a rendered view stamp against the current store -> FRESH, STALE, or TAMPERED, reporting milestone status."""
     stamp = extract_stamp(file_or_dict)
     seq = int(stamp.get("event_seq") or 0)
     claimed_hash = str(stamp.get("state_hash") or "")
     bl_id = stamp.get("baseline_id")
+    ms_label = stamp.get("milestone_label")
+    ms_status = stamp.get("milestone_status")
+    ch_since = stamp.get("changes_since_milestone")
+    latest_ms = _latest_milestone(st)
+    cur_ms_label = latest_ms["label"] if latest_ms else None
 
     cur_seq = int(st.get("head_seq") or st.get("event_count") or 0)
-    # Verify historical hash integrity at stamp's seq / baseline
+    events = load_events()
+
+    # Verify historical hash integrity at stamp's exact seq (or pinned baseline seq)
     expected_hash = None
-    if bl_id and bl_id in (st.get("baselines") or {}):
-        expected_hash = st["baselines"][bl_id].get("state_hash")
-    else:
-        events = load_events()
-        if seq <= len(events):
-            st_at_seq = replay(events[:seq])
-            expected_hash = compute_state_hash(st_at_seq)
+    baselines = st.get("baselines") or {}
+    if bl_id and bl_id in baselines and int(baselines[bl_id].get("seq") or -1) == seq:
+        expected_hash = baselines[bl_id].get("state_hash")
+    elif seq <= len(events):
+        st_at_seq = replay(events[:seq])
+        expected_hash = compute_state_hash(st_at_seq)
+
+    ms_meta = {
+        "baseline_id": bl_id,
+        "milestone_label": ms_label,
+        "milestone_status": ms_status,
+        "changes_since_milestone": ch_since,
+        "current_milestone": cur_ms_label,
+    }
 
     if expected_hash is None or claimed_hash != expected_hash:
         return {
@@ -294,32 +448,39 @@ def verify_stamp(st, file_or_dict):
             "reason": f"state_hash mismatch: stamp={claimed_hash}, store_at_seq_{seq}={expected_hash}",
             "stamp": stamp,
             "current_seq": cur_seq,
+            **ms_meta,
         }
 
-    # Check if newer events or a newer baseline supersede this stamp
-    newer_events = max(0, cur_seq - seq)
+    # Count real changes after stamp seq (ignore milestone.labeled pinning the exact same seq)
+    effective_newer = 0
+    for ev in events[seq:cur_seq]:
+        if ev.get("type") == "milestone.labeled" and int((ev.get("payload") or {}).get("event_seq") or -1) == seq:
+            continue
+        effective_newer += 1
+
     newer_baselines = []
-    if bl_id and bl_id in (st.get("baselines") or {}):
-        bl_seq = int(st["baselines"][bl_id].get("seq") or seq)
-        bl_kind = st["baselines"][bl_id].get("freeze_kind")
-        for other_id, other_bl in (st.get("baselines") or {}).items():
+    if bl_id and bl_id in baselines:
+        bl_seq = int(baselines[bl_id].get("seq") or seq)
+        bl_kind = baselines[bl_id].get("freeze_kind")
+        for other_id, other_bl in baselines.items():
             if other_id != bl_id and int(other_bl.get("seq") or 0) > bl_seq:
                 if not bl_kind or other_bl.get("freeze_kind") == bl_kind:
                     newer_baselines.append(other_id)
 
-    if newer_baselines or newer_events > 0:
+    if newer_baselines or effective_newer > 0:
         reason = (
-            f"superseded by baseline(s) {', '.join(newer_baselines)} ({newer_events} newer event(s))"
+            f"superseded by baseline(s) {', '.join(newer_baselines)} ({effective_newer} newer event(s))"
             if newer_baselines
-            else f"{newer_events} newer event(s) committed since seq {seq}"
+            else f"{effective_newer} newer event(s) committed since seq {seq}"
         )
         return {
             "status": "STALE",
             "reason": reason,
-            "newer_events": newer_events,
+            "newer_events": effective_newer,
             "newer_baselines": newer_baselines,
             "stamp": stamp,
             "current_seq": cur_seq,
+            **ms_meta,
         }
 
     return {
@@ -328,8 +489,8 @@ def verify_stamp(st, file_or_dict):
         "newer_events": 0,
         "stamp": stamp,
         "current_seq": cur_seq,
+        **ms_meta,
     }
-
 
 def check_file_not_generated_view(fp, subject=None):
     """Reject any file carrying a SoT Provenance Stamp or generated-view payload (FR-30)."""

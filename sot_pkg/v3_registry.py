@@ -14,6 +14,7 @@ V3_EVENT_TYPES = (
     "connectivity.unlinked",
     "layout.updated",
     "milestone.labeled",
+    "pid.removed",
 )
 
 V3_ENTITY_KINDS = (
@@ -37,6 +38,7 @@ V3_STORE_SCOPED_EVENTS = frozenset({
     "connectivity.unlinked",
     "layout.updated",
     "milestone.labeled",
+    "pid.removed",
 })
 
 V3_DEFAULT_LAYERS = [
@@ -79,6 +81,7 @@ def extend_v3_authority_table(tbl, make_rule, all_scopes):
     tbl[("connectivity.unlinked", "store")] = make_rule(principal="any")
     tbl[("layout.updated", "store")] = make_rule(principal="any")
     tbl[("milestone.labeled", "store")] = make_rule(principal="token_bound_human")
+    tbl[("pid.removed", "store")] = make_rule(principal="any")
     for kind in all_scopes:
         tbl[("requirement.agreed", kind)] = make_rule(principal="token_bound_human")
         tbl[("requirement.deleted", kind)] = make_rule(principal="token_bound_human")
@@ -385,6 +388,10 @@ def apply_v3_event(st, ev):
         if isinstance(p.get("routes"), dict):
             for lid, rhint in p["routes"].items():
                 lay.setdefault("routes", {})[lid] = copy.deepcopy(rhint)
+        for oid in (p.get("remove_objects") or []):
+            lay.setdefault("objects", {}).pop(oid, None)
+        for lid in (p.get("remove_routes") or []):
+            lay.setdefault("routes", {}).pop(lid, None)
         lay["last_event_id"] = ev.get("event_id")
         return True
 
@@ -397,6 +404,7 @@ def apply_v3_event(st, ev):
             "label": label,
             "baseline_id": p.get("baseline_id"),
             "event_seq": int(p.get("event_seq") or st.get("event_count", 0)),
+            "labeled_seq": int(ev.get("seq") or st.get("event_count", 0)),
             "state_hash": p.get("state_hash"),
             "event_id": ev.get("event_id"),
             "actor": ev.get("actor"),
@@ -404,6 +412,50 @@ def apply_v3_event(st, ev):
             "timestamp": ev.get("timestamp"),
             "rationale": ev.get("rationale"),
         }
+        return True
+
+    if t == "pid.removed":
+        ents = st.setdefault("entities", {})
+        if sid not in ents:
+            st["errors"].append(f"{ev.get('event_id')}: pid.removed targets unknown entity {sid}")
+            return True
+        e = ents[sid]
+        ver = int(e.get("version") or 1) + 1
+        data = copy.deepcopy(e.get("data") or {})
+        data["deleted"] = True
+        data["removed_at"] = ev.get("timestamp")
+        data["removed_event_id"] = ev.get("event_id")
+        data["removal_reason"] = p.get("reason") or ev.get("rationale") or ""
+        if data.get("asset_id"):
+            st.setdefault("v3_retired_asset_ids", []).append(str(data["asset_id"]))
+        st.setdefault("v3_removed_pid_ids", []).append(sid)
+        snap = {
+            "version": ver,
+            "status": ev.get("status", e.get("status", "Preliminary")),
+            "data": data,
+            "title": e.get("title"),
+            "refs": list(e.get("refs") or []),
+            "tags": list(e.get("tags") or []),
+            "provenance": {
+                "event_id": ev.get("event_id"),
+                "role": ev.get("role"),
+                "actor": ev.get("actor"),
+                "timestamp": ev.get("timestamp"),
+                "rationale": ev.get("rationale"),
+                "evidence": ev.get("evidence") or [],
+            },
+            "event_id": ev.get("event_id"),
+        }
+        e["version"] = ver
+        e["status"] = snap["status"]
+        e["data"] = data
+        e["provenance"] = snap["provenance"]
+        e.setdefault("history", []).append(ev.get("event_id"))
+        e.setdefault("versions", {})[str(ver)] = snap
+        for lay in (st.get("v3_layout_hints") or {}).values():
+            if isinstance(lay, dict):
+                (lay.get("objects") or {}).pop(sid, None)
+                (lay.get("routes") or {}).pop(sid, None)
         return True
 
     return False

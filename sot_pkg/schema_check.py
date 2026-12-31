@@ -455,7 +455,17 @@ def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None
         if not isinstance(ev.get("evidence"), list):
             errors.append(f"{eid}: evidence must be a list")
         elif not ev.get("evidence"):
-            warnings.append(f"{eid}: no evidence recorded")
+            from .v3_registry import is_v3_store
+            from .pid_graph import PID_ENTITY_KINDS
+            _ev_t = ev.get("type")
+            _ev_p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+            _subj_kind = _ev_p.get("kind") or (st.get("entities") or {}).get(ev.get("subject"), {}).get("kind")
+            _pid_authoring = is_v3_store(st, mdoc) and (
+                _ev_t in ("layout.updated", "connectivity.linked", "connectivity.unlinked", "pid.removed", "milestone.labeled")
+                or (_ev_t in ("entity.created", "entity.revised") and _subj_kind in PID_ENTITY_KINDS)
+            )
+            if not _pid_authoring:
+                warnings.append(f"{eid}: no evidence recorded")
         try:
             dt.datetime.fromisoformat(ev.get("timestamp", ""))
         except (ValueError, TypeError):

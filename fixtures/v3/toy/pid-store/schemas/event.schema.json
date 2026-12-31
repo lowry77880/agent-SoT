@@ -75,7 +75,8 @@
         "connectivity.linked",
         "connectivity.unlinked",
         "layout.updated",
-        "milestone.labeled"
+        "milestone.labeled",
+        "pid.removed"
       ]
     },
     "subject": {

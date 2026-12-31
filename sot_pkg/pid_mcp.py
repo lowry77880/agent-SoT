@@ -7,6 +7,8 @@ SLICE2_MCP_TOOL_NAMES = frozenset({
     "pid_add",
     "pid_connect",
     "pid_edit",
+    "pid_remove",
+    "pid_batch",
     "pid_layout",
     "view_render_pid",
     "view_fit_check",
@@ -18,6 +20,7 @@ SLICE2_MCP_TOOL_NAMES = frozenset({
 
 def build_v3_slice2_mcp_tools(role_prop):
     """Return MCP tool descriptors for v3 Slice 2 P&ID, render-fit, and view access operations."""
+    ev_prop = {"type": "array", "items": {"type": "string"}}
     return [
         {
             "name": "pid_add",
@@ -36,6 +39,7 @@ def build_v3_slice2_mcp_tools(role_prop):
                     "actor": {"type": "string"},
                     "rationale": {"type": "string"},
                     "change_request": {"type": "string"},
+                    "evidence": ev_prop,
                     "dry_run": {"type": "boolean"},
                 },
             },
@@ -56,6 +60,26 @@ def build_v3_slice2_mcp_tools(role_prop):
                     "actor": {"type": "string"},
                     "rationale": {"type": "string"},
                     "change_request": {"type": "string"},
+                    "evidence": ev_prop,
+                    "dry_run": {"type": "boolean"},
+                },
+            },
+        },
+        {
+            "name": "pid_remove",
+            "description": "Tombstone a P&ID object via pid.removed through the commit gate (retires layout hints and asset_id; never erases history).",
+            "inputSchema": {
+                "type": "object",
+                "required": ["id"],
+                "properties": {
+                    "id": {"type": "string"},
+                    "reason": {"type": "string"},
+                    "unlink_connections": {"type": "boolean"},
+                    "role": role_prop,
+                    "actor": {"type": "string"},
+                    "rationale": {"type": "string"},
+                    "change_request": {"type": "string"},
+                    "evidence": ev_prop,
                     "dry_run": {"type": "boolean"},
                 },
             },
@@ -78,21 +102,42 @@ def build_v3_slice2_mcp_tools(role_prop):
                     "role": role_prop,
                     "actor": {"type": "string"},
                     "rationale": {"type": "string"},
+                    "change_request": {"type": "string"},
+                    "evidence": ev_prop,
+                    "dry_run": {"type": "boolean"},
+                },
+            },
+        },
+        {
+            "name": "pid_batch",
+            "description": "Apply multiple P&ID operations from a JSON ops file atomically through the commit gate (all or nothing).",
+            "inputSchema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                    "file": {"type": "string"},
+                    "role": role_prop,
+                    "actor": {"type": "string"},
+                    "rationale": {"type": "string"},
+                    "change_request": {"type": "string"},
+                    "evidence": ev_prop,
                     "dry_run": {"type": "boolean"},
                 },
             },
         },
         {
             "name": "pid_layout",
-            "description": "Initialize, update a single object/route, or inspect persisted P&ID sheet layout hints.",
+            "description": "Initialize, update, prune orphaned hints, or inspect persisted P&ID sheet layout hints.",
             "inputSchema": {
                 "type": "object",
                 "required": ["action", "sheet_id"],
                 "properties": {
-                    "action": {"type": "string", "enum": ["init", "set", "show"]},
+                    "action": {"type": "string", "enum": ["init", "set", "prune", "show"]},
                     "sheet_id": {"type": "string"},
                     "object": {"type": "string"},
                     "route": {"type": "string"},
+                    "remove_objects": {"type": "array", "items": {"type": "string"}},
+                    "remove_routes": {"type": "array", "items": {"type": "string"}},
                     "x": {"type": "number"},
                     "y": {"type": "number"},
                     "width": {"type": "number"},
@@ -117,6 +162,7 @@ def build_v3_slice2_mcp_tools(role_prop):
                     "sheet_id": {"type": "string"},
                     "view_id": {"type": "string"},
                     "baseline": {"type": "string"},
+                    "milestone": {"type": "string"},
                     "output": {"type": "string"},
                     "strict_fit": {"type": "boolean"},
                 },
@@ -124,7 +170,7 @@ def build_v3_slice2_mcp_tools(role_prop):
         },
         {
             "name": "view_fit_check",
-            "description": "Run deterministic render-fit checks on a P&ID sheet and optionally raise a governed layout task.",
+            "description": "Run deterministic render-fit checks on a P&ID sheet and optionally raise distinct governed layout tasks.",
             "inputSchema": {
                 "type": "object",
                 "required": ["sheet_id"],
@@ -175,6 +221,7 @@ def build_v3_slice2_mcp_tools(role_prop):
                     "role": role_prop,
                     "actor": {"type": "string"},
                     "rationale": {"type": "string"},
+                    "evidence": ev_prop,
                     "dry_run": {"type": "boolean"},
                 },
             },
@@ -194,6 +241,12 @@ def _opt(argv, flag, val):
         argv.extend([flag, str(val)])
 
 
+def _opt_rep(argv, flag, vals):
+    for v in (vals or []):
+        if v is not None and str(v).strip():
+            argv.extend([flag, str(v)])
+
+
 def pid_tool_args_to_argv(name, args):
     """Translate a v3 Slice 2 MCP tool call into sot_pkg.cli.main argv, or return None if not a Slice 2 tool."""
     if name not in SLICE2_MCP_TOOL_NAMES:
@@ -210,6 +263,7 @@ def pid_tool_args_to_argv(name, args):
         _opt(argv, "--actor", a.get("actor"))
         _opt(argv, "--rationale", a.get("rationale"))
         _opt(argv, "--change-request", a.get("change_request"))
+        _opt_rep(argv, "--evidence", a.get("evidence"))
         _opt(argv, "--dry-run", bool(a.get("dry_run", False)))
         return argv
     if name == "pid_edit":
@@ -222,6 +276,18 @@ def pid_tool_args_to_argv(name, args):
         _opt(argv, "--actor", a.get("actor"))
         _opt(argv, "--rationale", a.get("rationale"))
         _opt(argv, "--change-request", a.get("change_request"))
+        _opt_rep(argv, "--evidence", a.get("evidence"))
+        _opt(argv, "--dry-run", bool(a.get("dry_run", False)))
+        return argv
+    if name == "pid_remove":
+        argv = ["pid", "remove", str(a["id"])]
+        _opt(argv, "--reason", a.get("reason"))
+        _opt(argv, "--unlink-connections", bool(a.get("unlink_connections", False)))
+        _opt(argv, "--role", a.get("role"))
+        _opt(argv, "--actor", a.get("actor"))
+        _opt(argv, "--rationale", a.get("rationale"))
+        _opt(argv, "--change-request", a.get("change_request"))
+        _opt_rep(argv, "--evidence", a.get("evidence"))
         _opt(argv, "--dry-run", bool(a.get("dry_run", False)))
         return argv
     if name == "pid_connect":
@@ -236,6 +302,17 @@ def pid_tool_args_to_argv(name, args):
         _opt(argv, "--role", a.get("role"))
         _opt(argv, "--actor", a.get("actor"))
         _opt(argv, "--rationale", a.get("rationale"))
+        _opt(argv, "--change-request", a.get("change_request"))
+        _opt_rep(argv, "--evidence", a.get("evidence"))
+        _opt(argv, "--dry-run", bool(a.get("dry_run", False)))
+        return argv
+    if name == "pid_batch":
+        argv = ["pid", "batch", "--file", str(a["file"])]
+        _opt(argv, "--role", a.get("role"))
+        _opt(argv, "--actor", a.get("actor"))
+        _opt(argv, "--rationale", a.get("rationale"))
+        _opt(argv, "--change-request", a.get("change_request"))
+        _opt_rep(argv, "--evidence", a.get("evidence"))
         _opt(argv, "--dry-run", bool(a.get("dry_run", False)))
         return argv
     if name == "pid_layout":
@@ -244,6 +321,8 @@ def pid_tool_args_to_argv(name, args):
         if action == "set":
             _opt(argv, "--object", a.get("object"))
             _opt(argv, "--route", a.get("route"))
+            _opt_rep(argv, "--remove-object", a.get("remove_objects"))
+            _opt_rep(argv, "--remove-route", a.get("remove_routes"))
             _opt(argv, "--x", a.get("x"))
             _opt(argv, "--y", a.get("y"))
             _opt(argv, "--width", a.get("width"))
@@ -251,7 +330,7 @@ def pid_tool_args_to_argv(name, args):
             _opt(argv, "--orientation", a.get("orientation"))
             _opt(argv, "--label-box", a.get("label_box"))
             _opt(argv, "--waypoints", a.get("waypoints"))
-        if action in ("init", "set"):
+        if action in ("init", "set", "prune"):
             _opt(argv, "--role", a.get("role"))
             _opt(argv, "--actor", a.get("actor"))
             _opt(argv, "--rationale", a.get("rationale"))
@@ -261,6 +340,7 @@ def pid_tool_args_to_argv(name, args):
         argv = ["view", "render-pid", str(a["sheet_id"])]
         _opt(argv, "--view-id", a.get("view_id"))
         _opt(argv, "--baseline", a.get("baseline"))
+        _opt(argv, "--milestone", a.get("milestone"))
         _opt(argv, "--output", a.get("output"))
         _opt(argv, "--strict-fit", bool(a.get("strict_fit", False)))
         return argv
@@ -285,6 +365,7 @@ def pid_tool_args_to_argv(name, args):
         _opt(argv, "--role", a.get("role"))
         _opt(argv, "--actor", a.get("actor"))
         _opt(argv, "--rationale", a.get("rationale"))
+        _opt_rep(argv, "--evidence", a.get("evidence"))
         _opt(argv, "--dry-run", bool(a.get("dry_run", False)))
         return argv
     return None
