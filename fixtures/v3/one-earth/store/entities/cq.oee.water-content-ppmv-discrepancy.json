@@ -1,0 +1,95 @@
+{
+  "id": "cq.oee.water-content-ppmv-discrepancy",
+  "kind": "clarification_query",
+  "history": [
+    "evt-0041"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "status": "open",
+        "clause_pointer": {
+          "doc_id": "document.oee-pdb",
+          "revision": "Rev A",
+          "section": "CO2 Production Specifications",
+          "page": 9,
+          "line_start": 26,
+          "line_end": 29,
+          "quote": "The water limit in the injected CO2 is 30 lb/MMscf (633 ppmv), but a typical treatment specification of 10 lb/MMscf (211 ppmv) will be used.",
+          "quote_sha256": "sha256:e70c86998bf5fe683772d4febd197992ba1040453aca74771c62607a3470c31f"
+        },
+        "conflicting_clause_pointer": {
+          "doc_id": "document.oee-pdb",
+          "revision": "Rev A",
+          "section": "Table 5. CO2 Delivery Requirements During Normal Operations",
+          "page": 10,
+          "line_start": 22,
+          "line_end": 23,
+          "quote": "30 lb/MMscf or 663 ppmv (limit) Maximum Water Content",
+          "quote_sha256": "sha256:8dfcf4c101a949eba5e8d2c5cdca1d0a1d796e33919536816d24b8ec6ab29f7d"
+        },
+        "question": "Section 'CO2 Production Specifications' (p. 9) states the 30 lb/MMscf maximum water limit as '633 ppmv', whereas Table 5 (p. 10) states '30 lb/MMscf or 663 ppmv (limit)'. Note that 30 lb/MMscf at standard conditions (~21.1 ppmv per lb/MMscf) corresponds to ~633 ppmv (consistent with 10 lb/MMscf = 211 ppmv). Please confirm whether 633 ppmv is governing and Table 5 contains a typographical error."
+      },
+      "title": "Internal discrepancy: 633 ppmv vs 663 ppmv water content limit",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "extraction-agent",
+        "timestamp": "2026-12-30T20:49:50-06:00",
+        "rationale": "Internal discrepancy detected: 633 ppmv (p. 9 prose) vs 663 ppmv (p. 10 Table 5) for 30 lb/MMscf limit",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "document.oee-pdb:Rev A:p9-p10"
+          }
+        ]
+      },
+      "event_id": "evt-0041"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "status": "open",
+    "clause_pointer": {
+      "doc_id": "document.oee-pdb",
+      "revision": "Rev A",
+      "section": "CO2 Production Specifications",
+      "page": 9,
+      "line_start": 26,
+      "line_end": 29,
+      "quote": "The water limit in the injected CO2 is 30 lb/MMscf (633 ppmv), but a typical treatment specification of 10 lb/MMscf (211 ppmv) will be used.",
+      "quote_sha256": "sha256:e70c86998bf5fe683772d4febd197992ba1040453aca74771c62607a3470c31f"
+    },
+    "conflicting_clause_pointer": {
+      "doc_id": "document.oee-pdb",
+      "revision": "Rev A",
+      "section": "Table 5. CO2 Delivery Requirements During Normal Operations",
+      "page": 10,
+      "line_start": 22,
+      "line_end": 23,
+      "quote": "30 lb/MMscf or 663 ppmv (limit) Maximum Water Content",
+      "quote_sha256": "sha256:8dfcf4c101a949eba5e8d2c5cdca1d0a1d796e33919536816d24b8ec6ab29f7d"
+    },
+    "question": "Section 'CO2 Production Specifications' (p. 9) states the 30 lb/MMscf maximum water limit as '633 ppmv', whereas Table 5 (p. 10) states '30 lb/MMscf or 663 ppmv (limit)'. Note that 30 lb/MMscf at standard conditions (~21.1 ppmv per lb/MMscf) corresponds to ~633 ppmv (consistent with 10 lb/MMscf = 211 ppmv). Please confirm whether 633 ppmv is governing and Table 5 contains a typographical error."
+  },
+  "title": "Internal discrepancy: 633 ppmv vs 663 ppmv water content limit",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "extraction-agent",
+    "timestamp": "2026-12-30T20:49:50-06:00",
+    "rationale": "Internal discrepancy detected: 633 ppmv (p. 9 prose) vs 663 ppmv (p. 10 Table 5) for 30 lb/MMscf limit",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "document.oee-pdb:Rev A:p9-p10"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,97 @@
+{
+  "id": "req.oee.blower-discharge-pressure",
+  "kind": "requirement",
+  "history": [
+    "evt-0009"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "The multistage centrifugal blower shall compress feed gas up to 15 psig.",
+        "authority_level": "project_basis_of_design",
+        "lifecycle_state": "proposed",
+        "verification_method": "analysis",
+        "rationale": "Provides suction boost from fermenter scrubber to reciprocating compressor.",
+        "clause_pointer": {
+          "doc_id": "document.oee-pdb",
+          "revision": "Rev A",
+          "section": "General Facility Design",
+          "page": 6,
+          "line_start": 27,
+          "line_end": 36,
+          "quote": "This design utilizes a multistage centrifugal blower located near the fermenter that compresses the feed gas up to approximately 15 psig.",
+          "quote_sha256": "sha256:673ce22eb140b591c01ccb1350cddeee89cdca0af1fe4059bcda3121cdb5cc2c"
+        },
+        "constraints": [
+          {
+            "field": "blower_discharge_pressure",
+            "op": "<=",
+            "value": 15,
+            "unit": "psig"
+          }
+        ]
+      },
+      "title": "req.oee.blower-discharge-pressure",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "extraction-agent",
+        "timestamp": "2026-12-30T20:49:48-06:00",
+        "rationale": "Provides suction boost from fermenter scrubber to reciprocating compressor.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "document.oee-pdb:Rev A:p6"
+          }
+        ]
+      },
+      "event_id": "evt-0009"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "The multistage centrifugal blower shall compress feed gas up to 15 psig.",
+    "authority_level": "project_basis_of_design",
+    "lifecycle_state": "proposed",
+    "verification_method": "analysis",
+    "rationale": "Provides suction boost from fermenter scrubber to reciprocating compressor.",
+    "clause_pointer": {
+      "doc_id": "document.oee-pdb",
+      "revision": "Rev A",
+      "section": "General Facility Design",
+      "page": 6,
+      "line_start": 27,
+      "line_end": 36,
+      "quote": "This design utilizes a multistage centrifugal blower located near the fermenter that compresses the feed gas up to approximately 15 psig.",
+      "quote_sha256": "sha256:673ce22eb140b591c01ccb1350cddeee89cdca0af1fe4059bcda3121cdb5cc2c"
+    },
+    "constraints": [
+      {
+        "field": "blower_discharge_pressure",
+        "op": "<=",
+        "value": 15,
+        "unit": "psig"
+      }
+    ]
+  },
+  "title": "req.oee.blower-discharge-pressure",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "extraction-agent",
+    "timestamp": "2026-12-30T20:49:48-06:00",
+    "rationale": "Provides suction boost from fermenter scrubber to reciprocating compressor.",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "document.oee-pdb:Rev A:p6"
+      }
+    ]
+  },
+  "materialized": true
+}

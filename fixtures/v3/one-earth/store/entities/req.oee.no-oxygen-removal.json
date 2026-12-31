@@ -1,0 +1,85 @@
+{
+  "id": "req.oee.no-oxygen-removal",
+  "kind": "requirement",
+  "history": [
+    "evt-0008"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "The plant shall meet injection-grade CO2 specifications without oxygen removal from source CO2.",
+        "authority_level": "project_basis_of_design",
+        "lifecycle_state": "proposed",
+        "verification_method": "inspection",
+        "rationale": "Process scope excludes catalytic deoxygenation.",
+        "clause_pointer": {
+          "doc_id": "document.oee-pdb",
+          "revision": "Rev A",
+          "section": "INTRODUCTION",
+          "page": 6,
+          "line_start": 2,
+          "line_end": 24,
+          "quote": "The plant will be designed to meet injection-grade CO2 specifications without the removal of oxygen from the source CO2.",
+          "quote_sha256": "sha256:55a8119676bb6bbf281a844068cb487ede7f3e57256b36f032027e793a63d9fe"
+        },
+        "constraints": [],
+        "acceptance_criterion": "Process flow diagram and equipment list confirm no O2 removal unit is included."
+      },
+      "title": "req.oee.no-oxygen-removal",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "extraction-agent",
+        "timestamp": "2026-12-30T20:49:48-06:00",
+        "rationale": "Process scope excludes catalytic deoxygenation.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "document.oee-pdb:Rev A:p6"
+          }
+        ]
+      },
+      "event_id": "evt-0008"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "The plant shall meet injection-grade CO2 specifications without oxygen removal from source CO2.",
+    "authority_level": "project_basis_of_design",
+    "lifecycle_state": "proposed",
+    "verification_method": "inspection",
+    "rationale": "Process scope excludes catalytic deoxygenation.",
+    "clause_pointer": {
+      "doc_id": "document.oee-pdb",
+      "revision": "Rev A",
+      "section": "INTRODUCTION",
+      "page": 6,
+      "line_start": 2,
+      "line_end": 24,
+      "quote": "The plant will be designed to meet injection-grade CO2 specifications without the removal of oxygen from the source CO2.",
+      "quote_sha256": "sha256:55a8119676bb6bbf281a844068cb487ede7f3e57256b36f032027e793a63d9fe"
+    },
+    "constraints": [],
+    "acceptance_criterion": "Process flow diagram and equipment list confirm no O2 removal unit is included."
+  },
+  "title": "req.oee.no-oxygen-removal",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "extraction-agent",
+    "timestamp": "2026-12-30T20:49:48-06:00",
+    "rationale": "Process scope excludes catalytic deoxygenation.",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "document.oee-pdb:Rev A:p6"
+      }
+    ]
+  },
+  "materialized": true
+}

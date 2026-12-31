@@ -1,0 +1,97 @@
+{
+  "id": "req.oee.ambient-cooling-wet-bulb",
+  "kind": "requirement",
+  "history": [
+    "evt-0017"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "Site design cooling wet-bulb temperature shall be 78.2 °F.",
+        "authority_level": "project_basis_of_design",
+        "lifecycle_state": "proposed",
+        "verification_method": "analysis",
+        "rationale": "ASHRAE 1% cooling wet-bulb basis for cooling tower and heat exchanger sizing.",
+        "clause_pointer": {
+          "doc_id": "document.oee-pdb",
+          "revision": "Rev A",
+          "section": "Table 1. Ambient Conditions for Site",
+          "page": 7,
+          "line_start": 18,
+          "line_end": 19,
+          "quote": "Ambient Condition Design Value Unit Cooling Wet Bulb* 78.2 °F",
+          "quote_sha256": "sha256:a08f0e2bec2efbc502d47ac552e429a56ee468e55e87ccdf71a438118fc146eb"
+        },
+        "constraints": [
+          {
+            "field": "wet_bulb_temperature",
+            "op": "==",
+            "value": 78.2,
+            "unit": "degF"
+          }
+        ]
+      },
+      "title": "req.oee.ambient-cooling-wet-bulb",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "extraction-agent",
+        "timestamp": "2026-12-30T20:49:48-06:00",
+        "rationale": "ASHRAE 1% cooling wet-bulb basis for cooling tower and heat exchanger sizing.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "document.oee-pdb:Rev A:p7"
+          }
+        ]
+      },
+      "event_id": "evt-0017"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "Site design cooling wet-bulb temperature shall be 78.2 °F.",
+    "authority_level": "project_basis_of_design",
+    "lifecycle_state": "proposed",
+    "verification_method": "analysis",
+    "rationale": "ASHRAE 1% cooling wet-bulb basis for cooling tower and heat exchanger sizing.",
+    "clause_pointer": {
+      "doc_id": "document.oee-pdb",
+      "revision": "Rev A",
+      "section": "Table 1. Ambient Conditions for Site",
+      "page": 7,
+      "line_start": 18,
+      "line_end": 19,
+      "quote": "Ambient Condition Design Value Unit Cooling Wet Bulb* 78.2 °F",
+      "quote_sha256": "sha256:a08f0e2bec2efbc502d47ac552e429a56ee468e55e87ccdf71a438118fc146eb"
+    },
+    "constraints": [
+      {
+        "field": "wet_bulb_temperature",
+        "op": "==",
+        "value": 78.2,
+        "unit": "degF"
+      }
+    ]
+  },
+  "title": "req.oee.ambient-cooling-wet-bulb",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "extraction-agent",
+    "timestamp": "2026-12-30T20:49:48-06:00",
+    "rationale": "ASHRAE 1% cooling wet-bulb basis for cooling tower and heat exchanger sizing.",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "document.oee-pdb:Rev A:p7"
+      }
+    ]
+  },
+  "materialized": true
+}

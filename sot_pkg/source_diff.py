@@ -490,18 +490,21 @@ def diff_source_revisions(st, doc_id, rev_a, rev_b):
     affected_req_ids = {c["req_id"] for c in changed_reqs} | {d["req_id"] for d in deleted_clauses}
     suspect_proofs = []
     untouched_proofs = []
-    for vv in (st.get("vv_records") or []):
-        target_req = vv.get("requirement") or vv.get("subject")
-        entry = {
-            "proof_event_id": vv.get("event_id"),
-            "subject": vv.get("subject"),
-            "requirement": target_req,
-            "result": vv.get("result"),
-        }
-        if target_req in affected_req_ids:
-            suspect_proofs.append(entry)
-        else:
-            untouched_proofs.append(entry)
+    for rid, ent in sorted(ents.items()):
+        if ent.get("kind") != "requirement":
+            continue
+        for pid, vv in sorted((ent.get("vv_results") or {}).items()):
+            entry = {
+                "proof_event_id": vv.get("event_id"),
+                "subject": rid,
+                "requirement": rid,
+                "plan_id": pid,
+                "result": vv.get("result"),
+            }
+            if rid in affected_req_ids:
+                suspect_proofs.append(entry)
+            else:
+                untouched_proofs.append(entry)
 
     pcos = [
         {"kind": "changed_clause", "req_id": c["req_id"], "section": c["section"], "reason": c.get("reason")}

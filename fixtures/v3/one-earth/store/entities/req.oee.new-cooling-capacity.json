@@ -1,0 +1,85 @@
+{
+  "id": "req.oee.new-cooling-capacity",
+  "kind": "requirement",
+  "history": [
+    "evt-0022"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "The project shall provide dedicated process cooling capacity for interstage and dehydration cooling.",
+        "authority_level": "project_basis_of_design",
+        "lifecycle_state": "proposed",
+        "verification_method": "inspection",
+        "rationale": "No spare cooling tower capacity is available at the existing OEE site.",
+        "clause_pointer": {
+          "doc_id": "document.oee-pdb",
+          "revision": "Rev A",
+          "section": "Table 2. Summary of Utilities Requirements",
+          "page": 7,
+          "line_start": 33,
+          "line_end": 50,
+          "quote": "Utility Need for Utility Availability Cooling water or air cooled exchangers will be necessary for interstage cooling of the CO2 as it No additional cooling tower capacity is is compressed, and to cool the compressed CO2 available. Additional cooling capacity Process Cooling before it flows to dehydration. will have to be provided as part of the Coolers may be needed in the TEG dehydration project. Make up water is available. unit as well. OEE has natural gas supplied to the site. A TEG dehydration unit requires a heat OEE also generates steam to use as a heat Process Heat source to regenerate the glycol in a reboiler. medium in the ethanol facility. No new utility is required for process heat. The major rotating equipment will be powered Electric power is supplied to the site and Electricity by large electric motors, estimated to be 4,160 is available. New switchgear will be",
+          "quote_sha256": "sha256:9e45e76272caaa9920871d0fa89aff9a1fe430baf4a10d207700db1ee3630dd8"
+        },
+        "constraints": [],
+        "acceptance_criterion": "Utility balance and equipment list include new cooling tower or air-cooled exchanger capacity."
+      },
+      "title": "req.oee.new-cooling-capacity",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "extraction-agent",
+        "timestamp": "2026-12-30T20:49:48-06:00",
+        "rationale": "No spare cooling tower capacity is available at the existing OEE site.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "document.oee-pdb:Rev A:p7"
+          }
+        ]
+      },
+      "event_id": "evt-0022"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "The project shall provide dedicated process cooling capacity for interstage and dehydration cooling.",
+    "authority_level": "project_basis_of_design",
+    "lifecycle_state": "proposed",
+    "verification_method": "inspection",
+    "rationale": "No spare cooling tower capacity is available at the existing OEE site.",
+    "clause_pointer": {
+      "doc_id": "document.oee-pdb",
+      "revision": "Rev A",
+      "section": "Table 2. Summary of Utilities Requirements",
+      "page": 7,
+      "line_start": 33,
+      "line_end": 50,
+      "quote": "Utility Need for Utility Availability Cooling water or air cooled exchangers will be necessary for interstage cooling of the CO2 as it No additional cooling tower capacity is is compressed, and to cool the compressed CO2 available. Additional cooling capacity Process Cooling before it flows to dehydration. will have to be provided as part of the Coolers may be needed in the TEG dehydration project. Make up water is available. unit as well. OEE has natural gas supplied to the site. A TEG dehydration unit requires a heat OEE also generates steam to use as a heat Process Heat source to regenerate the glycol in a reboiler. medium in the ethanol facility. No new utility is required for process heat. The major rotating equipment will be powered Electric power is supplied to the site and Electricity by large electric motors, estimated to be 4,160 is available. New switchgear will be",
+      "quote_sha256": "sha256:9e45e76272caaa9920871d0fa89aff9a1fe430baf4a10d207700db1ee3630dd8"
+    },
+    "constraints": [],
+    "acceptance_criterion": "Utility balance and equipment list include new cooling tower or air-cooled exchanger capacity."
+  },
+  "title": "req.oee.new-cooling-capacity",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "extraction-agent",
+    "timestamp": "2026-12-30T20:49:48-06:00",
+    "rationale": "No spare cooling tower capacity is available at the existing OEE site.",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "document.oee-pdb:Rev A:p7"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,97 @@
+{
+  "id": "req.oee.min-supercritical-pressure",
+  "kind": "requirement",
+  "history": [
+    "evt-0033"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "Injection pipeline operating pressure shall remain above the 1,057 psig critical pressure floor.",
+        "authority_level": "project_basis_of_design",
+        "lifecycle_state": "proposed",
+        "verification_method": "analysis",
+        "rationale": "Avoids two-phase operation in the injection pipeline and injection well.",
+        "clause_pointer": {
+          "doc_id": "document.oee-pdb",
+          "revision": "Rev A",
+          "section": "Table 5. CO2 Delivery Requirements During Normal Operations",
+          "page": 10,
+          "line_start": 9,
+          "line_end": 16,
+          "quote": "1,500 psig (maximum) at normal delivery temperature. Note that well characteristics will set the actual operating pressure; rotating equipment will be Normal Pressure at Injection sized to deliver CO2 to the wellhead at this pressure. Operating below the critical Wellhead pressure of 1,057 psig could lead to two phase operation of the injection pipeline and/or injection well. Maximum Temperature at",
+          "quote_sha256": "sha256:94f743bd8c30ae74f19400cae7a56b7740bf21a5494dac7ec2194fc997432032"
+        },
+        "constraints": [
+          {
+            "field": "min_operating_pressure",
+            "op": ">=",
+            "value": 1057,
+            "unit": "psig"
+          }
+        ]
+      },
+      "title": "req.oee.min-supercritical-pressure",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "extraction-agent",
+        "timestamp": "2026-12-30T20:49:48-06:00",
+        "rationale": "Avoids two-phase operation in the injection pipeline and injection well.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "document.oee-pdb:Rev A:p10"
+          }
+        ]
+      },
+      "event_id": "evt-0033"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "Injection pipeline operating pressure shall remain above the 1,057 psig critical pressure floor.",
+    "authority_level": "project_basis_of_design",
+    "lifecycle_state": "proposed",
+    "verification_method": "analysis",
+    "rationale": "Avoids two-phase operation in the injection pipeline and injection well.",
+    "clause_pointer": {
+      "doc_id": "document.oee-pdb",
+      "revision": "Rev A",
+      "section": "Table 5. CO2 Delivery Requirements During Normal Operations",
+      "page": 10,
+      "line_start": 9,
+      "line_end": 16,
+      "quote": "1,500 psig (maximum) at normal delivery temperature. Note that well characteristics will set the actual operating pressure; rotating equipment will be Normal Pressure at Injection sized to deliver CO2 to the wellhead at this pressure. Operating below the critical Wellhead pressure of 1,057 psig could lead to two phase operation of the injection pipeline and/or injection well. Maximum Temperature at",
+      "quote_sha256": "sha256:94f743bd8c30ae74f19400cae7a56b7740bf21a5494dac7ec2194fc997432032"
+    },
+    "constraints": [
+      {
+        "field": "min_operating_pressure",
+        "op": ">=",
+        "value": 1057,
+        "unit": "psig"
+      }
+    ]
+  },
+  "title": "req.oee.min-supercritical-pressure",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "extraction-agent",
+    "timestamp": "2026-12-30T20:49:48-06:00",
+    "rationale": "Avoids two-phase operation in the injection pipeline and injection well.",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "document.oee-pdb:Rev A:p10"
+      }
+    ]
+  },
+  "materialized": true
+}

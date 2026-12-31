@@ -1,0 +1,97 @@
+{
+  "id": "req.oee.site-atm-pressure",
+  "kind": "requirement",
+  "history": [
+    "evt-0021"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "Site design atmospheric pressure shall be 14.30 psia.",
+        "authority_level": "project_basis_of_design",
+        "lifecycle_state": "proposed",
+        "verification_method": "analysis",
+        "rationale": "Local barometric pressure basis for compressor suction and gauge conversions.",
+        "clause_pointer": {
+          "doc_id": "document.oee-pdb",
+          "revision": "Rev A",
+          "section": "Table 1. Ambient Conditions for Site",
+          "page": 7,
+          "line_start": 23,
+          "line_end": 25,
+          "quote": "751 ft. Atmospheric Pressure # 14.30 psia",
+          "quote_sha256": "sha256:a593cc7409727d4ce5cb5e1c54313c55ea69c58d544504c5347a0c191362d741"
+        },
+        "constraints": [
+          {
+            "field": "atmospheric_pressure",
+            "op": "==",
+            "value": 14.3,
+            "unit": "psia"
+          }
+        ]
+      },
+      "title": "req.oee.site-atm-pressure",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "extraction-agent",
+        "timestamp": "2026-12-30T20:49:48-06:00",
+        "rationale": "Local barometric pressure basis for compressor suction and gauge conversions.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "document.oee-pdb:Rev A:p7"
+          }
+        ]
+      },
+      "event_id": "evt-0021"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "Site design atmospheric pressure shall be 14.30 psia.",
+    "authority_level": "project_basis_of_design",
+    "lifecycle_state": "proposed",
+    "verification_method": "analysis",
+    "rationale": "Local barometric pressure basis for compressor suction and gauge conversions.",
+    "clause_pointer": {
+      "doc_id": "document.oee-pdb",
+      "revision": "Rev A",
+      "section": "Table 1. Ambient Conditions for Site",
+      "page": 7,
+      "line_start": 23,
+      "line_end": 25,
+      "quote": "751 ft. Atmospheric Pressure # 14.30 psia",
+      "quote_sha256": "sha256:a593cc7409727d4ce5cb5e1c54313c55ea69c58d544504c5347a0c191362d741"
+    },
+    "constraints": [
+      {
+        "field": "atmospheric_pressure",
+        "op": "==",
+        "value": 14.3,
+        "unit": "psia"
+      }
+    ]
+  },
+  "title": "req.oee.site-atm-pressure",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "extraction-agent",
+    "timestamp": "2026-12-30T20:49:48-06:00",
+    "rationale": "Local barometric pressure basis for compressor suction and gauge conversions.",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "document.oee-pdb:Rev A:p7"
+      }
+    ]
+  },
+  "materialized": true
+}

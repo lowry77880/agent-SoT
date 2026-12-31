@@ -1,0 +1,13 @@
+1. Introduction
+This document defines the synthetic process design basis for the Toy CO2 Booster Station used to verify agent-SoT v3 clause-level revision diffing.
+
+2. Process Operating Basis
+The booster compressor shall deliver CO2 at a maximum discharge pressure of 1500 psig.
+The maximum water content in the discharge CO2 stream shall not exceed 30 lb/MMscf.
+The design inlet gas temperature shall be 80 °F at normal operating conditions.
+The site cooling wet bulb temperature shall be 78.2 °F for exchanger sizing.
+Major rotating equipment shall not be spared.
+
+3. Utilities and Auxiliaries
+Instrument air shall be supplied dry at 60 to 100 psig.
+A temporary startup strainer shall be installed upstream of the booster suction nozzle.

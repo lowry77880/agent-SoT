@@ -1,0 +1,53 @@
+{
+  "id": "project.oee_co2_feed",
+  "kind": "project",
+  "history": [
+    "evt-0001"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "domain": "general"
+      },
+      "title": "One Earth Energy CO2 Capture & Injection FEED",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "admin",
+        "actor": "admin.init",
+        "timestamp": "2026-12-30T20:49:48-06:00",
+        "rationale": "Initialize event-sourced store 'oee-co2-feed'.",
+        "evidence": [
+          {
+            "kind": "note",
+            "ref": "sot.py init"
+          }
+        ]
+      },
+      "event_id": "evt-0001"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "domain": "general"
+  },
+  "title": "One Earth Energy CO2 Capture & Injection FEED",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "admin",
+    "actor": "admin.init",
+    "timestamp": "2026-12-30T20:49:48-06:00",
+    "rationale": "Initialize event-sourced store 'oee-co2-feed'.",
+    "evidence": [
+      {
+        "kind": "note",
+        "ref": "sot.py init"
+      }
+    ]
+  },
+  "materialized": true
+}

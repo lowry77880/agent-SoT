@@ -1,0 +1,97 @@
+{
+  "id": "req.oee.ambient-heating-dry-bulb",
+  "kind": "requirement",
+  "history": [
+    "evt-0019"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "Site design heating dry-bulb temperature shall be 3.0 °F.",
+        "authority_level": "project_basis_of_design",
+        "lifecycle_state": "proposed",
+        "verification_method": "analysis",
+        "rationale": "ASHRAE 99% winter heating dry-bulb basis for heat tracing and winterization.",
+        "clause_pointer": {
+          "doc_id": "document.oee-pdb",
+          "revision": "Rev A",
+          "section": "Table 1. Ambient Conditions for Site",
+          "page": 7,
+          "line_start": 21,
+          "line_end": 22,
+          "quote": "Heating Dry Bulb* 3.0 °F Elevation#",
+          "quote_sha256": "sha256:0b93d5f73c9594ee3b1a19ce8bbc8842042fb52908207a5ab7fa8f96af8c8073"
+        },
+        "constraints": [
+          {
+            "field": "heating_dry_bulb_temperature",
+            "op": "==",
+            "value": 3.0,
+            "unit": "degF"
+          }
+        ]
+      },
+      "title": "req.oee.ambient-heating-dry-bulb",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "extraction-agent",
+        "timestamp": "2026-12-30T20:49:48-06:00",
+        "rationale": "ASHRAE 99% winter heating dry-bulb basis for heat tracing and winterization.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "document.oee-pdb:Rev A:p7"
+          }
+        ]
+      },
+      "event_id": "evt-0019"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "Site design heating dry-bulb temperature shall be 3.0 °F.",
+    "authority_level": "project_basis_of_design",
+    "lifecycle_state": "proposed",
+    "verification_method": "analysis",
+    "rationale": "ASHRAE 99% winter heating dry-bulb basis for heat tracing and winterization.",
+    "clause_pointer": {
+      "doc_id": "document.oee-pdb",
+      "revision": "Rev A",
+      "section": "Table 1. Ambient Conditions for Site",
+      "page": 7,
+      "line_start": 21,
+      "line_end": 22,
+      "quote": "Heating Dry Bulb* 3.0 °F Elevation#",
+      "quote_sha256": "sha256:0b93d5f73c9594ee3b1a19ce8bbc8842042fb52908207a5ab7fa8f96af8c8073"
+    },
+    "constraints": [
+      {
+        "field": "heating_dry_bulb_temperature",
+        "op": "==",
+        "value": 3.0,
+        "unit": "degF"
+      }
+    ]
+  },
+  "title": "req.oee.ambient-heating-dry-bulb",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "extraction-agent",
+    "timestamp": "2026-12-30T20:49:48-06:00",
+    "rationale": "ASHRAE 99% winter heating dry-bulb basis for heat tracing and winterization.",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "document.oee-pdb:Rev A:p7"
+      }
+    ]
+  },
+  "materialized": true
+}

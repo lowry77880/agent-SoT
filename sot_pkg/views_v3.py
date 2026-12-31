@@ -135,10 +135,11 @@ def render_traceability_matrix(st, view_id="view.rtm", baseline_id=None, fmt="ma
     """Render a stamped Requirements Traceability Matrix (RTM) from store state."""
     stamp = build_stamp(st, view_id, "traceability_matrix", baseline_id=baseline_id, mdoc=mdoc)
     ents = st.get("entities") or {}
-    vv_by_req = {}
-    for vv in (st.get("vv_records") or []):
-        req_key = vv.get("requirement") or vv.get("subject")
-        vv_by_req.setdefault(req_key, []).append(vv)
+    vv_by_req = {
+        rid: list((ent.get("vv_results") or {}).values())
+        for rid, ent in ents.items()
+        if ent.get("kind") == "requirement" and ent.get("vv_results")
+    }
 
     rows = []
     for rid, ent in sorted(ents.items()):
@@ -258,7 +259,8 @@ def extract_stamp(file_or_dict):
     path = str(file_or_dict)
     if not os.path.isfile(path):
         raise SotError(f"stamp file not found: {path}")
-    text = open(path, "r", encoding="utf-8").read()
+    with open(path, "r", encoding="utf-8") as _f:
+        text = _f.read()
     if path.lower().endswith(".json"):
         doc = json.loads(text)
         return doc.get("stamp") if isinstance(doc, dict) and "stamp" in doc else doc
@@ -356,7 +358,8 @@ def check_anti_hoarding(ev):
         fp = pdata.get(path_key)
         if isinstance(fp, str) and os.path.isfile(fp) and not fp.lower().endswith(".pdf"):
             try:
-                head = open(fp, "r", encoding="utf-8", errors="ignore").read(4096)
+                with open(fp, "r", encoding="utf-8", errors="ignore") as _f:
+                    head = _f.read(4096)
                 if "SOT_STAMP_JSON" in head or '"document_class"' in head and '"state_hash"' in head:
                     raise SotError(
                         f"[FR-30.generated_view_not_authority] file '{fp}' is a stamped generated view and cannot be registered as an authoritative document"

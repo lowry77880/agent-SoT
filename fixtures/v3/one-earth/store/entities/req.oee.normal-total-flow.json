@@ -1,0 +1,109 @@
+{
+  "id": "req.oee.normal-total-flow",
+  "kind": "requirement",
+  "history": [
+    "evt-0030"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "The facility shall process a normal total inlet flow rate of 1,314 MTD (25.6 MMSCFD; 1,290 MTD CO2).",
+        "authority_level": "project_basis_of_design",
+        "lifecycle_state": "proposed",
+        "verification_method": "analysis",
+        "rationale": "Normal plant design capacity at 60 °F, 14.7 psia.",
+        "clause_pointer": {
+          "doc_id": "document.oee-pdb",
+          "revision": "Rev A",
+          "section": "Table 5. CO2 Delivery Requirements During Normal Operations",
+          "page": 10,
+          "line_start": 2,
+          "line_end": 3,
+          "quote": "Delivery Parameter Project Design Requirement Normal total flow at plant inlet 1,314 MTD (25.6 MMSCFD at 60°F, 14.7 psia).",
+          "quote_sha256": "sha256:20b96b2aefd7913f286c37a1a8a93dedf9036becf7853441c3b4f091ce9559ce"
+        },
+        "constraints": [
+          {
+            "field": "normal_total_flow_mtd",
+            "op": "==",
+            "value": 1314,
+            "unit": "MTD"
+          },
+          {
+            "field": "normal_co2_flow_mtd",
+            "op": "==",
+            "value": 1290,
+            "unit": "MTD"
+          }
+        ]
+      },
+      "title": "req.oee.normal-total-flow",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "extraction-agent",
+        "timestamp": "2026-12-30T20:49:48-06:00",
+        "rationale": "Normal plant design capacity at 60 °F, 14.7 psia.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "document.oee-pdb:Rev A:p10"
+          }
+        ]
+      },
+      "event_id": "evt-0030"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "The facility shall process a normal total inlet flow rate of 1,314 MTD (25.6 MMSCFD; 1,290 MTD CO2).",
+    "authority_level": "project_basis_of_design",
+    "lifecycle_state": "proposed",
+    "verification_method": "analysis",
+    "rationale": "Normal plant design capacity at 60 °F, 14.7 psia.",
+    "clause_pointer": {
+      "doc_id": "document.oee-pdb",
+      "revision": "Rev A",
+      "section": "Table 5. CO2 Delivery Requirements During Normal Operations",
+      "page": 10,
+      "line_start": 2,
+      "line_end": 3,
+      "quote": "Delivery Parameter Project Design Requirement Normal total flow at plant inlet 1,314 MTD (25.6 MMSCFD at 60°F, 14.7 psia).",
+      "quote_sha256": "sha256:20b96b2aefd7913f286c37a1a8a93dedf9036becf7853441c3b4f091ce9559ce"
+    },
+    "constraints": [
+      {
+        "field": "normal_total_flow_mtd",
+        "op": "==",
+        "value": 1314,
+        "unit": "MTD"
+      },
+      {
+        "field": "normal_co2_flow_mtd",
+        "op": "==",
+        "value": 1290,
+        "unit": "MTD"
+      }
+    ]
+  },
+  "title": "req.oee.normal-total-flow",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "extraction-agent",
+    "timestamp": "2026-12-30T20:49:48-06:00",
+    "rationale": "Normal plant design capacity at 60 °F, 14.7 psia.",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "document.oee-pdb:Rev A:p10"
+      }
+    ]
+  },
+  "materialized": true
+}

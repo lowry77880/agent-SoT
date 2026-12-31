@@ -1,0 +1,97 @@
+{
+  "id": "req.oee.max-pipeline-inlet-temp",
+  "kind": "requirement",
+  "history": [
+    "evt-0034"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "Maximum CO2 temperature at inlet to the injection pipeline shall not exceed 120 °F.",
+        "authority_level": "project_basis_of_design",
+        "lifecycle_state": "proposed",
+        "verification_method": "analysis",
+        "rationale": "Protects pipeline coating and maintains dense-phase injection properties.",
+        "clause_pointer": {
+          "doc_id": "document.oee-pdb",
+          "revision": "Rev A",
+          "section": "Table 5. CO2 Delivery Requirements During Normal Operations",
+          "page": 10,
+          "line_start": 17,
+          "line_end": 21,
+          "quote": "120 °F Inlet to Pipeline Minimum Temperature at To be supplied by ISGS or the injection well design team as a part of permitting. Injection Wellhead",
+          "quote_sha256": "sha256:c5abcb832188370af8f80f71437ca654689aaa2417d09b2b56d98f735cc22353"
+        },
+        "constraints": [
+          {
+            "field": "max_pipeline_inlet_temp",
+            "op": "<=",
+            "value": 120,
+            "unit": "degF"
+          }
+        ]
+      },
+      "title": "req.oee.max-pipeline-inlet-temp",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "extraction-agent",
+        "timestamp": "2026-12-30T20:49:48-06:00",
+        "rationale": "Protects pipeline coating and maintains dense-phase injection properties.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "document.oee-pdb:Rev A:p10"
+          }
+        ]
+      },
+      "event_id": "evt-0034"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "Maximum CO2 temperature at inlet to the injection pipeline shall not exceed 120 °F.",
+    "authority_level": "project_basis_of_design",
+    "lifecycle_state": "proposed",
+    "verification_method": "analysis",
+    "rationale": "Protects pipeline coating and maintains dense-phase injection properties.",
+    "clause_pointer": {
+      "doc_id": "document.oee-pdb",
+      "revision": "Rev A",
+      "section": "Table 5. CO2 Delivery Requirements During Normal Operations",
+      "page": 10,
+      "line_start": 17,
+      "line_end": 21,
+      "quote": "120 °F Inlet to Pipeline Minimum Temperature at To be supplied by ISGS or the injection well design team as a part of permitting. Injection Wellhead",
+      "quote_sha256": "sha256:c5abcb832188370af8f80f71437ca654689aaa2417d09b2b56d98f735cc22353"
+    },
+    "constraints": [
+      {
+        "field": "max_pipeline_inlet_temp",
+        "op": "<=",
+        "value": 120,
+        "unit": "degF"
+      }
+    ]
+  },
+  "title": "req.oee.max-pipeline-inlet-temp",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "extraction-agent",
+    "timestamp": "2026-12-30T20:49:48-06:00",
+    "rationale": "Protects pipeline coating and maintains dense-phase injection properties.",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "document.oee-pdb:Rev A:p10"
+      }
+    ]
+  },
+  "materialized": true
+}

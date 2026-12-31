@@ -1,0 +1,75 @@
+{
+  "id": "cq.oee.min-wellhead-temp-tbd",
+  "kind": "clarification_query",
+  "history": [
+    "evt-0042"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "status": "open",
+        "clause_pointer": {
+          "doc_id": "document.oee-pdb",
+          "revision": "Rev A",
+          "section": "Table 5. CO2 Delivery Requirements During Normal Operations",
+          "page": 10,
+          "line_start": 17,
+          "line_end": 21,
+          "quote": "120 °F Inlet to Pipeline Minimum Temperature at To be supplied by ISGS or the injection well design team as a part of permitting. Injection Wellhead",
+          "quote_sha256": "sha256:c5abcb832188370af8f80f71437ca654689aaa2417d09b2b56d98f735cc22353"
+        },
+        "question": "Table 5 lists Minimum Temperature at Injection Wellhead as 'To be supplied by ISGS or the injection well design team as a part of permitting.' Please confirm numeric minimum temperature bound and target delivery date."
+      },
+      "title": "TBD minimum temperature at injection wellhead",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "extraction-agent",
+        "timestamp": "2026-12-30T20:49:50-06:00",
+        "rationale": "Minimum injection wellhead temperature is TBD pending ISGS/permitting input",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "document.oee-pdb:Rev A:p10"
+          }
+        ]
+      },
+      "event_id": "evt-0042"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "status": "open",
+    "clause_pointer": {
+      "doc_id": "document.oee-pdb",
+      "revision": "Rev A",
+      "section": "Table 5. CO2 Delivery Requirements During Normal Operations",
+      "page": 10,
+      "line_start": 17,
+      "line_end": 21,
+      "quote": "120 °F Inlet to Pipeline Minimum Temperature at To be supplied by ISGS or the injection well design team as a part of permitting. Injection Wellhead",
+      "quote_sha256": "sha256:c5abcb832188370af8f80f71437ca654689aaa2417d09b2b56d98f735cc22353"
+    },
+    "question": "Table 5 lists Minimum Temperature at Injection Wellhead as 'To be supplied by ISGS or the injection well design team as a part of permitting.' Please confirm numeric minimum temperature bound and target delivery date."
+  },
+  "title": "TBD minimum temperature at injection wellhead",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "extraction-agent",
+    "timestamp": "2026-12-30T20:49:50-06:00",
+    "rationale": "Minimum injection wellhead temperature is TBD pending ISGS/permitting input",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "document.oee-pdb:Rev A:p10"
+      }
+    ]
+  },
+  "materialized": true
+}

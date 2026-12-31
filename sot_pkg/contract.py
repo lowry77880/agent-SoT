@@ -655,7 +655,9 @@ def get_schema_contract(op=None, event_type=None, full=True):
     if full:
         caps["quantity_format"] = "{v, unit, tol?, unc?, case?, atm_ref?}"; caps["stage_format"] = "{governing, stages: {stage: val_or_qty}}"; caps["temporal"] = ["effective_at", "effective_until", "--as-of", "--effective-at"]
     if not full:
-        ev_index = list(ev_schemas.keys())
+        from .v3_registry import V3_ENTITY_KINDS, V3_EVENT_TYPES, is_v3_store; _v3 = is_v3_store(None, m)
+        ev_index = list(ev_schemas.keys()) if _v3 else [e for e in ev_schemas.keys() if e not in V3_EVENT_TYPES]
+        if not _v3: caps["entity_kinds"] = [k for k in caps["entity_kinds"] if k not in V3_ENTITY_KINDS]
         return {
             "schema_version": "mcp-tool-contract/1.0",
             "mode": "summary",

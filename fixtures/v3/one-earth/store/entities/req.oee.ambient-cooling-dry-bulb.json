@@ -1,0 +1,97 @@
+{
+  "id": "req.oee.ambient-cooling-dry-bulb",
+  "kind": "requirement",
+  "history": [
+    "evt-0018"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "Site design cooling dry-bulb temperature shall be 90.4 °F.",
+        "authority_level": "project_basis_of_design",
+        "lifecycle_state": "proposed",
+        "verification_method": "analysis",
+        "rationale": "ASHRAE 1% cooling dry-bulb basis for air coolers and motors.",
+        "clause_pointer": {
+          "doc_id": "document.oee-pdb",
+          "revision": "Rev A",
+          "section": "Table 1. Ambient Conditions for Site",
+          "page": 7,
+          "line_start": 20,
+          "line_end": 20,
+          "quote": "Cooling Dry Bulb* 90.4 °F",
+          "quote_sha256": "sha256:20a2dd66655da241bf14386afb8cc17243766c44fbfef389ab8d973831ae543c"
+        },
+        "constraints": [
+          {
+            "field": "dry_bulb_temperature",
+            "op": "==",
+            "value": 90.4,
+            "unit": "degF"
+          }
+        ]
+      },
+      "title": "req.oee.ambient-cooling-dry-bulb",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "extraction-agent",
+        "timestamp": "2026-12-30T20:49:48-06:00",
+        "rationale": "ASHRAE 1% cooling dry-bulb basis for air coolers and motors.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "document.oee-pdb:Rev A:p7"
+          }
+        ]
+      },
+      "event_id": "evt-0018"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "Site design cooling dry-bulb temperature shall be 90.4 °F.",
+    "authority_level": "project_basis_of_design",
+    "lifecycle_state": "proposed",
+    "verification_method": "analysis",
+    "rationale": "ASHRAE 1% cooling dry-bulb basis for air coolers and motors.",
+    "clause_pointer": {
+      "doc_id": "document.oee-pdb",
+      "revision": "Rev A",
+      "section": "Table 1. Ambient Conditions for Site",
+      "page": 7,
+      "line_start": 20,
+      "line_end": 20,
+      "quote": "Cooling Dry Bulb* 90.4 °F",
+      "quote_sha256": "sha256:20a2dd66655da241bf14386afb8cc17243766c44fbfef389ab8d973831ae543c"
+    },
+    "constraints": [
+      {
+        "field": "dry_bulb_temperature",
+        "op": "==",
+        "value": 90.4,
+        "unit": "degF"
+      }
+    ]
+  },
+  "title": "req.oee.ambient-cooling-dry-bulb",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "extraction-agent",
+    "timestamp": "2026-12-30T20:49:48-06:00",
+    "rationale": "ASHRAE 1% cooling dry-bulb basis for air coolers and motors.",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "document.oee-pdb:Rev A:p7"
+      }
+    ]
+  },
+  "materialized": true
+}

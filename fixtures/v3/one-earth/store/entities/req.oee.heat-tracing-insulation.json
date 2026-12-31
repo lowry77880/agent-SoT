@@ -1,0 +1,85 @@
+{
+  "id": "req.oee.heat-tracing-insulation",
+  "kind": "requirement",
+  "history": [
+    "evt-0014"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "All liquid-containing vessels and outdoor lines shall have heat tracing and insulation.",
+        "authority_level": "project_basis_of_design",
+        "lifecycle_state": "proposed",
+        "verification_method": "inspection",
+        "rationale": "Freeze protection for Illinois winter heating dry-bulb conditions (3.0 °F).",
+        "clause_pointer": {
+          "doc_id": "document.oee-pdb",
+          "revision": "Rev A",
+          "section": "General Facility Design",
+          "page": 7,
+          "line_start": 1,
+          "line_end": 9,
+          "quote": "Dehydration equipment may be located indoors or outdoors, depending upon OEE’s preference, but all liquid containing vessels and outdoor lines will require heat tracing and insulation.",
+          "quote_sha256": "sha256:97ce19c7f56c4888491eb50534bb598485cf9572b7e40cca0a3be65b74af539e"
+        },
+        "constraints": [],
+        "acceptance_criterion": "Piping and vessel schedules specify heat tracing and insulation on 100% of outdoor lines and liquid vessels."
+      },
+      "title": "req.oee.heat-tracing-insulation",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "extraction-agent",
+        "timestamp": "2026-12-30T20:49:48-06:00",
+        "rationale": "Freeze protection for Illinois winter heating dry-bulb conditions (3.0 °F).",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "document.oee-pdb:Rev A:p7"
+          }
+        ]
+      },
+      "event_id": "evt-0014"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "All liquid-containing vessels and outdoor lines shall have heat tracing and insulation.",
+    "authority_level": "project_basis_of_design",
+    "lifecycle_state": "proposed",
+    "verification_method": "inspection",
+    "rationale": "Freeze protection for Illinois winter heating dry-bulb conditions (3.0 °F).",
+    "clause_pointer": {
+      "doc_id": "document.oee-pdb",
+      "revision": "Rev A",
+      "section": "General Facility Design",
+      "page": 7,
+      "line_start": 1,
+      "line_end": 9,
+      "quote": "Dehydration equipment may be located indoors or outdoors, depending upon OEE’s preference, but all liquid containing vessels and outdoor lines will require heat tracing and insulation.",
+      "quote_sha256": "sha256:97ce19c7f56c4888491eb50534bb598485cf9572b7e40cca0a3be65b74af539e"
+    },
+    "constraints": [],
+    "acceptance_criterion": "Piping and vessel schedules specify heat tracing and insulation on 100% of outdoor lines and liquid vessels."
+  },
+  "title": "req.oee.heat-tracing-insulation",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "extraction-agent",
+    "timestamp": "2026-12-30T20:49:48-06:00",
+    "rationale": "Freeze protection for Illinois winter heating dry-bulb conditions (3.0 °F).",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "document.oee-pdb:Rev A:p7"
+      }
+    ]
+  },
+  "materialized": true
+}

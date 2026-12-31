@@ -1,0 +1,97 @@
+{
+  "id": "req.oee.typical-water-content-target",
+  "kind": "requirement",
+  "history": [
+    "evt-0036"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "TEG dehydration shall target a typical outlet water content of 10 lb/MMscf (211 ppmv).",
+        "authority_level": "project_basis_of_design",
+        "lifecycle_state": "proposed",
+        "verification_method": "analysis",
+        "rationale": "Normal dehydration operating margin well inside the 30 lb/MMscf limit.",
+        "clause_pointer": {
+          "doc_id": "document.oee-pdb",
+          "revision": "Rev A",
+          "section": "Table 5. CO2 Delivery Requirements During Normal Operations",
+          "page": 10,
+          "line_start": 24,
+          "line_end": 24,
+          "quote": "10 lb/MMscf or 211 ppmv (typical)",
+          "quote_sha256": "sha256:cfa5161e23011a8fe7ff41d8a1c0e30a629217e2cdf47e4d925fe0c85e6a78c1"
+        },
+        "constraints": [
+          {
+            "field": "water_content_target",
+            "op": "<=",
+            "value": 10,
+            "unit": "lb/MMscf"
+          }
+        ]
+      },
+      "title": "req.oee.typical-water-content-target",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "extraction-agent",
+        "timestamp": "2026-12-30T20:49:48-06:00",
+        "rationale": "Normal dehydration operating margin well inside the 30 lb/MMscf limit.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "document.oee-pdb:Rev A:p10"
+          }
+        ]
+      },
+      "event_id": "evt-0036"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "TEG dehydration shall target a typical outlet water content of 10 lb/MMscf (211 ppmv).",
+    "authority_level": "project_basis_of_design",
+    "lifecycle_state": "proposed",
+    "verification_method": "analysis",
+    "rationale": "Normal dehydration operating margin well inside the 30 lb/MMscf limit.",
+    "clause_pointer": {
+      "doc_id": "document.oee-pdb",
+      "revision": "Rev A",
+      "section": "Table 5. CO2 Delivery Requirements During Normal Operations",
+      "page": 10,
+      "line_start": 24,
+      "line_end": 24,
+      "quote": "10 lb/MMscf or 211 ppmv (typical)",
+      "quote_sha256": "sha256:cfa5161e23011a8fe7ff41d8a1c0e30a629217e2cdf47e4d925fe0c85e6a78c1"
+    },
+    "constraints": [
+      {
+        "field": "water_content_target",
+        "op": "<=",
+        "value": 10,
+        "unit": "lb/MMscf"
+      }
+    ]
+  },
+  "title": "req.oee.typical-water-content-target",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "extraction-agent",
+    "timestamp": "2026-12-30T20:49:48-06:00",
+    "rationale": "Normal dehydration operating margin well inside the 30 lb/MMscf limit.",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "document.oee-pdb:Rev A:p10"
+      }
+    ]
+  },
+  "materialized": true
+}

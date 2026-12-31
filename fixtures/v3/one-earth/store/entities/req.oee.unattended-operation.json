@@ -1,0 +1,85 @@
+{
+  "id": "req.oee.unattended-operation",
+  "kind": "requirement",
+  "history": [
+    "evt-0040"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "The CO2 processing and injection facility shall be designed for continuous unattended operation.",
+        "authority_level": "project_basis_of_design",
+        "lifecycle_state": "proposed",
+        "verification_method": "demonstration",
+        "rationale": "Minimizes incremental operator staffing at the ethanol plant.",
+        "clause_pointer": {
+          "doc_id": "document.oee-pdb",
+          "revision": "Rev A",
+          "section": "Reliability and Operability Requirements",
+          "page": 10,
+          "line_start": 42,
+          "line_end": 49,
+          "quote": "The CO2 processing and injection equipment will be designed to operate unattended and should only require monitoring by OEE personnel and occasional intervention from plant personnel.",
+          "quote_sha256": "sha256:a3fd4db8ac1a2ef4b2e9ea559b62afcfafd03e17d9033f83835b69db00b66623"
+        },
+        "constraints": [],
+        "acceptance_criterion": "Automated startup/shutdown interlocks and remote monitoring require only routine periodic operator rounds."
+      },
+      "title": "req.oee.unattended-operation",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "extraction-agent",
+        "timestamp": "2026-12-30T20:49:49-06:00",
+        "rationale": "Minimizes incremental operator staffing at the ethanol plant.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "document.oee-pdb:Rev A:p10"
+          }
+        ]
+      },
+      "event_id": "evt-0040"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "The CO2 processing and injection facility shall be designed for continuous unattended operation.",
+    "authority_level": "project_basis_of_design",
+    "lifecycle_state": "proposed",
+    "verification_method": "demonstration",
+    "rationale": "Minimizes incremental operator staffing at the ethanol plant.",
+    "clause_pointer": {
+      "doc_id": "document.oee-pdb",
+      "revision": "Rev A",
+      "section": "Reliability and Operability Requirements",
+      "page": 10,
+      "line_start": 42,
+      "line_end": 49,
+      "quote": "The CO2 processing and injection equipment will be designed to operate unattended and should only require monitoring by OEE personnel and occasional intervention from plant personnel.",
+      "quote_sha256": "sha256:a3fd4db8ac1a2ef4b2e9ea559b62afcfafd03e17d9033f83835b69db00b66623"
+    },
+    "constraints": [],
+    "acceptance_criterion": "Automated startup/shutdown interlocks and remote monitoring require only routine periodic operator rounds."
+  },
+  "title": "req.oee.unattended-operation",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "extraction-agent",
+    "timestamp": "2026-12-30T20:49:49-06:00",
+    "rationale": "Minimizes incremental operator staffing at the ethanol plant.",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "document.oee-pdb:Rev A:p10"
+      }
+    ]
+  },
+  "materialized": true
+}

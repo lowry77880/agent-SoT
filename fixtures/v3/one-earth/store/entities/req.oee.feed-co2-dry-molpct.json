@@ -1,0 +1,97 @@
+{
+  "id": "req.oee.feed-co2-dry-molpct",
+  "kind": "requirement",
+  "history": [
+    "evt-0025"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "Design feed composition shall use 99.38 mol% CO2 (dry basis) and 95.90 mol% CO2 (water-saturated).",
+        "authority_level": "project_basis_of_design",
+        "lifecycle_state": "proposed",
+        "verification_method": "analysis",
+        "rationale": "Process simulation basis derived from 12 Airborne Labs bag measurements.",
+        "clause_pointer": {
+          "doc_id": "document.oee-pdb",
+          "revision": "Rev A",
+          "section": "Table 3. Typical CO2 Source Composition",
+          "page": 8,
+          "line_start": 39,
+          "line_end": 42,
+          "quote": "Mole Percent Mole Percent Species (Dry Basis) (Water Saturated) Carbon Dioxide 99.38 95.90",
+          "quote_sha256": "sha256:6e70b14b80485782ea040255c5334814745815751d4b5222f7d04ecc5bf3b180"
+        },
+        "constraints": [
+          {
+            "field": "feed_co2_dry_molpct",
+            "op": "==",
+            "value": 99.38,
+            "unit": "mol%"
+          }
+        ]
+      },
+      "title": "req.oee.feed-co2-dry-molpct",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "extraction-agent",
+        "timestamp": "2026-12-30T20:49:48-06:00",
+        "rationale": "Process simulation basis derived from 12 Airborne Labs bag measurements.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "document.oee-pdb:Rev A:p8"
+          }
+        ]
+      },
+      "event_id": "evt-0025"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "Design feed composition shall use 99.38 mol% CO2 (dry basis) and 95.90 mol% CO2 (water-saturated).",
+    "authority_level": "project_basis_of_design",
+    "lifecycle_state": "proposed",
+    "verification_method": "analysis",
+    "rationale": "Process simulation basis derived from 12 Airborne Labs bag measurements.",
+    "clause_pointer": {
+      "doc_id": "document.oee-pdb",
+      "revision": "Rev A",
+      "section": "Table 3. Typical CO2 Source Composition",
+      "page": 8,
+      "line_start": 39,
+      "line_end": 42,
+      "quote": "Mole Percent Mole Percent Species (Dry Basis) (Water Saturated) Carbon Dioxide 99.38 95.90",
+      "quote_sha256": "sha256:6e70b14b80485782ea040255c5334814745815751d4b5222f7d04ecc5bf3b180"
+    },
+    "constraints": [
+      {
+        "field": "feed_co2_dry_molpct",
+        "op": "==",
+        "value": 99.38,
+        "unit": "mol%"
+      }
+    ]
+  },
+  "title": "req.oee.feed-co2-dry-molpct",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "extraction-agent",
+    "timestamp": "2026-12-30T20:49:48-06:00",
+    "rationale": "Process simulation basis derived from 12 Airborne Labs bag measurements.",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "document.oee-pdb:Rev A:p8"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -243,10 +243,11 @@ def apply_v3_event(st, ev):
                 if dl.get("potential_change_order") and "potential_change_order" not in flags:
                     flags.append("potential_change_order")
         sus_ids = {sp.get("proof_event_id") or sp.get("vv_id") for sp in rec["suspect_proofs"] if isinstance(sp, dict)}
-        for vv in st.get("vv_records") or []:
-            if vv.get("event_id") in sus_ids:
-                vv["v3_suspect"] = True
-                vv["v3_suspect_reason"] = f"source_diff:{rec['doc_id']}:{rec['from_rev']}->{rec['to_rev']}"
+        for ent in ents.values():
+            for vv in (ent.get("vv_results") or {}).values():
+                if vv.get("event_id") in sus_ids:
+                    vv["v3_suspect"] = True
+                    vv["v3_suspect_reason"] = f"source_diff:{rec['doc_id']}:{rec['from_rev']}->{rec['to_rev']}"
         return True
 
     return False
@@ -290,7 +291,9 @@ def apply_v3_post_event(st, ev):
                         if not bfields or (bfields & changed_fields):
                             edata["state"] = "suspect"
                             edata["suspect_reason"] = f"bound entity {sid} revised ({ev.get('event_id')})"
-                            for vv in st.get("vv_records") or []:
-                                if eid in (vv.get("evidence") or []) or vv.get("evidence_ref") == eid:
-                                    vv["v3_suspect"] = True
-                                    vv["v3_suspect_reason"] = f"bound evidence {eid} became suspect"
+                            for ent2 in st.get("entities", {}).values():
+                                for vv in (ent2.get("vv_results") or {}).values():
+                                    ev_refs = [x.get("ref") if isinstance(x, dict) else x for x in (vv.get("evidence") or [])]
+                                    if eid in ev_refs:
+                                        vv["v3_suspect"] = True
+                                        vv["v3_suspect_reason"] = f"bound evidence {eid} became suspect"

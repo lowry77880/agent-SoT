@@ -1,0 +1,85 @@
+{
+  "id": "req.oee.blower-near-fermenters",
+  "kind": "requirement",
+  "history": [
+    "evt-0015"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "The low-pressure blower and associated knockouts shall be located close to the fermenters.",
+        "authority_level": "project_basis_of_design",
+        "lifecycle_state": "proposed",
+        "verification_method": "inspection",
+        "rationale": "Enables reuse of condensed water in the ethanol plant.",
+        "clause_pointer": {
+          "doc_id": "document.oee-pdb",
+          "revision": "Rev A",
+          "section": "General Facility Design",
+          "page": 7,
+          "line_start": 1,
+          "line_end": 9,
+          "quote": "The low pressure blower and associated knockouts will be located close to the fermenters so that condensed water can be reused in the ethanol plant.",
+          "quote_sha256": "sha256:317d8d27994563f1d54dcef2cc3ff8251802737b0373e0f2cbea1556640420a4"
+        },
+        "constraints": [],
+        "acceptance_criterion": "Plot plan places blower and knockout drums adjacent to fermenter scrubber with condensate return."
+      },
+      "title": "req.oee.blower-near-fermenters",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "extraction-agent",
+        "timestamp": "2026-12-30T20:49:48-06:00",
+        "rationale": "Enables reuse of condensed water in the ethanol plant.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "document.oee-pdb:Rev A:p7"
+          }
+        ]
+      },
+      "event_id": "evt-0015"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "The low-pressure blower and associated knockouts shall be located close to the fermenters.",
+    "authority_level": "project_basis_of_design",
+    "lifecycle_state": "proposed",
+    "verification_method": "inspection",
+    "rationale": "Enables reuse of condensed water in the ethanol plant.",
+    "clause_pointer": {
+      "doc_id": "document.oee-pdb",
+      "revision": "Rev A",
+      "section": "General Facility Design",
+      "page": 7,
+      "line_start": 1,
+      "line_end": 9,
+      "quote": "The low pressure blower and associated knockouts will be located close to the fermenters so that condensed water can be reused in the ethanol plant.",
+      "quote_sha256": "sha256:317d8d27994563f1d54dcef2cc3ff8251802737b0373e0f2cbea1556640420a4"
+    },
+    "constraints": [],
+    "acceptance_criterion": "Plot plan places blower and knockout drums adjacent to fermenter scrubber with condensate return."
+  },
+  "title": "req.oee.blower-near-fermenters",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "extraction-agent",
+    "timestamp": "2026-12-30T20:49:48-06:00",
+    "rationale": "Enables reuse of condensed water in the ethanol plant.",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "document.oee-pdb:Rev A:p7"
+      }
+    ]
+  },
+  "materialized": true
+}

@@ -1,0 +1,97 @@
+{
+  "id": "req.oee.annual-co2-capacity",
+  "kind": "requirement",
+  "history": [
+    "evt-0006"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "The surface facility shall compress and dehydrate up to 458,000 tonnes/year of CO2.",
+        "authority_level": "project_basis_of_design",
+        "lifecycle_state": "proposed",
+        "verification_method": "analysis",
+        "rationale": "Annual capture and injection capacity basis from OEE ethanol plant.",
+        "clause_pointer": {
+          "doc_id": "document.oee-pdb",
+          "revision": "Rev A",
+          "section": "INTRODUCTION",
+          "page": 6,
+          "line_start": 2,
+          "line_end": 24,
+          "quote": "This document defines the overall functional design requirements of the surface facilities for compressing and dehydrating up to ~458,000 metric tons (tonnes) per year of carbon dioxide (CO2) from the One Earth Energy, LLC (OEE) ethanol production facility in Gibson City, IL.",
+          "quote_sha256": "sha256:05b72aedd48a3ec6c87d6639df3047d4f658f1d42a62f126968c18a95e9b5873"
+        },
+        "constraints": [
+          {
+            "field": "annual_co2_capacity",
+            "op": "<=",
+            "value": 458000,
+            "unit": "tonnes/year"
+          }
+        ]
+      },
+      "title": "req.oee.annual-co2-capacity",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "extraction-agent",
+        "timestamp": "2026-12-30T20:49:48-06:00",
+        "rationale": "Annual capture and injection capacity basis from OEE ethanol plant.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "document.oee-pdb:Rev A:p6"
+          }
+        ]
+      },
+      "event_id": "evt-0006"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "The surface facility shall compress and dehydrate up to 458,000 tonnes/year of CO2.",
+    "authority_level": "project_basis_of_design",
+    "lifecycle_state": "proposed",
+    "verification_method": "analysis",
+    "rationale": "Annual capture and injection capacity basis from OEE ethanol plant.",
+    "clause_pointer": {
+      "doc_id": "document.oee-pdb",
+      "revision": "Rev A",
+      "section": "INTRODUCTION",
+      "page": 6,
+      "line_start": 2,
+      "line_end": 24,
+      "quote": "This document defines the overall functional design requirements of the surface facilities for compressing and dehydrating up to ~458,000 metric tons (tonnes) per year of carbon dioxide (CO2) from the One Earth Energy, LLC (OEE) ethanol production facility in Gibson City, IL.",
+      "quote_sha256": "sha256:05b72aedd48a3ec6c87d6639df3047d4f658f1d42a62f126968c18a95e9b5873"
+    },
+    "constraints": [
+      {
+        "field": "annual_co2_capacity",
+        "op": "<=",
+        "value": 458000,
+        "unit": "tonnes/year"
+      }
+    ]
+  },
+  "title": "req.oee.annual-co2-capacity",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "extraction-agent",
+    "timestamp": "2026-12-30T20:49:48-06:00",
+    "rationale": "Annual capture and injection capacity basis from OEE ethanol plant.",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "document.oee-pdb:Rev A:p6"
+      }
+    ]
+  },
+  "materialized": true
+}

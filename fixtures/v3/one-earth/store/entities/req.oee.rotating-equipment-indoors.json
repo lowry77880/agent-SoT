@@ -1,0 +1,85 @@
+{
+  "id": "req.oee.rotating-equipment-indoors",
+  "kind": "requirement",
+  "history": [
+    "evt-0013"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "statement": "Major rotating equipment and associated separators and heat exchangers shall be located indoors.",
+        "authority_level": "project_basis_of_design",
+        "lifecycle_state": "proposed",
+        "verification_method": "inspection",
+        "rationale": "Weather protection and maintenance access for major compression train.",
+        "clause_pointer": {
+          "doc_id": "document.oee-pdb",
+          "revision": "Rev A",
+          "section": "General Facility Design",
+          "page": 7,
+          "line_start": 1,
+          "line_end": 9,
+          "quote": "The major rotating equipment and associated equipment (such as separators and heat exchangers) will be located indoors.",
+          "quote_sha256": "sha256:c0a37438944e91c5568c03ce2cd4ff256ff8211701f55a9a0020a6cd5a5910e1"
+        },
+        "constraints": [],
+        "acceptance_criterion": "Plot plan and building layout show major rotating equipment, separators, and exchangers enclosed indoors."
+      },
+      "title": "req.oee.rotating-equipment-indoors",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "extraction-agent",
+        "timestamp": "2026-12-30T20:49:48-06:00",
+        "rationale": "Weather protection and maintenance access for major compression train.",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "document.oee-pdb:Rev A:p7"
+          }
+        ]
+      },
+      "event_id": "evt-0013"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "statement": "Major rotating equipment and associated separators and heat exchangers shall be located indoors.",
+    "authority_level": "project_basis_of_design",
+    "lifecycle_state": "proposed",
+    "verification_method": "inspection",
+    "rationale": "Weather protection and maintenance access for major compression train.",
+    "clause_pointer": {
+      "doc_id": "document.oee-pdb",
+      "revision": "Rev A",
+      "section": "General Facility Design",
+      "page": 7,
+      "line_start": 1,
+      "line_end": 9,
+      "quote": "The major rotating equipment and associated equipment (such as separators and heat exchangers) will be located indoors.",
+      "quote_sha256": "sha256:c0a37438944e91c5568c03ce2cd4ff256ff8211701f55a9a0020a6cd5a5910e1"
+    },
+    "constraints": [],
+    "acceptance_criterion": "Plot plan and building layout show major rotating equipment, separators, and exchangers enclosed indoors."
+  },
+  "title": "req.oee.rotating-equipment-indoors",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "extraction-agent",
+    "timestamp": "2026-12-30T20:49:48-06:00",
+    "rationale": "Weather protection and maintenance access for major compression train.",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "document.oee-pdb:Rev A:p7"
+      }
+    ]
+  },
+  "materialized": true
+}

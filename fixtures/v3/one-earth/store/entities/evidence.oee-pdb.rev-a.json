@@ -1,0 +1,85 @@
+{
+  "id": "evidence.oee-pdb.rev-a",
+  "kind": "evidence",
+  "history": [
+    "evt-0004"
+  ],
+  "versions": {
+    "1": {
+      "version": 1,
+      "status": "Preliminary",
+      "data": {
+        "evidence_type": "client_source",
+        "claim": "Authoritative client Process Design Basis Rev A for One Earth Energy CO2 FEED",
+        "artifact": {
+          "sha256": "sha256:3cbbae6037422c613614a25e6f13d3bd54f31279e20bfb64cd75ac11ec58b81e",
+          "uri": "/workspace/house-sot/fixtures/v3/one-earth/rev-a/one-earth-pdb-rev-a.pdf",
+          "mime": "application/pdf",
+          "bytes": 312621
+        },
+        "bindings": [
+          {
+            "kind": "document_revision",
+            "doc_id": "document.oee-pdb",
+            "revision": "Rev A"
+          }
+        ],
+        "state": "active"
+      },
+      "title": "One Earth Energy FEED Process Design Basis (Rev A, OSTI 3022392)",
+      "refs": [],
+      "tags": [],
+      "provenance": {
+        "role": "contributor",
+        "actor": "extraction-agent",
+        "timestamp": "2026-12-30T20:49:48-06:00",
+        "rationale": "Register One Earth Energy FEED Process Design Basis Rev A (OSTI 3022392) as controlled source evidence",
+        "evidence": [
+          {
+            "kind": "document",
+            "ref": "/workspace/house-sot/fixtures/v3/one-earth/rev-a/one-earth-pdb-rev-a.pdf",
+            "sha256": "sha256:3cbbae6037422c613614a25e6f13d3bd54f31279e20bfb64cd75ac11ec58b81e"
+          }
+        ]
+      },
+      "event_id": "evt-0004"
+    }
+  },
+  "version": 1,
+  "status": "Preliminary",
+  "data": {
+    "evidence_type": "client_source",
+    "claim": "Authoritative client Process Design Basis Rev A for One Earth Energy CO2 FEED",
+    "artifact": {
+      "sha256": "sha256:3cbbae6037422c613614a25e6f13d3bd54f31279e20bfb64cd75ac11ec58b81e",
+      "uri": "/workspace/house-sot/fixtures/v3/one-earth/rev-a/one-earth-pdb-rev-a.pdf",
+      "mime": "application/pdf",
+      "bytes": 312621
+    },
+    "bindings": [
+      {
+        "kind": "document_revision",
+        "doc_id": "document.oee-pdb",
+        "revision": "Rev A"
+      }
+    ],
+    "state": "active"
+  },
+  "title": "One Earth Energy FEED Process Design Basis (Rev A, OSTI 3022392)",
+  "refs": [],
+  "tags": [],
+  "provenance": {
+    "role": "contributor",
+    "actor": "extraction-agent",
+    "timestamp": "2026-12-30T20:49:48-06:00",
+    "rationale": "Register One Earth Energy FEED Process Design Basis Rev A (OSTI 3022392) as controlled source evidence",
+    "evidence": [
+      {
+        "kind": "document",
+        "ref": "/workspace/house-sot/fixtures/v3/one-earth/rev-a/one-earth-pdb-rev-a.pdf",
+        "sha256": "sha256:3cbbae6037422c613614a25e6f13d3bd54f31279e20bfb64cd75ac11ec58b81e"
+      }
+    ]
+  },
+  "materialized": true
+}
