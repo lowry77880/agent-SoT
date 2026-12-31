@@ -6,6 +6,9 @@ All notable changes to `agent-SoT` are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- The public project website now describes v3.0.0 and links to its current documentation.
+
 ### Fixed
 - Python 3.10 now accepts UTC timestamps ending in `Z` for event records and advisory leases, matching Python 3.11 and later.
 - CI installs `poppler-utils` so PDF tests run instead of failing or being skipped.

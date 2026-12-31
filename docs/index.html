@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>agent-SoT v2.0.0-alpha.4 — Agent-First Source of Truth</title>
+  <title>agent-SoT v3.0.0 — Agent-First Source of Truth</title>
   <style>
     :root {
       --bg: #0d1117;
@@ -148,56 +148,62 @@
 </head>
 <body>
   <main>
-    <div class="badge">v2.0.0-alpha.4 · Open Source (MIT)</div>
+    <div class="badge">v3.0.0 &middot; Open Source (MIT)</div>
     <h1>agent-SoT</h1>
     <p class="lead">
-      A zero-dependency, domain-neutral <strong>Source of Truth data architecture</strong> and native MCP server built across 37 autonomous multi-agent cycles — featuring an append-only hash-chained event log, layered authority rules, external deterministic calc bindings, and pre-commit counterfactual simulation.
+      A <strong>Source of Truth data architecture</strong> for physical engineering projects, designed and built by agents. Each fact is stored once with its sources, and agents generate documents and drawings from the current data. The core uses only the Python standard library and includes a native MCP server.
     </p>
 
-    <section class="roadmap" aria-label="Goal and Architecture Roadmap">
-      <p><strong>Goal:</strong> Evolve the general-purpose Source of Truth data architecture itself; the Brenham House, Solar Microgrid, Cloud Migration, and Campus Grid stores are test fixtures and adversarial harnesses.</p>
+    <section class="roadmap" aria-label="What an agent can do">
+      <p><strong>What an agent can do with v3:</strong></p>
       <ol>
-        <li><strong>Live unscripted testbed:</strong> UK White Rose CCS FEED Cycle 1 drove <code>v1.4.0</code> (field provenance &amp; monotonic repair) and Cycle 2 drove <code>v1.5.0</code> (canonical provenance, compact delta &amp; <code>on_write</code> guards); Cycle 3 led to fixes in <code>v1.8.1</code>; see <a href="https://github.com/lowry77880/agent-SoT/tree/testbed/white-rose-ccs/experiments/white-rose-ccs" style="color:var(--accent)"><code>testbed/white-rose-ccs</code></a>.</li>
-        <li><strong>Cross-store composition:</strong> Add verifiable cross-store references and pinned read-only dependencies across linked stores.</li>
-        <li><strong>Cold-start adoption:</strong> Keep <code>sot.py init</code> and MCP setup effortless for outside builders on their own domains.</li>
+        <li><strong>Design basis:</strong> Link requirements to controlled source documents, compare source revisions, and flag calculations and documents affected by changes or missing inputs.</li>
+        <li><strong>Process connectivity:</strong> Store equipment, piping, and control connections, check their consistency, and generate P&amp;IDs, line lists, and datasheets.</li>
+        <li><strong>Lifecycle and handover:</strong> Track assets, alternatives, inspections, and approvals from concept through decommissioning, with signed handovers between stages.</li>
+        <li><strong>External tools and existing documents:</strong> Exchange data with simulators and CAD tools under access rules tied to each system, and import existing documents while tracking anything not yet converted into structured data.</li>
       </ol>
     </section>
 
-    <section class="stats" aria-label="Project Statistics and Benchmarks">
-      <div class="stat"><strong>8,946 B</strong><span>Cold-start onboarding</span></div>
-      <div class="stat"><strong>35 MCP Tools</strong><span>Full profile; 10 in lean · Stdio + HTTP/SSE</span></div>
-      <div class="stat"><strong>219 / 219 Pass</strong><span>Stdlib-only test suite</span></div>
-      <div class="stat"><strong>1,500 Events</strong><span>O(delta) + disjoint rebase</span></div>
-    </section>
-
     <section class="cards" aria-label="Explore agent-SoT">
-      <a class="card" href="./viewer.html">
-        <h2>Interactive Viewer &rarr;</h2>
-        <p>Read the plain-English guide to the data architecture, step through how it evolved, and explore real example stores.</p>
+      <a class="card" href="https://github.com/lowry77880/agent-SoT#quick-start">
+        <h2>Get Started &rarr;</h2>
+        <p>Initialize a v3 store and run the included example using Python 3.10 or later.</p>
+      </a>
+      <a class="card" href="https://github.com/lowry77880/agent-SoT/blob/main/docs/v3/spec.md">
+        <h2>v3 Architecture Specification &rarr;</h2>
+        <p>Data model, invariants, external-system roles, and governance boundaries.</p>
       </a>
       <a class="card" href="https://github.com/lowry77880/agent-SoT/blob/main/docs/paper.md">
-        <h2>Current Technical Paper (v2.0.0-alpha.4) &rarr;</h2>
-        <p>Illustrated technical paper on GitHub covering the v1.0.0 baseline through the v2.0.0-alpha.4 features.</p>
+        <h2>Current Technical Paper (v3.0.0) &rarr;</h2>
+        <p>Integrated overview of the data architecture, design decisions, and evaluation findings.</p>
       </a>
-      <a class="card" href="./agent-sot-v1-paper.pdf">
-        <h2>v1.0 Paper PDF (Archived) &rarr;</h2>
-        <p>Archived v1.0 illustrated paper PDF (includes v1.1.0–v1.3.0 addendum). See the Markdown paper for current coverage.</p>
+      <a class="card" href="https://github.com/lowry77880/agent-SoT/blob/main/docs/v3/slice1-runbook.md">
+        <h2>v3 Runbook &rarr;</h2>
+        <p>Command-line and MCP walkthroughs covering the current capabilities.</p>
+      </a>
+      <a class="card" href="https://github.com/lowry77880/agent-SoT/blob/main/docs/v3/evaluation-summary.md">
+        <h2>Evaluation Summary &rarr;</h2>
+        <p>Evaluation results, architectural fixes, and remaining limits.</p>
+      </a>
+      <a class="card" href="https://github.com/lowry77880/agent-SoT/releases/tag/v3.0.0">
+        <h2>v3.0.0 GitHub Release &rarr;</h2>
+        <p>Release notes for the current version.</p>
+      </a>
+      <a class="card" href="./viewer.html">
+        <h2>Interactive Viewer &rarr;</h2>
+        <p>Explore example stores and the earlier evolution of the data architecture.</p>
       </a>
       <a class="card" href="https://github.com/lowry77880/agent-SoT/blob/main/docs/episodes/README.md">
         <h2>21-Episode Video Series &rarr;</h2>
-        <p>Browse all 21 narrated HD episodes documenting the 37-cycle autonomous build and Phase 1–3 stress tests.</p>
+        <p>History of the autonomous build and earlier evaluation cycles.</p>
       </a>
-      <a class="card" href="https://github.com/lowry77880/agent-SoT/releases/tag/v2.0.0-alpha.4">
-        <h2>v2.0.0-alpha.4 GitHub Release &rarr;</h2>
-        <p>Completes v2.0-alpha: typed quantities, lifecycle stages, bi-temporal facts, content-addressed artifacts, dynamic set-query calculation bindings, and idempotent write retries.</p>
-      </a>
-      <a class="card" href="https://github.com/lowry77880/agent-SoT/tree/testbed/white-rose-ccs/experiments/white-rose-ccs">
-        <h2>White Rose CCS Testbed &rarr;</h2>
-        <p>Inspect the live 4-agent engineering testbed branch (real UK CCS FEED docs, 122 events, friction logs, and cycle journals).</p>
+      <a class="card" href="./agent-sot-v1-paper.pdf">
+        <h2>v1.0 Paper PDF (Archived) &rarr;</h2>
+        <p>Archived v1.0 illustrated paper. See the current technical paper for v3.</p>
       </a>
       <a class="card" href="https://github.com/lowry77880/agent-SoT">
         <h2>Source Repository &rarr;</h2>
-        <p>Clone the zero-dependency Python 3 repository and spin up a domain-neutral store in seconds.</p>
+        <p>Open-source Python repository, with code, tests, and documentation.</p>
       </a>
     </section>
 
