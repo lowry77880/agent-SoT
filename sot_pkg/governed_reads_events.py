@@ -462,6 +462,9 @@ def apply_governed_reads_event(st, ev):
             if not eid or not fk:
                 continue
             acc_list = gr["acceptances"].setdefault(eid, {}).setdefault(fk, [])
+            _bid = inf.get("baseline_id")
+            if _bid and any(a.get("baseline_id") == _bid for a in acc_list):
+                continue
             acc_list.append({
                 "event_id": ev.get("event_id"),
                 "seq": ev.get("seq"),
