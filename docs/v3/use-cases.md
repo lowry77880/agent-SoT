@@ -177,11 +177,11 @@ Three use cases form **Slice 1**—the smallest vertical slice that crosses the 
 - **Touchpoints:** 3D CAD & Plot-Plan Tool **Role `(b)`** (MCP/CLI adapter writing attributes and geometry through the gate; no geometry exception), Single Commit Gate.
 - **Steps:**
   1. 3D CAD tool reads authoritative nozzle sizes, ratings, and tags from the store (no private copy).
-  2. Designer updates 3D routing geometry (saved as new `$artifact` SHA-256) and proposes a nozzle rating bump from 300# to 600# through the single commit gate.
+  2. Designer updates 3D routing geometry (written to the store as route data through the gate) and proposes a nozzle rating bump from 300# to 600# through the single commit gate.
   3. Commit gate evaluates holds, CRs, and downstream requirement/calc impact before accepting the attribute change.
-- **Expected Store Behavior:** Geometry file stays a referenced `$artifact`; engineering attribute edit goes through the same commit gate and governance rules as any agent or CLI write.
+- **Expected Store Behavior:** Geometry is store data like P&ID connectivity; both the geometry edit and the engineering attribute edit go through the same commit gate and governance rules as any agent or CLI write.
 - **Pass/Fail Checks:**
-  - `PASS` if CAD attribute write is rejected when an open hold exists and succeeds once cleared, with geometry hash updated and engineering attributes owned solely by the store.
+  - `PASS` if CAD attribute write is rejected when an open hold exists and succeeds once cleared, with the store's geometry version updated and both geometry and engineering attributes owned solely by the store.
   - `FAIL` if CAD stores a conflicting private copy or bypasses the commit gate.
 
 ---
