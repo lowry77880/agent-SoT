@@ -96,13 +96,17 @@ def resolve_line_od_and_insulation(st, line_id):
                     break
         if od_m is not None:
             break
+    if od_m is not None and od_m <= 0:
+        return None, 0.0, spec_id
     ins_m = 0.0
     for src in (ld, sd):
         for k in ("insulation_m", "insulation_thickness", "insulation"):
             if src.get(k) is not None:
                 v = _qty_to_m(src[k])
+                if v is not None and v < 0:
+                    return None, 0.0, spec_id
                 if v is not None:
-                    ins_m = max(0.0, v)
+                    ins_m = v
                     break
         if ins_m > 0.0:
             break

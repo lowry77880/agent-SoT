@@ -276,6 +276,8 @@ def check_handover_and_co_events(base_st, sealed_list, mdoc=None):
             elif t == "entity.revised" and sid in sim_ents:
                 sim_ents[sid].setdefault("data", {}).update(copy.deepcopy(p.get("data") or {}))
         if t and t.startswith("spatial."):
+            if t == "spatial.route_confirmed" and sid not in sim_ents:
+                continue  # The spatial commit gate reports INV-20.unknown_entity.
             try:
                 from .spatial_v3 import apply_spatial_event
                 apply_spatial_event({"entities": sim_ents, "v3_spatial": copy.deepcopy(base_st.get("v3_spatial") or {})}, ev)

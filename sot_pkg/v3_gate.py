@@ -98,6 +98,7 @@ def run_v3_precommit_checks(base_st, sealed_list, mdoc=None):
     check_external_model_events(base_st, sealed_list, mdoc=mdoc)
     check_import_debt_events(base_st, sealed_list, mdoc=mdoc)
     check_spatial_events(base_st, sealed_list, mdoc=mdoc)
+    from .spatial_dimensions import check_pipe_dimension_events; check_pipe_dimension_events(base_st, sealed_list, mdoc=mdoc)
     check_human_only_field_bypass(base_st, sealed_list, mdoc=mdoc)
 
 
