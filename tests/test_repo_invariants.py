@@ -163,7 +163,7 @@ class TestRepoInvariants(unittest.TestCase):
         stores = fixture_stores(base)
         self.assertTrue(stores, "No fixture stores found under fixtures/; restore the fixture directories from git.")
         # Every directory directly under fixtures/ is expected to be a store.
-        missing = [p for p in sorted(base.iterdir()) if p.is_dir() and p not in stores]
+        missing = [p for p in sorted(base.iterdir()) if p.is_dir() and p.name != "v3" and p not in stores]
         for p in missing:
             with self.subTest(fixture=p.name):
                 self.fail(fixture_error(p.relative_to(ROOT).as_posix(), "store is missing manifest.json"))

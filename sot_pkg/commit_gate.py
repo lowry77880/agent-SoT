@@ -255,6 +255,7 @@ def prepare_and_gate_events(base_st, event_list, *, expected_head=None, expected
         raise ChangeControlError(subj, cc_errs)
 
     run_v2_precommit_checks(base_st, gov_eval_list, mdoc)
+    from .v3_gate import run_v3_precommit_checks; run_v3_precommit_checks(base_st, gov_eval_list, mdoc)
 
     base_req_viols = evaluate_requirement_predicates(base_st["entities"], st=base_st)
     touched_subjects = {s["subject"] for s in sealed_list}

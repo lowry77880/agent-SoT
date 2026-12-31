@@ -108,6 +108,8 @@ from .signing import cmd_anchor, cmd_verify  # noqa: F401
 
 
 def main(argv=None):
+    from .cli_v3 import maybe_dispatch_v3; _v3rc = maybe_dispatch_v3(argv)
+    if _v3rc is not None: return _v3rc
     ap = argparse.ArgumentParser(prog="sot.py", description="Agent-First Source of Truth — agent contract CLI")
     ap.add_argument("--root", "--store", dest="root", help="Store root directory (overrides SOT_ROOT / default fixture)")
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -397,8 +399,6 @@ def main(argv=None):
     lss = sp.add_parser("leases", help="list active advisory leases (alias for lease --list)")
     lss.add_argument("--role", help="optional acting role")
     lss.add_argument("--json", action="store_true", default=True, help="emit JSON output (default)")
-
-
     blp = sp.add_parser("baseline", help="freeze named baselines and inspect post-baseline drift")
     blsp = blp.add_subparsers(dest="baseline_cmd", required=True)
     blc = blsp.add_parser("create", help="freeze a named baseline referencing seq and state_hash")

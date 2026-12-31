@@ -1,0 +1,296 @@
+"""v3 Slice 1 event/entity registry, AUTHORITY_TABLE extensions, and replay fold (stdlib only)."""
+import copy
+
+V3_EVENT_TYPES = (
+    "requirement.agreed",
+    "requirement.deleted",
+    "baseline.signed",
+    "fact.merged",
+    "source.diff_recorded",
+    "source.section_dispositioned",
+)
+
+V3_ENTITY_KINDS = (
+    "equipment",
+    "evidence",
+    "clarification_query",
+    "stakeholder_need",
+)
+
+V3_STORE_SCOPED_EVENTS = frozenset({
+    "baseline.signed",
+    "fact.merged",
+    "source.diff_recorded",
+    "source.section_dispositioned",
+})
+
+V3_DEFAULT_LAYERS = [
+    "regulation",
+    "codes_and_standards",
+    "company_standards",
+    "project_basis_of_design",
+    "discipline_criteria",
+]
+
+V3_DEFAULT_FLOOR_LAYERS = frozenset({"regulation", "codes_and_standards"})
+
+
+def is_v3_store(st=None, mdoc=None):
+    """Return True when the store has opted into v3 rules (schema_version >= 3.0 or v3_enabled)."""
+    if isinstance(mdoc, dict):
+        sv = str(mdoc.get("schema_version") or "").strip()
+        if sv.startswith("3."):
+            return True
+        if mdoc.get("v3_enabled") is True:
+            return True
+    if isinstance(st, dict):
+        pol = st.get("policy") if isinstance(st.get("policy"), dict) else {}
+        if pol.get("v3_enabled") is True:
+            return True
+        meta = st.get("v3_meta") if isinstance(st.get("v3_meta"), dict) else {}
+        if meta.get("enabled") is True:
+            return True
+    return False
+
+
+def extend_v3_authority_table(tbl, make_rule, all_scopes):
+    """Populate AUTHORITY_TABLE entries for all v3 Slice 1 event types (fail-closed)."""
+    tbl[("baseline.signed", "store")] = make_rule(principal="token_bound_human")
+    tbl[("fact.merged", "store")] = make_rule(principal="any")
+    tbl[("source.diff_recorded", "store")] = make_rule(principal="any")
+    tbl[("source.section_dispositioned", "store")] = make_rule(principal="token_bound_human")
+    for kind in all_scopes:
+        tbl[("requirement.agreed", kind)] = make_rule(principal="token_bound_human")
+        tbl[("requirement.deleted", kind)] = make_rule(principal="human_if_protected")
+
+
+def _prov(ev):
+    return {
+        "role": ev.get("role"),
+        "actor": ev.get("actor"),
+        "timestamp": ev.get("timestamp"),
+        "rationale": ev.get("rationale"),
+        "evidence": copy.deepcopy(ev.get("evidence") or []),
+    }
+
+
+def apply_v3_event(st, ev):
+    """Apply a v3 Slice 1 event to state dict in-place. Returns True if handled."""
+    t = ev.get("type")
+    sid = ev.get("subject")
+    p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+
+    if t == "requirement.agreed":
+        ent = st.get("entities", {}).get(sid)
+        if not ent or ent.get("kind") != "requirement":
+            st["errors"].append(f"{ev.get('event_id')}: requirement.agreed targets unknown requirement '{sid}'")
+            return True
+        ent.setdefault("data", {})["lifecycle_state"] = "agreed"
+        ent["data"]["agreed_by"] = ev.get("actor")
+        ent["data"]["agreed_at"] = ev.get("timestamp")
+        ent["data"]["agreed_event_id"] = ev.get("event_id")
+        if p.get("client_ref"):
+            ent["data"]["client_agreement_ref"] = p["client_ref"]
+        ent["history"].append(ev["event_id"])
+        st.setdefault("v3_req_agreements", {})[sid] = {
+            "event_id": ev["event_id"],
+            "actor": ev.get("actor"),
+            "role": ev.get("role"),
+            "timestamp": ev.get("timestamp"),
+            "rationale": ev.get("rationale"),
+        }
+        return True
+
+    if t == "requirement.deleted":
+        ent = st.get("entities", {}).get(sid)
+        if not ent or ent.get("kind") != "requirement":
+            st["errors"].append(f"{ev.get('event_id')}: requirement.deleted targets unknown requirement '{sid}'")
+            return True
+        reason = str(p.get("reason") or ev.get("rationale") or "").strip()
+        if not reason:
+            st["errors"].append(f"{ev.get('event_id')}: requirement.deleted requires a non-empty reason")
+            return True
+        ent.setdefault("data", {})["lifecycle_state"] = "deleted"
+        ent["data"]["deleted"] = True
+        ent["data"]["tombstone"] = {
+            "reason": reason,
+            "deleted_by": ev.get("actor"),
+            "deleted_at": ev.get("timestamp"),
+            "event_id": ev.get("event_id"),
+            "superseded_by": p.get("superseded_by"),
+            "change_request": p.get("change_request"),
+        }
+        ent["history"].append(ev["event_id"])
+        return True
+
+    if t == "baseline.signed":
+        bl = st.get("baselines", {}).get(sid)
+        if not bl:
+            st["errors"].append(f"{ev.get('event_id')}: baseline.signed for unknown baseline '{sid}'")
+            return True
+        party = str(p.get("party") or ev.get("party") or "").strip()
+        sig_hash = str(p.get("state_hash") or bl.get("state_hash") or "").strip()
+        sigs = bl.setdefault("signatures", {})
+        sigs[party] = {
+            "actor": ev.get("actor"),
+            "role": ev.get("role"),
+            "party": party,
+            "state_hash": sig_hash,
+            "manifest_hash": p.get("manifest_hash"),
+            "timestamp": ev.get("timestamp"),
+            "event_id": ev.get("event_id"),
+            "rationale": ev.get("rationale"),
+        }
+        req_parties = list(bl.get("required_parties") or [])
+        if req_parties and all(
+            rp in sigs and sigs[rp].get("state_hash") == bl.get("state_hash")
+            for rp in req_parties
+        ):
+            bl["freeze_state"] = "frozen"
+        return True
+
+    if t == "fact.merged":
+        canon = p.get("canonical") if isinstance(p.get("canonical"), dict) else {}
+        c_ent_id = canon.get("entity")
+        c_field = canon.get("field")
+        c_stage = canon.get("stage")
+        dups = p.get("merged_from") if isinstance(p.get("merged_from"), list) else []
+        ents = st.get("entities", {})
+        if not c_ent_id or c_ent_id not in ents or not c_field:
+            st["errors"].append(f"{ev.get('event_id')}: fact.merged invalid canonical target {canon!r}")
+            return True
+        ref_obj = {"$fact_ref": {"entity": c_ent_id, "field": c_field}}
+        if c_stage:
+            ref_obj["$fact_ref"]["stage"] = c_stage
+        for item in dups:
+            if not isinstance(item, dict):
+                continue
+            eid = item.get("entity")
+            fld = item.get("field") or c_field
+            if eid in ents and eid != c_ent_id:
+                e = ents[eid]
+                e["version"] = e.get("version", 1) + 1
+                e.setdefault("data", {})[fld] = copy.deepcopy(ref_obj)
+                e["history"].append(ev["event_id"])
+                e.setdefault("versions", {})[str(e["version"])] = {
+                    "version": e["version"],
+                    "status": e.get("status", "Preliminary"),
+                    "data": copy.deepcopy(e["data"]),
+                    "title": e.get("title"),
+                    "refs": list(e.get("refs") or []),
+                    "tags": list(e.get("tags") or []),
+                    "provenance": _prov(ev),
+                    "event_id": ev["event_id"],
+                }
+        st.setdefault("fact_merges", []).append({
+            "event_id": ev["event_id"],
+            "canonical": copy.deepcopy(canon),
+            "merged_from": copy.deepcopy(dups),
+            "merged_by": ev.get("actor"),
+            "role": ev.get("role"),
+            "timestamp": ev.get("timestamp"),
+            "rationale": ev.get("rationale"),
+        })
+        return True
+
+    if t == "source.section_dispositioned":
+        doc_id = p.get("doc_id") or sid
+        rev = str(p.get("revision") or "").strip()
+        sec = str(p.get("section") or "").strip()
+        disp = str(p.get("disposition") or "non_normative_section").strip()
+        st.setdefault("section_dispositions", {}).setdefault(doc_id, {}).setdefault(rev, {})[sec] = {
+            "disposition": disp,
+            "actor": ev.get("actor"),
+            "role": ev.get("role"),
+            "timestamp": ev.get("timestamp"),
+            "rationale": ev.get("rationale"),
+            "event_id": ev.get("event_id"),
+        }
+        return True
+
+    if t == "source.diff_recorded":
+        rec = {
+            "event_id": ev["event_id"],
+            "doc_id": p.get("doc_id") or sid,
+            "from_rev": p.get("from_rev"),
+            "to_rev": p.get("to_rev"),
+            "changed_requirements": copy.deepcopy(p.get("changed_requirements") or []),
+            "deleted_clauses": copy.deepcopy(p.get("deleted_clauses") or []),
+            "uncovered_clauses": copy.deepcopy(p.get("uncovered_clauses") or []),
+            "potential_change_orders": copy.deepcopy(p.get("potential_change_orders") or []),
+            "suspect_proofs": copy.deepcopy(p.get("suspect_proofs") or []),
+            "cosmetic_edits": copy.deepcopy(p.get("cosmetic_edits") or []),
+            "timestamp": ev.get("timestamp"),
+            "actor": ev.get("actor"),
+        }
+        st.setdefault("source_diffs", []).append(rec)
+        # Apply flags to affected requirements & selective suspect markers on bound proofs
+        ents = st.get("entities", {})
+        for ch in rec["changed_requirements"]:
+            rid = ch.get("req_id")
+            if rid in ents:
+                flags = ents[rid].setdefault("data", {}).setdefault("v3_flags", [])
+                if "source_changed" not in flags:
+                    flags.append("source_changed")
+                if ch.get("potential_change_order") and "potential_change_order" not in flags:
+                    flags.append("potential_change_order")
+        for dl in rec["deleted_clauses"]:
+            rid = dl.get("req_id")
+            if rid in ents:
+                flags = ents[rid].setdefault("data", {}).setdefault("v3_flags", [])
+                if "proposed_deletion" not in flags:
+                    flags.append("proposed_deletion")
+                if dl.get("potential_change_order") and "potential_change_order" not in flags:
+                    flags.append("potential_change_order")
+        sus_ids = {sp.get("proof_event_id") or sp.get("vv_id") for sp in rec["suspect_proofs"] if isinstance(sp, dict)}
+        for vv in st.get("vv_records") or []:
+            if vv.get("event_id") in sus_ids:
+                vv["v3_suspect"] = True
+                vv["v3_suspect_reason"] = f"source_diff:{rec['doc_id']}:{rec['from_rev']}->{rec['to_rev']}"
+        return True
+
+    return False
+
+
+def apply_v3_post_event(st, ev):
+    """Enrich v2 events with v3 metadata during replay (baselines, evidence suspect propagation)."""
+    t = ev.get("type")
+    sid = ev.get("subject")
+    p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+    if t == "baseline.created":
+        bl = st.get("baselines", {}).get(sid)
+        if bl is not None:
+            if p.get("freeze_kind"):
+                bl["freeze_kind"] = p["freeze_kind"]
+            if p.get("required_parties"):
+                bl["required_parties"] = list(p["required_parties"])
+                bl.setdefault("signatures", {})
+                bl["freeze_state"] = "pending_signatures"
+            else:
+                bl.setdefault("freeze_state", "frozen")
+            if p.get("bound_sources"):
+                bl["bound_sources"] = copy.deepcopy(p["bound_sources"])
+            if p.get("rendered_deliverables"):
+                bl["rendered_deliverables"] = copy.deepcopy(p["rendered_deliverables"])
+    elif t == "entity.revised":
+        # Propagate suspect to any evidence entity whose version-bound fields were modified
+        changed_fields = set((p.get("data") or {}).keys())
+        if changed_fields:
+            for eid, ent in st.get("entities", {}).items():
+                if ent.get("kind") != "evidence":
+                    continue
+                edata = ent.get("data") or {}
+                if edata.get("state") in ("superseded", "revoked"):
+                    continue
+                for b in (edata.get("bindings") or []):
+                    if not isinstance(b, dict):
+                        continue
+                    if b.get("kind") == "entity_version" and b.get("entity_id") == sid:
+                        bfields = set(b.get("fields") or [])
+                        if not bfields or (bfields & changed_fields):
+                            edata["state"] = "suspect"
+                            edata["suspect_reason"] = f"bound entity {sid} revised ({ev.get('event_id')})"
+                            for vv in st.get("vv_records") or []:
+                                if eid in (vv.get("evidence") or []) or vv.get("evidence_ref") == eid:
+                                    vv["v3_suspect"] = True
+                                    vv["v3_suspect_reason"] = f"bound evidence {eid} became suspect"

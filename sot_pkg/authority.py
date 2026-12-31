@@ -9,7 +9,7 @@ executes ALL 10 rule fields: principal, roles, approvals, holds, conflicts,
 status_gate, tier_protection, creation_rule, free_data_keys, governed_store_only.
 Any unlisted event type or unregistered entity kind is DENIED fail-closed.
 """
-from . import core
+from . import core; from .v3_registry import V3_ENTITY_KINDS, V3_EVENT_TYPES, V3_STORE_SCOPED_EVENTS, extend_v3_authority_table
 from .gov_principals import (
     HUMAN_REQUIRED_TIERS,
     TIER_DATA_KEYS,
@@ -70,7 +70,7 @@ SCHEMA_EVENT_TYPES = (
     "store.governance_enabled",
     "reference.recorded", "review.checked", "review.issued_for_review",
     "review.approved", "review.issued", "review.assumption_dispositioned",
-)
+) + V3_EVENT_TYPES
 
 SCHEMA_ENTITY_KINDS = (
     "project",
@@ -91,7 +91,7 @@ SCHEMA_ENTITY_KINDS = (
     "hold_item",
     "interface_boundary",
     "missing_input",
-)
+) + V3_ENTITY_KINDS
 
 GOVERNED_ENTITY_KINDS = frozenset({
     "interface_boundary",
@@ -119,7 +119,7 @@ STORE_SCOPED_EVENTS = frozenset({
     "unit.defined",
     "reference.recorded", "review.checked", "review.issued_for_review",
     "review.approved", "review.issued", "review.assumption_dispositioned",
-})
+}) | V3_STORE_SCOPED_EVENTS
 
 ENTITY_SCOPED_EVENTS = frozenset(SCHEMA_EVENT_TYPES) - STORE_SCOPED_EVENTS
 
@@ -404,7 +404,7 @@ def _build_authority_table():
                         status_gate="verified_requires_human_if_protected",
                         tier_protection=True,
                     )
-    return tbl
+    extend_v3_authority_table(tbl, _rule, all_scopes); return tbl
 
 
 def _validate_authority_table(tbl):

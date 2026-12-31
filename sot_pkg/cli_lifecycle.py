@@ -272,6 +272,7 @@ def cmd_may_write(a):
 
 
 def register_lifecycle_subparsers(sp):
+    from .cli_v3 import register_v3_subparsers; register_v3_subparsers(sp)
     sw = sp.add_parser("stage-write", help="write a value to a specific lifecycle stage on an entity field")
     sw.add_argument("subject", help="entity id (e.g. assembly.transfer_pipe)")
     sw.add_argument("field", help="field name (e.g. wall_thickness)")

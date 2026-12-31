@@ -63,7 +63,13 @@
         "review.issued_for_review",
         "review.approved",
         "review.issued",
-        "review.assumption_dispositioned"
+        "review.assumption_dispositioned",
+        "requirement.agreed",
+        "requirement.deleted",
+        "baseline.signed",
+        "fact.merged",
+        "source.diff_recorded",
+        "source.section_dispositioned"
       ]
     },
     "subject": {

@@ -36,7 +36,11 @@
         "rejected_alternative",
         "hold_item",
         "interface_boundary",
-        "missing_input"
+        "missing_input",
+        "equipment",
+        "evidence",
+        "clarification_query",
+        "stakeholder_need"
       ]
     },
     "version": {

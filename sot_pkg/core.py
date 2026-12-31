@@ -59,12 +59,12 @@ ROLES = ["architect", "structural_engineer", "energy_modeler", "homeowner",
          "admin", "contributor", "reviewer", "observer", "system"]
 # Domain-neutral core kinds; domain plugins add their own via ENTITY_KINDS (house: wall/opening/space).
 ENTITY_KINDS = ["project", "site", "assembly", "material",
-                "system", "requirement", "decision", "issue", "document", "change_request", "instrument", "rejected_alternative", "hold_item", "interface_boundary", "missing_input"]
+                "system", "requirement", "decision", "issue", "document", "change_request", "instrument", "rejected_alternative", "hold_item", "interface_boundary", "missing_input", "equipment", "evidence", "clarification_query", "stakeholder_need"]
 EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requirement.defined",
                "input_set.defined", "input_set.promoted", "calc.bound", "calc.run_recorded", "calc.retired",
                "view.defined", "view.updated", "status.changed", "decision.recorded",
                "issue.raised", "issue.resolved", "checkpoint.sealed",
-               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined", "calibration.drift_discovered", "policy.updated", "vv.recorded", "principal.revoked", "conflict.resolved", "store.governance_enabled", "reference.recorded", "review.checked", "review.issued_for_review", "review.approved", "review.issued", "review.assumption_dispositioned"]
+               "baseline.created", "approval.recorded", "suspect.confirmed", "waiver.granted", "waiver.closed", "unit.defined", "calibration.drift_discovered", "policy.updated", "vv.recorded", "principal.revoked", "conflict.resolved", "store.governance_enabled", "reference.recorded", "review.checked", "review.issued_for_review", "review.approved", "review.issued", "review.assumption_dispositioned", "requirement.agreed", "requirement.deleted", "baseline.signed", "fact.merged", "source.diff_recorded", "source.section_dispositioned"]
 BUILTIN_RENDERERS = ["agent_brief", "requirements", "status_board",
                      "assumptions", "schedule", "staleness",
                      "traceability", "suspect", "changes", "baselines", "authority", "waivers"]
@@ -704,8 +704,10 @@ def apply_event(st, ev):
     elif t == "reference.recorded": from .missing_inputs import apply_reference_recorded_event; apply_reference_recorded_event(st, ev)
     elif t.startswith("review."): from .review import apply_review_event; apply_review_event(st, ev)
     else:
-        st["errors"].append(f"{ev.get('event_id')}: unknown event type {t}")
+        from .v3_registry import apply_v3_event
+        if not apply_v3_event(st, ev): st["errors"].append(f"{ev.get('event_id')}: unknown event type {t}")
     if t in ("entity.revised", "calc.bound", "calc.run_recorded") and st.get("review_state"): from .review import on_content_event; on_content_event(st, ev)
+    if t in ("baseline.created", "entity.revised"): from .v3_registry import apply_v3_post_event; apply_v3_post_event(st, ev)
     st["event_count"] = st.get("event_count", 0) + 1
     st["head_event_id"] = ev.get("event_id")
     st["head_hash"] = ev.get("hash")
