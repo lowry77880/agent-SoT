@@ -107,4 +107,43 @@ Remaining limits:
 - `geometry_layout` renders a plain stamped tabular summary of store-owned `geometry_3d` coordinates and attributes; full 3D/CAD graphical drawing rendering is out of scope.
 - External model adapters are verified against a deterministic fake simulator rather than live proprietary physical engineering simulators.
 
+## Phase 5 Slice 1 — Native Spatial Geometry & Deterministic Spatial Checks
+
+### Blind Run 1 (`3503994`)
+
+- **Verdict:** FAIL (22 / 29 events passed, 75.9%)
+- **Category scores:** `must_reject` 7/9 (77.8%), `frames` 6/6 (100.0%), `placement` 7/8 (87.5%), `routes` 5/6 (83.3%), `move_review` 6/6 (100.0%), `checks` 5/8 (62.5%), `governance` 4/7 (57.1%), `migration` 0/2 (0.0%), `views` 1/1 (100.0%), `checkpoints` 2/6 (33.3%), `strict validation` PASS (3/3 clean).
+- **Security finding (fixed in `v3.0.2`):** An unauthenticated CLI write with `--external-system` succeeded when `--principal-token` was omitted, bypassing external-system principal binding even with governance enforcement enabled. `v3.0.2` closed this fail-open path across the commit gate so governed stores require token-bound authentication and reject unauthenticated external-system writes.
+- **Integration-shape defects found:**
+  - `spatial check --open-clash-findings` constructed `finding.opened` events with non-schema keys (`summary`, `evidence_sha256`, `evidence_note`) instead of the schema's required `target`, `claim`, and `evidence_artifacts`.
+  - `spatial migrate` looked only at `data.cad_geometry` while Phase 4's `cad write` stored `data.geometry_3d`, leaving migrated stores unconverted.
+  - `waiver.granted` stored targets under `targets[].subject` while `open_clash_blockers` checked only top-level `target`/`subject`, so granted clash waivers failed to unblock `handover_freeze`.
+  - `run_slope_check` pinned `not_applicable` routes before skipping them, causing unrelated reroutes to falsely mark recorded slope checks stale.
+  - **Key lesson:** Unit tests that hand-build internal dictionaries can pass while real CLI and gate paths disagree on payload shapes. Real-CLI contract tests were added between runs to exercise the full gate and serialization path.
+
+### Blind Run 2 (`2a606df`)
+
+- **Verdict:** FAIL (25 / 29 events passed, 86.2%)
+- **Category scores:** `must_reject` 9/9 (100.0%), `routes` 4/4 (100.0%), `move_review` 5/5 (100.0%), `migration` 2/2 (100.0%), `views` 1/1 (100.0%), `frames` 6/7 (85.7%), `placement` 8/9 (88.9%), `governance` 8/10 (80.0%), `checks` 8/12 (66.7%), `checkpoints` 3/6 (50.0%), `strict validation` FAIL (0 errors, warnings present across stores).
+- **Remaining defects found:**
+  - `resolve_spatial_limits()` read undocumented ad-hoc requirement keys (`spatial_check`/`category` + raw `tolerance_m`/`min_gap_m`/`min_slope`) instead of the store's standard `requirement.defined` schema (`constraints[]` and `parameters` with unit conversion and per-entity/per-line targeting), so standard physical engineering requirements did not drive spatial checks or trigger staleness on revision.
+  - A waiver granted on a `spatial_clash` finding ID cleared the finding check but did not satisfy the live-clash handover check (`open_clash_blockers`), and `waiver list` reported the active spatial-clash waiver as `ready_to_close`.
+  - Pairwise `spatial check --target A,B` used OR semantics rather than AND semantics, evaluating and pinning unrelated objects.
+  - `validate --strict` treated properly governed, tracked state (waived open findings and properly linked `import_debt`) and spatial-check-only requirement constraint fields as blocking warnings.
+
+### Final Hardening Pass (Unverified by a Blind Run)
+
+Per the two-run stopping rule, no third blind run was executed; the following structural fixes were implemented and verified by real-CLI contract tests only:
+
+- **Standard requirement-driven spatial limits & staleness:** `resolve_spatial_limits()` now reads standard `requirement.defined` `constraints[]` and `parameters` (including layered overrides), converts length units through `sot_pkg.quantities` and slope units to dimensionless ratios, supports per-line and per-entity targeting, and pins contributing requirement IDs in `feature_versions` and `policy_version` so revising a requirement marks dependent checks stale.
+- **Finding-ID clash waivers & waiver state:** A waiver granted on a `spatial_clash` finding ID now satisfies both the finding check and the live-clash handover check in `open_clash_blockers`, and `waiver list` keeps waivers covering an active clash or open clash finding in `active` state rather than `ready_to_close`.
+- **Pairwise `--target` AND semantics:** `--target A,B` (two or more targets) on `clash` and `clearance` evaluates and pins only pairs where both entities are in the target set; a single `--target A` checks `A` against all other eligible spatial objects.
+- **Strict validation governed-state policy:** `validate --strict` reports waived open findings and properly linked `import_debt` as `info` while keeping ungoverned anomalies as blocking warnings, and skips missing-field predicate warnings for spatial-check-only constraint fields.
+
+Remaining limits:
+
+- This final hardening pass has not been verified by a third independent blind run.
+- Arc segments in pipe-route clash checks use padded chord capsules (conservative by <1 mm near tangency rather than exact torus intersection).
+- Slice 1 covers frames, equipment primitive shapes, nozzles, pipe routes, reserved zones, four deterministic checks, opt-in migration, and stamped Plan/Iso SVG+table views; inline valves/fittings, structural members, supports, operator access zones, hazardous-area separation, and CFD/FEA/pipe-stress geometry bindings are deferred to later slices.
+
 Scenario-level test material and detailed evaluation reports are kept in a separate development repository.
