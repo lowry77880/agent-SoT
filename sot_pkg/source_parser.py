@@ -23,6 +23,8 @@ _SENT_SPLIT_RE = re.compile(
 )
 _PIPE_SEP_RE = re.compile(r"^[\s|+\-:=]+$")
 _MULTI_SPACE_SPLIT_RE = re.compile(r"\s{2,}")
+_TABLE_FOOTNOTE_RE = re.compile(r"^(?:\d{1,2}[.)]?\s+[A-Za-z]{2,}|[*†‡]+\s*[A-Za-z]|Notes?:\s+)", re.IGNORECASE)
+_VALUE_START_RE = re.compile(r"^(?:[<>≤≥~±]\s*)?\d")
 
 
 def load_source_text(file_path):
@@ -78,7 +80,7 @@ def _is_heading_line(line, prev_blank, toc_titles):
     if m_tbl:
         return norm_ws(m_tbl.group(1)).rstrip(".")
     m_num = _NUMBERED_HDR_RE.match(s)
-    if m_num and not s.endswith(",") and len(s.split()) <= 12:
+    if m_num and not s.endswith((",", ".")) and len(s.split()) <= 12:
         return f"{m_num.group(1)} {norm_ws(m_num.group(2))}"
     low = norm_ws(s).lower()
     if low in toc_titles:
@@ -154,6 +156,21 @@ def _split_clauses_from_lines(section, page, line_entries):
         buf_raw = []
         start_ln = None
         end_ln = None
+        fn_lines = []
+        fn_start = None
+        fn_end = None
+
+        def _is_fn_start(raw_line, stripped):
+            if len(_extract_table_cells(raw_line)) >= 2:
+                return False
+            if re.match(r"^(?:[*†‡]+\s*[A-Za-z]|Notes?:\s+)", stripped, re.IGNORECASE):
+                return True
+            return bool(re.match(r"^\d{1,2}[.)]?\s+[A-Za-z]{3,}\b", stripped)) and len(stripped.split()) >= 4
+
+        def _is_value_line(raw_line, stripped):
+            if not stripped or _is_fn_start(raw_line, stripped):
+                return False
+            return bool(_NUM_UNIT_RE.search(stripped) or _VALUE_START_RE.match(stripped))
 
         def _flush():
             nonlocal buf_lines, buf_raw, start_ln, end_ln
@@ -174,12 +191,45 @@ def _split_clauses_from_lines(section, page, line_entries):
                 )
             buf_lines, buf_raw, start_ln, end_ln = [], [], None, None
 
-        for ln, raw in line_entries:
+        def _flush_footnote():
+            nonlocal fn_lines, fn_start, fn_end
+            if fn_lines:
+                _emit_narrow_clauses(
+                    clauses, section, page, fn_start, fn_end, " ".join(fn_lines),
+                    kind="prose", split_sentences=True,
+                )
+            fn_lines, fn_start, fn_end = [], None, None
+
+        def _next_nonblank(from_idx):
+            for j in range(from_idx + 1, len(line_entries)):
+                ns = line_entries[j][1].strip()
+                if ns and not _PAGE_NUM_RE.match(ns) and not _PIPE_SEP_RE.match(ns):
+                    return j, line_entries[j][1], ns
+            return None, "", ""
+
+        for idx, (ln, raw) in enumerate(line_entries):
             s = raw.strip()
             if not s or _PAGE_NUM_RE.match(s) or _PIPE_SEP_RE.match(s):
+                _flush_footnote()
+                # Preserve a pure label line across a single blank line if the immediately
+                # following line is its value line (common in pdftotext -layout multi-line rows).
+                if not s and buf_lines and idx + 1 < len(line_entries):
+                    next_raw = line_entries[idx + 1][1]
+                    next_s = next_raw.strip()
+                    buf_has_qty = any(_NUM_UNIT_RE.search(bl) for bl in buf_lines)
+                    buf_multi = any(len(_extract_table_cells(r)) >= 2 for r in buf_raw)
+                    if (
+                        not buf_has_qty
+                        and not buf_multi
+                        and len(buf_lines) <= 2
+                        and len(" ".join(buf_lines)) <= 65
+                        and _is_value_line(next_raw, next_s)
+                    ):
+                        continue
                 _flush()
                 continue
             if _is_pipe_table_line(raw):
+                _flush_footnote()
                 _flush()
                 cells = _extract_table_cells(raw)
                 if cells:
@@ -188,22 +238,49 @@ def _split_clauses_from_lines(section, page, line_entries):
                         kind="table_row", cells=cells,
                     )
                 continue
+            cur_cells = _extract_table_cells(raw)
+            if _is_fn_start(raw, s):
+                _flush()
+                _flush_footnote()
+                fn_start = ln
+                fn_end = ln
+                fn_lines = [s]
+                continue
+            if fn_lines:
+                if len(cur_cells) >= 2:
+                    _flush_footnote()
+                else:
+                    fn_lines.append(s)
+                    fn_end = ln
+                    continue
+            buf_has_qty = any(_NUM_UNIT_RE.search(bl) for bl in buf_lines)
             prev_has_qty = bool(buf_lines and _NUM_UNIT_RE.search(buf_lines[-1]))
             cur_has_qty = bool(_NUM_UNIT_RE.search(s))
-            is_footnote = bool(re.match(r"^\d+\s+", s))
-            cur_cells = _extract_table_cells(raw)
             prev_cells = _extract_table_cells(buf_raw[-1]) if buf_raw else []
-            is_new_label_after_val = (
+            # If the previous line had a value and the current line looks like a short label,
+            # check look-ahead: if followed by a value line it's a new row's label; if not,
+            # it may be a wrapped label continuation of the previous row.
+            is_new_label_after_val = False
+            if (
                 prev_has_qty
                 and not cur_has_qty
-                and len(s) <= 45
+                and len(cur_cells) < 2
+                and len(s) <= 50
                 and s[0].isupper()
                 and not s.endswith(",")
+            ):
+                nj, nraw, ns = _next_nonblank(idx)
+                if nj is None or _is_value_line(nraw, ns) or len(_extract_table_cells(nraw)) >= 2:
+                    is_new_label_after_val = True
+            # Only treat trailing punctuation as end-of-row when the buffer already has a value
+            # or is long prose; short label abbreviations like "Max. Temp." pair with the next line.
+            prev_ended_sent = bool(
+                buf_lines
+                and buf_lines[-1].rstrip().endswith((".", ";", "!", "?"))
+                and (buf_has_qty or len(buf_lines[-1]) > 45)
             )
-            prev_ended_sent = bool(buf_lines and buf_lines[-1].rstrip().endswith((".", ";", "!", "?")))
             if buf_lines and (
-                is_footnote
-                or prev_ended_sent
+                prev_ended_sent
                 or (prev_has_qty and cur_has_qty)
                 or (len(cur_cells) >= 2 and len(prev_cells) >= 2)
                 or is_new_label_after_val
@@ -214,6 +291,7 @@ def _split_clauses_from_lines(section, page, line_entries):
             buf_lines.append(s)
             buf_raw.append(raw)
             end_ln = ln
+        _flush_footnote()
         _flush()
         return clauses
 

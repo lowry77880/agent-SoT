@@ -537,7 +537,7 @@ def check_open_clarification_queries(
         if cp and cp.get("doc_id") == doc_id:
             cb1, sc1, _ = match_fn(cp.get("quote") or "", norm_ws_fn(cp.get("section") or "").lower(), b_by_sec, clauses_b)
             if cb1 is not None and sc1 >= 0.30:
-                is_t1 = cb1.get("kind") == "table_row" or str(cb1.get("section") or "").lower().startswith("table ")
+                is_t1 = cb1.get("kind") in ("table_row", "table_cell") or (cb1.get("kind") != "prose" and str(cb1.get("section") or "").lower().startswith("table "))
                 cls1, det1 = classify_clause_change(cp.get("quote") or "", cb1["quote"], similarity_fn, is_table=is_t1, unit_table=unit_table)
 
         cb2, sc2, _ = (None, 0.0, False)
@@ -545,7 +545,7 @@ def check_open_clarification_queries(
         if ccp and ccp.get("doc_id") == doc_id:
             cb2, sc2, _ = match_fn(ccp.get("quote") or "", norm_ws_fn(ccp.get("section") or "").lower(), b_by_sec, clauses_b)
             if cb2 is not None and sc2 >= 0.30:
-                is_t2 = cb2.get("kind") == "table_row" or str(cb2.get("section") or "").lower().startswith("table ")
+                is_t2 = cb2.get("kind") in ("table_row", "table_cell") or (cb2.get("kind") != "prose" and str(cb2.get("section") or "").lower().startswith("table "))
                 cls2, det2 = classify_clause_change(ccp.get("quote") or "", cb2["quote"], similarity_fn, is_table=is_t2, unit_table=unit_table)
 
         # Case 1: Two-clause discrepancy resolved in Rev B

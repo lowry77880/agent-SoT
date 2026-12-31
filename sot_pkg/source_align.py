@@ -49,8 +49,11 @@ def unit_aware_similarity(text_a, text_b, unit_table=None):
 def is_table_clause(clause):
     if not isinstance(clause, dict):
         return False
-    if clause.get("kind") in ("table_row", "table_cell"):
+    k = clause.get("kind")
+    if k in ("table_row", "table_cell"):
         return True
+    if k == "prose":
+        return False
     return str(clause.get("section") or "").strip().lower().startswith("table ")
 
 
