@@ -4,7 +4,7 @@ Reviewed against `main` at `48c7af4` (`v2.0.0-alpha.4` plus the hold-and-seal fi
 
 The store is strongest on configuration and information management. The main missing chain is the one from stakeholder needs to allocated system requirements, independent verification evidence, and validation against those needs.
 
-Existing gaps are cross-referenced by ID to [`docs/known-gaps.md`](../known-gaps.md); only new gaps appear below as `SE-*`. Evidence comes from `sot_pkg/`, the schemas, [`v2-proposal.md`](v2-proposal.md), [`workflow-storyboards.md`](../workflow-storyboards.md) and [`workflow-cases.md`](../test-cases/workflow-cases.md).
+Existing gaps are cross-referenced by ID to [`docs/known-gaps.md`](../known-gaps.md); only new gaps appear below as `SE-*`. Evidence comes from `sot_pkg/`, the schemas, [`v2-proposal.md`](v2-proposal.md), the archived workflow storyboards and the archived workflow cases.
 
 ## Coverage
 

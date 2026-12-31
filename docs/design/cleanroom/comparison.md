@@ -8,7 +8,7 @@
 
 **Targeted adoptions — NOT a structural rewrite.**
 
-Working only from [`requirements.md`](requirements.md), which retained implementation details from the existing design (see [Limitations](#limitations)), the clean-room design matched **8 of v2's 9 proposed pivots**: append-only hash-chained JSONL as the canonical log, zero-dependency Python stdlib + disposable SQLite read index, dimensional quantities with affine/delta temperature and gauge/absolute pressure frames, ISO 14253-1 uncertainty guard bands, coexisting lifecycle stages, bitemporal valid-vs-recorded time with retroactive calibration drift invalidation, opaque permanent identity across split/merge/rename/retire, and federated Books split by ownership/phase rather than discipline.
+Working only from the archived clean-room requirements pack, which retained implementation details from the existing design (see [Limitations](#limitations)), the clean-room design matched **8 of v2's 9 proposed pivots**: append-only hash-chained JSONL as the canonical log, zero-dependency Python stdlib + disposable SQLite read index, dimensional quantities with affine/delta temperature and gauge/absolute pressure frames, ISO 14253-1 uncertainty guard bands, coexisting lifecycle stages, bitemporal valid-vs-recorded time with retroactive calibration drift invalidation, opaque permanent identity across split/merge/rename/retire, and federated Books split by ownership/phase rather than discipline.
 
 The exercise was a **useful clutter check, not independent confirmation**.
 
@@ -24,7 +24,7 @@ Adopting the top 5 recommendations below captures ~90% of the clean-room design'
 
 This comparison was corrected on December 30, 2026 after an independent review. The redesign was not a true clean room:
 
-- **The input brief leaked details of the existing design.** Although [`requirements.md`](requirements.md) was described as containing only problem statements, it retained at least these details, which are preserved there as the original record:
+- **The input brief leaked details of the existing design.** Although the archived clean-room requirements pack was described as containing only problem statements, it retained at least these details, which are preserved there as the original record:
   1. **Stack:** "Zero dependencies preferred (Python stdlib), local-first, MCP-accessible." — the exact stack this comparison originally presented as independent convergence.
   2. **V3:** The shipped demo's change of design pressure from 16 to 18 bar while still citing "BOD RevA clause 3.1".
   3. **D7:** "uses `BOD-100` instead of `doc.client_bod`" — the existing entity ID convention.

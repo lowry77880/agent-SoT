@@ -2,7 +2,7 @@
 
 > **Status:** Active RFC — `v2.0-alpha` (`alpha.1`–`alpha.4`) complete; `v2.0-beta` is next.
 > **Baseline:** `v1.8.1` (113 passing tests, Python 3.10–3.13 stdlib only, zero external dependencies).
-> **Driven by:** [`docs/known-gaps.md`](../known-gaps.md) (85 real-world edge cases including storyboard gaps `S1`–`S16` from [`docs/workflow-storyboards.md`](../workflow-storyboards.md)), empirical findings from **White Rose CCS Cycle 3** (`F-20`–`F-29`), and the [systems engineering gap review](se-gap-review.md) (`SE-1`–`SE-13`).
+> **Driven by:** [`docs/known-gaps.md`](../known-gaps.md) (85 real-world edge cases including storyboard gaps `S1`–`S16` from the archived workflow storyboards), empirical findings from **White Rose CCS Cycle 3** (`F-20`–`F-29`), and the [systems engineering gap review](se-gap-review.md) (`SE-1`–`SE-13`).
 
 ---
 
@@ -282,7 +282,7 @@ Beyond answering point queries, a multi-agent project store contains structural 
 
 v2 will ship in three incremental phases, each validated against **White Rose CCS Cycle 4+** (real multi-agent runs on authentic engineering data) before moving to the next:
 
-Re-phased after the 13-workflow hard-science & physical-engineering storyboard audit ([`docs/workflow-storyboards.md`](../workflow-storyboards.md), gaps `S1`–`S16` in [`docs/known-gaps.md`](../known-gaps.md)):
+Re-phased after the 13-workflow hard-science & physical-engineering storyboard audit (the archived workflow storyboards, gaps `S1`–`S16` in [`docs/known-gaps.md`](../known-gaps.md)):
 
 | Phase | Scope | Primary Validation |
 |---|---|---|
