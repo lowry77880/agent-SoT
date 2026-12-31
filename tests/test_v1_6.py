@@ -20,6 +20,11 @@ from sot_pkg import core as sot_core  # noqa: E402
 from sot_pkg.mcp_http import make_http_server  # noqa: E402
 
 
+import os as _rh_os, sys as _rh_sys
+if _rh_os.path.dirname(_rh_os.path.abspath(__file__)) not in _rh_sys.path:
+    _rh_sys.path.insert(0, _rh_os.path.dirname(_rh_os.path.abspath(__file__)))
+from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def run_sot(*args, env=None):
     merged_env = os.environ.copy()
     merged_env.pop("SOT_SIGNING_KEY", None)
@@ -188,7 +193,7 @@ class TestV16SignedCheckpointsAndAnchors(unittest.TestCase):
                 "--json",
                 env={"SOT_SIGNING_KEY": "totally-wrong-key"},
             )
-            self.assertEqual(p_wkey.returncode, 1)
+            self.assertEqual(p_wkey.returncode, 1)  # diagnostic findings
             vw = json.loads(p_wkey.stdout)
             self.assertFalse(vw["ok"])
             self.assertEqual(vw["anchor"]["signature_status"], "invalid")
@@ -215,7 +220,7 @@ class TestV16SignedCheckpointsAndAnchors(unittest.TestCase):
                 "--signing-key-file", key_file,
                 "--json",
             )
-            self.assertEqual(p_tamper.returncode, 1)
+            self.assertEqual(p_tamper.returncode, 1)  # diagnostic findings
             vt = json.loads(p_tamper.stdout)
             self.assertFalse(vt["ok"])
             self.assertFalse(vt["anchor"]["chain_matched"])
@@ -229,7 +234,7 @@ class TestV16SignedCheckpointsAndAnchors(unittest.TestCase):
                 "--signing-key-file", key_file,
                 "--json",
             )
-            self.assertEqual(p_trunc.returncode, 1)
+            self.assertEqual(p_trunc.returncode, 1)  # diagnostic findings
             vtr = json.loads(p_trunc.stdout)
             self.assertFalse(vtr["ok"])
             self.assertTrue(any("truncated" in e for e in vtr["errors"]))

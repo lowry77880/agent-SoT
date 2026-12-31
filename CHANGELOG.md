@@ -4,9 +4,14 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
-## [Unreleased]
+## [3.0.1] - 2026-12-31
+
+Hardening release: rejection tests check specific rule codes, and CLI and MCP report infrastructure failures separately. All 427 automated tests pass.
 
 ### Changed
+- CLI and MCP now distinguish governance rejections (`error_class: rejected`, existing exit codes 2 and 3) from infrastructure failures (`error_class: infrastructure`, exit codes 4–7 for I/O, lock timeout, parsing, and unexpected errors).
+- Event-log write locks now time out after 30 seconds by default, configurable with `SOT_LOCK_TIMEOUT`.
+- Rejection tests use shared helpers that check specific rule codes; additional paired legitimate writes cover previously unpaired cases, and a structural test prevents uncoded rejection assertions.
 - The public project website now describes v3.0.0 and links to its current documentation.
 
 ### Fixed

@@ -4,7 +4,7 @@ An open-source, agent-operated Source of Truth data architecture for physical en
 
 Agents designed and built `agent-SoT` to store every physical engineering fact once, keep generated documents synchronized with the underlying model, and enforce human accountability at governance boundaries across the full project lifecycle—from concept evaluation through operations and decommissioning.
 
-## What an Agent Can Do Today (v3.0.0)
+## What an Agent Can Do Today (v3.0.1)
 
 - **Design Basis & Controlled Sources:** Register controlled source documents by hash, extract requirements linked to verbatim clause quotes, track coverage and open clarification questions, diff source revisions into substantive vs. editorial changes, mark affected verification proofs suspect, store each fact once via `$fact_ref`, and propagate field-scoped provisional status from assumptions or missing inputs to downstream calculations and deliverables.
 - **P&ID Connectivity & Views:** Store equipment, process lines, valves, instruments, line specs, and control loops in one topology graph; run connectivity and completeness checks; render stamped P&ID SVGs, line lists, instrument indices, equipment datasheets, requirements specs, and traceability matrices; and verify stamps against live store state.
@@ -31,12 +31,45 @@ python3 fixtures/v3/toy/build_toy_phase3_store.py /tmp/toy-v3
 python3 sot.py --root /tmp/toy-v3 validate --strict
 ```
 
+## Exit Codes and Error Classification
+
+The CLI writes classification errors as JSON to stderr. Rejected simulations include the same fields in their JSON result on stdout. MCP includes them in the tool-result content JSON, or in `error.data` for JSON-RPC protocol errors.
+
+| Exit code | `error_class` | Meaning |
+|---|---|---|
+| 0 | — | Success |
+| 1 | — | Diagnostic findings, such as validation errors, stale views, or failed integrity checks |
+| 2 | `rejected` | Governance or input rejection, including invalid command arguments |
+| 3 | `rejected` | Conflict rejection (concurrent head, subject version, lease, delta, or idempotency) |
+| 4 | `infrastructure` | I/O failure, missing file, or unreachable remote service (`error_type: io`) |
+| 5 | `infrastructure` | Timed out waiting for the event-log write lock (`error_type: lock_timeout`) |
+| 6 | `infrastructure` | JSON or text decoding failure (`error_type: parse`) |
+| 7 | `infrastructure` | Unexpected exception (`error_type: unexpected`) |
+
+`rule_code` gives the primary rule and `rule_codes` lists all matching rules. Existing rejection exit codes 2 and 3 are unchanged. An infrastructure failure never counts as evidence that a governance rule rejected a write.
+
+```json
+{
+  "ok": false,
+  "error_class": "infrastructure",
+  "error_type": "lock_timeout",
+  "error": "timed out after 30s waiting for event-log lock: /tmp/my-sot/events/.events.lock",
+  "rule_code": "INFRA.lock_timeout",
+  "rule_codes": [
+    "INFRA.lock_timeout"
+  ],
+  "exit_code": 5
+}
+```
+
+The event-log write lock waits up to 30 seconds by default. Set `SOT_LOCK_TIMEOUT` to change this in seconds; a negative value waits indefinitely. After an infrastructure failure, resolve the underlying I/O, lock, or data problem and retry the same request. After a rejection, correct the request or obtain the required authorization.
+
 ## Documentation
 
 - [v3 Architecture Specification](docs/v3/spec.md) — invariants, data model, role taxonomy, and governance boundaries.
 - [v3 Runbook](docs/v3/slice1-runbook.md) — verified CLI and MCP walkthroughs for Slices 1–2 and Phases 3–4.
 - [Evaluation Summary](docs/v3/evaluation-summary.md) — factual blind evaluation scores, defects found, hardening fixes, and remaining limits across v3.
 - [Architecture Paper](docs/paper.md) — integrated overview of the data architecture, design decisions, and empirical findings.
-- [Changelog](CHANGELOG.md) — release history from v1.0.0 through v3.0.0.
+- [Changelog](CHANGELOG.md) — release history from v1.0.0 through v3.0.1.
 
 Scenario-level test material and detailed evaluation reports are kept in a separate development repository.

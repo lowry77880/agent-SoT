@@ -1,8 +1,7 @@
 """Write/verify CLI handlers: propose, bind-calc, view, validate, resolve, check-stale, materialize, recompute, simulate, append, snapshot, checkpoint.
 
 Split out of cli.py in Cycle 34; re-exported by sot_pkg.cli."""
-import argparse
-import copy
+import argparse, copy
 import json
 import os
 import re
@@ -11,6 +10,7 @@ import subprocess
 import sys
 
 from . import core
+from .error_types import annotate_result as _annotate_result
 from .core import (
     BUILTIN_RENDERERS,
     EVENT_TYPES,
@@ -634,7 +634,7 @@ def cmd_simulate(a):
         max_workers=jobs if (jobs is not None and jobs > 0) else None,
         respect_leases=bool(getattr(a, "respect_leases", False)),
     )
-    print(json.dumps(res, indent=2, ensure_ascii=False))
+    print(json.dumps(_annotate_result(res, 0 if res["ok"] else 2), indent=2, ensure_ascii=False))
     return 0 if res["ok"] else 2
 
 def cmd_append(a):

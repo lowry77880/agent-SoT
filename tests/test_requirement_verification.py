@@ -20,6 +20,13 @@ SYS = "system.se1"
 PRED = {"kind": "predicate", "ref": REQ}
 
 
+try:  # noqa: E402
+    from tests.rejection_helpers import assertRejected, assert_rejected_result
+except ModuleNotFoundError as _test_import_error:
+    if _test_import_error.name not in ('tests', 'tests.rejection_helpers'):
+        raise
+    from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 class TestRequirementVerification(unittest.TestCase):
     def setUp(self):
         self.old_root = core.ROOT
@@ -80,10 +87,10 @@ class TestRequirementVerification(unittest.TestCase):
         with open(os.path.join(self.store, "events", "events.jsonl"), "rb") as f:
             return f.read()
 
-    def denied(self, ev, text=None):
+    def denied(self, ev, text=None, *, code):
         before = self.log()
         sot.set_root(self.store)
-        with self.assertRaises(core.SotError) as cm:
+        with assertRejected(self, code) as cm:
             sot.append_event(ev)
         self.assertEqual(before, self.log())
         if text:
@@ -139,22 +146,22 @@ class TestRequirementVerification(unittest.TestCase):
         data = {"statement": "pressure >= 16", "req_status": "approved", "target": [SYS],
                 "constraints": [{"field": "design_pressure", "op": ">=", "value": 16}], "verification": bad}
         self.denied(self.event("requirement.defined", REQ, {"kind": "requirement", "title": "Pressure", "data": data}),
-                    "verification violation")
+                    "verification violation", code="RULE.new_verified_claims_must_use_independent_vv")
         self.requirement()
-        self.denied(self.vv(evidence=[], method="guesswork", actor="designer", role="lead_eng"))
+        self.denied(self.vv(evidence=[], method="guesswork", actor="designer", role="lead_eng"), code="RULE.invalid_verification_method_use_analysis_inspection_demonstration")
         rev = self.event("entity.revised", REQ, {"data": {"verification": bad}})
-        self.denied(rev, "vv.recorded")
-        self.denied(self.event("status.changed", REQ, {"status": "Verified"}, status="Verified"), "vv.recorded")
-        self.denied(self.event("entity.revised", REQ, {"data": {"req_status": "verified"}}), "vv.recorded")
+        self.denied(rev, "vv.recorded", code="RULE.new_verified_claims_must_use_independent_vv")
+        self.denied(self.event("status.changed", REQ, {"status": "Verified"}, status="Verified"), "vv.recorded", code="RULE.setting_requirement_verified_requires_independent_vv_recorded")
+        self.denied(self.event("entity.revised", REQ, {"data": {"req_status": "verified"}}), "vv.recorded", code="RULE.new_verified_claims_must_use_independent_vv")
 
         before = self.log()
-        with self.assertRaisesRegex(core.SotError, "verification violation"):
+        with assertRejected(self, "RULE.new_verified_claims_must_use_independent_vv", legacy_regex="verification violation"):
             sot.append_events_batch([rev], dry_run=True)
         path = os.path.join(self.tmp, "append.json")
         with open(path, "w", encoding="utf-8") as f:
             json.dump([rev], f)
         rc, out = self.call("append", path)
-        self.assertNotEqual(rc, 0, out)
+        assert_rejected_result(self, out, "RULE.new_verified_claims_must_use_independent_vv", returncode=rc)
         self.assertIn("verification violation", out)
 
         sim = {"role": "lead_eng", "actor": "designer", "rationale": "bypass", "recompute_affected": False,
@@ -166,7 +173,7 @@ class TestRequirementVerification(unittest.TestCase):
             "name": "propose", "arguments": {"type": "entity.revised", "subject": REQ, "role": "lead_eng",
                                              "actor": "designer", "rationale": "mcp",
                                              "data": {"verification": bad}}}})["result"]
-        self.assertTrue(res.get("isError"), res)
+        assert_rejected_result(self, res, "RULE.new_verified_claims_must_use_independent_vv")
         self.assertIn("verification violation", json.dumps(res))
 
         rc, out = self.call("may-write", REQ + ".verification", "--role", "lead_eng", "--actor", "designer")
@@ -195,7 +202,7 @@ class TestRequirementVerification(unittest.TestCase):
         self.write("entity.revised", SYS, {"data": {"design_pressure": 18}})
         self.assertEqual(self.row()["verification"]["status"], "stale")
         self.denied(self.event("suspect.confirmed", REQ, {"field": "verification", "source_id": REQ,
-                                                         "confirmed_revision": "v1"}), "confirm-suspect")
+                                                         "confirmed_revision": "v1"}), "confirm-suspect", code="RULE.confirm_suspect_cannot_restore_verification_record_new")
         sot.append_event(self.vv())
         self.assertEqual(self.row()["verification"]["status"], "passed")
         self.write("entity.revised", REQ, {"data": {"statement": "revised pressure requirement"}})
@@ -203,31 +210,31 @@ class TestRequirementVerification(unittest.TestCase):
 
     def test_independence_and_authority(self):
         self.requirement()
-        self.denied(self.vv(actor="designer", role="lead_eng"), "separation of duties")
-        self.denied(self.vv(actor=" Designer ", role="lead_eng"), "separation of duties")
+        self.denied(self.vv(actor="designer", role="lead_eng"), "separation of duties", code="RULE.separation_duties_verifier_independent_verifier_required")
+        self.denied(self.vv(actor=" Designer ", role="lead_eng"), "separation of duties", code="RULE.separation_duties_verifier_independent_verifier_required")
         self.write("entity.revised", SYS, {"data": {"design_pressure": 19}}, actor="other.designer", role="lead_eng")
-        self.denied(self.vv(actor="other.designer"), "separation of duties")
-        self.denied(self.vv(actor="other.engineer", role="design_eng"), "verify_requirement")
+        self.denied(self.vv(actor="other.designer"), "separation of duties", code="RULE.separation_duties_verifier_independent_verifier_required")
+        self.denied(self.vv(actor="other.engineer", role="design_eng"), "verify_requirement", code="RULE.role_not_authorized")
         self.write("entity.revised", REQ, {"data": {"statement": "edited"}}, actor="editor")
-        self.denied(self.vv(actor="editor"), "separation of duties")
+        self.denied(self.vv(actor="editor"), "separation of duties", code="RULE.separation_duties_verifier_independent_verifier_required")
         self.record("doc.test", "test", actor="verifier")
-        self.denied(self.vv(evidence=["doc.test"]), "does not match")
+        self.denied(self.vv(evidence=["doc.test"]), "does not match", code="RULE.evidence_does_not_match_verification_method")
 
     def test_evidence_required_and_matching(self):
         self.requirement(methods=("analysis", "test", "inspection", "demonstration"))
-        self.denied(self.vv(evidence=[]), "requires evidence")
-        self.denied(self.vv(evidence=["made up"]), "not a stored")
-        self.denied(self.vv(method="test"), "differs from planned method")
-        self.denied(self.vv(plan="vp2", method="test"), "does not match verification method")
-        self.denied(self.vv(evidence=["predicate:requirement.header_min_id"]), "does not belong")
+        self.denied(self.vv(evidence=[]), "requires evidence", code="RULE.marking_verified_requires_evidence_matching_method")
+        self.denied(self.vv(evidence=["made up"]), "not a stored", code="RULE.evidence_not_stored_predicate_calculation_verification_record")
+        self.denied(self.vv(method="test"), "differs from planned method", code="RULE.verification_method_differs_from_planned_method")
+        self.denied(self.vv(plan="vp2", method="test"), "does not match verification method", code="RULE.evidence_does_not_match_verification_method")
+        self.denied(self.vv(evidence=["predicate:requirement.header_min_id"]), "does not belong", code="RULE.predicate_evidence_does_not_belong")
         self.record("doc.failed", "test", result="fail")
-        self.denied(self.vv(evidence=["doc.failed"], plan="vp2", method="test"), "not a passing")
+        self.denied(self.vv(evidence=["doc.failed"], plan="vp2", method="test"), "not a passing", code="RULE.record_not_passing_result")
         self.record("doc.incomplete", "test", conditions="")
-        self.denied(self.vv(evidence=["doc.incomplete"], plan="vp2", method="test"), "conditions")
+        self.denied(self.vv(evidence=["doc.incomplete"], plan="vp2", method="test"), "conditions", code="RULE.test_record_needs")
         self.record("doc.unrelated", "test", requirement="requirement.header_min_id")
-        self.denied(self.vv(evidence=["doc.unrelated"], plan="vp2", method="test"), "does not identify")
+        self.denied(self.vv(evidence=["doc.unrelated"], plan="vp2", method="test"), "does not identify", code="RULE.record_does_not_identify_requirement")
         self.record("doc.test", "test", actor="verifier")
-        self.denied(self.vv(evidence=["doc.test"], plan="vp2", method="test"), "author of evidence")
+        self.denied(self.vv(evidence=["doc.test"], plan="vp2", method="test"), "author of evidence", code="RULE.separation_duties_verifier_independent_verifier_required")
         self.record("doc.test2", "test")
         self.record("doc.inspect", "inspection")
         self.record("doc.demo", "demonstration")
@@ -246,13 +253,13 @@ class TestRequirementVerification(unittest.TestCase):
     def test_failing_predicate_requires_valid_covering_waiver(self):
         self.requirement()
         self.write("entity.revised", SYS, {"data": {"design_pressure": 10}})
-        self.denied(self.vv(), "linked predicate is failing")
+        self.denied(self.vv(), "linked predicate is failing", code="RULE.cannot_verify_linked_predicate_failing_indeterminate")
         self.waive("waiver.other", requirement="requirement.header_flow_cap")
-        self.denied(self.vv(evidence=["waiver.other"]), "does not cover")
+        self.denied(self.vv(evidence=["waiver.other"]), "does not cover", code="RULE.waiver_does_not_cover")
         self.waive("waiver.expired", expires_at="2020-01-01")
-        self.denied(self.vv(evidence=["waiver.expired"]), "expired")
+        self.denied(self.vv(evidence=["waiver.expired"]), "expired", code="RULE.waiver_expired")
         self.waive("waiver.self", requested_by="approver")
-        self.denied(self.vv(evidence=["waiver.self"]), "own requester")
+        self.denied(self.vv(evidence=["waiver.self"]), "own requester", code="RULE.waiver_approved_its_own_requester")
         self.waive()
         sot.append_event(self.vv(evidence=["waiver.se1"]))
         self.assertEqual(self.row()["verification"]["status"], "waived")
@@ -262,12 +269,12 @@ class TestRequirementVerification(unittest.TestCase):
         self.assertEqual(row["verification"]["status"], "stale")
         self.write("waiver.closed", "waiver.se1", {}, actor="approver", role="safety_reviewer")
         self.assertEqual(self.row()["verification"]["status"], "stale")
-        self.denied(self.vv(evidence=["waiver.se1"]), "closed")
+        self.denied(self.vv(evidence=["waiver.se1"]), "closed", code="RULE.waiver_closed")
 
     def test_calculation_evidence(self):
         self.requirement()
         run = self.calc()
-        self.denied(self.vv(evidence=[run["event_id"]], actor="calculator", role="admin"), "author of calculation")
+        self.denied(self.vv(evidence=[run["event_id"]], actor="calculator", role="admin"), "author of calculation", code="RULE.separation_duties_verifier_independent_verifier_required")
         sot.append_event(self.vv(evidence=[run["event_id"]]))
         self.assertEqual(self.row()["verification"]["status"], "passed")
         b = self.state()["bindings"]["calc.se1"]
@@ -277,13 +284,13 @@ class TestRequirementVerification(unittest.TestCase):
         rerun["input_set"] = "se1-live"
         sot.append_event(rerun)
         self.assertTrue(self.row()["verification"]["suspect"])
-        self.denied(self.vv(evidence=[run["event_id"]]), "superseded")
-        self.denied(self.vv(evidence=["calc.se1"]), "did not pass")
+        self.denied(self.vv(evidence=[run["event_id"]]), "superseded", code="RULE.calculation_result_has_been_superseded_later_run")
+        self.denied(self.vv(evidence=["calc.se1"]), "did not pass", code="RULE.calculation_did_not_pass")
 
     def test_batch_override_candidate_and_plan_checks(self):
         self.requirement()
         before = self.log()
-        with self.assertRaisesRegex(core.SotError, "same batch"):
+        with assertRejected(self, "RULE.verification_violation_later_events_same_batch_change", legacy_regex="same batch"):
             sot.append_events_batch([
                 self.vv(),
                 self.event("entity.revised", SYS, {"data": {"design_pressure": 20}}),
@@ -291,13 +298,13 @@ class TestRequirementVerification(unittest.TestCase):
         self.assertEqual(before, self.log())
         self.denied(self.event("input_set.defined", "se1-override",
             {"kind": "baseline", "members": "*", "overrides": {REQ: {"verification": {"method": "analysis", "status": "passed"}}}}),
-            "input-set override")
+            "input-set override", code="RULE.input_set_override_cannot_mark_verified_change")
         self.record("doc.candidate", "test", measurements={"pressure": {"posture": "candidate", "value": 18}})
         self.write("entity.revised", REQ, {"data": {"verification_plan": [
             {"id": "vp1", "method": "test", "criteria": "all"}]}})
-        self.denied(self.vv(evidence=["doc.candidate"], method="test"), "unconfirmed candidate")
+        self.denied(self.vv(evidence=["doc.candidate"], method="test"), "unconfirmed candidate", code="RULE.record_contains_unconfirmed_candidate")
         self.denied(self.event("entity.revised", REQ, {"data": {"verification_plan": [
-            {"id": "bad", "method": "guesswork"}]}}), "invalid verification method")
+            {"id": "bad", "method": "guesswork"}]}}), "invalid verification method", code="RULE.invalid_verification_method_use_analysis_inspection_demonstration")
 
     def test_delta_import_checks_new_and_preserves_history(self):
         self.requirement()
@@ -332,7 +339,7 @@ class TestRequirementVerification(unittest.TestCase):
         bad["digest"] = core.sha([e["hash"] for e in bad["events"]])
 
         sot.set_root(receiver)
-        with self.assertRaisesRegex(core.SotError, "separation of duties"):
+        with assertRejected(self, "RULE.separation_duties_verifier_independent_verifier_required", legacy_regex="separation of duties"):
             sync.import_delta(bad)
         res = sync.import_delta(delta)
         self.assertEqual(res["applied"], len(delta["events"]))
@@ -355,7 +362,7 @@ class TestRequirementVerification(unittest.TestCase):
         # A legacy requirement remains editable for unrelated changes and can be reverified independently.
         self.write("entity.revised", "requirement.loop_pressure", {"data": {}, "title": "Renamed"})
         self.denied(self.event("entity.revised", "requirement.loop_pressure", {"data": {
-            "verification": {"method": "analysis", "status": "passed", "evidence": []}}}), "vv.recorded")
+            "verification": {"method": "analysis", "status": "passed", "evidence": []}}}), "vv.recorded", code="RULE.new_verified_claims_must_use_independent_vv")
 
 
 if __name__ == "__main__":

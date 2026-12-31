@@ -258,7 +258,7 @@ def log_write_lock(log_path=None):
     os.makedirs(os.path.dirname(lock_path), exist_ok=True)
     with open(lock_path, "a+", encoding="utf-8") as lf:
         if fcntl is not None:
-            fcntl.flock(lf.fileno(), fcntl.LOCK_EX)
+            from .error_types import acquire_lock; acquire_lock(lf, lock_path, fcntl)
         try:
             yield
         finally:

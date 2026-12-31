@@ -19,6 +19,11 @@ from sot_pkg.source_diff import diff_source_revisions  # noqa: E402
 from sot_pkg.source_parser import parse_source_document  # noqa: E402
 
 
+import os as _rh_os, sys as _rh_sys
+if _rh_os.path.dirname(_rh_os.path.abspath(__file__)) not in _rh_sys.path:
+    _rh_sys.path.insert(0, _rh_os.path.dirname(_rh_os.path.abspath(__file__)))
+from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def _run_cli(store_dir, *args, principals_file=None, token=None):
     cmd = [sys.executable, str(ROOT / "sot.py"), "--root", str(store_dir)]
     if principals_file:
@@ -136,7 +141,7 @@ class TestV3Slice2PidAndViews(unittest.TestCase):
 
             # 1. Duplicate tag rejected
             r_dup = _run_cli(sdir, "pid", "add", "equipment.p102", "--kind", "equipment", "--tag", "P-101", "--sheet", "PID-001", "--role", "contributor")
-            self.assertNotEqual(r_dup.returncode, 0)
+            assert_rejected_result(self, r_dup, "INV-05.duplicate_tag")
             self.assertIn("INV-05.duplicate_tag", r_dup.stderr)
 
             # 2. Dangling port on process_line rejected
@@ -145,7 +150,7 @@ class TestV3Slice2PidAndViews(unittest.TestCase):
                 "--data", json.dumps({"from_object": "equipment.v101", "from_port": "N99", "to_object": "equipment.p101", "to_port": "N1"}),
                 "--role", "contributor",
             )
-            self.assertNotEqual(r_port.returncode, 0)
+            assert_rejected_result(self, r_port, "INV-05.dangling_port")
             self.assertIn("INV-05.dangling_port", r_port.stderr)
 
             # 3. Invalid connection type rejected (process -> instrument, impulse -> equipment)
@@ -155,7 +160,7 @@ class TestV3Slice2PidAndViews(unittest.TestCase):
                 "--to-object", "instrument.ft101", "--to-port", "PROCESS",
                 "--role", "contributor",
             )
-            self.assertNotEqual(r_ctype1.returncode, 0)
+            assert_rejected_result(self, r_ctype1, "INV-05.invalid_connection_type")
             self.assertIn("INV-05.invalid_connection_type", r_ctype1.stderr)
 
             r_ctype2 = _run_cli(
@@ -164,7 +169,7 @@ class TestV3Slice2PidAndViews(unittest.TestCase):
                 "--to-object", "equipment.p101", "--to-port", "N1",
                 "--role", "contributor",
             )
-            self.assertNotEqual(r_ctype2.returncode, 0)
+            assert_rejected_result(self, r_ctype2, "INV-05.invalid_connection_type")
             self.assertIn("INV-05.invalid_connection_type", r_ctype2.stderr)
 
             # 4. Dangling line_spec_ref rejected
@@ -173,7 +178,7 @@ class TestV3Slice2PidAndViews(unittest.TestCase):
                 "--data", json.dumps({"from_object": "equipment.v101", "from_port": "N2", "to_object": "equipment.p101", "to_port": "N1", "line_spec_ref": "line_spec.nonexistent"}),
                 "--role", "contributor",
             )
-            self.assertNotEqual(r_spec.returncode, 0)
+            assert_rejected_result(self, r_spec, "INV-05.dangling_line_spec")
             self.assertIn("INV-05.dangling_line_spec", r_spec.stderr)
 
     def test_layout_stability_attribute_edits_and_tag_rename_leave_layout_byte_identical(self):
@@ -240,7 +245,7 @@ class TestV3Slice2PidAndViews(unittest.TestCase):
 
             # --strict-fit blocks SVG release while overflow exists
             r_strict = _run_cli(sdir, "view", "render-pid", "PID-001", "--strict-fit", "--output", str(Path(td) / "blocked.svg"))
-            self.assertNotEqual(r_strict.returncode, 0)
+            assert_rejected_result(self, r_strict, "INV-05.render_fit_failed")
             self.assertIn("INV-05.render_fit_failed", r_strict.stderr)
 
             # Agent widens ONLY equipment.v101's label_box (or wraps to 2 lines); all other objects stay byte-identical
@@ -322,14 +327,14 @@ class TestV3Slice2PidAndViews(unittest.TestCase):
 
             # FR-30: cannot register generated SVG back as an authoritative source
             r_hoard = _run_cli(sdir, "source", "register", "document.fake_pid", "--file", str(svg_path), "--rev", "A", "--role", "contributor")
-            self.assertNotEqual(r_hoard.returncode, 0)
+            assert_rejected_result(self, r_hoard, "FR-30.generated_view_not_authority")
             self.assertIn("FR-30.generated_view_not_authority", r_hoard.stderr)
 
             # TAMPERED
             tampered = Path(td) / "PID-001-tampered.svg"
             tampered.write_text(svg_text.replace('"state_hash": "', '"state_hash": "deadbeef'), encoding="utf-8")
             r_tamp = _run_cli(sdir, "view", "verify-stamp", str(tampered))
-            self.assertEqual(r_tamp.returncode, 1)
+            self.assertEqual(r_tamp.returncode, 1)  # diagnostic findings
             self.assertEqual(json.loads(r_tamp.stdout)["status"], "TAMPERED")
 
             # STALE after store edit
@@ -411,13 +416,13 @@ class TestV3Slice2PidAndViews(unittest.TestCase):
 
             # Observer role rejected by RBAC on P&ID writes
             r_obs = _run_cli(sdir, "pid", "edit", "equipment.p101", "--tag", "P-999", "--role", "observer")
-            self.assertNotEqual(r_obs.returncode, 0)
+            assert_rejected_result(self, r_obs, "RULE.role_not_permitted")
 
             # Enable governance -> agent cannot mint milestone.labeled, human can
             r_en = _run_cli(sdir, "propose", "--type", "store.governance_enabled", "--subject", "store", "--payload", json.dumps({"mode": "enforce"}), "--role", "admin", "--actor", "alice-eng", "--rationale", "enable gov", principals_file=pfile, token="tok-human")
             self.assertEqual(r_en.returncode, 0, r_en.stdout + r_en.stderr)
             r_ag_ms = _run_cli(sdir, "baseline", "milestone", "IFC-AGENT", "--role", "contributor", "--actor", "pid-bot", "--rationale", "agent try", principals_file=pfile, token="tok-agent")
-            self.assertNotEqual(r_ag_ms.returncode, 0)
+            assert_rejected_result(self, r_ag_ms, "FR-22.human_principal_required")
             r_hu_ms = _run_cli(sdir, "baseline", "milestone", "IFC-HUMAN", "--role", "admin", "--actor", "alice-eng", "--rationale", "human milestone", principals_file=pfile, token="tok-human")
             self.assertEqual(r_hu_ms.returncode, 0, r_hu_ms.stderr)
 
@@ -444,7 +449,7 @@ class TestV3Slice2PidAndViews(unittest.TestCase):
 
             # 1. Removing an in-use equipment is rejected fail-closed
             r_inuse = _run_cli(sdir, "pid", "remove", "equipment.p101", "--reason", "try remove active pump", "--role", "contributor")
-            self.assertNotEqual(r_inuse.returncode, 0)
+            assert_rejected_result(self, r_inuse, "INV-05.object_in_use")
             self.assertIn("INV-05.object_in_use", r_inuse.stderr)
 
             # 2. Add a standalone instrument + asset_id + impulse connection + layout hint, then remove cleanly
@@ -479,7 +484,7 @@ class TestV3Slice2PidAndViews(unittest.TestCase):
 
             # Without --unlink-connections -> rejected
             r_blk = _run_cli(sdir, "pid", "remove", "instrument.pt901", "--reason", "de-scoped", "--role", "contributor")
-            self.assertNotEqual(r_blk.returncode, 0)
+            assert_rejected_result(self, r_blk, "INV-05.object_in_use")
             self.assertIn("INV-05.object_in_use", r_blk.stderr)
 
             # With --unlink-connections -> succeeds atomically
@@ -502,18 +507,18 @@ class TestV3Slice2PidAndViews(unittest.TestCase):
 
             # ID and asset_id cannot be reused; removed object cannot be revised
             r_reuse_id = _run_cli(sdir, "pid", "add", "instrument.pt901", "--kind", "instrument", "--tag", "PT-901B", "--sheet", "PID-001", "--role", "contributor")
-            self.assertNotEqual(r_reuse_id.returncode, 0)
+            assert_rejected_result(self, r_reuse_id, "INV-05.asset_id_retired")
             self.assertIn("INV-05.asset_id_retired", r_reuse_id.stderr)
 
             r_reuse_asset = _run_cli(
                 sdir, "pid", "add", "instrument.pt902", "--kind", "instrument", "--tag", "PT-902", "--sheet", "PID-001",
                 "--data", json.dumps({"asset_id": "asset.pt901"}), "--role", "contributor",
             )
-            self.assertNotEqual(r_reuse_asset.returncode, 0)
+            assert_rejected_result(self, r_reuse_asset, "INV-05.asset_id_retired")
             self.assertIn("INV-05.asset_id_retired", r_reuse_asset.stderr)
 
             r_rev_rm = _run_cli(sdir, "pid", "edit", "instrument.pt901", "--tag", "PT-901X", "--role", "contributor")
-            self.assertNotEqual(r_rev_rm.returncode, 0)
+            assert_rejected_result(self, r_rev_rm, "INV-05.removed_object_immutable")
             self.assertIn("INV-05.removed_object_immutable", r_rev_rm.stderr)
 
             # Absent from rendered SVG and Instrument Index
@@ -538,7 +543,7 @@ class TestV3Slice2PidAndViews(unittest.TestCase):
             self.assertNotIn("insulation", cached_state()["entities"]["process_line.l101"]["data"])
 
             r_unset_bad = _run_cli(sdir, "pid", "edit", "process_line.l101", "--unset", "nonexistent_field", "--role", "contributor")
-            self.assertNotEqual(r_unset_bad.returncode, 0)
+            assert_rejected_result(self, r_unset_bad, "INV-05.unset_missing_field")
             self.assertIn("INV-05.unset_missing_field", r_unset_bad.stderr)
 
     def test_milestone_labels_in_stamps_title_block_and_verify_stamp(self):
@@ -662,7 +667,7 @@ class TestV3Slice2PidAndViews(unittest.TestCase):
 
             # Observer cannot --raise-tasks
             r_obs_mut = _run_cli(sdir, "view", "fit-check", "PID-001", "--raise-tasks", principals_file=pfile, token="tok-obs")
-            self.assertNotEqual(r_obs_mut.returncode, 0)
+            assert_rejected_result(self, r_obs_mut, "RULE.role_not_permitted")
 
             # Contributor raises 2 distinct issue IDs
             r_t1 = _run_cli(sdir, "view", "fit-check", "PID-001", "--raise-tasks", principals_file=pfile, token="tok-contrib")
@@ -702,7 +707,7 @@ class TestV3Slice2PidAndViews(unittest.TestCase):
                 {"op": "connect", "conn_id": "conn.bad", "connection_type": "impulse", "from_object": "process_line.l101", "from_port": "NO_SUCH_PORT", "to_object": "instrument.pt301", "to_port": "PROCESS"},
             ]), encoding="utf-8")
             r_bad = _run_cli(sdir, "pid", "batch", "--file", str(bad_ops), "--role", "contributor", "--actor", "pid-agent")
-            self.assertNotEqual(r_bad.returncode, 0)
+            assert_rejected_result(self, r_bad, "INV-05.dangling_port")
             set_root(str(sdir))
             self.assertEqual(cached_state()["head_seq"], seq_before)
             self.assertNotIn("instrument.pt301", cached_state()["entities"])

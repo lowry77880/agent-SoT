@@ -26,6 +26,13 @@ HOLDS = {
 }
 
 
+try:  # noqa: E402
+    from tests.rejection_helpers import assertRejected, assert_rejected_result, assert_legitimate_write
+except ModuleNotFoundError as _test_import_error:
+    if _test_import_error.name not in ('tests', 'tests.rejection_helpers'):
+        raise
+    from rejection_helpers import assertRejected, assert_rejected_result, assert_legitimate_write  # noqa: E402
+
 class TestHoldEnforcement(unittest.TestCase):
     def setUp(self):
         self.old_root = core.ROOT
@@ -61,7 +68,7 @@ class TestHoldEnforcement(unittest.TestCase):
     def denied(self, *args):
         before = self.log()
         rc, out = self.call(*args)
-        self.assertNotEqual(rc, 0, f"{args}\n{out}")
+        assert_rejected_result(self, out, "RULE.hold_seal_violation_reviewer_propose_verify_permissions", returncode=rc)
         self.assertIn("hold/seal violation", out)
         self.assertEqual(before, self.log())
         return out
@@ -166,7 +173,7 @@ class TestHoldEnforcement(unittest.TestCase):
         # A hold placed earlier in the same batch applies to later events.
         batch = [self.event({"hold": True}, role="reviewer"), self.event({"cv": 9})]
         before = self.log()
-        with self.assertRaisesRegex(core.SotError, "hold/seal violation"):
+        with assertRejected(self, "RULE.hold_seal_violation_reviewer_propose_verify_permissions", legacy_regex="hold/seal violation"):
             sot.append_events_batch(batch)
         self.assertEqual(before, self.log())
 
@@ -178,13 +185,13 @@ class TestHoldEnforcement(unittest.TestCase):
         self.place()
         before = self.log()
         for dry in (False, True):
-            with self.assertRaisesRegex(core.SotError, "hold/seal violation"):
+            with assertRejected(self, "RULE.hold_seal_violation_reviewer_propose_verify_permissions", legacy_regex="hold/seal violation"):
                 sot.append_event(self.event(), dry_run=dry)
         path = os.path.join(self.tmp, "events.json")
         with open(path, "w", encoding="utf-8") as f:
             json.dump([self.event({"cv": 3})], f)
         p = run_cli(self.store, "append", path)
-        self.assertNotEqual(p.returncode, 0)
+        assert_rejected_result(self, p, "RULE.hold_seal_violation_reviewer_propose_verify_permissions")
         self.assertIn("hold/seal violation", p.stdout + p.stderr)
         self.assertEqual(before, self.log())
 
@@ -208,7 +215,7 @@ class TestHoldEnforcement(unittest.TestCase):
         for name, args in calls:
             with self.subTest(tool=name):
                 res = self.mcp(name, args)
-                self.assertTrue(res.get("isError"), res)
+                assert_rejected_result(self, res, "RULE.hold_seal_violation_reviewer_propose_verify_permissions")
                 self.assertIn("hold/seal violation", json.dumps(res))
                 self.assertEqual(before, self.log())
         res = self.mcp("propose", {"type": "entity.revised", "subject": SUB, "role": "reviewer",
@@ -229,7 +236,7 @@ class TestHoldEnforcement(unittest.TestCase):
 
         with mock.patch.object(cli_lifecycle, "append_event", side_effect=interleave):
             with contextlib.redirect_stdout(io.StringIO()):
-                with self.assertRaises(core.SotError):
+                with assertRejected(self, "GATE.subject_conflict"):
                     cli_lifecycle.cmd_stage_write(self.stage_args())
         self.assertTrue(self.entity()["data"]["hold"])
         self.assertEqual(self.entity()["data"]["cv"]["stages"]["purchased"], 2)
@@ -244,7 +251,7 @@ class TestHoldEnforcement(unittest.TestCase):
 
         with mock.patch.object(cli_lifecycle, "append_event", side_effect=interleave):
             with contextlib.redirect_stdout(io.StringIO()):
-                with self.assertRaises(core.SubjectConflictError):
+                with assertRejected(self, "GATE.subject_conflict", exc_type=core.SubjectConflictError):
                     cli_lifecycle.cmd_stage_write(self.stage_args())
         self.assertEqual(self.entity()["data"]["cv"]["stages"]["as_built"], 99)
 
@@ -275,6 +282,8 @@ class TestHoldEnforcement(unittest.TestCase):
         self.denied(*self.revise({"data": {"cv": 4}}))
         self.assertEqual(before, self.log())
         self.assertEqual(len(core.load_events()), len(events) + 2)
+        # The same legacy store still accepts a write by an authorized reviewer.
+        self.ok(*self.revise({"data": {"hold": False}}, role="reviewer"))
 
 
 if __name__ == "__main__":

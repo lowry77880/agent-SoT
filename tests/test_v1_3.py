@@ -17,6 +17,13 @@ if ROOT not in sys.path:
 import sot
 
 
+try:  # noqa: E402
+    from tests.rejection_helpers import assertRejected, assert_rejected_result
+except ModuleNotFoundError as _test_import_error:
+    if _test_import_error.name not in ('tests', 'tests.rejection_helpers'):
+        raise
+    from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def _free_port():
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.bind(("127.0.0.1", 0))
@@ -163,7 +170,7 @@ class TestV13ScaleAndRebase(unittest.TestCase):
                     expected_subject_version = None
                     inherit_bindings = False
 
-                with self.assertRaises(RequirementViolationError):
+                with assertRejected(self, "GATE.requirement_violation", exc_type=RequirementViolationError):
                     sot.cmd_propose(_Args())
 
                 # Cache must be completely untouched
@@ -263,7 +270,7 @@ class TestV13ScaleAndRebase(unittest.TestCase):
 
             # 1. Default import-delta (no --rebase) MUST fail closed with rc=3 delta_conflict
             r_def = _run_cli(["import-delta", "--delta", delta_a], b)
-            self.assertEqual(r_def.returncode, 3)
+            assert_rejected_result(self, r_def, "GATE.delta_conflict", expected_exit=3)
             self.assertEqual(json.loads(r_def.stderr)["error"], "delta_conflict")
             self.assertEqual(sot.core._read_jsonl_file(os.path.join(b, "events", "events.jsonl")), b_log_before)
 
@@ -305,7 +312,7 @@ class TestV13ScaleAndRebase(unittest.TestCase):
             delta_c1 = _run_cli(["export-delta", "--since", anc2], c1).stdout
             c2_log_before = sot.core._read_jsonl_file(os.path.join(c2, "events", "events.jsonl"))
             r_same = _run_cli(["import-delta", "--delta", delta_c1, "--rebase"], c2)
-            self.assertEqual(r_same.returncode, 3)
+            assert_rejected_result(self, r_same, "GATE.rebase_conflict", expected_exit=3)
             err_same = json.loads(r_same.stderr)
             self.assertEqual(err_same["error"], "rebase_conflict")
             self.assertTrue(any("system.microgrid" in c for c in err_same["conflicts"]))
@@ -328,7 +335,7 @@ class TestV13ScaleAndRebase(unittest.TestCase):
             delta_g1 = _run_cli(["export-delta", "--since", anc3], g1).stdout
             g2_log_before = sot.core._read_jsonl_file(os.path.join(g2, "events", "events.jsonl"))
             r_glob = _run_cli(["import-delta", "--delta", delta_g1, "--rebase"], g2)
-            self.assertEqual(r_glob.returncode, 3)
+            assert_rejected_result(self, r_glob, "GATE.rebase_conflict", expected_exit=3)
             self.assertEqual(json.loads(r_glob.stderr)["error"], "rebase_conflict")
             self.assertEqual(sot.core._read_jsonl_file(os.path.join(g2, "events", "events.jsonl")), g2_log_before)
 
@@ -368,7 +375,7 @@ class TestV13ScaleAndRebase(unittest.TestCase):
 
                 # Without --rebase: fail closed rc=3
                 r_fail = _run_cli(["sync", "--pull", url], b)
-                self.assertEqual(r_fail.returncode, 3)
+                assert_rejected_result(self, r_fail, "GATE.delta_conflict", expected_exit=3)
 
                 # With --push --rebase: pulls & rebases B onto A, then pushes rebased event to A!
                 r_push = _run_cli(["sync", "--push", url, "--rebase"], b)

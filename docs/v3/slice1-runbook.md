@@ -539,3 +539,36 @@ python3 sot.py --root /tmp/toy-p4 --principals-file "$PFILE" --principal-token t
   --role contributor --actor design-agent --rationale "Reconcile debt"
 python3 sot.py --root /tmp/toy-p4 validate --strict --json
 ```
+
+## Handling Rejected Writes and Infrastructure Failures
+
+The CLI writes classification errors as JSON to stderr. Rejected simulations include the same fields in their JSON result on stdout. MCP includes them in the tool-result content JSON, or in `error.data` for JSON-RPC protocol errors.
+
+| Exit code | `error_class` | Meaning |
+|---|---|---|
+| 0 | — | Success |
+| 1 | — | Diagnostic findings, such as validation errors, stale views, or failed integrity checks |
+| 2 | `rejected` | Governance or input rejection, including invalid command arguments |
+| 3 | `rejected` | Conflict rejection (concurrent head, subject version, lease, delta, or idempotency) |
+| 4 | `infrastructure` | I/O failure, missing file, or unreachable remote service (`error_type: io`) |
+| 5 | `infrastructure` | Timed out waiting for the event-log write lock (`error_type: lock_timeout`) |
+| 6 | `infrastructure` | JSON or text decoding failure (`error_type: parse`) |
+| 7 | `infrastructure` | Unexpected exception (`error_type: unexpected`) |
+
+`rule_code` gives the primary rule and `rule_codes` lists all matching rules. Existing rejection exit codes 2 and 3 are unchanged. An infrastructure failure never counts as evidence that a governance rule rejected a write.
+
+```json
+{
+  "ok": false,
+  "error_class": "infrastructure",
+  "error_type": "lock_timeout",
+  "error": "timed out after 30s waiting for event-log lock: /tmp/my-sot/events/.events.lock",
+  "rule_code": "INFRA.lock_timeout",
+  "rule_codes": [
+    "INFRA.lock_timeout"
+  ],
+  "exit_code": 5
+}
+```
+
+The event-log write lock waits up to 30 seconds by default. Set `SOT_LOCK_TIMEOUT` to change this in seconds; a negative value waits indefinitely. After an infrastructure failure, resolve the underlying I/O, lock, or data problem and retry the same request. After a rejection, correct the request or obtain the required authorization.

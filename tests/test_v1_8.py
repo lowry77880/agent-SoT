@@ -21,6 +21,11 @@ except ImportError:
     from tests.legacy_verification import run_legacy_verification
 
 
+import os as _rh_os, sys as _rh_sys
+if _rh_os.path.dirname(_rh_os.path.abspath(__file__)) not in _rh_sys.path:
+    _rh_sys.path.insert(0, _rh_os.path.dirname(_rh_os.path.abspath(__file__)))
+from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def run_sot(root, *args, check=True):
     cmd = [sys.executable, SOT, "--root", root, *args]
     res = subprocess.run(cmd, capture_output=True, text=True)
@@ -83,7 +88,7 @@ class TestV18GovernanceHardening(unittest.TestCase):
                 "--data", json.dumps({"cr_status": "approved", "affected_targets": ["system.loop"]}),
                 "--rationale", "Try bypass", "--evidence", "statement:bypass", check=False,
             )
-            self.assertNotEqual(bad_cr.returncode, 0)
+            assert_rejected_result(self, bad_cr, "RULE.role_not_authorized")
             self.assertIn("authority", bad_cr.stderr.lower())
 
             # M3 bypass 2: designer cannot edit field_provenance of denied field (safety_class) alongside allowed data field
@@ -94,7 +99,7 @@ class TestV18GovernanceHardening(unittest.TestCase):
                 "--field-provenance", json.dumps({"safety_class": {"kind": "assumed", "rationale": "downgrade"}}),
                 "--rationale", "Sneak provenance edit", "--evidence", "statement:test", check=False,
             )
-            self.assertNotEqual(bad_fp.returncode, 0)
+            assert_rejected_result(self, bad_fp, "RULE.role_explicitly_denied")
             self.assertIn("safety_class", bad_fp.stderr)
 
             # M5 SoD: lead.a cannot resolve conflict they introduced on system.loop.max_pressure_bar
@@ -105,7 +110,7 @@ class TestV18GovernanceHardening(unittest.TestCase):
                 "--field-provenance", json.dumps({"max_pressure_bar": {"kind": "sourced", "sources": [{"document": "docA"}]}}),
                 "--rationale", "Self resolve", "--evidence", "document:docA", check=False,
             )
-            self.assertNotEqual(bad_sod_conf.returncode, 0)
+            assert_rejected_result(self, bad_sod_conf, "RULE.authority_violation")
             self.assertIn("separation of duties", bad_sod_conf.stderr.lower())
 
             # Independent actor lead.b CAN resolve the conflict with an explicit conflict_resolution record & human token (beta.3 FR-12)
@@ -128,7 +133,7 @@ class TestV18GovernanceHardening(unittest.TestCase):
                 root, "cr", "transition", "cr.001", "--to", "approved",
                 "--role", "lead_eng", "--actor", "lead.a", "--rationale", "Self approve", check=False,
             )
-            self.assertNotEqual(bad_self_app.returncode, 0)
+            assert_rejected_result(self, bad_self_app, "RULE.authority_violation")
             self.assertIn("separation of duties", bad_self_app.stderr.lower())
 
             run_sot(
@@ -143,7 +148,7 @@ class TestV18GovernanceHardening(unittest.TestCase):
                 "--data", json.dumps({"affected_targets": ["*"]}),
                 "--rationale", "Widen approved CR", "--evidence", "statement:test", check=False,
             )
-            self.assertNotEqual(bad_widen.returncode, 0)
+            assert_rejected_result(self, bad_widen, "RULE.role_not_authorized")
 
             # C7 bypass: close CR, then generic propose cannot reopen closed CR
             run_sot(root, "cr", "transition", "cr.001", "--to", "closed", "--role", "lead_eng", "--actor", "lead.b", "--rationale", "Close CR")
@@ -153,7 +158,7 @@ class TestV18GovernanceHardening(unittest.TestCase):
                 "--data", json.dumps({"cr_status": "approved"}),
                 "--rationale", "Reopen closed CR", "--evidence", "statement:test", check=False,
             )
-            self.assertNotEqual(bad_reopen.returncode, 0)
+            assert_rejected_result(self, bad_reopen, "RULE.authority_violation")
             self.assertIn("transition", bad_reopen.stderr.lower())
 
             # W4 bypasses: lead_eng (no waive_requirement) cannot create waived req, set verification waived, or relax constraints
@@ -163,7 +168,7 @@ class TestV18GovernanceHardening(unittest.TestCase):
                 "--data", json.dumps({"req_status": "waived", "target": "system.loop", "constraints": []}),
                 "--rationale", "Create waived", "--evidence", "statement:test", check=False,
             )
-            self.assertNotEqual(bad_w1.returncode, 0)
+            assert_rejected_result(self, bad_w1, "RULE.role_not_authorized")
 
             run_sot(
                 root, "propose", "--type", "requirement.defined", "--subject", "requirement.r2",
@@ -181,14 +186,14 @@ class TestV18GovernanceHardening(unittest.TestCase):
                 "--data", json.dumps({"verification": {"method": "analysis", "status": "waived"}}),
                 "--rationale", "Mark verif waived", "--evidence", "statement:test", check=False,
             )
-            self.assertNotEqual(bad_w2.returncode, 0)
+            assert_rejected_result(self, bad_w2, "RULE.role_not_authorized")
             bad_w3 = run_sot(
                 root, "propose", "--type", "entity.revised", "--subject", "requirement.r2",
                 "--role", "lead_eng", "--actor", "lead.a",
                 "--data", json.dumps({"constraints": [{"field": "max_pressure_bar", "op": ">=", "value": 10}]}),
                 "--rationale", "Relax constraint", "--evidence", "statement:test", check=False,
             )
-            self.assertNotEqual(bad_w3.returncode, 0)
+            assert_rejected_result(self, bad_w3, "RULE.role_not_authorized")
 
             # M4 fail-closed: configured but missing authority_policy_file blocks writes & fails validate
             mp = os.path.join(root, "manifest.json")
@@ -205,7 +210,8 @@ class TestV18GovernanceHardening(unittest.TestCase):
                 "--data", json.dumps({"max_pressure_bar": 17}),
                 "--rationale", "Should fail closed", "--evidence", "statement:test", check=False,
             )
-            self.assertNotEqual(fc_write.returncode, 0)
+            self.assertEqual(fc_write.returncode, 4, fc_write.stderr)
+            self.assertEqual(json.loads(fc_write.stderr)["error_class"], "infrastructure")
             self.assertIn("fail-closed", fc_write.stderr.lower())
 
             fc_val = json.loads(run_sot(root, "validate", "--json", check=False).stdout)
@@ -327,7 +333,7 @@ class TestV18GovernanceHardening(unittest.TestCase):
                 "--data", json.dumps({"maop_bar": 155}),
                 "--rationale", "Unguarded write", "--evidence", "statement:test", check=False,
             )
-            self.assertNotEqual(no_guard.returncode, 0)
+            assert_rejected_result(self, no_guard, "RULE.stale_read_protection_revision_requires_expected_version")
             self.assertIn("stale-read", no_guard.stderr.lower())
 
             # C6: revising system.onshore without CR is STILL blocked even after baseline.offshore_v1!
@@ -337,7 +343,7 @@ class TestV18GovernanceHardening(unittest.TestCase):
                 "--data", json.dumps({"maop_bar": 155}),
                 "--rationale", "No CR", "--evidence", "statement:test", check=False,
             )
-            self.assertNotEqual(no_cr.returncode, 0)
+            assert_rejected_result(self, no_cr, "RULE.under_change_control_since_baseline_revision_requires")
             self.assertIn("baseline.onshore_v1", no_cr.stderr)
 
             # C1: CR scoped ONLY to field maop_bar
@@ -358,7 +364,7 @@ class TestV18GovernanceHardening(unittest.TestCase):
                 "--data", json.dumps({"temp_c": 55}),
                 "--rationale", "Sneak temp_c edit", "--evidence", "change_request:cr.maop", check=False,
             )
-            self.assertNotEqual(bad_fld.returncode, 0)
+            assert_rejected_result(self, bad_fld, "RULE.change_request")
             self.assertIn("temp_c", bad_fld.stderr)
 
             # Editing maop_bar under cr.maop with --expected-version 1 -> SUCCEEDS
@@ -582,7 +588,7 @@ class TestV18GovernanceHardening(unittest.TestCase):
                 "--data", json.dumps({"temp_c": 50}),
                 "--rationale", "Change temp without provenance", "--evidence", "statement:test", check=False,
             )
-            self.assertNotEqual(stale_p.returncode, 0)
+            assert_rejected_result(self, stale_p, "RULE.field_value_changed_without_refreshing_field_provenance_provide")
             self.assertIn("refreshing field_provenance", stale_p.stderr)
 
             # V4a: overwriting sourced field with nonexistent decision_ref -> rejected!
@@ -595,7 +601,7 @@ class TestV18GovernanceHardening(unittest.TestCase):
                 }),
                 "--rationale", "Fake decision ref", "--evidence", "statement:test", check=False,
             )
-            self.assertNotEqual(bad_dref.returncode, 0)
+            assert_rejected_result(self, bad_dref, "RULE.decision_ref_does_not_reference_existing_entity_event")
             self.assertIn("does not reference an existing", bad_dref.stderr)
 
             # V4b: provenance-only downgrade (sourced -> assumed without changing value) without decision_ref -> rejected!
@@ -608,7 +614,7 @@ class TestV18GovernanceHardening(unittest.TestCase):
                 }),
                 "--rationale", "Sneak downgrade", "--evidence", "statement:test", check=False,
             )
-            self.assertNotEqual(bad_dg.returncode, 0)
+            assert_rejected_result(self, bad_dg, "RULE.cannot_sourced_field_without_non_empty_decision_ref")
             self.assertIn("downgrade provenance", bad_dg.stderr)
 
     def test_06_calc_live_currency_r3_r4_and_transitive_impact(self):
@@ -716,7 +722,7 @@ class TestV18GovernanceHardening(unittest.TestCase):
                 "--data", json.dumps({"parent_id": "requirement.child"}),
                 "--rationale", "Create cycle", "--evidence", "statement:cyc", check=False,
             )
-            self.assertNotEqual(cyc_res.returncode, 0)
+            assert_rejected_result(self, cyc_res, "RULE.requirement_parent_id_cycle_detected")
             self.assertIn("cycle", cyc_res.stderr.lower())
 
 

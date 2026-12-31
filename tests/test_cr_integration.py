@@ -11,6 +11,11 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 SOT_PY = str(ROOT_DIR / "sot.py")
 
 
+import os as _rh_os, sys as _rh_sys
+if _rh_os.path.dirname(_rh_os.path.abspath(__file__)) not in _rh_sys.path:
+    _rh_sys.path.insert(0, _rh_os.path.dirname(_rh_os.path.abspath(__file__)))
+from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def _run_sot(store_root, *args):
     return subprocess.run(
         [sys.executable, SOT_PY, "--root", str(store_root), *args],
@@ -144,7 +149,7 @@ class TestCleanRoomIntegration(unittest.TestCase):
         ra_conflict = list(ra_args)
         ra_conflict[ra_conflict.index("Hydrate risk")] = "Different reason"
         r3 = _run_sot(self.store, *ra_conflict)
-        self.assertEqual(r3.returncode, 3, r3.stderr)
+        assert_rejected_result(self, r3, "GATE.idempotency_conflict", expected_exit=3)
         self.assertEqual(json.loads(r3.stderr).get("error"), "idempotency_conflict")
 
         mat_args = [
@@ -162,7 +167,7 @@ class TestCleanRoomIntegration(unittest.TestCase):
         mat_conflict = list(mat_args)
         mat_conflict[mat_conflict.index("feed_complete_hazop")] = "detailed_design"
         m3 = _run_sot(self.store, *mat_conflict)
-        self.assertEqual(m3.returncode, 3, m3.stderr)
+        assert_rejected_result(self, m3, "GATE.idempotency_conflict", expected_exit=3)
         self.assertEqual(json.loads(m3.stderr).get("error"), "idempotency_conflict")
 
         ha = _run_sot(
@@ -188,7 +193,7 @@ class TestCleanRoomIntegration(unittest.TestCase):
         hc_conflict = list(hc_args)
         hc_conflict[hc_conflict.index("Vendor datasheet verified")] = "Altered rationale"
         c3 = _run_sot(self.store, *hc_conflict)
-        self.assertEqual(c3.returncode, 3, c3.stderr)
+        assert_rejected_result(self, c3, "GATE.idempotency_conflict", expected_exit=3)
         self.assertEqual(json.loads(c3.stderr).get("error"), "idempotency_conflict")
 
 

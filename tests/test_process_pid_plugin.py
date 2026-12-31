@@ -20,6 +20,11 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 PLUGIN_PATH = str((REPO_ROOT / "plugins" / "process_pid.py").resolve())
 
 
+import os as _rh_os, sys as _rh_sys
+if _rh_os.path.dirname(_rh_os.path.abspath(__file__)) not in _rh_sys.path:
+    _rh_sys.path.insert(0, _rh_os.path.dirname(_rh_os.path.abspath(__file__)))
+from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 class TestProcessPidPlugin(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="sot_pid_test_"))
@@ -98,7 +103,7 @@ class TestProcessPidPlugin(unittest.TestCase):
             role="transcriber", actor="agent_transcriber",
             rationale="Self-confirm attempt", check=False,
         )
-        self.assertNotEqual(bad["rc"], 0)
+        assert_rejected_result(self, bad, "RULE.separation_duties_violation_actor_cannot_confirm_their", returncode=bad["rc"])
 
         # Different reviewer actor confirms design_pressure_barg; material stays candidate
         ok = confirm_field(

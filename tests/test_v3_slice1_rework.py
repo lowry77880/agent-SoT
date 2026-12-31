@@ -21,6 +21,13 @@ from sot_pkg.source_diff_units import classify_clause_change  # noqa: E402
 from sot_pkg.vv import changed_pins, effective_verification  # noqa: E402
 
 
+try:  # noqa: E402
+    from tests.rejection_helpers import assertRejected, assert_rejected_result
+except ModuleNotFoundError as _test_import_error:
+    if _test_import_error.name not in ('tests', 'tests.rejection_helpers'):
+        raise
+    from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def _run_cli(store_dir, *args, principals_file=None, token=None):
     cmd = [sys.executable, str(ROOT / "sot.py"), "--root", str(store_dir)]
     if principals_file:
@@ -186,7 +193,7 @@ class TestV3Slice1WholeDocRework(unittest.TestCase):
                     "bound_sources": [{"doc_id": "document.toy-uc", "revision": "Rev B"}],
                 },
             }
-            with self.assertRaises(SotError) as ctx:
+            with assertRejected(self, "INV-13.open_uncovered_change") as ctx:
                 commit_events_locked([bl_ev])
             self.assertIn("INV-13.open_uncovered_change", str(ctx.exception))
 
@@ -449,7 +456,7 @@ class TestV3Slice1WholeDocRework(unittest.TestCase):
 
             # Also verify requirement.clause_moved rejects smuggling a quote_sha256 edit
             bad_cp = dict(req_after["data"]["clause_pointer"], quote="Tampered text", quote_sha256=sha256_text("Tampered text"))
-            with self.assertRaises(SotError) as ctx:
+            with assertRejected(self, "INV-13.move_must_preserve_quote") as ctx:
                 commit_events_locked([{
                     "type": "requirement.clause_moved",
                     "subject": "req.toy.pmax-mv",
@@ -518,7 +525,7 @@ class TestV3Slice1WholeDocRework(unittest.TestCase):
                 ("notes", "Trying to annotate tombstoned req"),
                 ("acceptance_criterion", "New criterion"),
             ]:
-                with self.assertRaises(SotError) as ctx:
+                with assertRejected(self, "INV-11.tombstone_immutable") as ctx:
                     commit_events_locked([{
                         "type": "entity.revised",
                         "subject": "req.toy.imm",
@@ -549,7 +556,7 @@ class TestV3Slice1WholeDocRework(unittest.TestCase):
                 {"status": "closed", "client_response": "Agent tried to close"},
                 {"disposition": "resolved"},
             ]:
-                with self.assertRaises(SotError) as ctx:
+                with assertRejected(self, "FR-33.agent_cannot_close_clarification_query") as ctx:
                     commit_events_locked([{
                         "type": "entity.revised",
                         "subject": "cq.toy.gov",

@@ -22,6 +22,13 @@ SOT = ROOT / "sot.py"
 PETERHEAD_PDFS = Path("/workspace/peterhead-eval-pdfs")
 
 
+try:  # noqa: E402
+    from tests.rejection_helpers import assertRejected, assert_rejected_result, assert_legitimate_write
+except ModuleNotFoundError as _test_import_error:
+    if _test_import_error.name not in ('tests', 'tests.rejection_helpers'):
+        raise
+    from rejection_helpers import assertRejected, assert_rejected_result, assert_legitimate_write  # noqa: E402
+
 def run_cli(store, *args, principals_file=None, token=None, env_extra=None):
     cmd = [sys.executable, str(SOT), "--root", str(store)]
     if principals_file and token:
@@ -94,7 +101,7 @@ class TestV2Beta3(unittest.TestCase):
             "--tx-id", "tx-r3-w4-om-avail",
             principals_file=self.pfile, token="tok-agent-a",
         )
-        self.assertNotEqual(r_w4.returncode, 0)
+        assert_rejected_result(self, r_w4, "FR-12.conflict_flattening_blocked")
         self.assertIn("FR-12.conflict_flattening_blocked", r_w4.stdout + r_w4.stderr)
 
         # Even an agent reviewer with a forged conflict_resolution is rejected
@@ -111,7 +118,7 @@ class TestV2Beta3(unittest.TestCase):
             "--rationale", "Agent attempts to self-resolve conflict",
             principals_file=self.pfile, token="tok-agent-rev",
         )
-        self.assertNotEqual(r_agent_res.returncode, 0)
+        assert_rejected_result(self, r_agent_res, "FR-12.conflict_flattening_blocked")
         self.assertIn("FR-12.conflict_flattening_blocked", r_agent_res.stdout + r_agent_res.stderr)
 
         # Editing an unconflicted field on the same entity still succeeds
@@ -173,7 +180,7 @@ class TestV2Beta3(unittest.TestCase):
             "--role", "admin", "--actor", "human.admin",
             principals_file=self.pfile, token="tok-human-admin",
         )
-        self.assertNotEqual(r_bad_create.returncode, 0)
+        assert_rejected_result(self, r_bad_create, "FR-08.verified_interface_requires_signoffs")
         self.assertIn("FR-08.verified_interface_requires_signoffs", r_bad_create.stdout + r_bad_create.stderr)
 
         # Promoting to Verified with 0 sign-offs is rejected
@@ -183,7 +190,7 @@ class TestV2Beta3(unittest.TestCase):
             "--rationale", "Try promoting without sign-offs",
             principals_file=self.pfile, token="tok-human-admin",
         )
-        self.assertNotEqual(r_prom0.returncode, 0)
+        assert_rejected_result(self, r_prom0, "FR-08.verified_interface_requires_signoffs")
         self.assertIn("FR-08.verified_interface_requires_signoffs", r_prom0.stdout + r_prom0.stderr)
 
         # One party signs off -> still rejected
@@ -199,7 +206,7 @@ class TestV2Beta3(unittest.TestCase):
             "--rationale", "Try promoting with only 1 party sign-off",
             principals_file=self.pfile, token="tok-human-admin",
         )
-        self.assertNotEqual(r_prom1.returncode, 0)
+        assert_rejected_result(self, r_prom1, "FR-08.verified_interface_requires_signoffs")
         self.assertIn("NGC_TS", r_prom1.stdout + r_prom1.stderr)
 
         # Second party signs off -> promotion succeeds
@@ -350,7 +357,7 @@ class TestV2Beta3(unittest.TestCase):
             "--reason", "agent tries to revoke peer",
             principals_file=self.pfile, token="tok-agent-a",
         )
-        self.assertNotEqual(r_unauth.returncode, 0)
+        assert_rejected_result(self, r_unauth, "FR-22.revocation_unauthorized")
         self.assertIn("FR-22.revocation_unauthorized", r_unauth.stdout + r_unauth.stderr)
 
         # Human admin revokes economics_cleanup_bot mid-run
@@ -369,7 +376,7 @@ class TestV2Beta3(unittest.TestCase):
             "--data", json.dumps({"x": 1}), "--rationale", "Post-revocation write attempt",
             principals_file=self.pfile, token="tok-agent-a",
         )
-        self.assertNotEqual(r_blocked.returncode, 0)
+        assert_rejected_result(self, r_blocked, "FR-22.principal_revoked")
         self.assertIn("FR-22.principal_revoked", r_blocked.stdout + r_blocked.stderr)
 
         # Separate valid principal in the same run still writes successfully
@@ -440,7 +447,7 @@ class TestRedTeamBypassRegressions(unittest.TestCase):
              "append", "-"],
             input=json.dumps(batch), cwd=str(ROOT), capture_output=True, text=True,
         )
-        self.assertNotEqual(proc.returncode, 0)
+        assert_rejected_result(self, proc, "FR-22.identity_binding")
         self.assertIn("FR-22.identity_binding", proc.stdout + proc.stderr)
 
         # Also test unauthenticated append forging principal_type=human / actor_assurance=token_bound
@@ -449,8 +456,10 @@ class TestRedTeamBypassRegressions(unittest.TestCase):
             [sys.executable, str(SOT), "--root", str(self.store), "append", "-"],
             input=json.dumps(batch_unauth), cwd=str(ROOT), capture_output=True, text=True,
         )
-        self.assertNotEqual(proc2.returncode, 0)
+        assert_rejected_result(self, proc2, "FR-22.identity_binding")
         self.assertIn("FR-22.identity_binding", proc2.stdout + proc2.stderr)
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.pfile)
 
     def test_bypass2_import_delta_enforces_governance_and_revocation(self):
         """Red-team Bypass 2 (CRITICAL): sot.py import-delta runs full commit gate & revocation checks."""
@@ -482,7 +491,7 @@ class TestRedTeamBypassRegressions(unittest.TestCase):
             self.store, "import-delta", "--delta", str(dpath),
             principals_file=self.pfile, token="tok-agent-active",
         )
-        self.assertNotEqual(r_imp.returncode, 0)
+        assert_rejected_result(self, r_imp, "FR-22.human_principal_required")
         self.assertIn("FR-22", r_imp.stdout + r_imp.stderr)
 
         # Also test delta containing an event by revoked actor agent.revoked
@@ -497,8 +506,10 @@ class TestRedTeamBypassRegressions(unittest.TestCase):
         dpath2 = self.tmp / "rev_delta.json"
         dpath2.write_text(json.dumps(delta_rev), encoding="utf-8")
         r_imp2 = run_cli(self.store, "import-delta", "--delta", str(dpath2))
-        self.assertNotEqual(r_imp2.returncode, 0)
+        assert_rejected_result(self, r_imp2, "FR-22.principal_revoked")
         self.assertIn("FR-22.principal_revoked", r_imp2.stdout + r_imp2.stderr)
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.pfile)
 
     def test_bypass3_simulate_commit_rejects_per_item_role_actor_forgery(self):
         """Red-team Bypass 3 (HIGH): simulate --commit cannot forge per-item role or actor."""
@@ -512,10 +523,12 @@ class TestRedTeamBypassRegressions(unittest.TestCase):
             self.store, "simulate", "--commit", "--allow-warnings", "--patch", patch,
             principals_file=self.pfile, token="tok-agent-active",
         )
-        self.assertNotEqual(r.returncode, 0)
+        assert_rejected_result(self, r, "FR-22.identity_binding")
         sim_out = json.loads(r.stdout) if r.stdout.strip().startswith("{") else {}
         self.assertFalse(sim_out.get("committed", False))
         self.assertIn("FR-22", r.stdout + r.stderr)
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.pfile)
 
     def test_bypass4_and_5_open_hold_blocks_protected_and_agent_cannot_close(self):
         """Red-team Bypasses 4 & 5: open hold blocks[] cannot be retargeted, and agent reviewer cannot close hold."""
@@ -527,7 +540,7 @@ class TestRedTeamBypassRegressions(unittest.TestCase):
             "--rationale", "retarget hold blocks",
             principals_file=self.pfile, token="tok-agent-active",
         )
-        self.assertNotEqual(r4.returncode, 0)
+        assert_rejected_result(self, r4, "FR-25.hold_scope_protected")
         self.assertIn("FR-25.hold_scope_protected", r4.stdout + r4.stderr)
 
         # Bypass 5: agent reviewer tries to close hold.thermal_relief
@@ -537,8 +550,10 @@ class TestRedTeamBypassRegressions(unittest.TestCase):
             "--rationale", "agent closes hold",
             principals_file=self.pfile, token="tok-agent-reviewer",
         )
-        self.assertNotEqual(r5.returncode, 0)
+        assert_rejected_result(self, r5, "FR-22.human_principal_required")
         self.assertIn("FR-22.human_principal_required", r5.stdout + r5.stderr)
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.pfile)
 
     def test_bypass6_omitting_principal_token_fails_closed_on_conflict_resolution(self):
         """Red-team Bypass 6: omitting --principal-token cannot bypass conflict-resolution gate."""
@@ -549,8 +564,10 @@ class TestRedTeamBypassRegressions(unittest.TestCase):
             "--conflict-resolution", json.dumps({"resolved_by": "fake.reviewer", "basis": "unauth", "source": "P16"}),
             "--rationale", "unauthenticated conflict flatten",
         )
-        self.assertNotEqual(r6.returncode, 0)
+        assert_rejected_result(self, r6, "FR-12.conflict_flattening_blocked")
         self.assertIn("FR-12.conflict_flattening_blocked", r6.stdout + r6.stderr)
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.pfile)
 
     def test_hash_chained_revocation_tampering_and_direct_gate_refusal(self):
         """Revocations live in hash-chained events.jsonl; deleting them fails verify; direct log write refused."""
@@ -561,7 +578,7 @@ class TestRedTeamBypassRegressions(unittest.TestCase):
         # Direct call to write_sealed_events_to_log without _GATE_TOKEN is refused
         from sot_pkg.commit_gate import write_sealed_events_to_log
         from sot_pkg.core import SotError
-        with self.assertRaisesRegex(SotError, "GATE.direct_write_forbidden"):
+        with assertRejected(self, "GATE.direct_write_forbidden", legacy_regex="GATE.direct_write_forbidden"):
             write_sealed_events_to_log([], {})
 
         # Legitimate candidate-posture write on conflicted/protected entity does NOT false-positive in --check
@@ -588,7 +605,7 @@ class TestRedTeamBypassRegressions(unittest.TestCase):
         # Append one more event or check verify: if principal.revoked was not the last line, prev_hash/seq breaks immediately;
         # here we already appended r_cand after principal.revoked, so removing principal.revoked MUST fail verify!
         v = run_cli(self.store, "verify", "--json")
-        self.assertNotEqual(v.returncode, 0)
+        self.assertEqual(v.returncode, 1)  # diagnostic findings
         self.assertFalse(json.loads(v.stdout)["ok"])
 
 
@@ -632,7 +649,7 @@ class TestRedTeamRound2Regressions(unittest.TestCase):
                 "--rationale", f"Attempt to remap {key}",
                 principals_file=self.pfile, token="tok-agent-active",
             )
-            self.assertNotEqual(r.returncode, 0, f"Agent remapped interface_boundary.{key}!")
+            assert_rejected_result(self, r, "FR-22.human_principal_required")
         # Free metadata key ('notes') on interface_boundary IS allowed for non-governed commentary
         r_note = run_cli(
             self.store, "propose", "--type", "entity.revised", "--subject", "if.custody_transfer",
@@ -653,7 +670,7 @@ class TestRedTeamRound2Regressions(unittest.TestCase):
             "--rationale", "Pre-approve non-existent CR",
             principals_file=self.pfile, token="tok-agent-active",
         )
-        self.assertNotEqual(r_pre.returncode, 0, "Pre-approval of non-existent CR succeeded!")
+        assert_rejected_result(self, r_pre, "FR-08.approval_target_must_exist")
         self.assertIn("FR-08.approval_target_must_exist", r_pre.stderr)
 
         # Even if a CR exists targeting a non-governed entity and is approved by humans, widening its targets
@@ -672,7 +689,7 @@ class TestRedTeamRound2Regressions(unittest.TestCase):
             "--decision", "approved", "--rationale", "Agent self-approve CR",
             principals_file=self.pfile, token="tok-agent-active",
         )
-        self.assertNotEqual(r_ag_app.returncode, 0, "Agent approved CR targeting interface-controlled entity!")
+        assert_rejected_result(self, r_ag_app, "FR-25.hold_blocks_approval")
 
         # If a human approves, then gets revoked, their approval is ignored at USE time
         r_h1 = run_cli(
@@ -702,7 +719,7 @@ class TestRedTeamRound2Regressions(unittest.TestCase):
             "--rationale", "Promote after one approver was revoked",
             principals_file=self.pfile, token="tok-human-admin",
         )
-        self.assertNotEqual(r_prom.returncode, 0, "Revoked approver sign-off was still accepted at use time!")
+        assert_rejected_result(self, r_prom, "FR-08.verified_interface_requires_signoffs")
 
     def test_r2_bypass2_two_step_conflict_resolution_preinjection_blocked(self):
         """HIGH: cannot inject conflict_resolution into field_provenance in a no-data-change revision."""
@@ -723,7 +740,7 @@ class TestRedTeamRound2Regressions(unittest.TestCase):
             "--rationale", "Step 1: pre-inject conflict_resolution dict",
             principals_file=self.pfile, token="tok-agent-active",
         )
-        self.assertNotEqual(r_inj.returncode, 0, "Pre-injection of conflict_resolution dict succeeded!")
+        assert_rejected_result(self, r_inj, "FR-12.conflict_flattening_blocked")
         self.assertIn("FR-12.conflict_flattening_blocked", r_inj.stderr)
 
         # Agent also cannot emit conflict.resolved event
@@ -740,8 +757,10 @@ class TestRedTeamRound2Regressions(unittest.TestCase):
             "--rationale", "Agent attempt conflict.resolved",
             principals_file=self.pfile, token="tok-agent-active",
         )
-        self.assertNotEqual(r_ag_cr.returncode, 0, "Agent emitted conflict.resolved!")
+        assert_rejected_result(self, r_ag_cr, "FR-22.human_principal_required")
         self.assertIn("FR-12.conflict_flattening_blocked", r_ag_cr.stderr)
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.pfile)
 
     def test_r2_bypass3_checkpoint_goes_through_commit_gate(self):
         """HIGH: checkpoint rejects revoked actors and unauthenticated writes on governed stores."""
@@ -749,14 +768,14 @@ class TestRedTeamRound2Regressions(unittest.TestCase):
             self.store, "checkpoint", "--actor", "agent.revoked", "--role", "admin",
             "--rationale", "Unauthenticated checkpoint as revoked actor",
         )
-        self.assertNotEqual(r_unauth.returncode, 0, "Unauthenticated checkpoint as agent.revoked succeeded!")
+        assert_rejected_result(self, r_unauth, "FR-22.principal_revoked")
 
         r_rev_tok = run_cli(
             self.store, "checkpoint", "--role", "contributor", "--actor", "agent.revoked",
             "--rationale", "Checkpoint with revoked token",
             principals_file=self.pfile, token="tok-agent-revoked",
         )
-        self.assertNotEqual(r_rev_tok.returncode, 0, "Checkpoint with revoked token succeeded!")
+        assert_rejected_result(self, r_rev_tok, "FR-22.principal_revoked")
 
         # Token-bound human admin checkpoint succeeds
         r_ok = run_cli(
@@ -765,6 +784,8 @@ class TestRedTeamRound2Regressions(unittest.TestCase):
             principals_file=self.pfile, token="tok-human-admin",
         )
         self.assertEqual(r_ok.returncode, 0, r_ok.stdout + r_ok.stderr)
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.pfile)
 
     def test_r2_nearmiss_input_set_hijack_blocked(self):
         """Unauthenticated input_set.defined/promoted with role=admin cannot hijack default_input_set."""
@@ -774,7 +795,7 @@ class TestRedTeamRound2Regressions(unittest.TestCase):
             "--payload", json.dumps({"kind": "baseline", "members": "*", "overrides": {"spec.hipps_trip": {"setpoint": {"v": 999, "unit": "bara"}}}}),
             "--rationale", "Hijack input set",
         )
-        self.assertNotEqual(r_def.returncode, 0, "Unauthenticated input_set.defined succeeded on governed store!")
+        assert_rejected_result(self, r_def, "FR-22.governed_input_set_requires_token_human")
         self.assertIn("FR-22.governed_input_set_requires_token_human", r_def.stderr)
 
         r_prom = run_cli(
@@ -782,8 +803,10 @@ class TestRedTeamRound2Regressions(unittest.TestCase):
             "--role", "admin", "--actor", "attacker",
             "--rationale", "Hijack default_input_set",
         )
-        self.assertNotEqual(r_prom.returncode, 0, "Unauthenticated input_set.promoted succeeded on governed store!")
+        assert_rejected_result(self, r_prom, "FR-22.human_principal_required")
         self.assertIn("FR-22.human_principal_required", r_prom.stderr)
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.pfile)
 
     def test_r2_nearmiss_simulate_commit_rejects_forged_identity(self):
         """simulate --commit rejects mismatched actor/role in patch instead of silently rewriting."""
@@ -801,8 +824,10 @@ class TestRedTeamRound2Regressions(unittest.TestCase):
             self.store, "simulate", "--patch", json.dumps(patch), "--commit", "--role", "contributor",
             principals_file=self.pfile, token="tok-agent-active",
         )
-        self.assertNotEqual(r.returncode, 0, "simulate --commit silently rewrote forged identity instead of rejecting!")
+        assert_rejected_result(self, r, "FR-22.identity_binding")
         self.assertIn("FR-22.identity_binding", r.stderr)
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.pfile)
 
     def test_r2_nearmiss_import_rejects_forged_human_token_bound(self):
         """import-delta rejects untrusted events claiming principal_type=human or actor_assurance=token_bound."""
@@ -831,8 +856,10 @@ class TestRedTeamRound2Regressions(unittest.TestCase):
         delta_path = Path(self.td.name) / "forged_human_delta.json"
         delta_path.write_text(json.dumps({"format": "sot-delta/1", "base_event": last_ev["event_id"], "base_hash": last_ev["hash"], "head_event": forged_ev["event_id"], "head_hash": forged_ev["hash"], "count": 1, "digest": _core.sha([forged_ev["hash"]]), "events": [forged_ev]}), encoding="utf-8")
         r = run_cli(self.store, "import-delta", "--delta", str(delta_path))
-        self.assertNotEqual(r.returncode, 0, "Unauthenticated import-delta accepted forged human/token_bound event!")
+        assert_rejected_result(self, r, "FR-22.identity_binding")
         self.assertIn("FR-22.identity_binding", r.stderr)
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.pfile)
 
     def test_r2_propose_change_request_and_readme_anchor(self):
         """propose --change-request populates payload.change_request, and README documents anchor export."""

@@ -106,6 +106,9 @@ from .cli_governance import cmd_baseline, cmd_cr, cmd_approve, cmd_impact, cmd_c
 from .cli_transport import cmd_lease, cmd_release, cmd_export_bundle, cmd_export_delta, cmd_context_pack, cmd_lineage, cmd_import_delta, cmd_sync, cmd_import_bundle, cmd_mcp  # noqa: F401
 from .signing import cmd_anchor, cmd_verify  # noqa: F401
 
+from .error_types import classified_cli, emit_error as _emit_error
+
+@classified_cli
 def main(argv=None):
     from .cli_v3 import maybe_dispatch_v3; _v3rc = maybe_dispatch_v3(argv)
     if _v3rc is not None: return _v3rc
@@ -594,7 +597,7 @@ def main(argv=None):
     try:
         from .idempotency import run_cli_with_tx_id; return run_with_principal(a, lambda args: run_cli_with_tx_id(fn, args))
     except RebaseConflictError as e:
-        print(json.dumps({
+        return _emit_error(e, {
             "error": "rebase_conflict",
             "reason": e.reason,
             "detail": e.detail,
@@ -605,10 +608,9 @@ def main(argv=None):
             "base_hash": e.base_hash,
             **({"fork": e.fork} if getattr(e, "fork", None) else {}),
             "hint": "Auto-rebase only merges provably disjoint single-entity edits; reconcile shared entities or global changes manually via simulate.",
-        }, indent=2, ensure_ascii=False), file=sys.stderr)
-        return 3
+        }, conflict_exit=3)
     except DeltaConflictError as e:
-        print(json.dumps({
+        return _emit_error(e, {
             "error": "delta_conflict",
             "reason": e.reason,
             "local_head_event": e.local_head_event,
@@ -617,19 +619,17 @@ def main(argv=None):
             "base_hash": e.base_hash,
             **({"fork": e.fork} if getattr(e, "fork", None) else {}),
             "hint": "Export a delta from a shared ancestor (export-delta --since <common evt>), retry with --rebase for disjoint entity edits, or reconcile via simulate.",
-        }, indent=2, ensure_ascii=False), file=sys.stderr)
-        return 3
+        }, conflict_exit=3)
     except HeadConflictError as e:
-        print(json.dumps({
+        return _emit_error(e, {
             "error": "head_conflict",
             "expected_head": e.expected_head,
             "actual_head": e.actual_head,
             "head_event": e.head_event,
             "hint": "Re-read store head via discover --json or delta --since <evt> and retry.",
-        }, indent=2, ensure_ascii=False), file=sys.stderr)
-        return 3
+        }, conflict_exit=3)
     except LeaseConflictError as e:
-        print(json.dumps({
+        return _emit_error(e, {
             "error": "lease_conflict",
             "subject": e.subject,
             "holder": e.existing.get("holder"),
@@ -637,63 +637,54 @@ def main(argv=None):
             "expires_at": e.existing.get("expires_at"),
             "purpose": e.existing.get("purpose", ""),
             "hint": "Wait for lease expiry, coordinate with holder, or pass force=true (--force on CLI) to override.",
-        }, indent=2, ensure_ascii=False), file=sys.stderr)
-        return 3
+        }, conflict_exit=3)
     except SubjectConflictError as e:
-        print(json.dumps({
+        return _emit_error(e, {
             "error": "subject_conflict",
             "subject": e.subject,
             "expected_version": e.expected_version,
             "actual_version": e.actual_version,
             "head_event": e.head_event,
             "hint": "Re-read subject version via read <subject> or query and retry.",
-        }, indent=2, ensure_ascii=False), file=sys.stderr)
-        return 3
+        }, conflict_exit=3)
     except SchemaValidationError as e:
-        print(json.dumps({
+        return _emit_error(e, {
             "error": "schema_validation_failed",
             "schema": e.schema_name,
             "violations": e.violations,
-        }, indent=2, ensure_ascii=False), file=sys.stderr)
-        return 2
+        }, conflict_exit=2)
     except RequirementViolationError as e:
-        print(json.dumps({
+        return _emit_error(e, {
             "error": "requirement_violation",
             "subject": e.subject,
             "violations": e.violations,
             "hint": "Revise the entity data to satisfy active floor-layer requirements before proposing.",
-        }, indent=2, ensure_ascii=False), file=sys.stderr)
-        return 2
+        }, conflict_exit=2)
     except AuthorityError as e:
-        print(json.dumps({
+        return _emit_error(e, {
             "error": "authority_violation",
             "subject": e.subject,
             "violations": e.violations,
             "hint": "Use a role authorized by authority_policy for this action/kind/field.",
-        }, indent=2, ensure_ascii=False), file=sys.stderr)
-        return 2
+        }, conflict_exit=2)
     except ChangeControlError as e:
-        print(json.dumps({
+        return _emit_error(e, {
             "error": "change_control_violation",
             "subject": e.subject,
             "violations": e.violations,
             "hint": "Create and approve a change request (cr create / cr transition --to approved) and pass --change-request <cr_id>.",
-        }, indent=2, ensure_ascii=False), file=sys.stderr)
-        return 2
+        }, conflict_exit=2)
     except (StageError, CalibrationError) as e:
-        print(json.dumps({"error": type(e).__name__.lower(), "subject": e.subject, "violations": e.violations}, indent=2, ensure_ascii=False), file=sys.stderr); return 2
+        return _emit_error(e, {"error": type(e).__name__.lower(), "subject": e.subject, "violations": e.violations}, conflict_exit=2)
     except FieldProvenanceError as e:
-        print(json.dumps({
+        return _emit_error(e, {
             "error": "field_provenance_violation",
             "subject": e.subject,
             "violations": e.violations,
             "hint": "Provide field_provenance entries for new/changed fields and decision_ref when overwriting sourced fields.",
-        }, indent=2, ensure_ascii=False), file=sys.stderr)
-        return 2
+        }, conflict_exit=2)
     except SotError as e:
-        print(f"error: {e}", file=sys.stderr)
-        return 2
+        return _emit_error(e)
     except json.JSONDecodeError as e:
-        print(f"error: invalid JSON: {e}", file=sys.stderr)
-        return 2
+        return _emit_error(e)
 

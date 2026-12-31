@@ -20,6 +20,13 @@ from sot_pkg.lifecycle_v3 import compute_as_built_deviations, current_project_st
 from sot_pkg.schema_check import validate  # noqa: E402
 
 
+try:  # noqa: E402
+    from tests.rejection_helpers import assertRejected, assert_rejected_result
+except ModuleNotFoundError as _test_import_error:
+    if _test_import_error.name not in ('tests', 'tests.rejection_helpers'):
+        raise
+    from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def _as_human(actor="alice.owner", role="admin", party="owner"):
     set_principal_context(principal_type="human", assurance="token_bound", party=party, actor=actor, role=role)
 
@@ -91,7 +98,7 @@ class TestV3Phase3(unittest.TestCase):
         })
         # Gate transition to design blocked while option_set is open
         _as_human()
-        with self.assertRaises(SotError) as ctx:
+        with assertRejected(self, "INV-07.open_option_set_blocks_gate") as ctx:
             self._commit({
                 "type": "stage.transitioned",
                 "subject": self.proj_id,
@@ -105,7 +112,7 @@ class TestV3Phase3(unittest.TestCase):
 
         # Agent cannot down-select option_set
         _as_agent()
-        with self.assertRaises(SotError):
+        with assertRejected(self, "FR-22.human_principal_required"):
             self._commit({
                 "type": "option_set.down_selected",
                 "subject": "option_set.pump_drive",
@@ -121,7 +128,7 @@ class TestV3Phase3(unittest.TestCase):
 
         # Missing rejection reason for a losing option is rejected
         _as_human()
-        with self.assertRaises(SotError) as ctx:
+        with assertRejected(self, "INV-07.missing_rejection_rationale") as ctx:
             self._commit({
                 "type": "option_set.down_selected",
                 "subject": "option_set.pump_drive",
@@ -155,7 +162,7 @@ class TestV3Phase3(unittest.TestCase):
             self.assertEqual(st["entities"][ra_id]["kind"], "rejected_alternative")
 
         # Gate transition still blocked while unresolved concept range exists on P-101
-        with self.assertRaises(SotError) as ctx:
+        with assertRejected(self, "INV-07.unresolved_concept_ranges") as ctx:
             self._commit({
                 "type": "stage.transitioned",
                 "subject": self.proj_id,
@@ -204,7 +211,7 @@ class TestV3Phase3(unittest.TestCase):
 
         # Range values rejected after concept stage
         _as_agent()
-        with self.assertRaises(SotError) as ctx:
+        with assertRejected(self, "INV-07.range_not_allowed_post_concept") as ctx:
             self._commit({
                 "type": "entity.revised",
                 "subject": "equipment.p101",
@@ -293,7 +300,7 @@ class TestV3Phase3(unittest.TestCase):
         })
 
         # Mutating immutable asset_id via entity.revised is rejected
-        with self.assertRaises(SotError) as ctx:
+        with assertRejected(self, "INV-08.asset_id_immutable") as ctx:
             self._commit({
                 "type": "entity.revised", "subject": "equipment.v101",
                 "actor": "design-agent", "role": "contributor", "rationale": "Try changing asset_id",
@@ -366,7 +373,7 @@ class TestV3Phase3(unittest.TestCase):
 
         # Handover freeze blocked while SN-2045 lacks its own certificate
         _as_human()
-        with self.assertRaises(SotError) as ctx:
+        with assertRejected(self, "INV-08.missing_replacement_certs_block_freeze") as ctx:
             self._commit({
                 "type": "baseline.created", "subject": "baseline.ho1",
                 "actor": "alice.owner", "role": "admin", "rationale": "Try handover",
@@ -418,7 +425,7 @@ class TestV3Phase3(unittest.TestCase):
             },
         })
         # Rerate without change_request rejected
-        with self.assertRaises(SotError) as ctx:
+        with assertRejected(self, "INV-08.change_request_required") as ctx:
             self._commit({
                 "type": "asset.rerated", "subject": "equipment.v301",
                 "actor": "design-agent", "role": "contributor", "rationale": "Increase MAWP",
@@ -473,7 +480,7 @@ class TestV3Phase3(unittest.TestCase):
             "payload": {"kind": "equipment", "title": "Buried Line PL-401", "data": {"asset_id": "asset.00401", "tag": "PL-401"}},
         })
         # Agent cannot decommission
-        with self.assertRaises(SotError):
+        with assertRejected(self, "INV-08.human_decommission_required"):
             self._commit({
                 "type": "asset.decommissioned", "subject": "equipment.pl401",
                 "actor": "design-agent", "role": "contributor", "rationale": "Close line",
@@ -486,7 +493,7 @@ class TestV3Phase3(unittest.TestCase):
             "actor": "alice.owner", "role": "admin", "rationale": "Initial closure entry",
             "evidence": [], "payload": {"disposition": "left_in_place_buried"},
         })
-        with self.assertRaises(SotError) as ctx:
+        with assertRejected(self, "INV-08.incomplete_decommissioning_blocks_freeze") as ctx:
             self._commit({
                 "type": "baseline.created", "subject": "baseline.decomm1",
                 "actor": "alice.owner", "role": "admin", "rationale": "Try decomm freeze",
@@ -558,7 +565,7 @@ class TestV3Phase3(unittest.TestCase):
         })
         # Cannot accept without submitted fix evidence
         _as_human(actor="bob.reviewer", role="reviewer")
-        with self.assertRaises(SotError) as ctx:
+        with assertRejected(self, "INV-09.fix_evidence_required") as ctx:
             self._commit({
                 "type": "finding.accepted", "subject": "finding.weld_01",
                 "actor": "bob.reviewer", "role": "reviewer", "rationale": "Try closing early",
@@ -567,7 +574,7 @@ class TestV3Phase3(unittest.TestCase):
         self.assertIn("INV-09.fix_evidence_required", str(ctx.exception))
 
         # Cannot bypass via entity.revised
-        with self.assertRaises(SotError) as ctx:
+        with assertRejected(self, "INV-09.use_finding_accepted") as ctx:
             self._commit({
                 "type": "entity.revised", "subject": "finding.weld_01",
                 "actor": "bob.reviewer", "role": "reviewer", "rationale": "Try bypass",
@@ -588,7 +595,7 @@ class TestV3Phase3(unittest.TestCase):
         })
 
         # Submitter cannot accept their own fix (SoD)
-        with self.assertRaises(SotError) as ctx:
+        with assertRejected(self, "INV-09.sod_reviewer_is_submitter") as ctx:
             self._commit({
                 "type": "finding.accepted", "subject": "finding.weld_01",
                 "actor": "carol.contractor", "role": "contributor", "rationale": "Self-accept",
@@ -598,7 +605,7 @@ class TestV3Phase3(unittest.TestCase):
 
         # Agent cannot accept fix
         _as_agent()
-        with self.assertRaises(SotError):
+        with assertRejected(self, "FR-22.human_principal_required"):
             self._commit({
                 "type": "finding.accepted", "subject": "finding.weld_01",
                 "actor": "design-agent", "role": "contributor", "rationale": "Agent accept",
@@ -690,7 +697,7 @@ class TestV3Phase3(unittest.TestCase):
         self.assertIn("requirement.permit_max_p", ad["violated_conditions"])
 
         # Agent cannot disposition approval
-        with self.assertRaises(SotError):
+        with assertRejected(self, "FR-22.human_principal_required"):
             self._commit({
                 "type": "approval.dispositioned", "subject": "approval.env_01",
                 "actor": "design-agent", "role": "contributor", "rationale": "Agent disposition",
@@ -746,7 +753,7 @@ class TestV3Phase3(unittest.TestCase):
             "payload": {"data": {"dry_weight_kg": 1500}, "field_provenance": {"dry_weight_kg": {"basis": "assumed", "rationale": "prelim weight"}}},
         })
         _as_human()
-        with self.assertRaises(SotError) as ctx:
+        with assertRejected(self, "INV-14.provisional_blocks_handover") as ctx:
             self._commit({
                 "type": "baseline.created", "subject": "baseline.handover_1",
                 "actor": "alice.owner", "role": "admin", "rationale": "Try handover with provisional",
@@ -798,7 +805,7 @@ class TestV3Phase3(unittest.TestCase):
 
         # Post-freeze edit without approved change order is REJECTED
         _as_agent()
-        with self.assertRaises(SotError) as ctx:
+        with assertRejected(self, "INV-06.frozen_store_requires_change_order") as ctx:
             self._commit({
                 "type": "entity.revised", "subject": "equipment.v701",
                 "actor": "design-agent", "role": "contributor", "rationale": "Unapproved post-freeze edit",
@@ -819,7 +826,7 @@ class TestV3Phase3(unittest.TestCase):
             "--role", "contributor", "--rationale", "Agent try approve",
             principals_file=self.pfile, token=self.tokens["agent"], check=False,
         )
-        self.assertNotEqual(bad_app.returncode, 0)
+        assert_rejected_result(self, bad_app, "FR-22.human_principal_required")
 
         run_sot(
             self.store_dir, "change-order", "approve", "change_order.co_001",

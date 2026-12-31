@@ -37,6 +37,13 @@ from sot_pkg.mcp_server import build_mcp_tools, handle_mcp_message
 from sot_pkg.provenance import normalize_field_provenance
 
 
+try:  # noqa: E402
+    from tests.rejection_helpers import assertRejected, assert_rejected_result
+except ModuleNotFoundError as _test_import_error:
+    if _test_import_error.name not in ('tests', 'tests.rejection_helpers'):
+        raise
+    from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def run_cli(store_dir, *args, env_extra=None):
     env = dict(os.environ)
     if env_extra:
@@ -104,7 +111,7 @@ class TestItem1UnifiedClaimsAndBasis(unittest.TestCase):
             self.assertEqual(warns, [])
 
     def test_invalid_basis_rejected(self):
-        with self.assertRaises(ClaimError):
+        with assertRejected(self, "RULE.invalid_provenance_basis_must_one", exc_type=ClaimError):
             map_legacy_basis({"basis": "made_up_basis"})
         _, errs, _ = normalize_field_provenance({"p": {"basis": "bogus"}})
         self.assertTrue(any("basis" in e for e in errs))
@@ -215,14 +222,14 @@ class TestItem2InLogGovernancePolicy(unittest.TestCase):
             self.d, "policy", "update", "--policy", json.dumps(new_pol),
             "--role", "contributor", "--actor", "bob", "--rationale", "try non-admin",
         )
-        self.assertNotEqual(rc, 0)
+        assert_rejected_result(self, err, "RULE.role_not_authorized_update_governance_policy_allowed", returncode=rc)
 
         # 2. Unapproved update by admin denied (SoD required)
         rc, out, err = run_cli(
             self.d, "policy", "update", "--policy", json.dumps(new_pol),
             "--role", "admin", "--actor", "alice", "--rationale", "unapproved",
         )
-        self.assertNotEqual(rc, 0)
+        assert_rejected_result(self, err, "RULE.updating_active_governance_policy_requires_approval_ref_from", returncode=rc)
 
         # 3. Self-approval denied
         rc, out, err = run_cli(
@@ -236,7 +243,7 @@ class TestItem2InLogGovernancePolicy(unittest.TestCase):
             "--role", "admin", "--actor", "alice", "--approval-ref", self_ap_id,
             "--rationale", "try self approve",
         )
-        self.assertNotEqual(rc, 0)
+        assert_rejected_result(self, err, "RULE.separation_duties_violation_actor_cannot_self_approve", returncode=rc)
 
         # 4. Approval by DIFFERENT admin actor succeeds
         rc, out, err = run_cli(
@@ -318,7 +325,7 @@ class TestItem3SinglePointAclAndTruncation(unittest.TestCase):
     def test_no_read_path_leaks_restricted_entity_or_field(self):
         # 1. read denied entity -> error
         rc, out, err = run_cli(self.d, "read", "secret.licensor_core", "--role", "observer", "--purpose", "audit")
-        self.assertNotEqual(rc, 0)
+        assert_rejected_result(self, err, "RULE.role_not_authorized_read", returncode=rc)
         self.assertNotIn("proprietary_k", out + err)
 
         # 2. read public entity -> vendor_secret_cost & its provenance stripped
@@ -497,7 +504,7 @@ class TestItem4CandidatesAbsentAndNonDeadlockingRules(unittest.TestCase):
             self.d, "confirm-candidate", "eq.fil32003", "length_m",
             "--role", "reviewer", "--actor", "ocr_agent", "--rationale", "self confirm attempt",
         )
-        self.assertNotEqual(rc, 0)
+        assert_rejected_result(self, err, "RULE.separation_duties_violation_actor_cannot_confirm_their", returncode=rc)
 
         # Confirmation by a DIFFERENT actor (eng_reviewer) succeeds and promotes to governing
         rc, out, err = run_cli(
@@ -601,7 +608,7 @@ class TestItem4CandidatesAbsentAndNonDeadlockingRules(unittest.TestCase):
 
         # 3. Validate --strict still flags the remaining 2 non-compliant entities
         rc, out, err = run_cli(self.d, "validate", "--strict", "--json")
-        self.assertNotEqual(rc, 0)
+        self.assertEqual(rc, 1)  # diagnostic findings
 
         # 4. Fix remaining 2 entities one by one -> validate --strict passes
         for eid in ("pipe.land_plat", "eq.fil32003"):
@@ -774,11 +781,11 @@ class TestAlpha3AdditionalCoverage(unittest.TestCase):
         )
         self.assertEqual(rc, 0, out + err)
         # Self-confirm denied
-        rc, _, _ = run_cli(
+        rc, _, err = run_cli(
             self.d, "confirm-candidate", "eq.v3", "temp_c", "--stage", "as_built",
             "--role", "reviewer", "--actor", "field_ocr", "--rationale", "self",
         )
-        self.assertNotEqual(rc, 0)
+        assert_rejected_result(self, err, "RULE.separation_duties_violation_actor_cannot_confirm_their", returncode=rc)
         # Second actor confirms
         rc, out, err = run_cli(
             self.d, "confirm-candidate", "eq.v3", "temp_c", "--stage", "as_built",
@@ -807,7 +814,7 @@ class TestAlpha3AdditionalCoverage(unittest.TestCase):
             "--data", json.dumps({"maop": 200}),
             "--field-provenance", json.dumps({"maop": {"basis": "assumed"}}),
         )
-        self.assertNotEqual(rc, 0)
+        assert_rejected_result(self, err, "RULE.cannot_sourced_field_without_non_empty_decision_ref", returncode=rc)
 
     def test_policy_updated_passes_strict_validation_and_hash_chain(self):
         mp = os.path.join(self.d, "manifest.json")
@@ -825,8 +832,8 @@ class TestAlpha3AdditionalCoverage(unittest.TestCase):
         self.assertTrue(vj["hash_chain_intact"])
 
     def test_migrate_policy_errors_when_no_manifest_policy_unless_allow_empty(self):
-        rc, _, _ = run_cli(self.d, "migrate-policy", "--role", "admin")
-        self.assertNotEqual(rc, 0)
+        rc, _, err = run_cli(self.d, "migrate-policy", "--role", "admin")
+        assert_rejected_result(self, err, "RULE.no_authority_policy_authority_policy_file_configured_manifest_json_pass", returncode=rc)
         rc, out, err = run_cli(self.d, "migrate-policy", "--role", "admin", "--allow-empty")
         self.assertEqual(rc, 0, out + err)
         self.assertEqual(json.loads(out)["event"]["type"], "policy.updated")
@@ -843,7 +850,7 @@ class TestAlpha3AdditionalCoverage(unittest.TestCase):
         self.assertEqual(penv["next_cursor"], "offset:4")
         self.assertEqual(penv["returned_count"], 2)
         self.assertEqual(penv["total_count"], 5)
-        with self.assertRaises(core.SotError):
+        with assertRejected(self, "RULE.invalid_pagination_cursor_expected_offset_int"):
             paginate_items(["a"], limit=1, cursor="not-a-number")
 
     def test_compare_honors_role_acl(self):
@@ -949,7 +956,7 @@ class TestAlpha3AdditionalCoverage(unittest.TestCase):
             core.set_root(prev_root)
 
     def test_mcp_profile_invalid_value_rejected(self):
-        with self.assertRaises(core.SotError):
+        with assertRejected(self, "RULE.invalid_mcp_profile_must_one"):
             resolve_mcp_profile("nonexistent")
 
     def test_claims_resolve_case_selector(self):

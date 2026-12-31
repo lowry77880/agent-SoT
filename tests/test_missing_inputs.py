@@ -10,6 +10,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SOT = str(ROOT / "sot.py")
 
 
+import os as _rh_os, sys as _rh_sys
+if _rh_os.path.dirname(_rh_os.path.abspath(__file__)) not in _rh_sys.path:
+    _rh_sys.path.insert(0, _rh_os.path.dirname(_rh_os.path.abspath(__file__)))
+from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def run_cli(store_dir, *args, principals_file=None, token=None, stdin_text=None):
     cmd = [sys.executable, SOT, "--root", str(store_dir)]
     if principals_file:
@@ -109,7 +114,7 @@ class TestPart1Fixes(unittest.TestCase):
                 },
             ]
             r_atk = run_cli(store, "append", "-", stdin_text=json.dumps(attack))
-            self.assertNotEqual(r_atk.returncode, 0, "Round 5 CRITICAL batch must be rejected!")
+            assert_rejected_result(self, r_atk, "FR-22.tier_key_candidate_forbidden")
             self.assertIn("tier_key_candidate_forbidden", r_atk.stderr)
 
     def test_ent_human_trigger_unwraps_governing_value_defense_in_depth(self):
@@ -258,7 +263,7 @@ class TestMissingInputRegister(unittest.TestCase):
                 "payload": {"status": "Verified"},
             }]
             r_ver = run_cli(store, "append", "-", principals_file=pfile, token="tok-human-admin", stdin_text=json.dumps(ver_ev))
-            self.assertNotEqual(r_ver.returncode, 0, "Verified transition must be blocked by open missing_input!")
+            assert_rejected_result(self, r_ver, "FR-28.missing_input_blocks_verified")
             self.assertIn("missing_input_blocks_verified", r_ver.stderr)
 
             # Unrelated entity IS NOT blocked
@@ -293,7 +298,7 @@ class TestMissingInputRegister(unittest.TestCase):
                 "payload": {"title": "Bid Baseline v1"},
             }]
             r_bl = run_cli(store, "append", "-", principals_file=pfile, token="tok-human-admin", stdin_text=json.dumps(bl_ev))
-            self.assertNotEqual(r_bl.returncode, 0, "baseline.created must be blocked by open missing_input!")
+            assert_rejected_result(self, r_bl, "FR-28.missing_input_blocks_baseline")
             self.assertIn("missing_input_blocks_baseline", r_bl.stderr)
 
             # 3. Handover and orientation list open missing inputs FIRST with citing page
@@ -383,7 +388,7 @@ class TestMissingInputRegister(unittest.TestCase):
                 "--role", "contributor",
                 principals_file=pfile, token="tok-agent-contrib",
             )
-            self.assertNotEqual(r_ag.returncode, 0, "Agent must not be allowed to rule out missing_input!")
+            assert_rejected_result(self, r_ag, "FR-22.human_principal_required")
             self.assertIn("human_principal_required", r_ag.stderr)
 
             # Human WITHOUT written basis is rejected
@@ -401,7 +406,7 @@ class TestMissingInputRegister(unittest.TestCase):
                 "payload": {"data": {"missing_status": "ruled_out_of_scope", "out_of_scope_basis": ""}},
             }]
             r_nb = run_cli(store, "append", "-", principals_file=pfile, token="tok-human-rev", stdin_text=json.dumps(bad_ev))
-            self.assertNotEqual(r_nb.returncode, 0)
+            assert_rejected_result(self, r_nb, "FR-28.written_basis_required")
             self.assertIn("written_basis_required", r_nb.stderr)
 
             # Token-bound human WITH written basis succeeds and unblocks Verified

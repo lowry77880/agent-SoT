@@ -13,6 +13,7 @@ import threading
 import urllib.parse
 
 from . import core
+from .error_types import annotate_result as _annotate, classified_mcp as _classified_mcp, describe as _describe, forwarded_error as _forwarded_error, lean_error as _lean_error, protocol_error_data as _protocol_data  # noqa: E402
 from .core import _get_path, archive_dir, cached_state, default_input_set, ensure_events, leases_path, list_leases, hydrate_binding, manifest, open_issues, read_json, resolve, resolve_requirement, state_head, verify_checkpoints
 from .views import build_index, render
 from .schema_check import build_mcp_tools
@@ -419,8 +420,7 @@ def _invoke_tool(name, arguments):
     except SystemExit as e:
         rc = e.code if isinstance(e.code, int) else 2
     except Exception as e:
-        err_buf.write(f"error: {e}\n")
-        rc = 2
+        rc, _failure = _describe(e); err_buf.write(json.dumps(_failure, ensure_ascii=False))
 
     stdout_txt = out_buf.getvalue().strip()
     stderr_txt = err_buf.getvalue().strip()
@@ -452,7 +452,7 @@ def _invoke_tool(name, arguments):
             err_obj.setdefault("exit_code", rc)
             if stderr_txt and "error" not in err_obj:
                 err_obj["error"] = stderr_txt[len("error: "):] if stderr_txt.startswith("error: ") else stderr_txt
-        text = json.dumps(err_obj, ensure_ascii=False)
+        text = json.dumps(_annotate(err_obj, rc), ensure_ascii=False)
     else:
         text = stdout_txt if stdout_txt else stderr_txt
     return {"content": [{"type": "text", "text": text}], "isError": rc != 0}, None
@@ -461,7 +461,7 @@ def _ok(req_id, result):
     return {"jsonrpc": "2.0", "id": req_id, "result": result}
 
 def _err(req_id, code, message, data=None):
-    e = {"code": code, "message": message}
+    e = {"code": code, "message": message, "data": _protocol_data(code, message)}
     if data is not None:
         e["data"] = data
     return {"jsonrpc": "2.0", "id": req_id, "error": e}
@@ -478,6 +478,7 @@ from .mcp_resources import (  # noqa: E402,F401
     _resource_updated_notifications,
 )
 
+@_classified_mcp
 def handle_mcp_message_with_notifications(msg, subscriptions=None, profile=None):
     """Handle one parsed JSON-RPC 2.0 MCP message; returns (response_or_None, notifications_list)."""
     if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0":
@@ -571,14 +572,14 @@ def _invoke_profile_tool(name, arguments, profile=None):
             with _capture_stdio(out_b, err_b):
                 rc = cli_main(argv)
             txt = out_b.getvalue().strip() or err_b.getvalue().strip()
-            if rc != 0: raise core.SotError(txt or f"exit {rc}")
+            if rc != 0: raise _forwarded_error(txt or f"exit {rc}", rc)
             try: return json.loads(txt)
             except Exception: return {"text": txt}
         try:
             res = dispatch_lean_tool(name, arguments, _run_cli)
             return {"content": [{"type": "text", "text": json.dumps(res, ensure_ascii=False)}], "isError": False}, None
         except Exception as e:
-            return {"content": [{"type": "text", "text": json.dumps({"ok": False, "tool": name, "error": str(e)})}], "isError": True}, None
+            return {"content": [{"type": "text", "text": json.dumps(_lean_error(name, e), ensure_ascii=False)}], "isError": True}, None
     return _invoke_tool(name, arguments)
 
 def handle_mcp_message(msg, subscriptions=None, profile=None):

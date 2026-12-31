@@ -15,6 +15,13 @@ HOUSE_ROOT = ROOT if os.path.isfile(os.path.join(ROOT, "manifest.json")) else os
 SOT = [sys.executable, os.path.join(ROOT, "sot.py")]
 
 
+try:  # noqa: E402
+    from tests.rejection_helpers import assertRejected, assert_rejected_result, assert_legitimate_write
+except ModuleNotFoundError as _test_import_error:
+    if _test_import_error.name not in ('tests', 'tests.rejection_helpers'):
+        raise
+    from rejection_helpers import assertRejected, assert_rejected_result, assert_legitimate_write  # noqa: E402
+
 def run_sot(*args):
     return subprocess.run(SOT + list(args), cwd=ROOT, capture_output=True, text=True)
 
@@ -82,7 +89,7 @@ class TestHouseSoT(unittest.TestCase):
             "new_input_set": {"id": "sim-test-fail", "kind": "scenario", "extends": "default", "inherit_bindings": True},
         }
         p = run_sot("simulate", "--patch", json.dumps(patch), "--commit")
-        self.assertEqual(p.returncode, 2)
+        assert_rejected_result(self, p, "GATE.calculation_failed", expected_exit=2)
         res = json.loads(p.stdout)
         self.assertFalse(res["ok"])
         self.assertFalse(res["committed"])
@@ -229,7 +236,7 @@ class TestHouseSoT(unittest.TestCase):
             "--data", json.dumps({"title": "CAS test", "data": {"decision": "test"}}),
             "--expected-head", "00000000deadbeef", "--dry-run",
         )
-        self.assertEqual(bad_prop.returncode, 3, bad_prop.stderr)
+        assert_rejected_result(self, bad_prop, "GATE.head_conflict", expected_exit=3)
         err = json.loads(bad_prop.stderr)
         self.assertEqual(err["error"], "head_conflict")
         self.assertEqual(err["actual_head"], head_hash)
@@ -248,8 +255,19 @@ class TestHouseSoT(unittest.TestCase):
             "simulate", "--patch", json.dumps({"role": "architect", "rationale": "cas sim test"}),
             "--expected-head", "ffffffff00000000",
         )
-        self.assertEqual(bad_sim.returncode, 3, bad_sim.stderr)
+        assert_rejected_result(self, bad_sim, "GATE.head_conflict", expected_exit=3)
         self.assertEqual(json.loads(bad_sim.stderr)["error"], "head_conflict")
+        # Commit the same legitimate proposal to a disposable copy of this store.
+        with tempfile.TemporaryDirectory() as control_td:
+            control_store = os.path.join(control_td, "store")
+            shutil.copytree(HOUSE_ROOT, control_store)
+            control = run_sot(
+                "--root", control_store, "propose", "--type", "decision.recorded", "--subject", "decision.cas_test",
+                "--role", "architect", "--status", "Preliminary", "--title", "CAS test", "--rationale", "cas match test",
+                "--data", json.dumps({"title": "CAS test", "data": {"decision": "test"}}),
+                "--expected-head", head_prefix,
+            )
+            self.assertEqual(control.returncode, 0, control.stderr)
 
     def test_native_stdio_mcp_server(self):
         req_lines = [
@@ -601,7 +619,7 @@ class TestHouseSoT(unittest.TestCase):
                 "--status", "Preliminary", "--rationale", "bad kind",
                 "--data", json.dumps({"title": "Bad", "data": {}}),
             )
-            self.assertNotEqual(p_bad_kind.returncode, 0)
+            assert_rejected_result(self, p_bad_kind, "FR-22.authority_table_denied")
 
             # 2. Plugin entity kind with invalid data rejected by plugin validator
             p_bad_val = run_sot(
@@ -610,7 +628,7 @@ class TestHouseSoT(unittest.TestCase):
                 "--status", "Preliminary", "--rationale", "invalid kwh",
                 "--data", json.dumps({"title": "Main Battery", "data": {"capacity_kwh": -5}}),
             )
-            self.assertNotEqual(p_bad_val.returncode, 0)
+            assert_rejected_result(self, p_bad_val, "GATE.plugin_capacity_nonpositive")
             self.assertIn("capacity_kwh must be > 0", p_bad_val.stderr + p_bad_val.stdout)
 
             # 3. Valid plugin entity kind succeeds and validates strictly
@@ -749,7 +767,7 @@ class TestHouseSoT(unittest.TestCase):
 
             # Re-initializing without --force fails cleanly
             p_dup = run_sot("init", target)
-            self.assertNotEqual(p_dup.returncode, 0)
+            assert_rejected_result(self, p_dup, "RULE.store_already_exists_pass_force_overwrite")
 
     def test_schema_json_plugin_introspection(self):
         p_main = run_sot("schema", "--json")
@@ -891,7 +909,7 @@ class TestHouseSoT(unittest.TestCase):
         self.assertIn("## Upstream", md.stdout)
         self.assertIn("permit-basis-v9", md.stdout)
         bad = run_sot("lineage", "no.such.subject")
-        self.assertNotEqual(bad.returncode, 0)
+        assert_rejected_result(self, bad, "RULE.lineage_unknown_subject")
         import sot
         self.assertTrue(callable(sot.lineage))
 
@@ -980,7 +998,7 @@ class TestHouseSoT(unittest.TestCase):
                 "--rationale", "duplicate create attempt",
                 "--expected-subject-version", "0",
             )
-            self.assertEqual(p_dup.returncode, 3)
+            assert_rejected_result(self, p_dup, "GATE.subject_conflict", expected_exit=3)
             err_dup = json.loads(p_dup.stderr)
             self.assertEqual(err_dup["error"], "subject_conflict")
             self.assertEqual(err_dup["subject"], "battery.bank_a")
@@ -1024,7 +1042,7 @@ class TestHouseSoT(unittest.TestCase):
                 "--rationale", "stale write",
                 "--expected-subject-version", "1",
             )
-            self.assertEqual(p_stale.returncode, 3)
+            assert_rejected_result(self, p_stale, "GATE.subject_conflict", expected_exit=3)
             self.assertEqual(json.loads(p_stale.stderr)["error"], "subject_conflict")
 
             # simulate with per-revision expected_version detects stale version and passes matching version
@@ -1034,7 +1052,7 @@ class TestHouseSoT(unittest.TestCase):
                 "revisions": [{"subject": "battery.bank_a", "expected_version": 1, "data": {"kwh": 80}}],
             })
             p_sim_bad = run_sot("--root", mg, "simulate", "--patch", bad_patch)
-            self.assertEqual(p_sim_bad.returncode, 3)
+            assert_rejected_result(self, p_sim_bad, "GATE.subject_conflict", expected_exit=3)
             self.assertEqual(json.loads(p_sim_bad.stderr)["error"], "subject_conflict")
 
             ok_patch = json.dumps({
@@ -1205,7 +1223,7 @@ class TestHouseSoT(unittest.TestCase):
                 d = json.load(fh)
             d["events"][0]["payload"]["data"]["notes"] = "evil"
             p_t = run_sot("--root", b, "import-delta", "--delta", json.dumps(d))
-            self.assertNotEqual(p_t.returncode, 0)
+            assert_rejected_result(self, p_t, "RULE.delta_verification_failed_log_unchanged")
             self.assertIn("hash mismatch", p_t.stderr)
             # Divergence fails closed with delta_conflict
             c = os.path.join(td, "c")
@@ -1214,7 +1232,7 @@ class TestHouseSoT(unittest.TestCase):
                           "--role", "architect", "--data", '{"notes": "fork"}', "--rationale", "fork")
             self.assertEqual(p_c.returncode, 0, p_c.stderr)
             p_div = run_sot("--root", c, "import-delta", "--delta", dpath)
-            self.assertEqual(p_div.returncode, 3)
+            assert_rejected_result(self, p_div, "GATE.delta_conflict", expected_exit=3)
             self.assertEqual(json.loads(p_div.stderr)["reason"], "diverged")
 
     def test_modular_split_and_archive_spanning_delta(self):
@@ -1296,8 +1314,8 @@ class TestHouseSoT(unittest.TestCase):
         self.assertTrue(json.loads(run_sot("context-pack", subj, "--budget", "1000").stdout)["truncation"]["truncated"])
         # Deterministic
         self.assertEqual(run_sot("context-pack", subj, "--budget", "1200").stdout, run_sot("context-pack", subj, "--budget", "1200").stdout)
-        self.assertNotEqual(run_sot("context-pack", subj, "--budget", "10").returncode, 0)
-        self.assertNotEqual(run_sot("context-pack", "nope.missing").returncode, 0)
+        assert_rejected_result(self, run_sot("context-pack", subj, "--budget", "10"), "RULE.context_pack_budget_must_tokens")
+        assert_rejected_result(self, run_sot("context-pack", "nope.missing"), "RULE.lineage_unknown_subject")
         # MCP resource template (no new tool)
         r = sot.handle_mcp_message({"jsonrpc": "2.0", "id": 1, "method": "resources/read",
                                     "params": {"uri": f"sot://context-pack/{subj}?budget=800"}})
@@ -1335,7 +1353,7 @@ class TestHouseSoT(unittest.TestCase):
             try:
                 prop(a, "remote one")
                 prop(a, "remote two")
-                self.assertEqual(run_sot("--root", a, "sync", "--push", ub).returncode, 2)  # no token -> 401
+                assert_rejected_result(self, run_sot("--root", a, "sync", "--push", ub), "RULE.sync_peer_returned_http", expected_exit=2)  # no token -> 401
                 dry = run_sot("--root", a, "sync", "--push", ub, "--token", "tok", "--dry-run")
                 self.assertEqual(dry.returncode, 0, dry.stderr)
                 self.assertEqual((json.loads(dry.stdout)["would_apply"], json.loads(dry.stdout)["applied"]), (2, 0))
@@ -1347,7 +1365,7 @@ class TestHouseSoT(unittest.TestCase):
                 again = json.loads(run_sot("--root", a, "sync", "--push", ub, "--token", "tok").stdout)
                 self.assertEqual(again["status"], "up_to_date")
                 # read-only peer refuses push
-                self.assertEqual(run_sot("--root", a, "sync", "--push", ur).returncode, 2)
+                assert_rejected_result(self, run_sot("--root", a, "sync", "--push", ur), "RULE.sync_push_peer_read_only", expected_exit=2)
                 # pull: c (behind) pulls from b
                 pl = run_sot("--root", c, "sync", "--pull", ub, "--token", "tok")
                 self.assertEqual(pl.returncode, 0, pl.stderr)
@@ -1360,12 +1378,12 @@ class TestHouseSoT(unittest.TestCase):
                 prop(a, "fork a")
                 prop(b, "fork b")
                 pd = run_sot("--root", a, "sync", "--pull", ub, "--token", "tok")
-                self.assertEqual(pd.returncode, 3)
+                assert_rejected_result(self, pd, "GATE.delta_conflict", expected_exit=3)
                 self.assertEqual(json.loads(pd.stderr)["reason"], "remote_missing_base")
                 fk = json.loads(pd.stderr)["fork"]
                 self.assertEqual((fk["fork_hash"], fk["local_ahead"], fk["remote_ahead"]), (head(c), 1, 1))
                 pu = run_sot("--root", a, "sync", "--push", ub, "--token", "tok")
-                self.assertEqual(pu.returncode, 3)
+                assert_rejected_result(self, pu, "GATE.delta_conflict", expected_exit=3)
                 self.assertEqual(json.loads(pu.stderr)["reason"], "remote_ahead_or_diverged")
                 self.assertEqual(json.loads(pu.stderr)["fork"]["fork_hash"], head(c))
                 # sync --watch: d (fresh clone) follows b over SSE; two pushes to b arrive as two pulls
@@ -1496,7 +1514,7 @@ class TestHouseSoT(unittest.TestCase):
             c.close()
             return out
 
-        with self.assertRaises(sot.SotError):
+        with assertRejected(self, "RULE.mcp_http_binding_non_loopback_address_requires"):
             make_http_server("0.0.0.0", 0)  # non-loopback without token refused
         orig = sot._core.ROOT
         with tempfile.TemporaryDirectory() as td:
@@ -1602,7 +1620,7 @@ class TestHouseSoT(unittest.TestCase):
             self.assertTrue(p2["since"]["subject_changed"])
             self.assertEqual(len(p2["events"]), 1)
             self.assertNotEqual(p2["truncation"]["subject_form"], "unchanged_stub")
-            self.assertEqual(run_sot("--root", mg, "context-pack", "system.microgrid", "--since", "evt-9999").returncode, 2)
+            assert_rejected_result(self, run_sot("--root", mg, "context-pack", "system.microgrid", "--since", "evt-9999"), "RULE.unknown_since_event_hash", expected_exit=2)
             try:
                 sot.set_root(mg)
                 from sot_pkg.mcp_server import _list_mcp_resource_templates
@@ -1654,7 +1672,7 @@ class TestHouseSoT(unittest.TestCase):
             head = json.loads(run_sot("--root", mg, "discover", "--json").stdout)["head_event"]
             imp2 = json.loads(run_sot("--root", mg, "lineage", "system.microgrid", "--since", head).stdout)["impact"]
             self.assertEqual((imp2["impacted"], imp2["events_scanned"]), (False, 0))
-            self.assertNotEqual(run_sot("--root", mg, "lineage", "system.microgrid", "--since", "evt-9999").returncode, 0)
+            assert_rejected_result(self, run_sot("--root", mg, "lineage", "system.microgrid", "--since", "evt-9999"), "RULE.unknown_since_event_hash")
 
     def test_respect_leases_enforcement_and_subject_lease_template(self):
         from sot_pkg.mcp_server import _lease_notifications, _list_mcp_resource_templates
@@ -1671,7 +1689,7 @@ class TestHouseSoT(unittest.TestCase):
             self.assertEqual(p_adv.returncode, 0, p_adv.stderr)
             # Opt-in enforcement fails closed for agent-b
             p_blk = run_sot(*(base + ["--actor", "agent-b", "--respect-leases"]))
-            self.assertEqual(p_blk.returncode, 3)
+            assert_rejected_result(self, p_blk, "GATE.lease_conflict", expected_exit=3)
             err = json.loads(p_blk.stderr)
             self.assertEqual(err["error"], "lease_conflict")
             self.assertEqual(err["holder"], "agent-a")
@@ -1681,12 +1699,12 @@ class TestHouseSoT(unittest.TestCase):
             # Env var opt-in works too
             env = dict(os.environ, SOT_RESPECT_LEASES="1")
             p_env = subprocess.run(SOT + base + ["--actor", "agent-b"], cwd=ROOT, capture_output=True, text=True, env=env)
-            self.assertEqual(p_env.returncode, 3)
+            assert_rejected_result(self, p_env, "GATE.lease_conflict", expected_exit=3)
             # simulate patch.respect_leases fails closed on a written subject
             patch = json.dumps({"role": "architect", "actor": "agent-b", "rationale": "sim lease", "respect_leases": True,
                                 "revisions": [{"subject": "site.remote_outpost", "data": {"notes": "y"}}]})
             p_sim = run_sot("--root", mg, "simulate", "--patch", patch)
-            self.assertEqual(p_sim.returncode, 3, p_sim.stdout + p_sim.stderr)
+            assert_rejected_result(self, p_sim, "GATE.lease_conflict", expected_exit=3)
             self.assertEqual(json.loads(p_sim.stderr)["error"], "lease_conflict")
             # MCP sot://leases/{subject} template + read
             self.assertIn("sot://leases/{subject}", [t["uriTemplate"] for t in _list_mcp_resource_templates()])
@@ -1727,7 +1745,7 @@ class TestHouseSoT(unittest.TestCase):
             self.assertEqual(out["lease_diagnostics"]["conflicts"][0]["subject"], bid)
             # Opt-in enforcement fails closed before any calc runs
             p_blk = run_sot(*(base + ["--actor", "agent-b", "--respect-leases"]))
-            self.assertEqual(p_blk.returncode, 3, p_blk.stdout + p_blk.stderr)
+            assert_rejected_result(self, p_blk, "GATE.lease_conflict", expected_exit=3)
             err = json.loads(p_blk.stderr)
             self.assertEqual(err["error"], "lease_conflict")
             self.assertEqual(err["holder"], "agent-a")
@@ -1740,7 +1758,7 @@ class TestHouseSoT(unittest.TestCase):
             # Env var opt-in
             env = dict(os.environ, SOT_RESPECT_LEASES="1")
             p_env = subprocess.run(SOT + base + ["--actor", "agent-b"], cwd=ROOT, capture_output=True, text=True, env=env)
-            self.assertEqual(p_env.returncode, 3)
+            assert_rejected_result(self, p_env, "GATE.lease_conflict", expected_exit=3)
             # simulate dry-run surfaces the lease holder without enforcing
             run_sot("--root", mg, "lease", "--subject", "site.remote_outpost", "--role", "architect",
                     "--actor", "agent-a", "--ttl", "120", "--json")
@@ -1759,6 +1777,8 @@ class TestHouseSoT(unittest.TestCase):
             import sot
             self.assertTrue(callable(sot.lease_conflicts))
             self.assertTrue(callable(sot.lease_diagnostics))
+            # Positive control in the same store.
+            assert_legitimate_write(self, mg, actor="control-architect", role="architect")
 
     def test_advisory_subject_leases_cli_and_mcp(self):
         with tempfile.TemporaryDirectory() as td:
@@ -1805,7 +1825,7 @@ class TestHouseSoT(unittest.TestCase):
                 "--actor", "agent-b",
                 "--json",
             )
-            self.assertEqual(p_conf.returncode, 3)
+            assert_rejected_result(self, p_conf, "GATE.lease_conflict", expected_exit=3)
             self.assertEqual(json.loads(p_conf.stderr)["error"], "lease_conflict")
 
             # discover --json now surfaces active_leases
@@ -1829,7 +1849,7 @@ class TestHouseSoT(unittest.TestCase):
 
             # Release by wrong actor fails with exit 3; release by holder succeeds
             p_rel_bad = run_sot("--root", mg, "release", "--subject", "system.microgrid", "--actor", "agent-a", "--json")
-            self.assertEqual(p_rel_bad.returncode, 3)
+            assert_rejected_result(self, p_rel_bad, "GATE.lease_conflict", expected_exit=3)
             p_rel_ok = run_sot("--root", mg, "release", "--subject", "system.microgrid", "--actor", "agent-b", "--json")
             self.assertEqual(p_rel_ok.returncode, 0, p_rel_ok.stderr)
             self.assertTrue(json.loads(p_rel_ok.stdout)["released"])
@@ -1883,6 +1903,8 @@ class TestHouseSoT(unittest.TestCase):
             self.assertEqual(lease_res["count"], 1)
             self.assertEqual(lease_res["leases"][0]["holder"], "mcp-agent")
             self.assertGreaterEqual(sum(1 for n in notifs if n["params"]["uri"] == "sot://leases"), 2)
+            # Positive control in the same store.
+            assert_legitimate_write(self, mg, actor="control-architect", role="architect")
 
     def test_simulate_commit_disjoint_subject_auto_rebase(self):
         import sot
@@ -2001,7 +2023,7 @@ class TestHouseSoT(unittest.TestCase):
                             "inherit_bindings": True,
                         },
                     }
-                    with self.assertRaises(sot.SubjectConflictError):
+                    with assertRejected(self, "GATE.subject_conflict", exc_type=sot.SubjectConflictError):
                         sot.run_simulate(patch2, commit=True)
                 finally:
                     calcs_dag._run_level_parallel = orig_run
@@ -2062,7 +2084,7 @@ class TestHouseSoT(unittest.TestCase):
                     ti.size = len(data)
                     tout.addfile(ti, io.BytesIO(data))
             p_bad = run_sot("import-bundle", "--bundle", tampered, "--verify-only", "--json")
-            self.assertNotEqual(p_bad.returncode, 0)
+            assert_rejected_result(self, p_bad, "RULE.bundle_integrity_failure_hash_byte_length_mismatch")
             self.assertIn("integrity failure", p_bad.stderr)
 
             # Path traversal rejection
@@ -2072,7 +2094,7 @@ class TestHouseSoT(unittest.TestCase):
                 ti.size = 4
                 tout.addfile(ti, io.BytesIO(b"evil"))
             p_evil = run_sot("import-bundle", "--bundle", evil, "--verify-only", "--json")
-            self.assertNotEqual(p_evil.returncode, 0)
+            assert_rejected_result(self, p_evil, "RULE.path_traversal_bundle_member")
             self.assertIn("traversal", p_evil.stderr)
 
 
@@ -2103,7 +2125,7 @@ class TestHouseSoT(unittest.TestCase):
             }],
         }
         p_bad = run_sot("simulate", "--patch", json.dumps(bad_patch))
-        self.assertNotEqual(p_bad.returncode, 0)
+        assert_rejected_result(self, p_bad, "GATE.declarative_invariant_violation")
         res_bad = json.loads(p_bad.stdout)
         self.assertFalse(res_bad["ok"])
         self.assertTrue(
@@ -2154,7 +2176,7 @@ class TestHouseSoT(unittest.TestCase):
                     "revisions": [{"subject": "system.tank", "data": {"operating_pressure_bar": 60}}],
                 }),
             )
-            self.assertNotEqual(sim_fail.returncode, 0)
+            assert_rejected_result(self, sim_fail, "GATE.declarative_invariant_violation")
             sdoc = json.loads(sim_fail.stdout)
             self.assertTrue(any("tank.max_pressure_gte_operating" in e for e in sdoc["validation_errors"]))
 
@@ -2292,7 +2314,7 @@ class TestHouseSoT(unittest.TestCase):
                         },
                     },
                 })
-                self.assertTrue(resp_err["result"]["isError"])
+                assert_rejected_result(self, resp_err["result"], "RULE.already_exists_use_type_entity_revised")
                 err_doc = json.loads(resp_err["result"]["content"][0]["text"])
                 self.assertFalse(err_doc["ok"])
                 self.assertEqual(err_doc["tool"], "propose")
@@ -2323,7 +2345,7 @@ class TestHouseSoT(unittest.TestCase):
                 "--role", "admin", "--kind", "system", "--title", "Power Bus",
                 "--rationale", "Missing evidence", "--data", json.dumps({"v": 28}), "--strict",
             )
-            self.assertNotEqual(p_strict.returncode, 0)
+            assert_rejected_result(self, p_strict, "RULE.propose_strict_requires_least_one_evidence_entry")
             self.assertIn("evidence", p_strict.stderr)
 
             # CLI propose --data preserves --title and wraps payload.data; --data + --payload together rejected
@@ -2331,7 +2353,7 @@ class TestHouseSoT(unittest.TestCase):
                 "--root", dst, "propose", "--type", "entity.created", "--subject", "system.bus",
                 "--role", "admin", "--rationale", "Conflict", "--data", "{}", "--payload", "{}",
             )
-            self.assertNotEqual(p_both.returncode, 0)
+            assert_rejected_result(self, p_both, "RULE.pass_either_data_payload_not_both")
 
             p_bus = run_sot(
                 "--root", dst, "propose", "--type", "entity.created", "--subject", "system.bus",
@@ -2387,7 +2409,7 @@ class TestHouseSoT(unittest.TestCase):
             self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
             self.assertTrue(json.loads(p.stdout)["committed"])
             p = run_sot("--root", d, "simulate", "--patch", json.dumps({"role": "homeowner", "rationale": "x"}))
-            self.assertNotEqual(p.returncode, 0)
+            assert_rejected_result(self, p, "RULE.unknown_role_store_known_roles")
             self.assertIn("unknown role", p.stderr)
             self.assertEqual(run_sot("--root", d, "validate", "--strict").returncode, 0)
             # P2: lineage sees ref + issue-affects edges on a fresh init store; --since errors carry no export-delta prefix
@@ -2395,7 +2417,7 @@ class TestHouseSoT(unittest.TestCase):
             rels = {e["rel"] for e in g["edges"]}
             self.assertTrue({"ref", "affects"} <= rels, rels)
             p = run_sot("--root", d, "lineage", "system.fermenter", "--since", "bogus")
-            self.assertNotEqual(p.returncode, 0)
+            assert_rejected_result(self, p, "RULE.unknown_since_event_hash")
             self.assertNotIn("export-delta", p.stderr)
             # P2: CLI context-pack is compact JSON within its byte budget
             out = run_sot("--root", d, "context-pack", "system.fermenter", "--budget", "300").stdout.strip()
@@ -2487,7 +2509,7 @@ class TestHouseSoT(unittest.TestCase):
                 "--kind", "system", "--title", "Avionics",
                 "--rationale", "should reject", "--data", "{}",
             )
-            self.assertNotEqual(p_bad.returncode, 0)
+            assert_rejected_result(self, p_bad, "RULE.unknown_role_known_roles")
             self.assertIn("unknown role 'architect'", p_bad.stderr)
             self.assertIn("admin", p_bad.stderr)
 
@@ -2576,7 +2598,7 @@ class TestHouseSoT(unittest.TestCase):
             bad = run_sot("--root", d, "propose", "--type", "entity.created", "--subject", "system.x",
                           "--role", "external_auditor", "--kind", "system", "--title", "X",
                           "--rationale", "observer cannot propose", "--evidence", "note:x", "--data", "{}")
-            self.assertNotEqual(bad.returncode, 0)
+            assert_rejected_result(self, bad, "RULE.role_not_permitted")
             req = {"applies_to": ["system.gnc"],
                    "parameters": {"mass_kg": {"direction": "max", "unit": "kg", "description": "Max mass"}},
                    "layers": [{"layer": "faa_reg", "status": "Preliminary", "source": "14 CFR",
@@ -2619,7 +2641,7 @@ class TestHouseSoT(unittest.TestCase):
             bad = run_sot("--root", d, "propose", "--type", "issue.raised", "--subject", "issue.ghost", "--role", "admin",
                           "--rationale", "ghost", "--evidence", "note:g",
                           "--payload", json.dumps({"summary": "ghost", "severity": "warning", "affects": ["system.nope"]}))
-            self.assertNotEqual(bad.returncode, 0)
+            assert_rejected_result(self, bad, "RULE.issue_affects_unknown_target")
             self.assertIn("affects unknown target system.nope", bad.stderr + bad.stdout)
             good = run_sot("--root", d, "propose", "--type", "issue.raised", "--subject", "issue.real", "--role", "admin",
                            "--rationale", "real", "--evidence", "note:g",

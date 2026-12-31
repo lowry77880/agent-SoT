@@ -29,6 +29,11 @@ REMOVAL_POLICY = {
 }
 
 
+import os as _rh_os, sys as _rh_sys
+if _rh_os.path.dirname(_rh_os.path.abspath(__file__)) not in _rh_sys.path:
+    _rh_sys.path.insert(0, _rh_os.path.dirname(_rh_os.path.abspath(__file__)))
+from rejection_helpers import assertRejected, assert_rejected_result, assert_legitimate_write  # noqa: E402
+
 def registered_events(root=ROOT):
     found = {event for event, _scope in authority.AUTHORITY_TABLE}
     found.update(authority.SCHEMA_EVENT_TYPES)
@@ -210,8 +215,8 @@ class TestSlice2PolicyBatchAndEvidence(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         return r
 
-    def rejected(self, r, text=None):
-        self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
+    def rejected(self, r, text=None, *, code):
+        assert_rejected_result(self, r, code)
         if text:
             self.assertIn(text, r.stdout + r.stderr)
         return r
@@ -247,21 +252,21 @@ class TestSlice2PolicyBatchAndEvidence(unittest.TestCase):
         before = self.log()
 
         self.rejected(self.cli("pid", "remove", "equipment.a", "--unlink-connections",
-                               "--reason", "De-scoped", who="agent"), "explicitly denied 'remove'")
+                               "--reason", "De-scoped", who="agent"), "explicitly denied 'remove'", code="INV-17.token_bound_human_required")
         self.rejected(self.batch([
             {"op": "add", "id": "equipment.new", "kind": "equipment", "tag": "NEW-1"},
             {"op": "remove", "id": "valve.x"},
-        ], who="agent"), "explicitly denied 'remove'")
+        ], who="agent"), "explicitly denied 'remove'", code="INV-17.token_bound_human_required")
         self.rejected(self.cli("pid", "remove", "valve.x", "--role", "admin", "--actor", "alice"),
-                      "token_bound_human_required")
-        self.rejected(self.cli("pid", "remove", "valve.x", "--role", "admin", "--actor", "admin-bot", who="admin-agent"), "token_bound_human_required")
+                      "token_bound_human_required", code="INV-17.token_bound_human_required")
+        self.rejected(self.cli("pid", "remove", "valve.x", "--role", "admin", "--actor", "admin-bot", who="admin-agent"), "token_bound_human_required", code="INV-17.token_bound_human_required")
         self.rejected(self.batch([{"op": "remove", "id": "valve.x", "role": "admin", "actor": "alice"}],
-                                 who="agent"), "identity_binding")
+                                 who="agent"), "identity_binding", code="FR-22.identity_binding")
         self.rejected(self.cli("pid", "edit", "valve.x", "--data", '{"deleted": true}', who="agent"),
-                      "explicitly denied 'remove'")
+                      "explicitly denied 'remove'", code="INV-17.token_bound_human_required")
         self.rejected(self.cli("propose", "--type", "pid.removed", "--subject", "valve.x",
                                "--role", "contributor", "--actor", "pid-bot", "--rationale", "direct write",
-                               "--payload", "{}", who="agent"), "explicitly denied 'remove'")
+                               "--payload", "{}", who="agent"), "explicitly denied 'remove'", code="INV-17.token_bound_human_required")
         self.assertEqual(self.log(), before)
 
         self.ok(self.cli("pid", "remove", "equipment.a", "--unlink-connections",
@@ -299,14 +304,14 @@ class TestSlice2PolicyBatchAndEvidence(unittest.TestCase):
             {"op": "add", "id": "equipment.d", "kind": "equipment", "tag": "D-1"},
             {"op": "connect", "conn_id": "conn.bc", "connection_type": "process",
              "from_object": "equipment.b", "to_object": "equipment.c"},
-        ], who="agent"), "explicitly denied 'connect'")
+        ], who="agent"), "explicitly denied 'connect'", code="RULE.role_explicitly_denied")
         self.rejected(self.batch([{"op": "layout_set", "sheet_id": "PID-001",
                                    "objects": {"equipment.a": {"x": 10, "y": 10}}}], who="agent"),
-                      "explicitly denied 'layout'")
+                      "explicitly denied 'layout'", code="RULE.role_explicitly_denied")
         self.rejected(self.cli("baseline", "milestone", "IFC", "--role", "contributor",
-                               "--rationale", "Issue", who="agent"), "explicitly denied 'milestone.labeled'")
+                               "--rationale", "Issue", who="agent"), "explicitly denied 'milestone.labeled'", code="RULE.role_explicitly_denied")
         self.rejected(self.cli("view", "mark-viewed", "PID-001", "--actor", "pid-bot", who="agent"),
-                      "explicitly denied 'view.accessed'")
+                      "explicitly denied 'view.accessed'", code="RULE.role_explicitly_denied")
         self.assertFalse((self.store / "view_access.jsonl").exists())
         self.ok(self.cli("view", "mark-viewed", "PID-001", "--actor", "alice", who="owner"))
 
@@ -317,7 +322,7 @@ class TestSlice2PolicyBatchAndEvidence(unittest.TestCase):
             self.rejected(self.cli("propose", "--type", "entity.created", "--subject", f"{kind}.toy",
                                    "--role", "contributor", "--actor", "pid-bot", "--rationale", "toy",
                                    "--payload", json.dumps({"kind": kind, "title": "Toy", "data": data}),
-                                   who="agent"), f"explicitly denied '{action}'")
+                                   who="agent"), f"explicitly denied '{action}'", code="RULE.role_explicitly_denied")
         self.assertEqual(self.log(), before)
 
         m["authority_policy"] = {"mode": "enforce", "rules": [
@@ -326,15 +331,19 @@ class TestSlice2PolicyBatchAndEvidence(unittest.TestCase):
         ]}
         mpath.write_text(json.dumps(m))
         self.rejected(self.batch([{"op": "add", "id": "equipment.d", "kind": "equipment", "tag": "D-1"}],
-                                 who="agent"), "explicitly denied 'pid.batch'")
+                                 who="agent"), "explicitly denied 'pid.batch'", code="RULE.role_explicitly_denied")
         self.assertEqual(self.log(), before)
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.principals, "tok-owner", "alice")
 
     def test_invalid_principal_policy_rule_is_rejected(self):
         before = self.log()
         self.rejected(self.set_policy({"mode": "enforce", "rules": [
             {"role": "*", "effect": "require", "actions": ["remove"], "principal": "anyone"}]}),
-            "principal constraint")
+            "principal constraint", code="RULE.policy_rule_principal_constraint_requires_principal_token_bound_human")
         self.assertEqual(self.log(), before)
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.principals, "tok-owner", "alice")
 
     def test_related_removals_succeed_in_either_order(self):
         orders = [
@@ -384,16 +393,18 @@ class TestSlice2PolicyBatchAndEvidence(unittest.TestCase):
         self.rejected(self.batch([
             {"op": "add", "id": "equipment.d", "kind": "equipment", "tag": "D-1"},
             {"op": "remove", "id": "equipment.c"},
-        ]), "INV-05.object_in_use")
+        ]), "INV-05.object_in_use", code="INV-05.object_in_use")
         self.rejected(self.batch([
             {"op": "remove", "id": "equipment.a"},
             {"op": "remove", "id": "valve.x"},
-        ]), "connections=")
+        ]), "connections=", code="INV-05.object_in_use")
         self.rejected(self.batch([
             {"op": "remove", "id": "valve.x"},
             {"op": "layout_set", "sheet_id": "PID-001", "objects": {"valve.x": {"x": 10, "y": 10}}},
-        ]), "INV-05.dangling_layout_object")
+        ]), "INV-05.dangling_layout_object", code="INV-05.dangling_layout_object")
         self.assertEqual(self.log(), before)
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.principals, "tok-owner", "alice")
 
     def test_batch_accepts_references_created_later_in_same_batch(self):
         self.ok(self.batch([
@@ -447,10 +458,22 @@ class TestSlice2PolicyBatchAndEvidence(unittest.TestCase):
 
     def test_policy_update_rejects_invalid_evidence(self):
         before = self.log()
-        for bad in ("", "document:", "{bad json", json.dumps({"kind": "document"}), '["text"]'):
+        broken = self.set_policy(REMOVAL_POLICY, "{bad json")
+        self.assertEqual(broken.returncode, 6, broken.stdout + broken.stderr)
+        self.assertEqual(json.loads(broken.stderr)["error_class"], "infrastructure")
+        self.assertEqual(json.loads(broken.stderr)["rule_code"], "INFRA.parse_error")
+        expected_code = {
+            "": "RULE.policy_evidence_must_not_empty",
+            "document:": "RULE.policy_evidence_requires_reference_after",
+            json.dumps({"kind": "document"}): "RULE.policy_evidence_object_requires_non_empty_string",
+            '["text"]': "RULE.policy_evidence_json_array_must_contain_evidence",
+        }
+        for bad in expected_code:
             with self.subTest(evidence=bad):
-                self.rejected(self.set_policy(REMOVAL_POLICY, bad))
+                self.rejected(self.set_policy(REMOVAL_POLICY, bad), code=expected_code[bad])
         self.assertEqual(self.log(), before)
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.principals, "tok-owner", "alice")
 
 
 if __name__ == "__main__":

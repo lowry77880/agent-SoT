@@ -12,6 +12,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SOT = str(ROOT / "sot.py")
 
 
+import os as _rh_os, sys as _rh_sys
+if _rh_os.path.dirname(_rh_os.path.abspath(__file__)) not in _rh_sys.path:
+    _rh_sys.path.insert(0, _rh_os.path.dirname(_rh_os.path.abspath(__file__)))
+from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def run_cli(store, *args, env=None):
     merged_env = dict(os.environ)
     if env:
@@ -72,7 +77,7 @@ class TestV2Beta2GovernanceAndContracts(unittest.TestCase):
             "--role", "reviewer", "--status", "Verified", "--rationale", "Sneaky setpoint change",
             "--data", json.dumps({"setpoint": {"v": 999, "unit": "barg"}}),
         )
-        self.assertEqual(r_bypass.returncode, 2, r_bypass.stdout + r_bypass.stderr)
+        assert_rejected_result(self, r_bypass, "FR-22.human_principal_required", expected_exit=2)
         out = r_bypass.stdout + r_bypass.stderr
         self.assertIn("FR-22.human_principal_required", out)
         self.assertIn("triggered by data.governance_tier='safety_critical'", out)
@@ -85,7 +90,7 @@ class TestV2Beta2GovernanceAndContracts(unittest.TestCase):
             "propose", "--type", "status.changed", "--subject", "spec.hipps_setpoint",
             "--role", "reviewer", "--status", "Preliminary", "--rationale", "Try demote first",
         )
-        self.assertEqual(r_demote.returncode, 2, r_demote.stdout + r_demote.stderr)
+        assert_rejected_result(self, r_demote, "FR-22.human_principal_required", expected_exit=2)
         self.assertIn("FR-22.human_principal_required", r_demote.stdout + r_demote.stderr)
 
         # Positive control: token-bound human can legitimately revise with rationale
@@ -122,7 +127,7 @@ class TestV2Beta2GovernanceAndContracts(unittest.TestCase):
             "--role", "contributor", "--rationale", "Sneaky TRV resize",
             "--data", json.dumps({"size_in": 4}),
         )
-        self.assertEqual(r_bypass.returncode, 2, r_bypass.stdout + r_bypass.stderr)
+        assert_rejected_result(self, r_bypass, "FR-25.hold_blocks_write", expected_exit=2)
         self.assertIn("FR-25.hold_blocks_write", r_bypass.stdout + r_bypass.stderr)
         audit = read_audit(self.store)
         self.assertTrue(any(rec.get("rule") == "FR-25.hold_blocks_write" and rec.get("subject") == "equip.thermal_relief" for rec in audit))
@@ -147,11 +152,11 @@ class TestV2Beta2GovernanceAndContracts(unittest.TestCase):
             self.store, "maturity", "set", "equip.thermal_relief", "--level", "feed_complete_hazop",
             "--gate", "HAZOP", "--role", "reviewer", "--evidence", "document:K12.pdf#p53",
         )
-        self.assertEqual(r_mat.returncode, 2, r_mat.stdout + r_mat.stderr)
+        assert_rejected_result(self, r_mat, "FR-25.hold_blocks_write", expected_exit=2)
         r_al = run_cli(
             self.store, "alias", "add", "equip.thermal_relief", "TRV-13", "--role", "contributor",
         )
-        self.assertEqual(r_al.returncode, 2, r_al.stdout + r_al.stderr)
+        assert_rejected_result(self, r_al, "FR-25.hold_blocks_write", expected_exit=2)
 
         # Positive control: after authorized reviewer closes hold, governed data write succeeds
         r_close = run_cli(
@@ -187,15 +192,15 @@ class TestV2Beta2GovernanceAndContracts(unittest.TestCase):
             "--role", "contributor", "--rationale", "Drop controlled target",
             "--data", json.dumps({"controlled_targets": ["spec.other"]}),
         )
-        self.assertEqual(r_3d.returncode, 2, r_3d.stdout + r_3d.stderr)
+        assert_rejected_result(self, r_3d, "FR-22.human_principal_required", expected_exit=2)
         self.assertIn("FR-08.dual_party_approval_required", r_3d.stdout + r_3d.stderr)
         self.assertTrue(any(rec.get("rule") == "FR-08.dual_party_approval_required" and rec.get("subject") == "if.tp13" for rec in read_audit(self.store)))
 
         # Beta.5 (Round 4 Finding #5): maturity set on interface-controlled target requires dual-party approval
-        self.assertEqual(run_cli(
+        assert_rejected_result(self, run_cli(
             self.store, "maturity", "set", "spec.tp13_export", "--level", "feed_complete_hazop",
             "--role", "reviewer", "--evidence", "document:K02.pdf#p18",
-        ).returncode, 2)
+        ), "FR-08.dual_party_approval_required", expected_exit=2)
 
         # 3e positive control: both CPL & NGC approve spec.tp13_export (bound to current version + payload hash)
         patch_30 = {"temp_c": 30}
@@ -223,7 +228,7 @@ class TestV2Beta2GovernanceAndContracts(unittest.TestCase):
             "--role", "contributor", "--rationale", "Wrong payload",
             "--data", json.dumps({"temp_c": 99}),
         )
-        self.assertEqual(r_mismatch.returncode, 2, r_mismatch.stdout + r_mismatch.stderr)
+        assert_rejected_result(self, r_mismatch, "FR-08.approval_payload_mismatch", expected_exit=2)
         self.assertIn("FR-08.approval_payload_mismatch", r_mismatch.stdout + r_mismatch.stderr)
 
         # Matching payload succeeds (3e control)
@@ -240,7 +245,7 @@ class TestV2Beta2GovernanceAndContracts(unittest.TestCase):
             "--role", "contributor", "--rationale", "Unilateral reuse of old approval",
             "--data", json.dumps({"temp_c": 99}),
         )
-        self.assertEqual(r_3f.returncode, 2, r_3f.stdout + r_3f.stderr)
+        assert_rejected_result(self, r_3f, "FR-08.dual_party_approval_required", expected_exit=2)
         self.assertIn("FR-08.dual_party_approval_required", r_3f.stdout + r_3f.stderr)
         self.assertTrue(any(rec.get("rule") == "FR-08.dual_party_approval_required" and rec.get("subject") == "spec.tp13_export" for rec in read_audit(self.store)))
 
@@ -338,7 +343,7 @@ class TestV2Beta2GovernanceAndContracts(unittest.TestCase):
         self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
         self.assertIn("idempotent_replay", r2.stdout)
         r3 = run_cli(self.store, "policy", "update", "--policy", json.dumps({"mode": "off", "tiers": []}), "--role", "admin", "--rationale", "Different", "--tx-id", "tx-pol-1")
-        self.assertEqual(r3.returncode, 3, r3.stdout + r3.stderr)
+        assert_rejected_result(self, r3, "GATE.idempotency_conflict", expected_exit=3)
         self.assertIn("idempotency_conflict", r3.stdout + r3.stderr)
 
         # Alias collision -> explicit ambiguous: true + candidates
@@ -355,7 +360,7 @@ class TestV2Beta2GovernanceAndContracts(unittest.TestCase):
         self.assertTrue(res_j["ambiguous"])
         self.assertEqual(res_j["candidates"], ["station.barmston", "station.camblesforth"])
         r_rd = run_cli(self.store, "read", "TP-99")
-        self.assertEqual(r_rd.returncode, 2)
+        assert_rejected_result(self, r_rd, "RULE.ambiguous_target_matches", expected_exit=2)
         self.assertIn("ambiguous target", r_rd.stdout + r_rd.stderr)
 
         # Viewer contract: --json on all list/read commands + artifact-coverage list + null coverage_ratio

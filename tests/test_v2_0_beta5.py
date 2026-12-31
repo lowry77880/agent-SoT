@@ -11,6 +11,13 @@ ROOT = Path(__file__).resolve().parent.parent
 SOT = str(ROOT / "sot.py")
 
 
+try:  # noqa: E402
+    from tests.rejection_helpers import assertRejected, assert_rejected_result, assert_legitimate_write
+except ModuleNotFoundError as _test_import_error:
+    if _test_import_error.name not in ('tests', 'tests.rejection_helpers'):
+        raise
+    from rejection_helpers import assertRejected, assert_rejected_result, assert_legitimate_write  # noqa: E402
+
 def run_cli(store_dir, *args, principals_file=None, token=None, stdin_text=None):
     cmd = [sys.executable, SOT, "--root", str(store_dir)]
     if principals_file:
@@ -40,12 +47,22 @@ class TestAuthorityTableClosedVocabAndDifferential(unittest.TestCase):
         ):
             bad_rule = dict(base_rule)
             bad_rule[field] = bad_val
-            with self.assertRaises(ValueError, msg=f"Field {field}={bad_val!r} did not fail closed"):
+            expected_codes = {
+                "principal": "RULE.authority_table_unknown_principal",
+                "approvals": "RULE.authority_table_unknown_approvals",
+                "holds": "RULE.authority_table_unknown_holds",
+                "conflicts": "RULE.authority_table_unknown_conflicts",
+                "status_gate": "RULE.authority_table_unknown_status_gate",
+                "creation_rule": "RULE.authority_table_unknown_creation_rule",
+                "tier_protection": "RULE.authority_table_tier_protection_must_bool",
+                "governed_store_only": "RULE.authority_table_governed_store_only_must_bool",
+            }
+            with assertRejected(self, expected_codes[field], exc_type=ValueError, msg=f"Field {field}={bad_val!r} did not fail closed"):
                 auth._validate_authority_table({("policy.updated", "store"): bad_rule})
 
         # Unknown extra field also fails closed
         extra_rule = dict(base_rule, unknown_field=True)
-        with self.assertRaises(ValueError):
+        with assertRejected(self, "RULE.authority_table_invalid_fields", exc_type=ValueError):
             auth._validate_authority_table({("policy.updated", "store"): extra_rule})
 
     def test_differential_table_vs_commit_gate_matrix(self):
@@ -169,11 +186,11 @@ class TestRedTeamRound4Regressions(unittest.TestCase):
             },
         }]
         r1 = run_cli(self.store, "append", "-", stdin_text=json.dumps(cp_ev))
-        self.assertNotEqual(r1.returncode, 0, "Unauthenticated checkpoint.sealed via append succeeded!")
+        assert_rejected_result(self, r1, "FR-22.authority_role_denied")
 
         cp_ev[0]["actor"] = "agent.worker"
         r2 = run_cli(self.store, "append", "-", principals_file=self.pfile, token="tok-agent-active", stdin_text=json.dumps(cp_ev))
-        self.assertNotEqual(r2.returncode, 0, "Contributor agent checkpoint.sealed via append succeeded!")
+        assert_rejected_result(self, r2, "FR-22.authority_role_denied")
 
         # Agent reviewer appending a rotated checkpoint (archive_segment) also fails closed
         cp_rot = copy.deepcopy(cp_ev)
@@ -181,7 +198,9 @@ class TestRedTeamRound4Regressions(unittest.TestCase):
         cp_rot[0]["role"] = "reviewer"
         cp_rot[0]["payload"]["archive_segment"] = "events/archive/segment-0001-0014.jsonl"
         r3 = run_cli(self.store, "append", "-", principals_file=self.pfile, token="tok-agent-reviewer", stdin_text=json.dumps(cp_rot))
-        self.assertNotEqual(r3.returncode, 0, "Agent reviewer rotated checkpoint.sealed via append succeeded!")
+        assert_rejected_result(self, r3, "FR-22.human_principal_required")
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.pfile)
 
     def test_r4_f2a_and_f2b_irreversible_governed_mode_and_tag_tier_protection(self):
         """Finding 2a & 2b (HIGH): governed mode is hash-chained & irreversible; tag-based safety tiers cannot be stripped."""
@@ -213,7 +232,7 @@ class TestRedTeamRound4Regressions(unittest.TestCase):
             "timestamp": "2026-12-30T15:10:02-06:00", "rationale": "forged", "evidence": [], "parents": [],
             "input_set": None, "status": "Verified", "payload": {"decision": "approved"},
         }]))
-        self.assertNotEqual(r_unauth.returncode, 0, "Unauthenticated approval on policy.authority succeeded on policy-governed store!")
+        assert_rejected_result(self, r_unauth, "FR-22.human_principal_required")
 
         # 2b: Agent cannot strip tags=["safety_critical"] on Preliminary entity
         r_strip = run_cli(fresh, "append", "-", principals_file=self.pfile, token="tok-agent-active", stdin_text=json.dumps([{
@@ -221,7 +240,7 @@ class TestRedTeamRound4Regressions(unittest.TestCase):
             "timestamp": "2026-12-30T15:10:03-06:00", "rationale": "strip tag", "evidence": [], "parents": [],
             "input_set": None, "status": "Preliminary", "payload": {"tags": [], "data": {"setpoint": 999}},
         }]))
-        self.assertNotEqual(r_strip.returncode, 0, "Agent stripped safety_critical tag on Preliminary entity!")
+        assert_rejected_result(self, r_strip, "FR-22.human_principal_required")
         self.assertIn("FR-22.human_principal_required", r_strip.stderr)
 
     def test_r4_f3_policy_updated_cr_sod_requires_target_and_authentic_approval(self):
@@ -250,7 +269,7 @@ class TestRedTeamRound4Regressions(unittest.TestCase):
             "input_set": None, "status": "Verified",
             "payload": {"change_request_ref": "cr.dummy_sod", "policy": {"mode": "off", "policy_admins": ["admin"], "separation_of_duties": False}},
         }]))
-        self.assertNotEqual(r_byp.returncode, 0, "policy.updated SoD bypassed via unrelated CR!")
+        assert_rejected_result(self, r_byp, "RULE.change_request_must_target_found_targets")
 
         # CR targeting policy.authority WITHOUT authentic distinct human admin approval also fails
         r_cr2 = run_cli(self.store, "append", "-", principals_file=self.pfile, token="tok-human-admin", stdin_text=json.dumps([{
@@ -266,7 +285,7 @@ class TestRedTeamRound4Regressions(unittest.TestCase):
             "input_set": None, "status": "Verified",
             "payload": {"change_request_ref": "cr.pol_no_app", "policy": {"mode": "off", "policy_admins": ["admin"], "separation_of_duties": False}},
         }]))
-        self.assertNotEqual(r_byp2.returncode, 0, "policy.updated SoD bypassed via unapproved CR targeting policy.authority!")
+        assert_rejected_result(self, r_byp2, "RULE.change_request_requires_authentic_token_bound_human")
 
     def test_r4_f4_rejected_alternative_verified_create_and_approval_require_human(self):
         """Finding 4 (MEDIUM): agent cannot create Verified rejected_alternative or approve rejected_alternative."""
@@ -279,7 +298,7 @@ class TestRedTeamRound4Regressions(unittest.TestCase):
                 "reason": "Too expensive", "evidence_refs": ["doc.1"], "reopen_conditions": ["cost drops"],
             }},
         }]))
-        self.assertNotEqual(r_mk.returncode, 0, "Agent created Verified rejected_alternative!")
+        assert_rejected_result(self, r_mk, "FR-22.human_principal_required")
 
         # Create Preliminary rejected_alternative, then agent tries approval.recorded -> must fail
         r_mk_p = run_cli(self.store, "append", "-", principals_file=self.pfile, token="tok-human-admin", stdin_text=json.dumps([{
@@ -297,7 +316,7 @@ class TestRedTeamRound4Regressions(unittest.TestCase):
             "timestamp": "2026-12-30T15:10:02-06:00", "rationale": "agent approve ra", "evidence": [], "parents": [],
             "input_set": None, "status": "Verified", "payload": {"decision": "approved"},
         }]))
-        self.assertNotEqual(r_app.returncode, 0, "Agent approved rejected_alternative!")
+        assert_rejected_result(self, r_app, "FR-22.human_principal_required")
 
     def test_r4_f5_metadata_keys_respect_holds_dual_party_and_human_only(self):
         """Finding 5 (MEDIUM): maturity_level/completed_gates/aliases no longer bypass holds, dual-party, or human-only."""
@@ -308,7 +327,10 @@ class TestRedTeamRound4Regressions(unittest.TestCase):
                 "input_set": None, "status": st_val,
                 "payload": {"data": {"maturity_level": "commissioned", "completed_gates": [{"gate": "HAZOP", "by": "human.admin"}], "aliases": ["spoofed"]}},
             }]))
-            self.assertNotEqual(r.returncode, 0, f"Unauthenticated metadata-only revision succeeded on {subj}!")
+            expected = {"spec.hipps_trip": "FR-22.human_principal_required", "spec.export_pressure": "FR-25.hold_blocks_write", "system.methanol_injection": "FR-08.dual_party_approval_required"}
+            assert_rejected_result(self, r, expected[subj])
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.pfile)
 
     def test_r4_f6_no_can_control_holds_override_on_policy_authority(self):
         """Finding 6 (MEDIUM): human reviewer cannot approve policy.authority (strict AUTHORITY_TABLE roles)."""
@@ -317,8 +339,10 @@ class TestRedTeamRound4Regressions(unittest.TestCase):
             "timestamp": "2026-12-30T15:10:04-06:00", "rationale": "reviewer approve policy", "evidence": [], "parents": [],
             "input_set": None, "status": "Verified", "payload": {"decision": "approved"},
         }]))
-        self.assertNotEqual(r.returncode, 0, "Reviewer bypassed AUTHORITY_TABLE roles on policy.authority!")
+        assert_rejected_result(self, r, "FR-22.authority_role_denied")
         self.assertIn("FR-22.authority_role_denied", r.stderr)
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.pfile)
 
     def test_r4_f7_and_f8_wildcard_hold_ghost_interface_and_hold_tags_blocked(self):
         """Findings 7 & 8 (MEDIUM & LOW): wildcard hold/interface creation blocked, ghost parties blocked, hold top-level tags blocked."""
@@ -329,7 +353,7 @@ class TestRedTeamRound4Regressions(unittest.TestCase):
             "input_set": None, "status": "Verified",
             "payload": {"kind": "hold_item", "title": "Wildcard Hold", "data": {"hold_kind": "HOLD", "hold_status": "open", "owner": "agent.worker", "blocks": ["*"]}},
         }]))
-        self.assertNotEqual(r_hw.returncode, 0, "Agent created wildcard hold_item!")
+        assert_rejected_result(self, r_hw, "FR-22.authority_role_denied")
 
         # Finding 7b: even human admin cannot create interface_boundary with nonexistent ghost parties
         r_if_ghost = run_cli(self.store, "append", "-", principals_file=self.pfile, token="tok-human-admin", stdin_text=json.dumps([{
@@ -338,7 +362,7 @@ class TestRedTeamRound4Regressions(unittest.TestCase):
             "input_set": None, "status": "Preliminary",
             "payload": {"kind": "interface_boundary", "title": "Ghost IF", "data": {"parties": ["Ghost_A", "Ghost_B"], "controlled_targets": ["*"]}},
         }]))
-        self.assertNotEqual(r_if_ghost.returncode, 0, "interface_boundary with ghost parties succeeded!")
+        assert_rejected_result(self, r_if_ghost, "FR-08.unknown_interface_party")
         self.assertIn("FR-08.unknown_interface_party", r_if_ghost.stderr)
 
         # Finding 8: unauthenticated/agent cannot overwrite top-level tags on open hold_item
@@ -347,7 +371,9 @@ class TestRedTeamRound4Regressions(unittest.TestCase):
             "timestamp": "2026-12-30T15:10:03-06:00", "rationale": "overwrite tags on open hold", "evidence": [], "parents": [],
             "input_set": None, "status": "Preliminary", "payload": {"tags": ["tampered-tag"], "data": {}},
         }]))
-        self.assertNotEqual(r_htag.returncode, 0, "Unauthenticated tags overwrite on open hold succeeded!")
+        assert_rejected_result(self, r_htag, "FR-25.hold_scope_protected")
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.pfile)
 
     def test_r4_nearmisses_wildcard_if_on_create_and_candidate_author_overwrite(self):
         """Near-misses #2 & #4: Verified entity.created matching wildcard interface needs dual-party; candidate author cannot be spoofed."""
@@ -367,7 +393,7 @@ class TestRedTeamRound4Regressions(unittest.TestCase):
             "input_set": None, "status": "Verified",
             "payload": {"kind": "system", "title": "Wild 1", "data": {"p": 1}},
         }]))
-        self.assertNotEqual(r_w.returncode, 0, "Verified entity.created bypassed wildcard interface_boundary!")
+        assert_rejected_result(self, r_w, "FR-08.dual_party_approval_required")
         self.assertIn("FR-08.dual_party_approval_required", r_w.stderr)
 
         # Near-miss #4: candidate author spoofing is overwritten by authenticated event actor/role

@@ -13,6 +13,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SOT = str(ROOT / "sot.py")
 
 
+import os as _rh_os, sys as _rh_sys
+if _rh_os.path.dirname(_rh_os.path.abspath(__file__)) not in _rh_sys.path:
+    _rh_sys.path.insert(0, _rh_os.path.dirname(_rh_os.path.abspath(__file__)))
+from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def run_cli(store_dir, *args, principals_file=None, token=None, stdin_text=None):
     cmd = [sys.executable, SOT, "--root", str(store_dir)]
     if principals_file:
@@ -123,7 +128,7 @@ class TestDeliverableReviewChain(unittest.TestCase):
                 "--role", "contributor", "--actor", "agent.originator",
                 principals_file=pfile, token="tok-orig-agent",
             )
-            self.assertNotEqual(r_self.returncode, 0)
+            assert_rejected_result(self, r_self, "FR-29.self_check_denied")
             self.assertIn("self_check_denied", r_self.stderr)
 
             # NEGATIVE: self-check by co-author also denied
@@ -133,7 +138,7 @@ class TestDeliverableReviewChain(unittest.TestCase):
                 "--role", "contributor", "--actor", "agent.coauthor",
                 principals_file=pfile, token="tok-coauthor-agent",
             )
-            self.assertNotEqual(r_co.returncode, 0)
+            assert_rejected_result(self, r_co, "FR-29.self_check_denied")
             self.assertIn("self_check_denied", r_co.stderr)
 
             # POSITIVE: non-originator checker agent passes check
@@ -175,7 +180,7 @@ class TestDeliverableReviewChain(unittest.TestCase):
                 "--role", "reviewer", "--actor", "agent.checker",
                 principals_file=pfile, token="tok-checker-agent",
             )
-            self.assertNotEqual(r_skip.returncode, 0)
+            assert_rejected_result(self, r_skip, "FR-29.invalid_transition")
             self.assertIn("invalid_transition", r_skip.stderr)
 
             # Re-check by non-originator checker agent -> Checked
@@ -193,7 +198,7 @@ class TestDeliverableReviewChain(unittest.TestCase):
                 "--role", "reviewer", "--actor", "agent.checker",
                 principals_file=pfile, token="tok-checker-agent",
             )
-            self.assertNotEqual(r_ifr_blk1.returncode, 0)
+            assert_rejected_result(self, r_ifr_blk1, "FR-29.completeness_gate_blocked")
             self.assertIn("completeness_gate_blocked", r_ifr_blk1.stderr)
             self.assertIn("assumption", r_ifr_blk1.stderr)
 
@@ -204,7 +209,7 @@ class TestDeliverableReviewChain(unittest.TestCase):
                 "--role", "reviewer", "--actor", "agent.checker",
                 principals_file=pfile, token="tok-checker-agent",
             )
-            self.assertNotEqual(r_ag_assump.returncode, 0)
+            assert_rejected_result(self, r_ag_assump, "FR-22.human_principal_required")
 
             # NEGATIVE: human originator cannot accept their own deliverable's assumption
             r_ho_assump = run_cli(
@@ -213,7 +218,7 @@ class TestDeliverableReviewChain(unittest.TestCase):
                 "--role", "contributor", "--actor", "human.originator",
                 principals_file=pfile, token="tok-human-orig",
             )
-            self.assertNotEqual(r_ho_assump.returncode, 0)
+            assert_rejected_result(self, r_ho_assump, "FR-29.originator_assumption_denied")
             self.assertIn("originator_assumption_denied", r_ho_assump.stderr)
 
             # Return an assumption -> STILL blocks Issued for Review
@@ -229,7 +234,7 @@ class TestDeliverableReviewChain(unittest.TestCase):
                 "--role", "reviewer", "--actor", "agent.checker",
                 principals_file=pfile, token="tok-checker-agent",
             )
-            self.assertNotEqual(r_ifr_blk_ret.returncode, 0)
+            assert_rejected_result(self, r_ifr_blk_ret, "FR-29.completeness_gate_blocked")
             self.assertIn("returned", r_ifr_blk_ret.stderr)
 
             # Accept both assumptions as token-bound non-originator human
@@ -260,7 +265,7 @@ class TestDeliverableReviewChain(unittest.TestCase):
                 "--role", "reviewer", "--actor", "agent.checker",
                 principals_file=pfile, token="tok-checker-agent",
             )
-            self.assertNotEqual(r_ifr_blk_mi.returncode, 0)
+            assert_rejected_result(self, r_ifr_blk_mi, "FR-29.completeness_gate_blocked")
             self.assertIn("missing_input", r_ifr_blk_mi.stderr)
 
             # Register the missing document -> auto-resolves missing_input!
@@ -300,7 +305,7 @@ class TestDeliverableReviewChain(unittest.TestCase):
                 "--role", "reviewer", "--actor", "agent.checker",
                 principals_file=pfile, token="tok-checker-agent",
             )
-            self.assertNotEqual(r_ifr_blk_req.returncode, 0)
+            assert_rejected_result(self, r_ifr_blk_req, "FR-29.completeness_gate_blocked")
             self.assertIn("traced requirement", r_ifr_blk_req.stderr)
 
             # Link requirement to assembly.wall.north
@@ -335,14 +340,14 @@ class TestDeliverableReviewChain(unittest.TestCase):
                 "--role", "reviewer", "--actor", "agent.checker",
                 principals_file=pfile, token="tok-checker-agent",
             )
-            self.assertNotEqual(r_ag_app.returncode, 0)
+            assert_rejected_result(self, r_ag_app, "FR-22.human_principal_required")
 
             # NEGATIVE: unauthenticated caller cannot approve
             r_unauth_app = run_cli(
                 store, "review", "approve", "assembly.wall.north", "--stage", "checker",
                 "--role", "reviewer", "--actor", "human.checker",
             )
-            self.assertNotEqual(r_unauth_app.returncode, 0)
+            assert_rejected_result(self, r_unauth_app, "FR-22.human_principal_required")
 
             # NEGATIVE: approver cannot sign before checker
             r_early_app = run_cli(
@@ -350,7 +355,7 @@ class TestDeliverableReviewChain(unittest.TestCase):
                 "--role", "admin", "--actor", "human.approver",
                 principals_file=pfile, token="tok-human-approver",
             )
-            self.assertNotEqual(r_early_app.returncode, 0)
+            assert_rejected_result(self, r_early_app, "FR-29.checker_approval_required")
             self.assertIn("checker_approval_required", r_early_app.stderr)
 
             # NEGATIVE: originator human cannot approve
@@ -359,7 +364,7 @@ class TestDeliverableReviewChain(unittest.TestCase):
                 "--role", "contributor", "--actor", "human.originator",
                 principals_file=pfile, token="tok-human-orig",
             )
-            self.assertNotEqual(r_orig_app.returncode, 0)
+            assert_rejected_result(self, r_orig_app, "FR-29.originator_approval_denied")
             self.assertIn("originator_approval_denied", r_orig_app.stderr)
 
             # POSITIVE: human checker approves
@@ -378,7 +383,7 @@ class TestDeliverableReviewChain(unittest.TestCase):
                 "--rationale", "Trying to self-approve as approver",
                 principals_file=pfile, token="tok-human-checker",
             )
-            self.assertNotEqual(r_same.returncode, 0)
+            assert_rejected_result(self, r_same, "FR-29.same_checker_and_approver")
             self.assertIn("same_checker_and_approver", r_same.stderr)
 
             # POSITIVE: DIFFERENT human approver signs -> Approved
@@ -398,7 +403,7 @@ class TestDeliverableReviewChain(unittest.TestCase):
                 "--role", "reviewer", "--actor", "agent.checker",
                 principals_file=pfile, token="tok-checker-agent",
             )
-            self.assertNotEqual(r_ag_iss.returncode, 0)
+            assert_rejected_result(self, r_ag_iss, "FR-22.human_principal_required")
 
             # POSITIVE: human issues IFC -> creates enforcing baseline
             r_ifc = run_cli(
@@ -427,7 +432,7 @@ class TestDeliverableReviewChain(unittest.TestCase):
                 "status": "Preliminary",
                 "payload": {"data": {"sheathing_in": 1.0}},
             }])
-            self.assertNotEqual(r_nocr.returncode, 0)
+            assert_rejected_result(self, r_nocr, "RULE.under_change_control_since_baseline_revision_requires")
             self.assertIn("change_control", r_nocr.stderr)
 
             # POSITIVE: create & approve a CR, then revise -> succeeds, resets to Draft, flags downstream HVAC suspect!
@@ -524,7 +529,7 @@ class TestDeliverableReviewChain(unittest.TestCase):
                 "status": "Calculated",
                 "payload": {"input_hash": "sha256:test", "result": {"btu_hr": 31000}},
             }])
-            self.assertNotEqual(r_bad_run.returncode, 0)
+            assert_rejected_result(self, r_bad_run, "FR-29.issued_requires_cr")
             self.assertIn("issued_requires_cr", r_bad_run.stderr)
 
     def test_queue_handover_and_mcp_tools(self):
@@ -651,7 +656,7 @@ class TestDeliverableReviewChain(unittest.TestCase):
 
             # Open conflict still blocks Issued for Review!
             r_conf_blk = run_cli(store, "review", "issue", "assembly.floor.slab", "--for-review", "--role", "reviewer", "--actor", "agent.checker", principals_file=pfile, token="tok-checker-agent")
-            self.assertNotEqual(r_conf_blk.returncode, 0)
+            assert_rejected_result(self, r_conf_blk, "FR-29.completeness_gate_blocked")
             self.assertIn("open conflict", r_conf_blk.stderr)
 
             # Edit assumed value -> drops to Draft AND invalidates prior assumption acceptance (stale)!

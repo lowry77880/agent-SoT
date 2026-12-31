@@ -11,6 +11,11 @@ REPO = Path(__file__).resolve().parent.parent
 EVAL = REPO / "eval" / "store-vs-docs" / "round2"
 
 
+import os as _rh_os, sys as _rh_sys
+if _rh_os.path.dirname(_rh_os.path.abspath(__file__)) not in _rh_sys.path:
+    _rh_sys.path.insert(0, _rh_os.path.dirname(_rh_os.path.abspath(__file__)))
+from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def load_scorer():
     sys.path.insert(0, str(EVAL))
     spec = importlib.util.spec_from_file_location("eval_round2_score", EVAL / "score_results.py")
@@ -97,7 +102,7 @@ class TestRound2Audit(unittest.TestCase):
     def test_missing_reads_escape_and_strict_scoring(self):
         sb = self.sandbox()
         denied = self.run_logged(sb, "--read", str(REPO / "README.md"))
-        self.assertNotEqual(denied.returncode, 0)
+        assert_rejected_result(self, denied, "GATE.sandbox_path_escape")
         (sb / "answers.json").write_text(json.dumps({"answers": []}))
         grades = self.base / "grades.json"
         grades.write_text(json.dumps({"submissions": {"submission-A": {

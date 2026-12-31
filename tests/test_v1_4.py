@@ -10,6 +10,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOT = os.path.join(ROOT, "sot.py")
 
 
+import os as _rh_os, sys as _rh_sys
+if _rh_os.path.dirname(_rh_os.path.abspath(__file__)) not in _rh_sys.path:
+    _rh_sys.path.insert(0, _rh_os.path.dirname(_rh_os.path.abspath(__file__)))
+from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def run_sot(*args, cwd=ROOT):
     return subprocess.run(
         [sys.executable, SOT, *args],
@@ -112,7 +117,7 @@ class TestV14Release(unittest.TestCase):
                 "--data", json.dumps({"design_pressure_barg": 190}),
                 "--rationale", "Wrong pressure", "--evidence", "statement:test",
             )
-            self.assertEqual(p_worsen.returncode, 2)
+            assert_rejected_result(self, p_worsen, "RULE.got_expected", expected_exit=2)
             self.assertEqual(json.loads(p_worsen.stderr)["error"], "requirement_violation")
 
             # 4. Partial repair (fixing barm_land to 235 while others remain 182/200) MUST SUCCEED
@@ -178,7 +183,7 @@ class TestV14Release(unittest.TestCase):
                 "--data", json.dumps({"ambient_temp_c": 10.0}),
                 "--rationale", "Unflagged value", "--evidence", "statement:guess",
             )
-            self.assertEqual(p_miss.returncode, 2)
+            assert_rejected_result(self, p_miss, "RULE.missing_field_provenance_entry_new_changed_field_require_field_provenance", expected_exit=2)
             self.assertEqual(json.loads(p_miss.stderr)["error"], "field_provenance_violation")
 
             # 2. Assumed field without rationale -> REJECTED
@@ -189,7 +194,7 @@ class TestV14Release(unittest.TestCase):
                 "--field-provenance", json.dumps({"ambient_temp_c": {"kind": "assumed"}}),
                 "--rationale", "Missing rationale", "--evidence", "statement:guess",
             )
-            self.assertEqual(p_no_rat.returncode, 2)
+            assert_rejected_result(self, p_no_rat, "RULE.field_provenance_kind_assumed_requires_non_empty_rationale", expected_exit=2)
             self.assertEqual(json.loads(p_no_rat.stderr)["error"], "field_provenance_violation")
 
             # 3. Valid sourced + assumed fields -> SUCCEEDS
@@ -226,7 +231,7 @@ class TestV14Release(unittest.TestCase):
                 "--field-provenance", json.dumps({"design_pressure_barg": {"kind": "assumed", "rationale": "trying to overwrite"}}),
                 "--rationale", "Unapproved overwrite", "--evidence", "statement:test",
             )
-            self.assertEqual(p_over_bad.returncode, 2)
+            assert_rejected_result(self, p_over_bad, "RULE.cannot_sourced_field_without_non_empty_decision_ref", expected_exit=2)
             self.assertEqual(json.loads(p_over_bad.stderr)["error"], "field_provenance_violation")
 
             sim_bad = json.loads(run_sot("--root", dst, "simulate", "--patch", json.dumps({
@@ -332,7 +337,7 @@ class TestV14Release(unittest.TestCase):
                 "--data", json.dumps({"co2_mol_pct": 99.0, "label": "   "}),
                 "--rationale", "Empty label", "--evidence", "statement:test",
             )
-            self.assertEqual(p_empty.returncode, 2)
+            assert_rejected_result(self, p_empty, "RULE.requirement_violation", expected_exit=2)
 
             # all_equal across pipeline_section.* (currently 235 vs 182 -> violation reported in validate)
             self.assertEqual(run_sot(

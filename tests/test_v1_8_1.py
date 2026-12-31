@@ -10,6 +10,11 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOT = os.path.join(REPO, "sot.py")
 
 
+import os as _rh_os, sys as _rh_sys
+if _rh_os.path.dirname(_rh_os.path.abspath(__file__)) not in _rh_sys.path:
+    _rh_sys.path.insert(0, _rh_os.path.dirname(_rh_os.path.abspath(__file__)))
+from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def run_sot(root, *args, check=True):
     cmd = [sys.executable, SOT, "--root", root, *args]
     res = subprocess.run(cmd, capture_output=True, text=True)
@@ -166,7 +171,7 @@ class TestV181Hotfix(unittest.TestCase):
                 "--role", "admin", "--data", json.dumps({"temp_c": 25}),
                 "--rationale", "Missing prov", "--evidence", "statement:test", check=False,
             )
-            self.assertNotEqual(bad.returncode, 0)
+            assert_rejected_result(self, bad, "RULE.missing_field_provenance_entry_new_changed_field_require_field_provenance")
 
     def test_f27_f29_error_hints(self):
         with tempfile.TemporaryDirectory() as td:
@@ -181,7 +186,7 @@ class TestV181Hotfix(unittest.TestCase):
                 "--field-provenance", json.dumps({"id_mm": {"kind": "calculated"}}),
                 "--rationale", "Test wrong kind", "--evidence", "statement:test", check=False,
             )
-            self.assertNotEqual(bad_fp.returncode, 0)
+            assert_rejected_result(self, bad_fp, "RULE.schemas_event_schema_json")
             self.assertIn("derived", bad_fp.stderr)
             self.assertIn("origin", bad_fp.stderr)
 
@@ -193,7 +198,7 @@ class TestV181Hotfix(unittest.TestCase):
             with open(vs_path, "w", encoding="utf-8") as f:
                 json.dump(vs, f, indent=2)
             v_drift = run_sot(root, "validate", "--json", check=False)
-            self.assertEqual(v_drift.returncode, 1)
+            self.assertEqual(v_drift.returncode, 1)  # diagnostic findings
             vd = json.loads(v_drift.stdout)
             self.assertTrue(any("upgrade-schemas" in e for e in vd["errors"]), vd["errors"])
 

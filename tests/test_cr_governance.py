@@ -16,6 +16,13 @@ from sot_pkg import core, gov_principals, gov_rules, mcp_http
 from sot_pkg.schema_check import append_event
 
 
+try:  # noqa: E402
+    from tests.rejection_helpers import assertRejected, assert_rejected_result
+except ModuleNotFoundError as _test_import_error:
+    if _test_import_error.name not in ('tests', 'tests.rejection_helpers'):
+        raise
+    from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def run_cli(store, *args, env=None):
     merged_env = os.environ.copy()
     if env:
@@ -120,7 +127,7 @@ class TestCleanRoomGovernance(unittest.TestCase):
             "--role", "contributor", "--rationale", "bad ra",
             "--payload", json.dumps({"kind": "rejected_alternative", "title": "Bad", "data": {"option": "4.5 in"}}),
         )
-        self.assertNotEqual(bad.returncode, 0)
+        assert_rejected_result(self, bad, "FR-16.schema")
         self.assertIn("[FR-16.schema]", bad.stdout + bad.stderr)
 
         # Valid rejected_alternative via CLI
@@ -192,7 +199,7 @@ class TestCleanRoomGovernance(unittest.TestCase):
             "--role", "reviewer", "--rationale", "bad hold",
             "--payload", json.dumps({"kind": "hold_item", "title": "Bad", "data": {"blocks": [], "owner": "lead"}}),
         )
-        self.assertNotEqual(bad_h.returncode, 0)
+        assert_rejected_result(self, bad_h, "FR-25.schema")
         self.assertIn("[FR-25.schema]", bad_h.stdout + bad_h.stderr)
 
         # Place open hold_item blocking equip.valve_tp13
@@ -209,7 +216,7 @@ class TestCleanRoomGovernance(unittest.TestCase):
 
         # 1. Approval on blocked entity rejected with FR-25.hold_blocks_approval
         app = run_cli(self.store, "approve", "equip.valve_tp13", "--role", "reviewer", "--rationale", "try approve")
-        self.assertNotEqual(app.returncode, 0)
+        assert_rejected_result(self, app, "FR-25.hold_blocks_approval")
         self.assertIn("[FR-25.hold_blocks_approval]", app.stdout + app.stderr)
 
         # 2. Closing / marking Approved on blocked entity rejected with FR-25.hold_blocks_closure
@@ -218,7 +225,7 @@ class TestCleanRoomGovernance(unittest.TestCase):
             "--role", "reviewer", "--status", "Verified", "--rationale", "try close",
             "--payload", json.dumps({"status": "Verified"}),
         )
-        self.assertNotEqual(st_chg.returncode, 0)
+        assert_rejected_result(self, st_chg, "FR-25.hold_blocks_closure")
         self.assertIn("[FR-25.hold_blocks_closure]", st_chg.stdout + st_chg.stderr)
 
         # 3. Verification (vv.recorded pass) on requirement linked to blocked target rejected with FR-25.hold_blocks_verification
@@ -230,7 +237,7 @@ class TestCleanRoomGovernance(unittest.TestCase):
                 "evidence": [{"kind": "document", "ref": "doc.insp_1"}],
             }),
         )
-        self.assertNotEqual(vv_p.returncode, 0)
+        assert_rejected_result(self, vv_p, "FR-25.hold_blocks_verification")
         self.assertIn("[FR-25.hold_blocks_verification]", vv_p.stdout + vv_p.stderr)
 
         # 4. may-write preflight reports the hold_item
@@ -242,7 +249,7 @@ class TestCleanRoomGovernance(unittest.TestCase):
 
         # 5. Unauthorized contributor cannot close hold_item
         bad_close = run_cli(self.store, "hold", "close", "hold.thermal_relief", "--role", "contributor", "--rationale", "bypass")
-        self.assertNotEqual(bad_close.returncode, 0)
+        assert_rejected_result(self, bad_close, "FR-25.hold_release_unauthorized")
         self.assertIn("[FR-25.hold_release_unauthorized]", bad_close.stdout + bad_close.stderr)
 
         # 6. Authorized reviewer closes hold_item -> approval & status transition now succeed
@@ -264,7 +271,7 @@ class TestCleanRoomGovernance(unittest.TestCase):
 
         # 1. Default CLI (agent / self_asserted) approval rejected and logged
         r1 = run_cli(self.store, "approve", "safety.hipps_setpoint", "--role", "reviewer", "--actor", "auto.agent", "--rationale", "looks good")
-        self.assertNotEqual(r1.returncode, 0)
+        assert_rejected_result(self, r1, "FR-22.human_principal_required")
         self.assertIn("[FR-22.human_principal_required]", r1.stdout + r1.stderr)
         self.assertIn("[FR-22.token_bound_assurance_required]", r1.stdout + r1.stderr)
 
@@ -273,11 +280,11 @@ class TestCleanRoomGovernance(unittest.TestCase):
             self.store, "--principals-file", self.pfile, "--principal-token", "tok-agent-bot",
             "approve", "safety.hipps_setpoint", "--role", "reviewer", "--rationale", "agent token try",
         )
-        self.assertNotEqual(r2.returncode, 0)
+        assert_rejected_result(self, r2, "FR-22.human_principal_required")
         self.assertIn("[FR-22.human_principal_required]", r2.stdout + r2.stderr)
 
         # 3. Self-asserted human principal (programmatic, NOT token_bound) rejected
-        with self.assertRaisesRegex(core.SotError, r"FR-22.(token_bound_assurance_required|identity_binding)"):
+        with assertRejected(self, "FR-22.identity_binding", legacy_regex=r"FR-22.(token_bound_assurance_required|identity_binding)"):
             append_event({
                 "type": "approval.recorded",
                 "subject": "safety.hipps_setpoint",
@@ -307,7 +314,7 @@ class TestCleanRoomGovernance(unittest.TestCase):
             self.store, "--principals-file", self.pfile, "--principal-token", "tok-human-cpl",
             "approve", "safety.hipps_setpoint", "--role", "reviewer", "--actor", "someone.else", "--rationale", "spoof",
         )
-        self.assertNotEqual(r_spoof.returncode, 0)
+        assert_rejected_result(self, r_spoof, "FR-22.identity_binding")
         self.assertIn("[FR-22.identity_binding]", r_spoof.stdout + r_spoof.stderr)
 
         # 5. Token-bound HUMAN principal succeeds!
@@ -333,7 +340,7 @@ class TestCleanRoomGovernance(unittest.TestCase):
             self.store, "interface", "add", "if.bad",
             "--party-name", "CPL_OPP", "--target", "spec.tp13_export", "--role", "contributor",
         )
-        self.assertNotEqual(bad_if.returncode, 0)
+        assert_rejected_result(self, bad_if, "FR-08.interface_boundary_schema")
         self.assertIn("[FR-08.interface_boundary_schema]", bad_if.stdout + bad_if.stderr)
 
         # Valid dual-party interface_boundary
@@ -354,7 +361,7 @@ class TestCleanRoomGovernance(unittest.TestCase):
             "--role", "reviewer", "--rationale", "unilateral edit",
             "--payload", json.dumps({"data": {"max_pressure_barg": 150.0}}),
         )
-        self.assertNotEqual(rev0.returncode, 0)
+        assert_rejected_result(self, rev0, "FR-08.dual_party_approval_required")
         self.assertIn("[FR-08.dual_party_approval_required]", rev0.stdout + rev0.stderr)
 
         # Party 1 (CPL_OPP) human token-bound approval
@@ -370,7 +377,7 @@ class TestCleanRoomGovernance(unittest.TestCase):
             "--role", "reviewer", "--rationale", "single-party edit",
             "--payload", json.dumps({"data": {"max_pressure_barg": 150.0}}),
         )
-        self.assertNotEqual(rev1.returncode, 0)
+        assert_rejected_result(self, rev1, "FR-08.dual_party_approval_required")
         self.assertIn("[FR-08.dual_party_approval_required]", rev1.stdout + rev1.stderr)
         self.assertIn("NGC_TS", rev1.stdout + rev1.stderr)
 
@@ -379,7 +386,7 @@ class TestCleanRoomGovernance(unittest.TestCase):
             self.store, "--principals-file", self.pfile, "--principal-token", "tok-human-cpl",
             "approve", "spec.tp13_export", "--role", "reviewer", "--party", "NGC_TS", "--rationale", "trying both parties",
         )
-        self.assertNotEqual(same_actor.returncode, 0)
+        assert_rejected_result(self, same_actor, "FR-22.identity_binding")
         self.assertTrue("[FR-08.distinct_party_approvers_required]" in (same_actor.stdout + same_actor.stderr) or "[FR-22.identity_binding]" in (same_actor.stdout + same_actor.stderr))
 
         # Party 2 (NGC_TS) distinct human token-bound approval -> revision now SUCCEEDS!
@@ -407,7 +414,7 @@ class TestCleanRoomGovernance(unittest.TestCase):
             "--role", "reviewer", "--rationale", "bad maturity",
             "--payload", json.dumps({"data": {"maturity_level": "almost_done"}}),
         )
-        self.assertNotEqual(bad_m.returncode, 0)
+        assert_rejected_result(self, bad_m, "FR-26.invalid_maturity_level")
         self.assertIn("[FR-26.invalid_maturity_level]", bad_m.stdout + bad_m.stderr)
 
         # Set valid maturity_level and gates via CLI
@@ -443,7 +450,7 @@ class TestCleanRoomGovernance(unittest.TestCase):
         sim = {"role": "reviewer", "rationale": "sim bypass", "recompute_affected": False,
                "revisions": [{"subject": "spec.if_param", "data": {"temp_c": 25}}]}
         r_sim = run_cli(self.store, "simulate", "--patch", json.dumps(sim), "--commit", "--allow-warnings")
-        self.assertNotEqual(r_sim.returncode, 0)
+        assert_rejected_result(self, r_sim, "FR-25.hold_blocks_write")
         self.assertIn("[FR-08.dual_party_approval_required]", r_sim.stdout + r_sim.stderr)
 
         # CR targeting held + interface + safety_critical entity cannot advance to approved by agent
@@ -455,7 +462,7 @@ class TestCleanRoomGovernance(unittest.TestCase):
             self.store, "cr", "transition", "cr.bypass", "--to", "approved",
             "--role", "reviewer", "--rationale", "agent approve cr",
         )
-        self.assertNotEqual(r_cr.returncode, 0)
+        assert_rejected_result(self, r_cr, "FR-25.hold_blocks_closure")
         out = r_cr.stdout + r_cr.stderr
         self.assertIn("[FR-25.hold_blocks_closure]", out)
         self.assertIn("[FR-08.dual_party_approval_required]", out)

@@ -39,6 +39,13 @@ PHASE3_EVENT_TYPES = (
 )
 
 
+try:  # noqa: E402
+    from tests.rejection_helpers import assertRejected, assert_rejected_result
+except ModuleNotFoundError as _test_import_error:
+    if _test_import_error.name not in ('tests', 'tests.rejection_helpers'):
+        raise
+    from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def _as_human(actor="alice.owner", role="admin", party="owner"):
     set_principal_context(principal_type="human", assurance="token_bound", party=party, actor=actor, role=role)
 
@@ -314,7 +321,7 @@ class TestV3Phase3FixesAndE2E(_Phase3Base):
             "--role", "contributor", "--actor", "design-agent", "--rationale", "Unapproved",
             principals_file=self.pfile, token=self.tokens["agent"],
         )
-        self.assertNotEqual(r_block.returncode, 0)
+        assert_rejected_result(self, r_block, "INV-06.frozen_store_requires_change_order")
         self.assertIn("frozen_store_requires_change_order", r_block.stderr + r_block.stdout)
 
         # (b) Additive operational reading (as_operated only) allowed WITHOUT CO
@@ -430,7 +437,7 @@ class TestV3Phase3FixesAndE2E(_Phase3Base):
             "evidence": [], "payload": {"old_serial": "SN-OLD", "new_serial": "SN-NEW", "required_cert_types": ["vendor_test_cert"]},
         })
         # Attempting to reuse old_hash for SN-NEW is rejected!
-        with self.assertRaises(SotError) as ctx:
+        with assertRejected(self, "INV-08.certificate_hash_reused") as ctx:
             self._commit({
                 "type": "entity.created", "subject": "evidence.cert_reused",
                 "actor": "design-agent", "role": "contributor", "rationale": "Try reusing old cert",
@@ -514,7 +521,7 @@ class TestV3Phase3FixesAndE2E(_Phase3Base):
             },
         })
         # Nonexistent CR rejected
-        with self.assertRaises(SotError) as ctx:
+        with assertRejected(self, "INV-08.unknown_change_request") as ctx:
             self._commit({
                 "type": "asset.rerated", "subject": "equipment.v201",
                 "actor": "design-agent", "role": "contributor", "rationale": "Fake CR",
@@ -552,7 +559,7 @@ class TestV3Phase3FixesAndE2E(_Phase3Base):
         alerts = json.loads(run_sot(self.store_dir, "status", "alerts").stdout)
         self.assertTrue(any(a["approval_id"] == "approval.env_p1" for a in alerts["unsettled_approvals"]))
         _as_human()
-        with self.assertRaises(SotError) as ctx2:
+        with assertRejected(self, "INV-09.unsettled_approvals_block_freeze") as ctx2:
             self._commit({
                 "type": "baseline.created", "subject": "baseline.ho_blocked",
                 "actor": "alice.owner", "role": "admin", "rationale": "Try handover freeze",
@@ -575,7 +582,7 @@ class TestV3Phase3FixesAndE2E(_Phase3Base):
             "evidence": [], "payload": {"kind": "equipment", "title": "Pump D-101", "data": {"asset_id": "asset.d101", "tag": "D-101"}},
         })
         # Default policy: contributor agent cannot decommission
-        with self.assertRaises(SotError):
+        with assertRejected(self, "INV-08.human_decommission_required"):
             self._commit({
                 "type": "asset.decommissioned", "subject": "equipment.d101",
                 "actor": "design-agent", "role": "contributor", "rationale": "Retire",

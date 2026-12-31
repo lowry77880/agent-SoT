@@ -25,6 +25,13 @@ from sot_pkg.policy_actions import ANY_PRINCIPAL_REASONS, EVENT_POLICY_ACTIONS  
 SOT = str(ROOT / "sot.py")
 
 
+try:  # noqa: E402
+    from tests.rejection_helpers import assertRejected, assert_rejected_result
+except ModuleNotFoundError as _test_import_error:
+    if _test_import_error.name not in ('tests', 'tests.rejection_helpers'):
+        raise
+    from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def _cli(store_dir, *args, principals_file=None, token=None):
     cmd = [sys.executable, SOT, "--root", str(store_dir)]
     if principals_file:
@@ -108,7 +115,7 @@ class TestV3Phase4(unittest.TestCase):
             "--role", "admin", "--actor", "alice.owner", "--rationale", "Missing role",
             principals_file=self.pfile, token=self.tokens["owner"],
         )
-        self.assertNotEqual(bad_reg.returncode, 0)
+        assert_rejected_result(self, bad_reg, "GATE.invalid_arguments")
 
         # Register Role (a), Role (b), Role (c) systems and bind token principals
         for sid, srole in (("sys.view_a", "a"), ("sys.cad_b", "b"), ("sys.hist_c", "c")):
@@ -136,7 +143,7 @@ class TestV3Phase4(unittest.TestCase):
             "--data", '{"design_pressure_barg":99}', "--role", "contributor", "--actor", "rogue-bot",
             "--rationale", "Undeclared write", principals_file=self.pfile, token=tok_u,
         )
-        self.assertNotEqual(ru.returncode, 0)
+        assert_rejected_result(self, ru, "INV-04.undeclared_external_system")
         self.assertIn("INV-04.undeclared_external_system", ru.stderr + ru.stdout)
 
         # 2. Payload claiming non-matching external_system is rejected (both for agent & ext principal)
@@ -145,7 +152,7 @@ class TestV3Phase4(unittest.TestCase):
             "--geometry", '{"origin":[1,2,0]}', "--role", "contributor", "--actor", "design-agent",
             "--rationale", "Agent spoofing CAD system", principals_file=self.pfile, token=self.tokens["agent"],
         )
-        self.assertNotEqual(r_spoof1.returncode, 0)
+        assert_rejected_result(self, r_spoof1, "INV-04.external_system_principal_mismatch")
         self.assertIn("INV-04.external_system_principal_mismatch", r_spoof1.stderr + r_spoof1.stdout)
 
         r_spoof2 = _cli(
@@ -153,7 +160,7 @@ class TestV3Phase4(unittest.TestCase):
             "--geometry", '{"origin":[1,2,0]}', "--role", "contributor", "--actor", "view-bot",
             "--rationale", "Role (a) spoofing Role (b)", principals_file=self.pfile, token=tok_a,
         )
-        self.assertNotEqual(r_spoof2.returncode, 0)
+        assert_rejected_result(self, r_spoof2, "INV-04.external_system_principal_mismatch")
         self.assertIn("INV-04.external_system_principal_mismatch", r_spoof2.stderr + r_spoof2.stdout)
 
         # 3. Structural sweep: Role (a) principal CANNOT write through ANY write CLI command
@@ -169,7 +176,7 @@ class TestV3Phase4(unittest.TestCase):
         ]
         for argv in write_cmds_a:
             res = _cli(self.store_dir, *argv, principals_file=self.pfile, token=tok_a)
-            self.assertNotEqual(res.returncode, 0, f"Role (a) should be blocked on {argv[:2]}")
+            assert_rejected_result(self, res, "INV-04.role_a_read_only")
             self.assertIn("INV-04.role_a_read_only", res.stderr + res.stdout, f"Expected role_a_read_only on {argv[:2]}")
 
         # 4. Structural sweep: Role (c) principal CANNOT overwrite design values through ANY write command
@@ -181,7 +188,7 @@ class TestV3Phase4(unittest.TestCase):
         ]
         for argv in design_cmds_c:
             res = _cli(self.store_dir, *argv, principals_file=self.pfile, token=tok_c)
-            self.assertNotEqual(res.returncode, 0, f"Role (c) should be blocked from design write on {argv[:2]}")
+            assert_rejected_result(self, res, "INV-04.role_c_pointer_only")
             self.assertIn("INV-04.role_c_pointer_only", res.stderr + res.stdout, f"Expected role_c_pointer_only on {argv[:2]}")
 
         # 5. Role (c) legitimate as_operated write WITH source_pointer via propose SUCCEEDS!
@@ -221,7 +228,7 @@ class TestV3Phase4(unittest.TestCase):
             resp = mcp_server.handle_mcp_message({"jsonrpc": "2.0", "id": 99, "method": "tools/call", "params": {"name": tname, "arguments": targs}})
             clear_principal_context()
             err_txt = json.dumps(resp)
-            self.assertTrue("error" in resp or resp.get("result", {}).get("isError"), f"Role (a) MCP {tname} should fail")
+            assert_rejected_result(self, resp, "INV-04.role_a_read_only")
             self.assertIn("INV-04.role_a_read_only", err_txt, f"Role (a) MCP {tname} expected role_a_read_only")
 
         for tname, targs in [
@@ -231,7 +238,7 @@ class TestV3Phase4(unittest.TestCase):
             set_principal_context(principal_type="agent", assurance="token_bound", party="contractor", actor="hist-bot", role="contributor", external_system="sys.hist_c")
             resp = mcp_server.handle_mcp_message({"jsonrpc": "2.0", "id": 100, "method": "tools/call", "params": {"name": tname, "arguments": targs}})
             clear_principal_context()
-            self.assertTrue("error" in resp or resp.get("result", {}).get("isError"), f"Role (c) MCP {tname} should fail")
+            assert_rejected_result(self, resp, "INV-04.role_c_pointer_only")
             self.assertIn("INV-04.role_c_pointer_only", json.dumps(resp))
 
 
@@ -594,13 +601,13 @@ class TestV3Phase4(unittest.TestCase):
             principals_file=self.pfile, token=self.tokens["agent"],
         ).stdout)
         drift_run = sim.run(p1["pushed_inputs"], override_inputs={"t_in_c": 99.0})
-        self.assertNotEqual(_cli(
+        assert_rejected_result(self, _cli(
             self.store_dir, "ext-model", "pull", "external_model.e201",
             "--stamp", json.dumps(p1["stamp"]), "--model-sha256", drift_run["model_sha256"],
             "--readback", json.dumps(drift_run["readback_inputs"]), "--outputs", json.dumps(drift_run["outputs"]),
             "--role", "contributor", "--actor", "design-agent", "--rationale", "Drifted pull",
             principals_file=self.pfile, token=self.tokens["agent"],
-        ).returncode, 0)
+        ), "INV-18.input_drift_detected")
         ok_run = sim.run(p1["pushed_inputs"])
         run_sot(
             self.store_dir, "ext-model", "pull", "external_model.e201",
@@ -789,7 +796,7 @@ class TestV3Phase4(unittest.TestCase):
         self._ev("entity.created", "equipment.p1", {"kind": "equipment", "title": "P-1", "data": {"flow_m3h": 42.0}})
         st = core.replay(core.load_events())
 
-        with self.assertRaises(core.SotError) as ctx:
+        with assertRejected(self, "INV-18.missing_mapped_input") as ctx:
             extract_mapped_inputs(st, {"Q": {"entity": "equipment.p1", "field": "flow_m3h"}}, input_set="is.early", strict=True)
         self.assertIn("INV-18.missing_mapped_input", str(ctx.exception))
         self.assertIn("equipment.p1.flow_m3h", str(ctx.exception))

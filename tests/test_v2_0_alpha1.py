@@ -17,6 +17,13 @@ import sot_pkg as sot  # noqa: E402
 from sot_pkg import context as sot_ctx, mcp_server as sot_mcp, views as sot_views  # noqa: E402
 
 
+try:  # noqa: E402
+    from tests.rejection_helpers import assertRejected, assert_rejected_result
+except ModuleNotFoundError as _test_import_error:
+    if _test_import_error.name not in ('tests', 'tests.rejection_helpers'):
+        raise
+    from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def run_cli(store_dir, *args, check=False):
     cmd = [sys.executable, SOT_PY, "--root", store_dir, *args]
     proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
@@ -57,7 +64,7 @@ class TestQuantitiesCore(unittest.TestCase):
         self.assertAlmostEqual(dc10["v"], 10.0, places=6)
         self.assertAlmostEqual(df18["v"], 18.0, places=6)
         # Cannot convert absolute degC to delta ddegC
-        with self.assertRaises(sot.DimensionMismatchError):
+        with assertRejected(self, "RULE.cannot_convert_unit_unit_absolute_readings_delta", exc_type=sot.DimensionMismatchError):
             sot.convert_quantity(c10, "ddegC")
 
     def test_02_affine_temperature_arithmetic(self):
@@ -72,11 +79,11 @@ class TestQuantitiesCore(unittest.TestCase):
         self.assertAlmostEqual(t20["v"], 20.0, places=6)
 
         # Adding two absolute temperatures is refused loudly
-        with self.assertRaises(sot.QuantityError):
+        with assertRejected(self, "RULE.cannot_add_two_absolute_quantities_add_delta", exc_type=sot.QuantityError):
             sot.q_add(t10, {"v": 20, "unit": "degC"})
 
         # Subtracting absolute from delta is refused
-        with self.assertRaises(sot.QuantityError):
+        with assertRejected(self, "RULE.cannot_subtract_absolute_quantity_from_delta_quantity", exc_type=sot.QuantityError):
             sot.q_sub({"v": 10, "unit": "ddegC"}, t10)
 
     def test_03_mul_div_forces_kelvin(self):
@@ -90,7 +97,7 @@ class TestQuantitiesCore(unittest.TestCase):
         p_g = {"v": 240, "unit": "barg"}
         p_a = {"v": 241.01325, "unit": "bara"}
         # Without atm_ref -> fails loudly
-        with self.assertRaises(sot.UnitConversionError):
+        with assertRejected(self, "RULE.cannot_convert_between_gauge_absolute_pressure_without", exc_type=sot.UnitConversionError):
             sot.convert_quantity(p_g, "bara")
         res_no_ref = sot.eval_quantity_predicate(p_g, "==", p_a)
         self.assertEqual(res_no_ref["status"], "fail")
@@ -122,17 +129,17 @@ class TestQuantitiesCore(unittest.TestCase):
 
     def test_07_decimal_comma_trap_rejected_without_locale(self):
         # Must NEVER silently accept "1,005" as 1005
-        with self.assertRaises(sot.QuantityError) as ctx:
+        with assertRejected(self, "RULE.ambiguous_numeric_string_contains_comma_could_decimal", exc_type=sot.QuantityError) as ctx:
             sot.parse_number("1,005")
         self.assertIn("locale", str(ctx.exception).lower())
 
-        with self.assertRaises(sot.QuantityError):
+        with assertRejected(self, "RULE.ambiguous_numeric_string_contains_comma_could_decimal", exc_type=sot.QuantityError):
             sot.parse_quantity("1,005 barg")
 
-        with self.assertRaises(sot.QuantityError):
+        with assertRejected(self, "RULE.ambiguous_numeric_string_contains_comma_could_decimal", exc_type=sot.QuantityError):
             sot.parse_quantity("1,005 bar g")
 
-        with self.assertRaises(sot.QuantityError):
+        with assertRejected(self, "RULE.ambiguous_numeric_string_contains_space_separator_pass", exc_type=sot.QuantityError):
             sot.parse_number("1 309 900")
 
         # With explicit locale, parses deterministically
@@ -205,7 +212,7 @@ class TestQuantitiesStoreIntegration(unittest.TestCase):
             "--role", "admin", "--rationale", "test wrong dim",
             "--payload", json.dumps({"kind": "assembly", "title": "Pipe 1", "data": {"design_pressure": {"v": 300, "unit": "mm"}}}),
         )
-        self.assertNotEqual(bad.returncode, 0)
+        assert_rejected_result(self, bad, "RULE.wrong_dimension_unit_field_declared")
         combined = bad.stdout + bad.stderr
         self.assertIn("wrong dimension", combined)
         self.assertIn("pressure", combined)
@@ -231,7 +238,7 @@ class TestQuantitiesStoreIntegration(unittest.TestCase):
             "--role", "admin", "--rationale", "string v trap",
             "--payload", json.dumps({"kind": "assembly", "title": "Stream 1", "data": {"pressure": {"v": "1,005", "unit": "barg"}}}),
         )
-        self.assertNotEqual(bad.returncode, 0)
+        assert_rejected_result(self, bad, "RULE.quantity_v_must_json_number_got_string")
         self.assertIn("JSON number", bad.stdout + bad.stderr)
 
     def test_13_heat_duty_calc_refuses_absolute_temp_and_tags_output(self):
@@ -285,7 +292,7 @@ class TestQuantitiesStoreIntegration(unittest.TestCase):
         )
         # Recompute MUST refuse absolute temperature!
         fail_rc = run_cli(store, "recompute", "-s", "hx-run-v1", "--role", "admin", "--rationale", "attempt with abs temp")
-        self.assertNotEqual(fail_rc.returncode, 0)
+        assert_rejected_result(self, fail_rc, "RULE.calc_input_expected_kind_e_g_delta")
         self.assertIn("expected kind 'delta'", fail_rc.stdout + fail_rc.stderr)
 
         # Fix temp_change to 18 ddegF (== 10 ddegC) -> Q = 1 * 4.186 * 10 = 41.86 kW
@@ -358,7 +365,7 @@ class TestQuantitiesStoreIntegration(unittest.TestCase):
             "--role", "admin", "--rationale", "upset pressure >330 barg",
             "--payload", json.dumps({"kind": "assembly", "data": {"design_pressure": {"v": 332, "unit": "bara", "case": "max"}}}),
         )
-        self.assertNotEqual(bad_rev.returncode, 0)
+        assert_rejected_result(self, bad_rev, "RULE.got_expected_worst_case_tolerance_check_failed")
         self.assertIn("requirement_violation", bad_rev.stdout + bad_rev.stderr)
         self.assertIn("332 bara [max]", bad_rev.stdout + bad_rev.stderr)
 
@@ -542,7 +549,7 @@ class TestQuantitiesStoreIntegration(unittest.TestCase):
             "--role", "admin", "--rationale", "abs temp in delta field",
             "--payload", json.dumps({"kind": "system", "title": "Heater 1", "data": {"temp_rise": {"v": 20, "unit": "degC"}}}),
         )
-        self.assertNotEqual(bad.returncode, 0)
+        assert_rejected_result(self, bad, "RULE.wrong_quantity_kind_unit_field_requires")
         self.assertIn("wrong quantity kind", bad.stdout + bad.stderr)
 
     def test_21_cross_entity_ref_op_with_mixed_units(self):

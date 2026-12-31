@@ -30,6 +30,13 @@ from sot_pkg.mcp_profiles import dispatch_lean_tool
 from sot_pkg.mcp_server import _invoke_tool
 
 
+try:  # noqa: E402
+    from tests.rejection_helpers import assertRejected, assert_rejected_result
+except ModuleNotFoundError as _test_import_error:
+    if _test_import_error.name not in ('tests', 'tests.rejection_helpers'):
+        raise
+    from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def _run_sot(root, argv):
     cmd = [sys.executable, SOT_PY, "--root", root] + list(argv)
     return subprocess.run(cmd, capture_output=True, text=True, cwd=REPO)
@@ -183,7 +190,7 @@ class TestV20Alpha4(unittest.TestCase):
             f.write(b"X")
 
         pv2, v2 = _run_sot_json(self.root, ["validate", "--strict", "--verify-artifacts", "--json"])
-        self.assertNotEqual(pv2.returncode, 0)
+        self.assertEqual(pv2.returncode, 1)  # diagnostic findings
         self.assertFalse(v2["ok"])
         joined = "\n".join(v2["errors"])
         self.assertIn("artifact_hash_mismatch", joined)
@@ -213,7 +220,7 @@ class TestV20Alpha4(unittest.TestCase):
         shutil.copyfile(path_b, path_a)
 
         pv, vout = _run_sot_json(self.root, ["validate", "--verify-artifacts", "--json"])
-        self.assertNotEqual(pv.returncode, 0)
+        self.assertEqual(pv.returncode, 1)  # diagnostic findings
         joined = "\n".join(vout["errors"])
         self.assertIn("artifact_hash_mismatch", joined)
         self.assertIn("artifact_swapped", joined)
@@ -239,7 +246,7 @@ class TestV20Alpha4(unittest.TestCase):
 
         # --verify-artifacts fails loudly with artifact_missing
         p_ver, v_ver = _run_sot_json(self.root, ["validate", "--strict", "--verify-artifacts", "--json"])
-        self.assertNotEqual(p_ver.returncode, 0)
+        self.assertEqual(p_ver.returncode, 1)  # diagnostic findings
         self.assertFalse(v_ver["ok"])
         self.assertTrue(any("artifact_missing" in e for e in v_ver["errors"]))
 
@@ -329,7 +336,7 @@ class TestV20Alpha4(unittest.TestCase):
             "--role", "admin", "--rationale", "Bad hash",
             "--data", json.dumps({"bad_art": {"$artifact": {"sha256": "not-hex", "uri": "a", "mime": "x/y", "bytes": 1}}}),
         ])
-        self.assertNotEqual(p_bad.returncode, 0)
+        assert_rejected_result(self, p_bad, "RULE.artifact_sha256_must_character_lowercase_hex_sha")
 
     def test_10_artifact_mcp_lean_and_full_profiles(self):
         self._create_entity("doc.mcp", "document", {})
@@ -551,7 +558,7 @@ class TestV20Alpha4(unittest.TestCase):
         self._create_entity("motor.m2", "motor", {"bus": "mcc1", "power": {"v": 50, "unit": "mm"}})
         set_root(self.root)
         st = replay(load_events())
-        with self.assertRaises(QuantityError):
+        with assertRejected(self, "RULE.set_aggregate_incompatible_dimensions_has_expected", exc_type=QuantityError):
             evaluate_set_aggregate(
                 st["entities"],
                 {"kind": "motor", "where": {"bus": "mcc1"}, "field": "power"},
@@ -629,7 +636,7 @@ class TestV20Alpha4(unittest.TestCase):
             "--role", "admin", "--rationale", "Invert H above HH",
             "--data", json.dumps({"alarm_h": {"v": 19.0, "unit": "barg"}}),
         ])
-        self.assertNotEqual(p_bad.returncode, 0)
+        assert_rejected_result(self, p_bad, "RULE.ordering_invariant_failed")
         self.assertIn("ordering invariant", p_bad.stderr + p_bad.stdout)
 
     def test_21_ordering_predicate_mixed_units_and_deadband(self):
@@ -663,7 +670,7 @@ class TestV20Alpha4(unittest.TestCase):
             "--role", "admin", "--rationale", "Tighten H inside deadband",
             "--data", json.dumps({"alarm_h": {"v": 150.0, "unit": "psig"}}),
         ])
-        self.assertNotEqual(p_bad.returncode, 0)
+        assert_rejected_result(self, p_bad, "RULE.ordering_invariant_failed")
         self.assertIn("deadband", p_bad.stderr + p_bad.stdout)
 
     def test_22_ordering_predicate_cross_entity_and_candidates_excluded(self):
@@ -698,7 +705,7 @@ class TestV20Alpha4(unittest.TestCase):
             "--role", "admin", "--rationale", "PSV above MAOP",
             "--data", json.dumps({"set_pressure": {"v": 26.0, "unit": "barg"}}),
         ])
-        self.assertNotEqual(p_bad.returncode, 0)
+        assert_rejected_result(self, p_bad, "RULE.ordering_invariant_failed")
 
     # ================================================================ M11: tx_id Idempotency
 
@@ -741,7 +748,7 @@ class TestV20Alpha4(unittest.TestCase):
             "--tx-id", "tx-shared-key",
             "--payload", json.dumps({"kind": "motor", "title": "m203", "data": {}}),
         ])
-        self.assertNotEqual(p_bad.returncode, 0)
+        assert_rejected_result(self, p_bad, "GATE.idempotency_conflict")
         self.assertIn("tx_id", p_bad.stderr + p_bad.stdout)
 
     def test_26_mcp_sot_commit_tx_id_idempotency(self):

@@ -22,6 +22,11 @@ sys.path.insert(0, REPO)
 import sot_pkg as sot  # noqa: E402
 
 
+import os as _rh_os, sys as _rh_sys
+if _rh_os.path.dirname(_rh_os.path.abspath(__file__)) not in _rh_sys.path:
+    _rh_sys.path.insert(0, _rh_os.path.dirname(_rh_os.path.abspath(__file__)))
+from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def run_cli(store_root, *args, check=False):
     env = dict(os.environ, SOT_ROOT=store_root)
     proc = subprocess.run(
@@ -192,7 +197,7 @@ class TestLifecycleStagesStore(unittest.TestCase):
             self.store, "set-governing", "assembly.pipe", "wall_thickness",
             "--stage", "purchased", "--role", "contributor", "--rationale", "Try ungoverned flip",
         )
-        self.assertNotEqual(bad.returncode, 0)
+        assert_rejected_result(self, bad, "RULE.role_cannot_switch_governing_stage_requires_role")
         self.assertIn("stageerror", bad.stderr.lower())
 
         # admin (has 'verify' permission) succeeds
@@ -222,7 +227,7 @@ class TestLifecycleStagesStore(unittest.TestCase):
             "--stage", "bogus_stage", "--value", '{"v": 9.85, "unit": "mm"}',
             "--role", "admin", "--rationale", "Should reject",
         )
-        self.assertNotEqual(bad.returncode, 0)
+        assert_rejected_result(self, bad, "RULE.unknown_lifecycle_stage_allowed_stages_configure_manifest")
         self.assertIn("unknown lifecycle stage", bad.stderr.lower())
 
     def test_06_stage_divergence_review_item(self):
@@ -465,7 +470,7 @@ class TestBiTemporalAndCalibration(unittest.TestCase):
             "--instrument", "inst.pg_12", "--effective-at", "2026-05-01",
             "--role", "admin", "--rationale", "Expired gauge reading",
         )
-        self.assertNotEqual(bad.returncode, 0)
+        assert_rejected_result(self, bad, "GATE.calibration_violation")
         self.assertIn("calibrationerror", bad.stderr.lower())
         self.assertIn("cal.pg_12_2026", bad.stderr)
         self.assertIn("2026-04-01", bad.stderr)

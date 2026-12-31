@@ -15,6 +15,13 @@ from sot_pkg.core import set_root, load_events
 from sot_pkg.idempotency import IdempotencyConflictError, check_tx_id_events, event_payload_hash
 
 
+try:  # noqa: E402
+    from tests.rejection_helpers import assertRejected, assert_rejected_result
+except ModuleNotFoundError as _test_import_error:
+    if _test_import_error.name not in ('tests', 'tests.rejection_helpers'):
+        raise
+    from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def run_sot(root: Path, *args: str, check: bool = True):
     proc = subprocess.run(
         [sys.executable, SOT, "--root", str(root), *args],
@@ -78,11 +85,11 @@ class TestCleanRoomReads(unittest.TestCase):
         self.assertAlmostEqual(c_vol["v"], 0.005, places=6)
 
         # Cross-dimension conversions fail
-        with self.assertRaises(Q.DimensionMismatchError):
+        with assertRejected(self, "RULE.cannot_convert", exc_type=Q.DimensionMismatchError):
             Q.convert_quantity({"v": 96.0, "unit": "mol%"}, "wt%")
-        with self.assertRaises(Q.DimensionMismatchError):
+        with assertRejected(self, "RULE.cannot_convert", exc_type=Q.DimensionMismatchError):
             Q.convert_quantity({"v": 50.0, "unit": "ppmv"}, "ppmw")
-        with self.assertRaises(Q.DimensionMismatchError):
+        with assertRejected(self, "RULE.cannot_convert", exc_type=Q.DimensionMismatchError):
             Q.convert_quantity({"v": 1.0, "unit": "mol%"}, "vol%")
 
         # Electrical vs thermal power are distinct
@@ -92,13 +99,13 @@ class TestCleanRoomReads(unittest.TestCase):
         self.assertAlmostEqual(c_el["v"], 426000.0, places=3)
         c_th = Q.convert_quantity({"v": 1000.0, "unit": "MWth"}, "kWth")
         self.assertAlmostEqual(c_th["v"], 1000000.0, places=3)
-        with self.assertRaises(Q.DimensionMismatchError):
+        with assertRejected(self, "RULE.cannot_convert", exc_type=Q.DimensionMismatchError):
             Q.convert_quantity({"v": 426.0, "unit": "MWe"}, "MWth")
 
         # barg vs bara distinct (and aliases 'bar g' / 'bar a' resolve cleanly)
         self.assertEqual(Q.resolve_unit("bar g")["ref"], "gauge")
         self.assertEqual(Q.resolve_unit("bar a")["ref"], "absolute")
-        with self.assertRaises(Q.UnitConversionError):
+        with assertRejected(self, "RULE.cannot_convert_between_gauge_absolute_pressure_without", exc_type=Q.UnitConversionError):
             Q.convert_quantity({"v": 182.0, "unit": "barg"}, "bara")
 
         # Verbatim source string preserved and surfaced on normalized read
@@ -326,7 +333,7 @@ class TestCleanRoomReads(unittest.TestCase):
             "--payload", json.dumps({"kind": "system", "title": "Vessel V-101", "data": {"vol_m3": 999}}),
             check=False,
         )
-        self.assertEqual(rc, 3)
+        assert_rejected_result(self, err, "GATE.idempotency_conflict", returncode=rc, expected_exit=3)
         self.assertIn("idempotency_conflict", err)
 
         # tx_id also works on new mutating commands (alias add) & rejects mismatched payload
@@ -345,7 +352,7 @@ class TestCleanRoomReads(unittest.TestCase):
         ev_diff = {"type": "entity.revised", "subject": "equip.v101", "payload": {"data": {"vol_m3": 99}}, "tx_id": "tx-py-1"}
         st_mock = {"events": [ev_orig]}
         self.assertEqual(check_tx_id_events(st_mock, [ev_same]), [ev_orig])
-        with self.assertRaises(IdempotencyConflictError):
+        with assertRejected(self, "GATE.idempotency_conflict", exc_type=IdempotencyConflictError):
             check_tx_id_events(st_mock, [ev_diff])
 
     # ------------------------------------------------------------------ Ergonomics: batch-get & enriched query

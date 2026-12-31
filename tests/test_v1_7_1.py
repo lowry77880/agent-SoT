@@ -15,6 +15,11 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOT = os.path.join(REPO, "sot.py")
 
 
+import os as _rh_os, sys as _rh_sys
+if _rh_os.path.dirname(_rh_os.path.abspath(__file__)) not in _rh_sys.path:
+    _rh_sys.path.insert(0, _rh_os.path.dirname(_rh_os.path.abspath(__file__)))
+from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def run_sot(root, *args, check=True, stdin_text=None):
     cmd = [sys.executable, SOT, "--root", root, *args]
     res = subprocess.run(cmd, input=stdin_text, capture_output=True, text=True)
@@ -187,7 +192,7 @@ class TestV171CalcBoundRequirements(unittest.TestCase):
             "--data", json.dumps({"actual_id_in": 1.5}),
             check=False,
         )
-        self.assertNotEqual(bad.returncode, 0)
+        assert_rejected_result(self, bad, "RULE.requirement_violation")
         self.assertIn("requirement_violation", bad.stderr)
 
     def test_02_stale_binding_yields_unverified_and_recompute_violation_suspect_confirm(self):
@@ -367,7 +372,7 @@ class TestV171CalcBoundRequirements(unittest.TestCase):
             "--data", json.dumps({"p": 105.0}),
             check=False,
         )
-        self.assertNotEqual(bad.returncode, 0)
+        assert_rejected_result(self, bad, "RULE.requirement_violation")
         self.assertIn("requirement_violation", bad.stderr)
 
     def test_04_existing_fixtures_backward_compatible(self):

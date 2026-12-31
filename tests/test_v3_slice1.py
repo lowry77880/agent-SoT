@@ -31,6 +31,13 @@ from sot_pkg.views_v3 import (  # noqa: E402
 )
 
 
+try:  # noqa: E402
+    from tests.rejection_helpers import assertRejected, assert_rejected_result
+except ModuleNotFoundError as _test_import_error:
+    if _test_import_error.name not in ('tests', 'tests.rejection_helpers'):
+        raise
+    from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def run_cli(store_dir, *args, principals_file=None, token=None):
     cmd = [sys.executable, SOT, "--root", str(store_dir)]
     if principals_file:
@@ -136,7 +143,7 @@ class TestUC02DesignBasisRevA(unittest.TestCase):
                 "rationale": "Test",
                 "constraints": [{"field": "p", "op": "<=", "value": 100, "unit": "psig"}],
             }
-            with self.assertRaises(SotError) as ctx:
+            with assertRejected(self, "INV-11.not_singular") as ctx:
                 commit_events_locked([ev])
             self.assertIn("INV-11.not_singular", str(ctx.exception))
 
@@ -148,7 +155,7 @@ class TestUC02DesignBasisRevA(unittest.TestCase):
                 "rationale": "Test",
                 "acceptance_criterion": "Cooling is adequate.",
             }
-            with self.assertRaises(SotError) as ctx:
+            with assertRejected(self, "INV-11.not_verifiable") as ctx:
                 commit_events_locked([ev])
             self.assertIn("INV-11.not_verifiable", str(ctx.exception))
 
@@ -160,7 +167,7 @@ class TestUC02DesignBasisRevA(unittest.TestCase):
                 "rationale": "Test",
                 "constraints": [{"field": "design_pressure", "op": "<=", "value": 1500}],
             }
-            with self.assertRaises(SotError) as ctx:
+            with assertRejected(self, "INV-11.missing_unit") as ctx:
                 commit_events_locked([ev])
             self.assertIn("INV-11.missing_unit", str(ctx.exception))
 
@@ -171,7 +178,7 @@ class TestUC02DesignBasisRevA(unittest.TestCase):
                 "rationale": "Test",
                 "constraints": [{"field": "design_pressure", "op": "<=", "value": 1500, "unit": "psig"}],
             }
-            with self.assertRaises(SotError) as ctx:
+            with assertRejected(self, "INV-11.missing_verification_method") as ctx:
                 commit_events_locked([ev])
             self.assertIn("INV-11.missing_verification_method", str(ctx.exception))
 
@@ -188,7 +195,7 @@ class TestUC02DesignBasisRevA(unittest.TestCase):
                     "page": 1, "line_start": 5, "line_end": 5, "quote": quote, "quote_sha256": "sha256:deadbeef",
                 },
             }
-            with self.assertRaises(SotError) as ctx:
+            with assertRejected(self, "INV-13.invalid_quote_sha256") as ctx:
                 commit_events_locked([ev])
             self.assertIn("INV-13.invalid_quote_sha256", str(ctx.exception))
 
@@ -196,7 +203,7 @@ class TestUC02DesignBasisRevA(unittest.TestCase):
             fake = "The booster compressor shall deliver CO2 at 9999 psig."
             ev["payload"]["data"]["clause_pointer"]["quote"] = fake
             ev["payload"]["data"]["clause_pointer"]["quote_sha256"] = sha256_text(fake)
-            with self.assertRaises(SotError) as ctx:
+            with assertRejected(self, "INV-13.quote_not_in_source") as ctx:
                 commit_events_locked([ev])
             self.assertIn("INV-13.quote_not_in_source", str(ctx.exception))
 
@@ -255,7 +262,7 @@ class TestUC02DesignBasisRevA(unittest.TestCase):
                 store, "req", "agree", "req.toy.max-p", "--role", "contributor", "--actor", "ext-agent",
                 "--rationale", "Agent trying to agree", principals_file=pfile, token="tok-agent",
             )
-            self.assertNotEqual(r_ag.returncode, 0)
+            assert_rejected_result(self, r_ag, "FR-22.human_principal_required")
 
             # Open CQ blocks Baseline 0
             bl_ev = {
@@ -274,7 +281,7 @@ class TestUC02DesignBasisRevA(unittest.TestCase):
                 },
             }
             set_principal_context(principal_type="human", assurance="token_bound", party="owner", actor="alice-owner", role="admin")
-            with self.assertRaises(SotError) as ctx:
+            with assertRejected(self, "INV-13.open_clarification_query") as ctx:
                 commit_events_locked([bl_ev])
             self.assertIn("INV-13.open_clarification_query", str(ctx.exception))
 
@@ -289,7 +296,7 @@ class TestUC02DesignBasisRevA(unittest.TestCase):
                 "evidence": [{"kind": "statement", "ref": "client-email-01"}],
                 "payload": {"data": {"status": "closed", "client_response": "60 psig min confirmed."}},
             }])
-            with self.assertRaises(SotError) as ctx:
+            with assertRejected(self, "INV-11.unagreed_requirement_blocks_baseline") as ctx:
                 commit_events_locked([bl_ev])
             self.assertIn("INV-11.unagreed_requirement_blocks_baseline", str(ctx.exception))
 
@@ -300,7 +307,7 @@ class TestUC02DesignBasisRevA(unittest.TestCase):
             )
             self.assertEqual(r_ok.returncode, 0, r_ok.stdout + r_ok.stderr)
             set_principal_context(principal_type="human", assurance="token_bound", party="owner", actor="alice-owner", role="admin")
-            with self.assertRaises(SotError) as ctx:
+            with assertRejected(self, "INV-13.uncovered_section") as ctx:
                 commit_events_locked([bl_ev])
             self.assertIn("INV-13.uncovered_section", str(ctx.exception))
 
@@ -340,7 +347,7 @@ class TestUC02DesignBasisRevA(unittest.TestCase):
 
             # Attempting to erase requirement -> DENIED; tombstone via requirement.deleted -> ACCEPTED
             set_root(str(store))
-            with self.assertRaises(SotError) as ctx:
+            with assertRejected(self, "INV-11.requirement_never_erased") as ctx:
                 commit_events_locked([{
                     "type": "entity.revised",
                     "subject": "req.toy.max-p",
@@ -383,7 +390,7 @@ class TestUC02DesignBasisRevA(unittest.TestCase):
                     },
                 },
             }])
-            with self.assertRaises(SotError) as ctx:
+            with assertRejected(self, "FR-32.contradictory_requirements") as ctx:
                 commit_events_locked([{
                     "type": "requirement.defined",
                     "subject": "req.c2",
@@ -430,7 +437,7 @@ class TestFactOnceINV02(unittest.TestCase):
             }])
 
             # Attempt to write duplicate literal design_pressure in same scope -> DENIED
-            with self.assertRaises(SotError) as ctx:
+            with assertRejected(self, "INV-02.duplicate_fact") as ctx:
                 commit_events_locked([{
                     "type": "entity.created",
                     "subject": "system.line-101",
@@ -651,7 +658,7 @@ class TestUC03RevADiffToRevB(unittest.TestCase):
 
             # Verify old baseline.req-0 printout is now STALE!
             r_stale = run_cli(store, "view", "verify-stamp", str(spec_rev_a_path))
-            self.assertNotEqual(r_stale.returncode, 0)
+            self.assertEqual(r_stale.returncode, 1)  # diagnostic findings
             self.assertEqual(json.loads(r_stale.stdout)["status"], "STALE")
 
 
@@ -866,7 +873,7 @@ class TestViewsStampsAndRoundTrip(unittest.TestCase):
             spec_file.write_text(md_spec1, encoding="utf-8")
 
             # FR-30 Anti-hoarding: attempting to register rendered view as authoritative document -> DENIED!
-            with self.assertRaises(SotError) as ctx:
+            with assertRejected(self, "FR-30.generated_view_not_authority") as ctx:
                 commit_events_locked([{
                     "type": "entity.created",
                     "subject": "document.hoarded-spec",
@@ -1406,12 +1413,12 @@ class TestV3Slice1DefectFixes(unittest.TestCase):
             rc, out, serr = self._cli(sdir, "source", "register", f"document.hoarded-{idx}",
                 "--file", str(vf), "--rev", "Rev A", "--role", "contributor",
             )
-            self.assertNotEqual(rc, 0, f"source register should have rejected {vf}")
+            assert_rejected_result(self, serr, "FR-30.generated_view_not_authority", returncode=rc)
             self.assertIn("FR-30.generated_view_not_authority", out + serr)
 
         # Also prove the commit gate rejects direct entity.created with revisions[*].source_path pointing to a stamped view
         set_root(str(sdir))
-        with self.assertRaises(SotError) as ctx:
+        with assertRejected(self, "FR-30.generated_view_not_authority") as ctx:
             commit_events_locked([{
                 "type": "entity.created",
                 "subject": "document.hoarded-direct",
@@ -1454,7 +1461,7 @@ class TestV3Slice1DefectFixes(unittest.TestCase):
         # 1. Agent (no human token) cannot delete
         rc, out, err = self._cli(sdir, "req", "delete", "req.toy.del-target", "--reason", "Agent trying to delete", "--role", "admin",
         )
-        self.assertNotEqual(rc, 0)
+        assert_rejected_result(self, err, "FR-22.human_principal_required", returncode=rc)
         self.assertTrue(
             "FR-33.agent_cannot_delete_requirement" in (out + err) or "token_bound_human" in (out + err) or "human" in (out + err).lower(),
             f"unexpected error: {out} {err}",
@@ -1466,7 +1473,7 @@ class TestV3Slice1DefectFixes(unittest.TestCase):
 
         # 3. Second delete on already-tombstoned requirement is rejected
         rc2, out2, err2 = self._cli(sdir, "req", "delete", "req.toy.del-target", "--reason", "Duplicate delete attempt", "--role", "admin", pfile=pfile, token=token)
-        self.assertNotEqual(rc2, 0)
+        assert_rejected_result(self, err2, "INV-11.tombstone_immutable", returncode=rc2)
         self.assertIn("INV-11.tombstone_immutable", out2 + err2)
 
     def test_defect7_impact_document_traverses_clause_pointer_citations(self):

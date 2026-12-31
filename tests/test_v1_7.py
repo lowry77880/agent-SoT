@@ -19,6 +19,11 @@ except ImportError:
     from tests.legacy_verification import run_legacy_verification
 
 
+import os as _rh_os, sys as _rh_sys
+if _rh_os.path.dirname(_rh_os.path.abspath(__file__)) not in _rh_sys.path:
+    _rh_sys.path.insert(0, _rh_os.path.dirname(_rh_os.path.abspath(__file__)))
+from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def _run_cli(store_dir, *args):
     cmd = [sys.executable, SOT_PY, "--root", store_dir] + list(args)
     return subprocess.run(cmd, capture_output=True, text=True, cwd=REPO_ROOT)
@@ -81,7 +86,7 @@ class TestV17Governance(unittest.TestCase):
                 "--role", "design_eng", "--rationale", "Raise pressure limit",
                 "--data", json.dumps({"max_pressure_barg": 240}),
             )
-            self.assertEqual(p_deny.returncode, 2)
+            assert_rejected_result(self, p_deny, "RULE.role_explicitly_denied", expected_exit=2)
             err = json.loads(p_deny.stderr)
             self.assertEqual(err["error"], "authority_violation")
 
@@ -155,7 +160,7 @@ class TestV17Governance(unittest.TestCase):
                 "--role", "design_eng", "--rationale", "Bump voltage without CR",
                 "--data", json.dumps({"voltage_kv": 20.0}),
             )
-            self.assertEqual(p_no_cr.returncode, 2)
+            assert_rejected_result(self, p_no_cr, "RULE.under_change_control_since_baseline_revision_requires", expected_exit=2)
             self.assertEqual(json.loads(p_no_cr.stderr)["error"], "change_control_violation")
 
             # Impact analysis finds requirement, referencing assembly, and baseline
@@ -181,7 +186,7 @@ class TestV17Governance(unittest.TestCase):
                 store, "cr", "transition", "cr.001", "--to", "approved",
                 "--role", "design_eng", "--rationale", "Self approve",
             )
-            self.assertEqual(p_bad_app.returncode, 2)
+            assert_rejected_result(self, p_bad_app, "RULE.role_not_authorized", expected_exit=2)
 
             # lead_eng approves CR and records formal approval event
             self.assertEqual(_run_cli(
@@ -411,7 +416,7 @@ class TestV17Governance(unittest.TestCase):
                 store, "approve", "system.valve", "--role", "design_eng",
                 "--decision", "approved", "--rationale", "Unauthorized sign-off",
             )
-            self.assertEqual(p_bad.returncode, 2)
+            assert_rejected_result(self, p_bad, "RULE.role_not_authorized", expected_exit=2)
             self.assertEqual(json.loads(p_bad.stderr)["error"], "authority_violation")
 
             # safety_reviewer CAN record an approval

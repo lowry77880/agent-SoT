@@ -189,7 +189,8 @@ def check_tx_id_events(st, event_list):
 
 
 def _emit_conflict(e):
-    print(json.dumps({
+    from .error_types import emit_error
+    return emit_error(e, {
         "error": "idempotency_conflict",
         "tx_id": e.tx_id,
         "existing_event_id": e.existing_event_id,
@@ -198,8 +199,7 @@ def _emit_conflict(e):
         "existing_hash": e.existing_hash,
         "incoming_hash": e.incoming_hash,
         "hint": "Use a new --tx-id for a different payload, or retry the exact original payload.",
-    }, indent=2, ensure_ascii=False), file=sys.stderr)
-    return 3
+    }, conflict_exit=3)
 
 
 def run_cli_with_tx_id(fn, args):

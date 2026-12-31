@@ -10,6 +10,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOT = os.path.join(ROOT, "sot.py")
 
 
+import os as _rh_os, sys as _rh_sys
+if _rh_os.path.dirname(_rh_os.path.abspath(__file__)) not in _rh_sys.path:
+    _rh_sys.path.insert(0, _rh_os.path.dirname(_rh_os.path.abspath(__file__)))
+from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def run_sot(*args, cwd=ROOT):
     return subprocess.run(
         [sys.executable, SOT, *args],
@@ -150,7 +155,7 @@ class TestV15Release(unittest.TestCase):
                 "--role", "process_capture", "--data", json.dumps({"new_temp_c": 22}),
                 "--rationale", "Unflagged", "--evidence", "statement:test",
             )
-            self.assertEqual(p_bad.returncode, 2)
+            assert_rejected_result(self, p_bad, "RULE.missing_field_provenance_entry_new_changed_field_require_field_provenance", expected_exit=2)
 
             # Writing an exempt key without field_provenance SUCCEEDS
             p_ex = run_sot(
@@ -280,7 +285,7 @@ class TestV15Release(unittest.TestCase):
             self.assertEqual(json.loads(p_pos.stdout)["subject"], "project.c2_test")
             self.assertEqual(json.loads(p_flag.stdout)["subject"], "project.c2_test")
             p_missing = run_sot("--root", dst, "context-pack", "--budget", "500", "--json")
-            self.assertEqual(p_missing.returncode, 2)
+            assert_rejected_result(self, p_missing, "RULE.context_pack_requires_subject_positional_subject_id", expected_exit=2)
 
 
 if __name__ == "__main__":

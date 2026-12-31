@@ -22,6 +22,13 @@ from sot_pkg.gov_principals import clear_principal_context, set_principal_contex
 from sot_pkg.v3_gate import HUMAN_ONLY_CONTROLLED_FIELDS  # noqa: E402
 
 
+try:  # noqa: E402
+    from tests.rejection_helpers import assertRejected, assert_rejected_result
+except ModuleNotFoundError as _test_import_error:
+    if _test_import_error.name not in ('tests', 'tests.rejection_helpers'):
+        raise
+    from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def _as_human(actor="alice.owner", role="admin", party="owner"):
     set_principal_context(principal_type="human", assurance="token_bound", party=party, actor=actor, role=role)
 
@@ -141,7 +148,7 @@ class TestV3Phase3Hardening(unittest.TestCase):
             "--role", "contributor", "--actor", "design-agent", "--rationale", "Bad selector",
             principals_file=self.pfile, token=self.tokens["agent"],
         )
-        self.assertNotEqual(bad.returncode, 0)
+        assert_rejected_result(self, bad, "RULE.bind_calc_input_selector_resolved_items_valid")
         self.assertIn("resolved to 0 items", bad.stderr + bad.stdout)
 
         # Pin equipment.tk1 into input_set baseline-v2 before binding
@@ -191,7 +198,7 @@ class TestV3Phase3Hardening(unittest.TestCase):
             "--role", "contributor", "--actor", "design-agent", "--rationale", "Bad option key",
             principals_file=self.pfile, token=self.tokens["agent"],
         )
-        self.assertNotEqual(bad_opt.returncode, 0)
+        assert_rejected_result(self, bad_opt, "INV-07.invalid_option_item")
         self.assertIn("INV-07.invalid_option_item", bad_opt.stderr + bad_opt.stdout)
 
         # Valid option-set create succeeds
@@ -222,7 +229,7 @@ class TestV3Phase3Hardening(unittest.TestCase):
             "--role", "contributor", "--actor", "design-agent", "--rationale", "Bad condition key",
             principals_file=self.pfile, token=self.tokens["agent"],
         )
-        self.assertNotEqual(bad_app.returncode, 0)
+        assert_rejected_result(self, bad_app, "INV-09.unknown_condition_key")
         self.assertIn("INV-09.unknown_condition_key", bad_app.stderr + bad_app.stdout)
 
         # Valid inline condition with 'target' succeeds
@@ -328,7 +335,8 @@ class TestV3Phase3Hardening(unittest.TestCase):
         for rule in HUMAN_ONLY_CONTROLLED_FIELDS:
             subj = kind_to_subject[rule["kind"]]
             val = rule["values"][0] if rule["values"] else "forged_value"
-            with self.assertRaises(SotError, msg=f"Bypass allowed for {rule}") as ctx:
+            expected = "INV-09.use_finding_accepted" if (rule["kind"], rule["field"]) == ("finding", "state") else "INV-17.human_event_bypass"
+            with assertRejected(self, expected, msg=f"Bypass allowed for {rule}") as ctx:
                 self._commit({
                     "type": "entity.revised", "subject": subj,
                     "actor": "design-agent", "role": "contributor", "rationale": "Attempt bypass",
@@ -343,7 +351,7 @@ class TestV3Phase3Hardening(unittest.TestCase):
             "--role", "contributor", "--actor", "design-agent", "--rationale", "Bypass stage",
             principals_file=self.pfile, token=self.tokens["agent"],
         )
-        self.assertNotEqual(r_pid.returncode, 0)
+        assert_rejected_result(self, r_pid, "INV-17.human_event_bypass")
         self.assertIn("INV-17.human_event_bypass", r_pid.stderr + r_pid.stdout)
 
     def test_operability_init_v3_query_entity_kind_csv_certs_multiparty_co_inline_signoff_policy_help_and_as_of(self):

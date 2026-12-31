@@ -15,6 +15,11 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 
+import os as _rh_os, sys as _rh_sys
+if _rh_os.path.dirname(_rh_os.path.abspath(__file__)) not in _rh_sys.path:
+    _rh_sys.path.insert(0, _rh_os.path.dirname(_rh_os.path.abspath(__file__)))
+from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def run_sot(*args):
     return subprocess.run(
         [sys.executable, SOT, *args],
@@ -56,11 +61,11 @@ class TestV11Pivot(unittest.TestCase):
             # Undeclared role cannot lease
             p_bad1 = run_sot("--root", dst, "lease", "--subject", "project.cloud_migration",
                              "--role", "external_observer", "--actor", "ext.agent", "--json")
-            self.assertEqual(p_bad1.returncode, 2, p_bad1.stdout + p_bad1.stderr)
+            assert_rejected_result(self, p_bad1, "RULE.unknown_role_known_roles", expected_exit=2)
             # Declared read-only role cannot lease
             p_bad2 = run_sot("--root", dst, "lease", "--subject", "project.cloud_migration",
                              "--role", "observer", "--actor", "obs.agent", "--json")
-            self.assertEqual(p_bad2.returncode, 2, p_bad2.stdout + p_bad2.stderr)
+            assert_rejected_result(self, p_bad2, "RULE.role_not_permitted_acquire_release_leases_requires", expected_exit=2)
             # Listing leases is still allowed for observer
             p_list = run_sot("--root", dst, "lease", "--list", "--role", "observer", "--json")
             self.assertEqual(p_list.returncode, 0, p_list.stderr)
@@ -72,7 +77,7 @@ class TestV11Pivot(unittest.TestCase):
             # Read-only role cannot release
             p_rel_bad = run_sot("--root", dst, "release", "--subject", "project.cloud_migration",
                                 "--role", "observer", "--force", "--json")
-            self.assertEqual(p_rel_bad.returncode, 2, p_rel_bad.stdout + p_rel_bad.stderr)
+            assert_rejected_result(self, p_rel_bad, "RULE.role_not_permitted_acquire_release_leases_requires", expected_exit=2)
             # Undeclared role cannot release via MCP
             try:
                 sot.set_root(dst)
@@ -82,9 +87,9 @@ class TestV11Pivot(unittest.TestCase):
                         "subject": "project.cloud_migration", "role": "external_observer", "force": True,
                     }},
                 })
-                self.assertTrue(mcp_res["result"]["isError"])
+                assert_rejected_result(self, mcp_res["result"], "RULE.unknown_role_known_roles")
                 body = json.loads(mcp_res["result"]["content"][0]["text"])
-                self.assertEqual(body["exit_code"], 2)
+                assert_rejected_result(self, body, "RULE.unknown_role_known_roles", expected_exit=2, returncode=body["exit_code"])
             finally:
                 sot.set_root(orig)
             # Authorized holder can release
@@ -138,7 +143,7 @@ class TestV11Pivot(unittest.TestCase):
                 "revisions": [{"subject": "system.primary_db", "data": {"rpo_seconds": 120, "backup": {"tier": "bronze"}}}],
             }
             p_sim = run_sot("--root", dst, "simulate", "--patch", json.dumps(bad_sim))
-            self.assertNotEqual(p_sim.returncode, 0)
+            assert_rejected_result(self, p_sim, "GATE.requirement_predicate_violation")
             sim_res = json.loads(p_sim.stdout)
             self.assertFalse(sim_res["ok"])
             rchk = next(c for c in sim_res["requirement_checks"] if c["id"] == "requirement.db_rpo_60s_max")
@@ -153,7 +158,7 @@ class TestV11Pivot(unittest.TestCase):
                 "--role", "infra_architect", "--data", json.dumps({"rpo_seconds": 120}),
                 "--rationale", "Relax RPO", "--evidence", "statement:cost-cut",
             )
-            self.assertEqual(p_prop_bad.returncode, 2)
+            assert_rejected_result(self, p_prop_bad, "RULE.requirement_violation", expected_exit=2)
             err = json.loads(p_prop_bad.stderr)
             self.assertEqual(err["error"], "requirement_violation")
             self.assertEqual(err["subject"], "system.primary_db")
@@ -187,7 +192,7 @@ class TestV11Pivot(unittest.TestCase):
             vdata = json.loads(p_val_w.stdout)
             self.assertEqual(vdata["errors"], [])
             self.assertTrue(any("requirement.owner_rpo_15s" in w for w in vdata["warnings"]))
-            self.assertNotEqual(run_sot("--root", dst, "validate", "--strict", "--json").returncode, 0)
+            self.assertEqual(run_sot("--root", dst, "validate", "--strict", "--json").returncode, 1)  # diagnostic findings
 
             # schema --event requirement.defined exposes target & constraints
             sch = json.loads(run_sot("--root", dst, "schema", "--event", "requirement.defined", "--json").stdout)
@@ -220,7 +225,7 @@ class TestV11Pivot(unittest.TestCase):
             self.assertTrue(any("permissions_by_role" in w and "role_permissions" in w for w in v["warnings"]), v["warnings"])
             self.assertTrue(any("unexpected_typo_key" in w for w in v["warnings"]), v["warnings"])
             p_strict = run_sot("--root", dst, "validate", "--strict", "--json")
-            self.assertNotEqual(p_strict.returncode, 0)
+            self.assertEqual(p_strict.returncode, 1)  # diagnostic findings
 
     # 4. [P1 Design Fix] Read-only simulate(commit=false)
     def test_v11_readonly_simulate_allowed_commit_blocked(self):
@@ -245,7 +250,7 @@ class TestV11Pivot(unittest.TestCase):
             self.assertFalse(res["committed"])
             # commit=True is strictly rejected for observer
             p_rw = run_sot("--root", dst, "simulate", "--patch", json.dumps(patch), "--commit")
-            self.assertEqual(p_rw.returncode, 2, p_rw.stdout + p_rw.stderr)
+            assert_rejected_result(self, p_rw, "RULE.role_not_permitted", expected_exit=2)
 
     # 5. [P2 Pivot #2] Default reads, queries, and simulations to @head
     def test_v11_default_head_for_read_query_simulate(self):
@@ -283,7 +288,7 @@ class TestV11Pivot(unittest.TestCase):
 
             # explicit -s default still resolves pinned-v1 (where service.auth is absent)
             p_read_def = run_sot("--root", dst, "read", "service.auth", "-s", "default", "--role", "observer", "--purpose", "check explicit default")
-            self.assertEqual(p_read_def.returncode, 2)
+            assert_rejected_result(self, p_read_def, "RULE.exists_but_not_member_input_set", expected_exit=2)
 
             # query --kind entity without -s defaults to @head and includes service.auth
             qbody = json.loads(run_sot("--root", dst, "query", "--kind", "entity").stdout)
@@ -324,7 +329,7 @@ class TestV11Pivot(unittest.TestCase):
                 "--kind", "alien_kind", "--title", "Bad", "--role", "release_manager",
                 "--data", json.dumps({}), "--rationale", "Bad kind", "--evidence", "statement:bad",
             )
-            self.assertEqual(p_bad.returncode, 2)
+            assert_rejected_result(self, p_bad, "FR-22.authority_table_denied", expected_exit=2)
 
     # 7. [P2/P3 Polish] Context-pack scoping/forms/since-events, MCP lease_conflict, Server header
     def test_v11_context_pack_and_mcp_ergonomics(self):
@@ -380,10 +385,10 @@ class TestV11Pivot(unittest.TestCase):
                         "subject": "system.microgrid", "role": "architect", "actor": "other.agent",
                     }},
                 })
-                self.assertTrue(mc["result"]["isError"])
+                assert_rejected_result(self, mc["result"], "GATE.lease_conflict")
                 err_obj = json.loads(mc["result"]["content"][0]["text"])
                 self.assertEqual(err_obj["error"], "lease_conflict")
-                self.assertEqual(err_obj["exit_code"], 3)
+                assert_rejected_result(self, err_obj, "GATE.lease_conflict", expected_exit=3, returncode=err_obj["exit_code"])
                 self.assertFalse(err_obj["ok"])
                 self.assertIn("force=true", err_obj["hint"])
 
@@ -420,7 +425,7 @@ class TestV11Pivot(unittest.TestCase):
             with open(mp, "w", encoding="utf-8") as fh:
                 json.dump(m, fh, indent=2)
             p = run_sot("--root", root, "validate", "--strict", "--json")
-            self.assertNotEqual(p.returncode, 0)
+            self.assertEqual(p.returncode, 1)  # diagnostic findings
             res = json.loads(p.stdout)
             self.assertTrue(
                 any("ghost_role" in w and "manifest.roles" in w for w in res.get("warnings", [])),

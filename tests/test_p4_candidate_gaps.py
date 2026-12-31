@@ -13,6 +13,11 @@ SOT_PY = str(REPO_ROOT / "sot.py")
 PROCESS_PLUGIN = str((REPO_ROOT / "plugins" / "process_pid.py").resolve())
 
 
+import os as _rh_os, sys as _rh_sys
+if _rh_os.path.dirname(_rh_os.path.abspath(__file__)) not in _rh_sys.path:
+    _rh_sys.path.insert(0, _rh_os.path.dirname(_rh_os.path.abspath(__file__)))
+from rejection_helpers import assertRejected, assert_rejected_result  # noqa: E402
+
 def run_sot(root, args, check=True):
     p = subprocess.run(
         [sys.executable, SOT_PY, "--root", str(root), *args],
@@ -132,10 +137,10 @@ class TestP4CandidateGaps(unittest.TestCase):
                 "--rationale", "Smuggle governing_value change",
                 "--payload", json.dumps({"data": {"design_pressure_barg": {"governing_value": 200, "candidates": [cand_obj]}}}),
             ], check=False)
-            self.assertNotEqual(rc1, 0, "altered governing_value must be blocked")
+            assert_rejected_result(self, err1, "RULE.role_not_authorized", returncode=rc1)
 
             # 2. Smuggling a bare governing field change alongside a candidate field -> BLOCKED
-            rc2, _, _ = run_sot(store, [
+            rc2, _, err2 = run_sot(store, [
                 "propose", "--type", "entity.revised", "--subject", "equipment.fil32003",
                 "--role", "transcriber", "--actor", "agent_transcriber",
                 "--rationale", "Smuggle material change alongside candidate",
@@ -144,19 +149,19 @@ class TestP4CandidateGaps(unittest.TestCase):
                     "field_provenance": {"material": {"basis": "cited", "sources": [{"document": "K31"}]}},
                 }),
             ], check=False)
-            self.assertNotEqual(rc2, 0, "bare governing field alongside candidate must be blocked")
+            assert_rejected_result(self, err2, "RULE.role_not_authorized", returncode=rc2)
 
             # 3. Smuggling title metadata change alongside a candidate -> BLOCKED
-            rc3, _, _ = run_sot(store, [
+            rc3, _, err3 = run_sot(store, [
                 "propose", "--type", "entity.revised", "--subject", "equipment.fil32003",
                 "--role", "transcriber", "--actor", "agent_transcriber",
                 "--rationale", "Smuggle title change",
                 "--payload", json.dumps({"title": "Hacked Title", "data": {"design_pressure_barg": cand_obj}}),
             ], check=False)
-            self.assertNotEqual(rc3, 0, "title mutation alongside candidate must be blocked")
+            assert_rejected_result(self, err3, "RULE.role_not_authorized", returncode=rc3)
 
             # 4. Smuggling top-level field_provenance overwrite on an existing governing field -> BLOCKED
-            rc4, _, _ = run_sot(store, [
+            rc4, _, err4 = run_sot(store, [
                 "propose", "--type", "entity.revised", "--subject", "equipment.fil32003",
                 "--role", "transcriber", "--actor", "agent_transcriber",
                 "--rationale", "Smuggle governing provenance overwrite",
@@ -165,17 +170,17 @@ class TestP4CandidateGaps(unittest.TestCase):
                     "field_provenance": {"design_pressure_barg": {"basis": "assumed", "rationale": "overwritten"}},
                 }),
             ], check=False)
-            self.assertNotEqual(rc4, 0, "governing field_provenance overwrite must be blocked")
+            assert_rejected_result(self, err4, "RULE.role_not_authorized", returncode=rc4)
 
             # 5. Smuggling status downgrade/upgrade alongside a candidate -> BLOCKED
-            rc5, _, _ = run_sot(store, [
+            rc5, _, err5 = run_sot(store, [
                 "propose", "--type", "entity.revised", "--subject", "equipment.fil32003",
                 "--role", "transcriber", "--actor", "agent_transcriber",
                 "--status", "Preliminary",
                 "--rationale", "Smuggle status downgrade",
                 "--payload", json.dumps({"data": {"design_pressure_barg": cand_obj}}),
             ], check=False)
-            self.assertNotEqual(rc5, 0, "status change alongside candidate must be blocked")
+            assert_rejected_result(self, err5, "RULE.role_not_authorized", returncode=rc5)
 
             # Confirm governing value is still 235 after all smuggling attempts
             _, ent_out, _ = run_sot(store, ["read", "equipment.fil32003", "--role", "admin", "--purpose", "check", "--json"])

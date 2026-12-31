@@ -10,6 +10,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SOT = str(ROOT / "sot.py")
 
 
+import os as _rh_os, sys as _rh_sys
+if _rh_os.path.dirname(_rh_os.path.abspath(__file__)) not in _rh_sys.path:
+    _rh_sys.path.insert(0, _rh_os.path.dirname(_rh_os.path.abspath(__file__)))
+from rejection_helpers import assertRejected, assert_rejected_result, assert_legitimate_write  # noqa: E402
+
 def run_cli(store_dir, *args, principals_file=None, token=None, stdin_text=None):
     cmd = [sys.executable, SOT, "--root", str(store_dir)]
     if principals_file:
@@ -113,7 +118,7 @@ class TestRedTeamRound3Regressions(unittest.TestCase):
             "payload": {"policy": {"mode": "enforce", "policy_admins": ["admin"], "separation_of_duties": True}},
         }]
         r1 = run_cli(self.store, "append", "-", stdin_text=json.dumps(ev_pol))
-        self.assertNotEqual(r1.returncode, 0, "Unauthenticated policy.updated succeeded!")
+        assert_rejected_result(self, r1, "FR-22.human_principal_required")
 
         # Unauthenticated approval on policy.authority must fail
         ev_app = [{
@@ -122,7 +127,7 @@ class TestRedTeamRound3Regressions(unittest.TestCase):
             "input_set": None, "status": "Verified", "payload": {"decision": "approved"},
         }]
         r2 = run_cli(self.store, "append", "-", stdin_text=json.dumps(ev_app))
-        self.assertNotEqual(r2.returncode, 0, "Unauthenticated approval on policy.authority succeeded!")
+        assert_rejected_result(self, r2, "FR-22.human_principal_required")
 
         # Agent reviewer cannot approve policy.authority either
         r2_ag = run_cli(
@@ -131,7 +136,7 @@ class TestRedTeamRound3Regressions(unittest.TestCase):
             "--payload", json.dumps({"decision": "approved"}), "--rationale", "agent approve policy",
             principals_file=self.pfile, token="tok-agent-reviewer",
         )
-        self.assertNotEqual(r2_ag.returncode, 0, "Agent approved policy.authority!")
+        assert_rejected_result(self, r2_ag, "FR-22.authority_role_denied")
 
         # Positive control: token-bound human admin installs policy, second human admin approves, first updates
         ev_pol_ok = [{
@@ -156,7 +161,7 @@ class TestRedTeamRound3Regressions(unittest.TestCase):
             },
         }]
         r1 = run_cli(self.store, "append", "-", principals_file=self.pfile, token="tok-agent-active", stdin_text=json.dumps(piggyback))
-        self.assertNotEqual(r1.returncode, 0, "Candidate piggyback on spec.hipps_trip succeeded!")
+        assert_rejected_result(self, r1, "FR-22.human_principal_required")
 
         # Empty-data title/tags/refs overwrite on Verified safety-critical entity must fail
         empty_meta = [{
@@ -166,7 +171,7 @@ class TestRedTeamRound3Regressions(unittest.TestCase):
             "payload": {"title": "TAMPERED TITLE", "tags": ["hijack"], "data": {}},
         }]
         r2 = run_cli(self.store, "append", "-", principals_file=self.pfile, token="tok-agent-active", stdin_text=json.dumps(empty_meta))
-        self.assertNotEqual(r2.returncode, 0, "Empty-data title/tags tamper on spec.hipps_trip succeeded!")
+        assert_rejected_result(self, r2, "FR-22.human_principal_required")
 
         # Candidate piggyback on held spec.export_pressure and dual-party system.methanol_injection must fail
         for subj in ("spec.export_pressure", "system.methanol_injection"):
@@ -177,7 +182,10 @@ class TestRedTeamRound3Regressions(unittest.TestCase):
                 "payload": {"title": "TAMPERED", "data": {"_probe": {"$candidates": []}}, "field_provenance": {"x": {"kind": "assumed"}}},
             }]
             r = run_cli(self.store, "append", "-", principals_file=self.pfile, token="tok-agent-active", stdin_text=json.dumps(ev))
-            self.assertNotEqual(r.returncode, 0, f"Candidate piggyback on {subj} succeeded!")
+            expected = {"spec.export_pressure": "FR-25.hold_blocks_write", "system.methanol_injection": "FR-08.dual_party_approval_required"}
+            assert_rejected_result(self, r, expected[subj])
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.pfile)
 
     def test_f3_conflict_resolved_requires_open_conflict_and_respects_holds_and_dual_party(self):
         """Finding 3 (HIGH): conflict.resolved rejects non-conflicted fields, open holds, and missing dual-party approvals."""
@@ -189,7 +197,7 @@ class TestRedTeamRound3Regressions(unittest.TestCase):
             "--rationale", "Resolve non-conflicted field",
             principals_file=self.pfile, token="tok-human-admin",
         )
-        self.assertNotEqual(r_non.returncode, 0, "conflict.resolved succeeded on non-conflicted field!")
+        assert_rejected_result(self, r_non, "FR-12.conflict_not_open")
         self.assertIn("FR-12.conflict_not_open", r_non.stderr)
 
         # Even on an actually conflicted field on a held entity, open hold blocks conflict.resolved
@@ -216,7 +224,7 @@ class TestRedTeamRound3Regressions(unittest.TestCase):
             "--rationale", "Attempt conflict.resolved under open hold",
             principals_file=self.pfile, token="tok-human-admin",
         )
-        self.assertNotEqual(r_held_res.returncode, 0, "conflict.resolved bypassed open hold!")
+        assert_rejected_result(self, r_held_res, "FR-25.hold_blocks_write")
         self.assertIn("FR-25.hold_blocks_write", r_held_res.stderr)
 
     def test_f4_in_log_policy_enforces_tag_based_safety_critical(self):
@@ -243,7 +251,7 @@ class TestRedTeamRound3Regressions(unittest.TestCase):
             "--data", json.dumps({"limit": {"v": 1, "unit": "bara"}}), "--rationale", "agent edit tag-protected",
             principals_file=self.pfile, token="tok-agent-active",
         )
-        self.assertNotEqual(r_edit.returncode, 0, "Agent edited tag-protected Verified safety_critical entity under in-log enforce policy!")
+        assert_rejected_result(self, r_edit, "FR-22.human_principal_required")
         self.assertIn("FR-22.human_principal_required", r_edit.stderr)
 
     def test_f5_competing_entries_append_only(self):
@@ -266,8 +274,10 @@ class TestRedTeamRound3Regressions(unittest.TestCase):
             },
         }]
         r = run_cli(self.store, "append", "-", principals_file=self.pfile, token="tok-agent-active", stdin_text=json.dumps(tamper))
-        self.assertNotEqual(r.returncode, 0, "Agent replaced competing[] entries!")
+        assert_rejected_result(self, r, "FR-12.conflict_competing_append_only")
         self.assertIn("FR-12.conflict_competing_append_only", r.stderr)
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.pfile)
 
     def test_f6_preliminary_safety_tier_strip_and_self_promote_blocked(self):
         """Finding 6 (MEDIUM): agent cannot strip governance_tier on Preliminary safety-critical entity."""
@@ -288,7 +298,7 @@ class TestRedTeamRound3Regressions(unittest.TestCase):
             "--rationale", "Strip governance_tier",
             principals_file=self.pfile, token="tok-agent-active",
         )
-        self.assertNotEqual(r_strip.returncode, 0, "Agent stripped governance_tier on Preliminary entity!")
+        assert_rejected_result(self, r_strip, "FR-22.human_principal_required")
         self.assertIn("FR-22.human_principal_required", r_strip.stderr)
 
         r_prom = run_cli(
@@ -297,7 +307,7 @@ class TestRedTeamRound3Regressions(unittest.TestCase):
             "--rationale", "Agent self-promote safety-critical",
             principals_file=self.pfile, token="tok-agent-reviewer",
         )
-        self.assertNotEqual(r_prom.returncode, 0, "Agent promoted Preliminary safety-critical entity to Verified!")
+        assert_rejected_result(self, r_prom, "FR-22.human_principal_required")
 
     def test_f7_input_set_defined_overrides_requires_human_and_respects_first_class_holds(self):
         """Finding 7 (MEDIUM): input_set.defined with overrides requires token-bound human AND respects first-class holds."""
@@ -308,7 +318,7 @@ class TestRedTeamRound3Regressions(unittest.TestCase):
             "payload": {"kind": "baseline", "title": "Agent Override", "members": "*", "overrides": {"spec.hipps_trip": {"trip_setpoint": {"v": 1, "unit": "bara"}}}},
         }]
         r_ag = run_cli(self.store, "append", "-", principals_file=self.pfile, token="tok-agent-reviewer", stdin_text=json.dumps(ev_is))
-        self.assertNotEqual(r_ag.returncode, 0, "Agent reviewer defined input_set with overrides!")
+        assert_rejected_result(self, r_ag, "FR-22.governed_input_set_requires_token_human")
         self.assertIn("FR-22.governed_input_set_requires_token_human", r_ag.stderr)
 
         # Even human admin cannot override an entity blocked by a first-class open hold_item
@@ -319,8 +329,10 @@ class TestRedTeamRound3Regressions(unittest.TestCase):
             "payload": {"kind": "baseline", "title": "Hold Override", "members": "*", "overrides": {"spec.export_pressure": {"design_pressure": {"v": 999, "unit": "barg"}}}},
         }]
         r_hold = run_cli(self.store, "append", "-", principals_file=self.pfile, token="tok-human-admin", stdin_text=json.dumps(ev_hold_ov))
-        self.assertNotEqual(r_hold.returncode, 0, "input_set.defined override bypassed first-class hold_item!")
+        assert_rejected_result(self, r_hold, "FR-25.hold_blocks_write")
         self.assertIn("FR-25.hold_blocks_write", r_hold.stderr)
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.pfile)
 
     def test_f8_rejected_alternative_waiver_and_baseline_governed(self):
         """Finding 8 (MEDIUM): rejected_alternative, waiver.*, and baseline.created are governed."""
@@ -344,7 +356,7 @@ class TestRedTeamRound3Regressions(unittest.TestCase):
             "--rationale", "Mutate rejected_alternative",
             principals_file=self.pfile, token="tok-agent-active",
         )
-        self.assertNotEqual(r_ra_mut.returncode, 0, "Agent mutated protected rejected_alternative!")
+        assert_rejected_result(self, r_ra_mut, "FR-22.human_principal_required")
 
         ev_wb = [
             {
@@ -355,7 +367,7 @@ class TestRedTeamRound3Regressions(unittest.TestCase):
             },
         ]
         r_w = run_cli(self.store, "append", "-", principals_file=self.pfile, token="tok-agent-active", stdin_text=json.dumps(ev_wb))
-        self.assertNotEqual(r_w.returncode, 0, "Agent granted Verified waiver!")
+        assert_rejected_result(self, r_w, "FR-22.authority_role_denied")
 
         ev_bl = [
             {
@@ -366,7 +378,7 @@ class TestRedTeamRound3Regressions(unittest.TestCase):
             },
         ]
         r_b = run_cli(self.store, "append", "-", principals_file=self.pfile, token="tok-agent-active", stdin_text=json.dumps(ev_bl))
-        self.assertNotEqual(r_b.returncode, 0, "Agent created Verified baseline!")
+        assert_rejected_result(self, r_b, "FR-22.authority_role_denied")
 
     def test_f9_checkpoint_rotate_requires_human_and_challenge_check_reads_archives(self):
         """Finding 9 (LOW) & C: checkpoint --rotate requires human; challenge --check reads archives & updated wording."""
@@ -375,7 +387,7 @@ class TestRedTeamRound3Regressions(unittest.TestCase):
             "--rationale", "agent rotate",
             principals_file=self.pfile, token="tok-agent-reviewer",
         )
-        self.assertNotEqual(r_ag_rot.returncode, 0, "Agent reviewer rotated checkpoint!")
+        assert_rejected_result(self, r_ag_rot, "FR-22.human_principal_required")
         self.assertIn("FR-22.human_principal_required", r_ag_rot.stderr)
 
         # Human admin rotation succeeds, and challenge --check still passes cleanly reading archive segments
@@ -395,6 +407,8 @@ class TestRedTeamRound3Regressions(unittest.TestCase):
         self.assertNotIn("conflict_resolution record", (ROOT / "challenge" / "README.md").read_text(encoding="utf-8"))
         self.assertNotIn("conflict_resolution record", (ROOT / "challenge" / "run.py").read_text(encoding="utf-8"))
         self.assertIn("conflict.resolved", (ROOT / "challenge" / "README.md").read_text(encoding="utf-8"))
+        # Positive control: a legitimate write succeeds in the same store.
+        assert_legitimate_write(self, self.store, self.pfile)
 
 
 if __name__ == "__main__":
