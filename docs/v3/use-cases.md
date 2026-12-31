@@ -174,7 +174,7 @@ Three use cases form **Slice 1**—the smallest vertical slice that crosses the 
 
 ### UC-09 — 3D CAD / Plot-Plan Role `(b)` Tool Syncing Attributes Through the Gate *(Phase 4)*
 - **Actors:** Piping Designer (via 3D CAD Adapter), Human Checker.
-- **Touchpoints:** 3D CAD & Plot-Plan Tool **Role `(b)`** (MCP/CLI adapter + `$artifact` geometry exception), Single Commit Gate.
+- **Touchpoints:** 3D CAD & Plot-Plan Tool **Role `(b)`** (MCP/CLI adapter writing attributes and geometry through the gate; no geometry exception), Single Commit Gate.
 - **Steps:**
   1. 3D CAD tool reads authoritative nozzle sizes, ratings, and tags from the store (no private copy).
   2. Designer updates 3D routing geometry (saved as new `$artifact` SHA-256) and proposes a nozzle rating bump from 300# to 600# through the single commit gate.
