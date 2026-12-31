@@ -12,7 +12,7 @@ Three use cases form **Slice 1**—the smallest vertical slice that crosses the 
 - **UC-03:** Design-basis Rev B clause-by-clause diff, CR, and proof suspect propagation
 - **UC-05:** Vendor data replacing a design assumption (evidence-sourced attested fact + calc rerun + datasheet regen)
 
-All other use cases belong to Phases 2–4 (see `docs/v3/spec.md` §7) and are specified now so the full physical engineering workflow is coherent before coding starts.
+**Slice 2 (confirmed next):** `UC-07` (P&ID connectivity + since-last-viewed change view) and `UC-08` (deterministic render-fit checks). All other use cases belong to Phases 3–5 (see `docs/v3/spec.md` §7); a broader multi-use-case benchmark runs once v3 matures.
 
 ---
 
@@ -137,21 +137,22 @@ All other use cases belong to Phases 2–4 (see `docs/v3/spec.md` §7) and are s
 
 ---
 
-### UC-07 — Connectivity Model: P&ID Sheet & Line List Regen, Tag Rename, and Adding a PT *(Phase 2)*
+### UC-07 — Connectivity Model: P&ID & Line List Regen, Tag Rename, Adding a PT & Since-Last-Viewed Diff *(Slice 2 / Phase 2)*
 - **Actors:** Process Design Agent, Human Presentation Reviewer, Human Discipline Checker.
-- **Touchpoints:** Design Agent (MCP), Connectivity Graph & Layout Hints, P&ID & Schematic Renderer (Generated Views), Document Control Role `(a)`.
+- **Touchpoints:** Design Agent (MCP), Connectivity Graph & Layout Hints, P&ID & Schematic Renderer (Generated Views), Access Audit Log, Document Control Role `(a)`.
 - **Steps:**
   1. Author connectivity graph in store: separator `asset.00010` (`V-101`), compressor `asset.00011` (`C-101`), `line_spec.cs300` (300# CS), `process_line.l101` referencing `line_spec.cs300` via `$fact_ref`, isolation valve `valve.00020` (`XV-101`).
-  2. Generate initial P&ID sheet `PID-001` layout once and persist `sheet_layout_hint` keyed by immutable internal IDs (`asset.00010`, `asset.00011`, `process_line.l101`, `valve.00020`). Render `PID-001` (Sheet Rev 1) and Line List.
-  3. **Change one line spec:** Revise `line_spec.cs300` material/rating under CR. Re-render `PID-001` and Line List—both update consistently with **zero** layout hint edits, and `PID-001` computed revision bumps to Rev 2.
-  4. **Rename a tag:** Emit `asset.renamed` on `asset.00010` (`V-101` -> `V-101A`). Re-render `PID-001` and Line List—layout hint coordinates remain **completely unchanged**, new tag `V-101A` renders in place, and computed revision bumps to Rev 3.
+  2. Generate initial P&ID sheet `PID-001` layout once and persist `sheet_layout_hint` keyed by immutable internal IDs (`asset.00010`, `asset.00011`, `process_line.l101`, `valve.00020`). Render `PID-001` and Line List. Human Discipline Checker views `PID-001` (logged in per-principal access tracking).
+  3. **Change one line spec:** Revise `line_spec.cs300` material/rating under `CR-012`. Re-render `PID-001` and Line List—both update consistently with **zero** layout hint edits and no per-change sheet revision bump.
+  4. **Rename a tag:** Emit `asset.renamed` on `asset.00010` (`V-101` -> `V-101A`). Re-render `PID-001` and Line List—layout hint coordinates remain **completely unchanged** and new tag `V-101A` renders in place.
   5. **Add a pressure transmitter (PT):** Add `instrument.00050` (`PT-101`) connected to `process_line.l101` and assigned to `PID-001` (topology change).
   6. Store invariant (`INV-05`) immediately flags `instrument.00050` as missing a persisted position on `PID-001` (blocking sheet release so nothing goes missing).
-  7. Agent places **only** `instrument.00050` via a logged `layout.updated` presentation event (light review, no engineering CR); all existing object coordinates stay fixed. Re-render `PID-001` (Rev 4) and Instrument Index.
-- **Expected Store Behavior:** Single connectivity graph drives P&ID, Line List, and Instrument Index; layout is never regenerated from scratch; tag rename and line-spec change require zero layout edits; unplaced PT is caught by `INV-05`; placing only the PT bumps computed sheet revision without triggering engineering suspect propagation.
+  7. Agent places **only** `instrument.00050` via a logged `layout.updated` presentation event (light review, no engineering CR); all existing object coordinates stay fixed. Re-render `PID-001` and Instrument Index.
+  8. **Since-last-viewed query:** Human Discipline Checker runs `sot.py view diff-since-viewed PID-001`. Store returns all changes since Step 2 grouped by cause (`CR-012` line-spec update, tag rename, PT addition, `layout.updated` placement) with field-level details on demand. Milestone label (e.g., `IFC 1`) is applied only when the project milestone freeze is executed.
+- **Expected Store Behavior:** Single connectivity graph drives P&ID, Line List, and Instrument Index; layout is never regenerated from scratch; tag rename and line-spec change require zero layout edits; unplaced PT is caught by `INV-05`; no per-change revision numbers are minted; `diff-since-viewed` accurately groups changes since the principal's last recorded view.
 - **Pass/Fail Checks:**
-  - `PASS` if all 4 sheet revisions compute deterministically, line-spec change propagates to both P&ID and Line List with 0 duplicate facts, tag rename produces 0 diff in `sheet_layout_hint`, unplaced PT fails `validate`/`render`, and placing PT leaves all prior `(x, y)` coordinates byte-identical.
-  - `FAIL` if layout regenerates from scratch, if tag rename breaks layout lookup, or if unplaced PT silently omits from `PID-001`.
+  - `PASS` if line-spec change propagates to both P&ID and Line List with 0 duplicate facts, tag rename produces 0 diff in `sheet_layout_hint`, unplaced PT fails `validate`/`render`, placing PT leaves all prior `(x, y)` coordinates byte-identical, and `diff-since-viewed` lists all 4 changes grouped by cause.
+  - `FAIL` if layout regenerates from scratch, if tag rename breaks layout lookup, if unplaced PT silently omits from `PID-001`, or if per-change revision numbers are minted outside a project milestone.
 
 ---
 
@@ -185,18 +186,18 @@ All other use cases belong to Phases 2–4 (see `docs/v3/spec.md` §7) and are s
 
 ---
 
-### UC-10 — Duplicate-Fact Detection Blocking a Second Copy of a Design Pressure *(Phase 1 / Phase 3)*
-- **Actors:** Design Agent.
+### UC-10 — Duplicate-Fact Detection, Fan-Out Audit & Gated Merge *(Phase 1 / Phase 3)*
+- **Actors:** Design Agent, Human Reviewer.
 - **Touchpoints:** Design Agent (MCP), Single Commit Gate (`fact_once.py`).
 - **Steps:**
-  1. `equipment.c-101` owns `design_pressure = {v: 1500, unit: "psig"}` with semantic key `(asset.00011, design_pressure, normal, design)`.
-  2. Design Agent attempts to write a literal `design_pressure = {v: 1500, unit: "psig"}` onto `process_line.l101` (or a datasheet summary entity) with the same semantic scope instead of using `$fact_ref`.
-  3. Commit gate rejects the write with `INV-02` duplicate-fact violation.
-  4. Agent rewrites the field using `{"$fact_ref": {"entity": "equipment.c-101", "field": "design_pressure", "stage": "design"}}`.
-- **Expected Store Behavior:** Literal copy is blocked; `$fact_ref` commits and dereferences transparently in reads, predicates, calcs, and views.
+  1. `equipment.c-101` owns `design_pressure = {v: 1500, unit: "psig"}` (registered property class `design_pressure`).
+  2. Design Agent attempts to write a literal `design_pressure = {v: 1500, unit: "psig"}` onto `process_line.l101` with the same scope -> commit gate rejects with `INV-02`. Agent rewrites it using `$fact_ref`.
+  3. Separately, an unregistered custom field (`catalyst_bulk_density`) is written as a literal on 2 records during brownfield import -> `sot.py fact audit` flags the unregistered fan-out collision.
+  4. Agent resolves the collision via a gated `fact.merged` event collapsing the copies into one owning fact plus `$fact_ref` pointers, recording who merged what.
+- **Expected Store Behavior:** Registered-class literal copies are blocked at write time; unregistered values appearing on >= 2 records are surfaced by `fact audit`; gated `fact.merged` preserves full provenance of the merge.
 - **Pass/Fail Checks:**
-  - `PASS` if literal duplicate is rejected and `$fact_ref` resolves to `1500 psig` everywhere, updating automatically when `equipment.c-101` changes.
-  - `FAIL` if two independent copies of the same fact commit.
+  - `PASS` if registered duplicate is rejected, unregistered 2-record value is flagged by `fact audit`, and `fact.merged` leaves 0 duplicates with full merge attribution.
+  - `FAIL` if two independent copies commit silently or merge erases who merged what.
 
 ---
 
@@ -207,7 +208,7 @@ All other use cases belong to Phases 2–4 (see `docs/v3/spec.md` §7) and are s
   1. Store has a `regulation` requirement (`max_noise <= 85 dBA`) and a `company_standards` requirement (`min_insulation_thickness >= 50 mm`).
   2. Agent proposes a conflicting `discipline_criteria` requirement (`min_insulation_thickness <= 40 mm` on the same asset/stage) -> commit gate flags `FR-32.contradictory_requirements`.
   3. Separately, Lead Discipline Engineer attempts to grant a waiver on the `company_standards` requirement -> denied (`FR-31.insufficient_waiver_authority`).
-  4. Company Standard Owner (authorized for `company_standards`) grants a scoped waiver with expiry and rationale; Lead Discipline Engineer attempts to waive the `regulation` requirement -> denied without AHJ evidence.
+  4. Company Standard Owner (per the project's versioned approval matrix / default source-owner template) grants a scoped waiver with expiry and rationale; Lead Discipline Engineer attempts to waive the `regulation` requirement -> denied without AHJ approval or published code case/interpretation evidence; attempting to alter the approval matrix without `policy.updated` SoD is denied (`INV-17`).
 - **Expected Store Behavior:** Empty feasible intervals are detected across compatible units; waiver authority is strictly enforced per the 5-level authority table.
 - **Pass/Fail Checks:**
   - `PASS` if contradiction is flagged at write time, under-authorized waiver attempts are denied, and properly authorized waiver succeeds.
@@ -249,7 +250,7 @@ All other use cases belong to Phases 2–4 (see `docs/v3/spec.md` §7) and are s
 - **Actors:** EPC Project Manager (Contractor), Owner Representative (Client).
 - **Touchpoints:** Human Review Queue, Document Control Role `(a)`, Procurement Role `(a)`, CMMS Role `(a)`, Contractual Parties Role `(a)` + Evidence.
 - **Steps:**
-  1. Verify zero open `missing_input` (FR-28), zero open `finding`s, zero open `import_debt`, and all required deliverables `Approved` (FR-29).
+  1. Verify zero open `missing_input` (FR-28), zero open `finding`s, zero `provisional` items in scope (including open `import_debt`, assumptions, and placeholders—unless explicitly accepted by the project's versioned handover policy), and all required deliverables `Approved` (FR-29).
   2. Emit `baseline.created` (`freeze_kind: "handover_freeze"`, `required_parties: ["owner", "contractor"]`).
   3. Generate handover deliverable pack (datasheets, P&IDs, line list, instrument index, req spec, RTM) stamped with `baseline.handover-1` and record manifest hashes.
   4. Contractor and Owner each emit `baseline.signed` against the identical `state_hash` and `manifest_hash`.
