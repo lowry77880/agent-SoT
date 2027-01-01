@@ -74,7 +74,9 @@ def has_enforced_handover_freeze(st):
         fk = str(b.get("freeze_kind") or "").lower()
         _cc = b.get("change_control")
         cc = str(_cc.get("mode") if isinstance(_cc, dict) else (_cc or "")).lower()
-        if fk in ("handover_freeze", "contract_freeze"):
+        if fk == "handover_freeze":
+            return True
+        if fk == "contract_freeze" and bool(b.get("signatures")):
             return True
         if fk == "handover" and cc == "enforce":
             return True
@@ -88,7 +90,8 @@ def is_approved_change_order(st, co_id):
     co = (st.get("entities") or {}).get(co_id)
     if not isinstance(co, dict) or co.get("kind") != "change_order":
         return False
-    st_val = str((co.get("data") or {}).get("co_status") or co.get("status") or "").lower()
+    cdata = co.get("data") or {}
+    st_val = str(cdata.get("co_status") or cdata.get("status") or co.get("status") or "").lower()
     return st_val in ("approved", "verified")
 
 
@@ -96,22 +99,36 @@ def enforce_post_handover_change_control(base_st, gov_eval_list):
     """Default-deny post-handover change-control check over every event in gov_eval_list."""
     if not has_enforced_handover_freeze(base_st):
         return
+    ents = base_st.get("entities") or {}
     for ev in gov_eval_list:
         t = ev.get("type")
         if t in POST_HANDOVER_EXEMPT_EVENTS:
             continue
         p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
-        # Allow creating a change_request / change_order entity via entity.created
-        if t == "entity.created" and p.get("kind") in ("change_order", "change_request"):
+        from .handover_v3 import POST_FREEZE_EXEMPT_KINDS, _is_as_operated_only_revision
+        if t == "entity.created" and p.get("kind") in POST_FREEZE_EXEMPT_KINDS:
             continue
+        if t == "entity.revised":
+            cur_ent = ents.get(ev.get("subject"))
+            if isinstance(cur_ent, dict) and cur_ent.get("kind") in POST_FREEZE_EXEMPT_KINDS:
+                continue
+            if _is_as_operated_only_revision(ev, ents):
+                continue
         co_id = (
             p.get("change_order_id")
+            or p.get("change_order_ref")
             or p.get("change_order")
             or p.get("change_request_ref")
             or ev.get("change_order_id")
+            or ev.get("change_order_ref")
         )
         if not is_approved_change_order(base_st, co_id):
+            extra = (
+                " [INV-24.change_order_required_after_handover]"
+                if str(t).startswith("calculator.")
+                else (" [INV-06.frozen_store_requires_change_order]" if not str(t).startswith(("case.", "case_set.", "cases.")) else "")
+            )
             raise SotError(
-                f"[INV-25.post_freeze_requires_change_order] '{t}' on '{ev.get('subject')}' "
+                f"[INV-25.post_freeze_requires_change_order]{extra} '{t}' on '{ev.get('subject')}' "
                 f"after enforce-mode handover freeze requires an approved change_order"
             )
