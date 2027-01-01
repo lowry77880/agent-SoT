@@ -290,6 +290,7 @@ def validate_quantity(q, unit_table=None, field_spec=None, field_path=""):
     errs = []
     if not isinstance(q, dict):
         return [f"{pfx}quantity must be an object {{v, unit, ...}}"]
+    q = normalize_quantity_dict(q)
     unknown = set(q.keys()) - QUANTITY_KEYS
     if unknown:
         errs.append(f"{pfx}unknown quantity key(s) {sorted(unknown)}; allowed: {sorted(QUANTITY_KEYS)}")
@@ -381,6 +382,7 @@ def _parse_atm_ref_pa(atm_ref, unit_table=None):
     """Parse an atmospheric reference (quantity dict or positive number in bara/Pa) into Pa."""
     if atm_ref is None:
         return None
+    atm_ref = normalize_quantity_dict(atm_ref)
     if isinstance(atm_ref, dict) and "v" in atm_ref and "unit" in atm_ref:
         udef = resolve_unit(atm_ref["unit"], unit_table=unit_table)
         if udef["dimension"] != "pressure" or udef.get("ref") == "gauge":
@@ -410,6 +412,7 @@ def extract_atm_ref_pa(q_a=None, q_b=None, atm_ref=None, mdoc=None, unit_table=N
 
 def _tol_bounds_native(q):
     """Return (low, high) in q's native unit from q['v'] and optional q['tol']."""
+    q = normalize_quantity_dict(q)
     v = float(q["v"])
     tol = q.get("tol")
     if not isinstance(tol, dict) or not tol:
@@ -583,6 +586,7 @@ def q_sub(a, b, unit_table=None, atm_ref=None, mdoc=None):
     linear - linear -> linear
     delta - abs -> QuantityError
     """
+    a, b = normalize_quantity_dict(a), normalize_quantity_dict(b)
     ua = resolve_unit(a["unit"], unit_table=unit_table)
     ub = resolve_unit(b["unit"], unit_table=unit_table)
     if ua["dimension"] != ub["dimension"]:
@@ -615,6 +619,7 @@ def q_add(a, b, unit_table=None, atm_ref=None, mdoc=None):
     delta + delta -> delta
     linear + linear -> linear
     """
+    a, b = normalize_quantity_dict(a), normalize_quantity_dict(b)
     ua = resolve_unit(a["unit"], unit_table=unit_table)
     ub = resolve_unit(b["unit"], unit_table=unit_table)
     if ua["dimension"] != ub["dimension"]:
@@ -637,6 +642,7 @@ def q_add(a, b, unit_table=None, atm_ref=None, mdoc=None):
 
 def quantity_band_si(q, unit_table=None, atm_ref=None, mdoc=None, extra_offset_pa=0.0):
     """Return (tol_min_si, tol_max_si, unc_half_si, udef) for a quantity."""
+    q = normalize_quantity_dict(q)
     udef = resolve_unit(q["unit"], unit_table=unit_table)
     low_n, high_n = _tol_bounds_native(q)
     tol_min = low_n * udef["scale"] + udef["offset"] + extra_offset_pa
@@ -652,6 +658,7 @@ def eval_quantity_predicate(actual, op, expected, unit_table=None, atm_ref=None,
     - Tolerance-aware: compares worst-case band edges.
     - Uncertainty-aware (S1 / ISO 14253-1): if guard band straddles the limit, returns status='indeterminate'.
     """
+    actual, expected = normalize_quantity_dict(actual), normalize_quantity_dict(expected)
     a_is_q = is_quantity(actual)
     b_is_q = is_quantity(expected)
     if a_is_q != b_is_q:
@@ -754,6 +761,7 @@ def _fmt_num(x):
 
 def format_quantity(q):
     """Compact human/agent display for a quantity dict (e.g. '235 ± 5 barg [max]')."""
+    q = normalize_quantity_dict(q)
     if not is_quantity(q):
         return str(q)
     parts = [_fmt_num(q["v"])]
@@ -916,6 +924,7 @@ def prepare_calc_inputs(snap, input_contracts, unit_table=None, atm_ref=None, md
             if spec.get("required", True):
                 raise QuantityError(f"calc input '{var_name}' ({path}) is missing from snapshot")
             continue
+        raw_val = normalize_quantity_dict(raw_val)
         if not is_quantity(raw_val):
             raise QuantityError(
                 f"calc input '{var_name}' ({path}) expected a typed quantity for dimension '{spec.get('dimension')}', got {raw_val!r}"
