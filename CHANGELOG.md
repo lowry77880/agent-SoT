@@ -4,6 +4,12 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [3.3.4] - 2027-01-01
+
+### Security
+- **Commit-gate sign-off registry runs unconditionally before `governed_store_only` checks (`sot_pkg/authority.py`):** Fixed a bypass where `governed_store_only` authority rules (such as `waiver.granted` and `waiver.closed`) returned early in ordinary (non-governed) v3 stores before invoking `enforce_signoff_authorization`. All `signoff` and `human_only` event types now enforce token-bound human sign-off in every v3 store across CLI, MCP, and batch paths.
+- **Raw caller payload scan for protected keys before per-event normalization (`sot_pkg/cli_write.py`):** `cmd_propose` now runs `enforce_protected_payload_keys` on the raw caller `--payload` / `--data` object before `entity.revised` or `status.changed` strips non-whitelisted top-level keys, preventing `test_mode: false` or `governance_enabled` from being silently dropped instead of rejected with `INV-26.test_mode_irreversible`.
+
 ## [3.3.3] - 2027-01-01
 
 ### Security

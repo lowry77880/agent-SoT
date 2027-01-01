@@ -531,12 +531,14 @@ def evaluate_authority_table(st, ev, *, before=None, after=None, record_err=None
         return errs
 
     gov_store = is_store_governed(st)
-    if rule["governed_store_only"] and not gov_store:
-        return errs
-
     ctx = get_principal_context()
     ptype = ev.get("principal_type") or ctx.get("principal_type")
     assurance = ev.get("actor_assurance") or ctx.get("actor_assurance") or core.get_actor_assurance()
+    from .signoff_registry import enforce_signoff_authorization
+    enforce_signoff_authorization(st, ev, scope, ptype, assurance, gov_store, check_human_principal, _emit)
+    if rule["governed_store_only"] and not gov_store:
+        return errs
+
     role = ev.get("role")
     sid = ev.get("subject")
     p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
@@ -551,9 +553,6 @@ def evaluate_authority_table(st, ev, *, before=None, after=None, record_err=None
             "FR-22.authority_role_denied",
             f"[FR-22.authority_role_denied] role '{role}' cannot perform '{t}' on '{sid}' ({scope}); allowed={sorted(allowed_roles)}",
         )
-
-    from .signoff_registry import enforce_signoff_authorization
-    enforce_signoff_authorization(st, ev, scope, ptype, assurance, gov_store, check_human_principal, _emit)
     princ = rule["principal"]
     if princ == "token_bound_human":
         if ptype != "human" or assurance != "token_bound":
