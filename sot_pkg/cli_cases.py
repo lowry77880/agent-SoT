@@ -291,7 +291,7 @@ def cmd_cases_run(a):
         "executed": [r["case_id"] for r in runs],
         "skipped_fresh": skipped,
         "event": sealed[0],
-        "envelope": compute_binding_envelope(new_st, new_b),
+        "envelope": multicase_binding_state(new_st, new_b)["envelope"],
     }, indent=2, ensure_ascii=False))
     return 0
 

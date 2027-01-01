@@ -231,14 +231,6 @@ def validate_calc_qual_events(base_st, sealed_list):
                 )
 
         elif t == "calculator.qualified":
-            from .test_mode import is_test_mode
-            if str(ev.get("principal_type") or "").strip().lower() == "agent" and not is_test_mode(sim_st):
-                raise SotError(f"[FR-22.human_principal_required] {t} requires a token-bound human principal, got agent '{actor}'")
-            qroles = qualifier_roles(sim_st)
-            if role not in qroles:
-                raise SotError(
-                    f"[INV-24.qualifier_authority_required] calculator.qualified requires role in {qroles}, got '{role}'"
-                )
             c = cq["calculators"].get(sid) or {}
             ver = str(p.get("version") or "").strip()
             vrec = (c.get("versions") or {}).get(ver)
@@ -259,13 +251,6 @@ def validate_calc_qual_events(base_st, sealed_list):
                 )
 
         elif t == "calculator.deprecated":
-            if str(ev.get("principal_type") or "").strip().lower() == "agent":
-                raise SotError(f"[FR-22.human_principal_required] {t} requires a token-bound human principal, got agent '{actor}'")
-            allowed_dep = list(dict.fromkeys(list(qualifier_roles(sim_st)) + ["admin"]))
-            if role not in allowed_dep:
-                raise SotError(
-                    f"[INV-24.qualifier_authority_required] calculator.deprecated requires role in {allowed_dep}, got '{role}'"
-                )
             c = cq["calculators"].get(sid) or {}
             ver = str(p.get("version") or "").strip()
             vrec = (c.get("versions") or {}).get(ver)
@@ -281,13 +266,6 @@ def validate_calc_qual_events(base_st, sealed_list):
                 )
 
         elif t == "calculator.withdrawn":
-            if str(ev.get("principal_type") or "").strip().lower() == "agent":
-                raise SotError(f"[FR-22.human_principal_required] {t} requires a token-bound human principal, got agent '{actor}'")
-            allowed_wd = list(dict.fromkeys(list(qualifier_roles(sim_st)) + ["admin"]))
-            if role not in allowed_wd:
-                raise SotError(
-                    f"[INV-24.qualifier_authority_required] calculator.withdrawn requires role in {allowed_wd}, got '{role}'"
-                )
             if not str(p.get("reason") or "").strip():
                 raise SotError("[INV-24.withdrawal_reason_required] withdrawing a calculator version requires a reason")
             c = cq["calculators"].get(sid) or {}

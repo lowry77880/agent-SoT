@@ -321,6 +321,35 @@ def compute_binding_envelope(st, binding, case_freshness=None):
     provisional_cases = []
     na_cases = []
 
+    if case_freshness is None and binding.get("input_set"):
+        try:
+            from .cases_dag import _resolve_base_snap_for_binding, compute_case_input_hash
+            from .calc_qual import binding_calc_qual_state
+            _base_eff_st, _base_snap = _resolve_base_snap_for_binding(st, binding)
+            _cqs = binding_calc_qual_state(st, binding)
+            _withdrawn = _cqs.get("status") == "withdrawn"
+            _pinned_calc = binding.get("code_sha256") or (binding.get("engine") or {}).get("code_sha256")
+            _inferred_freshness = {}
+            for _cid in members:
+                if _cid in effective_na:
+                    continue
+                _crun = case_results.get(_cid)
+                if not isinstance(_crun, dict) or _crun.get("result") is None:
+                    continue
+                _cur_h, _, _ = compute_case_input_hash(st, binding, _cid, base_eff_st=_base_eff_st, base_snap=_base_snap)
+                _rec_calc = _crun.get("calculator_version_hash")
+                if _withdrawn:
+                    _inferred_freshness[_cid] = "suspect"
+                elif (_crun.get("case_input_hash") != _cur_h
+                      or (_pinned_calc and _rec_calc and _rec_calc != _pinned_calc)
+                      or (_crun.get("read_mode") or "governing") != (binding.get("read_mode") or "governing")):
+                    _inferred_freshness[_cid] = "stale"
+                else:
+                    _inferred_freshness[_cid] = "fresh"
+            case_freshness = _inferred_freshness
+        except Exception:
+            case_freshness = None
+
     for cid in members:
         if cid in effective_na:
             na_cases.append(cid)
@@ -346,6 +375,19 @@ def compute_binding_envelope(st, binding, case_freshness=None):
         and not provisional_cases
         and len(participating) > 0
     )
+
+    if not rules and participating:
+        inferred_rules = {}
+        for cid in participating:
+            raw_res = case_results[cid].get("result")
+            if not isinstance(raw_res, dict):
+                continue
+            for k, v in raw_res.items():
+                if k in inferred_rules:
+                    continue
+                if is_quantity(v) or (isinstance(v, (int, float)) and not isinstance(v, bool)):
+                    inferred_rules[k] = {"op": "max"}
+        rules = inferred_rules
 
     outputs = {}
     field_hashes = {}

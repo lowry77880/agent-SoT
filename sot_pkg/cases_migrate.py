@@ -198,7 +198,7 @@ def build_migration_events(st, plan, actor, role, rationale, evidence=None, pctx
                 "expects": list(tb.get("expects") or []),
                 "purpose": tb.get("purpose") or f"Migrated multi-case binding for {tmpl['engine']}",
                 "case_set": cset_id,
-                "envelope_rules": dict(envelope_rules or {}),
+                "envelope_rules": dict(envelope_rules) if envelope_rules else {f: {"op": "max"} for f in (tb.get("expects") or []) if isinstance(f, str)},
                 "run_state": "pending_run",
                 "inferred_approvals": 0,
             }

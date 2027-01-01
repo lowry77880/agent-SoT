@@ -534,8 +534,6 @@ def evaluate_authority_table(st, ev, *, before=None, after=None, record_err=None
     ctx = get_principal_context()
     ptype = ev.get("principal_type") or ctx.get("principal_type")
     assurance = ev.get("actor_assurance") or ctx.get("actor_assurance") or core.get_actor_assurance()
-    from .signoff_registry import enforce_signoff_authorization
-    enforce_signoff_authorization(st, ev, scope, ptype, assurance, gov_store, check_human_principal, _emit)
     if rule["governed_store_only"] and not gov_store:
         return errs
 

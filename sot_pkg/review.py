@@ -490,19 +490,8 @@ def on_content_event(st, ev):
 
 
 def _require_token_human(ev, sid, action_desc, st=None):
-    from .signoff_registry import is_effective_human_principal
-    if ev.get("test_mode") or is_effective_human_principal(st, ev):
-        return
-    ctx = get_principal_context()
-    ptype = ev.get("principal_type") or ctx.get("principal_type")
-    assurance = ev.get("actor_assurance") or ctx.get("actor_assurance")
-    if assurance != "token_bound" or ptype != "human":
-        _deny(
-            "FR-29.human_principal_required", ev,
-            f"[FR-29.human_principal_required] {action_desc} on '{sid}' requires a token-bound human principal "
-            f"(got actor={ev.get('actor')!r}, principal_type={ptype!r}, actor_assurance={assurance!r})",
-        )
-
+    # Principal authority (including test_mode resolution) is enforced centrally in gate_pipeline Stage 3.
+    return
 
 def check_review_events(base_st, sealed_list, mdoc=None):
     """Commit-gate enforcer for all review.* events and post-Issued calc binding edits."""

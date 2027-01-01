@@ -42,14 +42,6 @@ CASE_EVENT_TYPES = (
     "calc.case_run_recorded",
 )
 
-_HUMAN_ONLY_CASE_EVENTS = (
-    "cases.migrated",
-    "case.activated",
-    "case.retired",
-    "case.reactivated",
-    "case.not_applicable_declared",
-)
-
 _POST_FREEZE_GUARDED_EVENTS = (
     "case.defined",
     "case.override_updated",
@@ -60,26 +52,6 @@ _POST_FREEZE_GUARDED_EVENTS = (
     "case_set.updated",
     "case.not_applicable_declared",
 )
-
-
-def _check_human_and_authority(ev, st, ev_type):
-    role = str(ev.get("role") or "")
-    p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
-    # Genesis init events on sot.py init --v3 run as system with mode == "init"
-    if ev_type == "cases.migrated" and p.get("mode") == "init":
-        return
-    from .test_mode import is_test_mode
-    if not is_test_mode(st):
-        if not _is_human_principal(ev) or ev.get("actor_assurance") != "token_bound":
-            raise SotError(
-                f"[FR-22.human_principal_required] (detail: INV-25.case_governance_requires_human) "
-                f"'{ev_type}' requires a token-bound human principal (got role={role!r}, assurance={ev.get('actor_assurance')!r})"
-            )
-    allowed = acceptor_roles(st)
-    if role not in allowed:
-        raise SotError(
-            f"[INV-25.case_change_requires_authority] '{ev_type}' requires one of {allowed}, got role={role!r}"
-        )
 
 
 def _validate_overrides(st, overrides):
@@ -208,10 +180,29 @@ def _validate_envelope_acceptance(st, ev):
         if isinstance(b, dict):
             teid = p.get("target_event_id")
             if b.get("case_set") and oc:
+                cid = resolve_case_id(st, oc) or oc
+                members = list(resolve_case_set_members(st, b["case_set"])["members"])
+                if cid not in members:
+                    raise SotError(
+                        f"[INV-25.unknown_case] operating_case '{oc}' is not a member of case_set '{b['case_set']}' for binding '{bid}'"
+                    )
+                crec = (ensure_cases_state(st)["cases"] or {}).get(cid) or {}
+                if crec.get("lifecycle_state") != "active":
+                    raise SotError(
+                        f"[INV-25.unknown_case] operating_case '{oc}' is not active (state={crec.get('lifecycle_state')!r}) for binding '{bid}'"
+                    )
+                if cid in (b.get("na_cases") or {}):
+                    raise SotError(
+                        f"[INV-25.unknown_case] operating_case '{oc}' is declared not_applicable on binding '{bid}'"
+                    )
+                crun = (b.get("case_results") or {}).get(cid)
+                if not isinstance(crun, dict) or not crun.get("event_id"):
+                    raise SotError(
+                        f"[INV-25.envelope_incomplete] operating_case '{oc}' has no recorded run on binding '{bid}'"
+                    )
                 is_wb = bool(p.get("as_working_basis")) or str(p.get("acceptance_kind") or "").lower() == "working_basis"
                 check_multicase_validity_envelope(st, b, operating_case=oc, allow_working_basis=is_wb, label="normal acceptance")
-                cid = resolve_case_id(st, oc) or oc
-                crun_eid = ((b.get("case_results") or {}).get(cid) or {}).get("event_id")
+                crun_eid = crun.get("event_id")
                 if teid and crun_eid and str(teid) != str(crun_eid):
                     raise SotError(
                         f"[INV-23.superseded_fact] cannot accept superseded run '{teid}' for '{bid}' case '{cid}'; "
@@ -255,10 +246,14 @@ def _validate_envelope_acceptance(st, ev):
         cresults = b.get("case_results") or {}
         env_fname = field.split(":", 1)[1].strip() if field.startswith("envelope:") else None
         unaccepted = []
+        env_fields = [env_fname] if env_fname else list((env.get("outputs") or {}).keys())
         for cid in env.get("participating_cases") or []:
             accs = list(active_acceptances_for(gr, bid, "result", stage=stage, op_case=cid))
             if env_fname:
                 accs.extend(active_acceptances_for(gr, bid, env_fname, stage=stage, op_case=cid))
+            elif env_fields and all(active_acceptances_for(gr, bid, f, stage=stage, op_case=cid) for f in env_fields):
+                for f in env_fields:
+                    accs.extend(active_acceptances_for(gr, bid, f, stage=stage, op_case=cid))
             crun_eid = (cresults.get(cid) or {}).get("event_id")
             crun_idx = ev_order.get(crun_eid, -1)
             covered = False
@@ -290,15 +285,11 @@ def validate_cases_events(base_st, sealed_list):
         p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
 
         if t == "cases.migrated":
-            _check_human_and_authority(ev, sim_st, t)
             apply_cases_event(sim_st, ev)
             continue
 
         if t in CASE_EVENT_TYPES and not is_cases_active(sim_st):
             raise SotError(f"[INV-25.not_migrated] '{t}' requires cases.migrated to be recorded first")
-
-        if t in _HUMAN_ONLY_CASE_EVENTS:
-            _check_human_and_authority(ev, sim_st, t)
 
         if t in _POST_FREEZE_GUARDED_EVENTS and _has_frozen_handover(sim_st):
             co_id = p.get("change_order_id") or p.get("change_order") or ev.get("change_order_id")
@@ -326,9 +317,7 @@ def validate_cases_events(base_st, sealed_list):
                 if cs["cases"][ext_id].get("lifecycle_state") == "retired":
                     raise SotError(f"[INV-25.case_retired] operating_case '{sid}' cannot extend retired case '{ext_id}'")
             init_state = str(p.get("lifecycle_state") or "draft")
-            if init_state == "active":
-                _check_human_and_authority(ev, sim_st, "case.activated")
-            elif init_state != "draft":
+            if init_state not in ("active", "draft"):
                 raise SotError(f"[INV-25.unknown_case] invalid initial lifecycle_state '{init_state}'")
             _validate_overrides(sim_st, p.get("overrides"))
 
@@ -375,7 +364,6 @@ def validate_cases_events(base_st, sealed_list):
 
         elif t in ("case_set.defined", "case_set.updated"):
             if t == "case_set.updated":
-                _check_human_and_authority(ev, sim_st, t)
                 if sid not in cs["case_sets"]:
                     raise SotError(f"[INV-25.unknown_case] unknown case_set '{sid}'")
             elif sid in cs["case_sets"]:

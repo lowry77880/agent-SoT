@@ -65,24 +65,19 @@ def count_signoffs(st):
 
 
 def validate_test_mode_events(base_st, sealed_list):
-    """Fail-closed commit-gate validator for store.test_mode_declared and view.exported_external (INV-26)."""
+    """Domain validator for store.test_mode_declared irreversibility (INV-26).
+
+    Principal/role authority (human_only/admin) is enforced centrally in gate_pipeline Stages 3 & 5.
+    """
     tm = is_test_mode(base_st)
     for ev in sealed_list:
         t = ev.get("type")
         p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
-        role = str(ev.get("role") or "")
         if t == "store.test_mode_declared":
             if p.get("enabled") is False:
                 raise SotError("[INV-26.test_mode_irreversible] store test mode is irreversible and cannot be turned off")
             if tm:
                 raise SotError("[INV-26.test_mode_irreversible] store is already in irreversible test mode")
-            if p.get("mode") != "init":
-                # Must be human admin with token_bound assurance
-                if not is_human_actor(ev) or role != "admin" or ev.get("actor_assurance") != "token_bound":
-                    raise SotError(
-                        "[INV-26.test_mode_requires_human_admin] [FR-22.human_principal_required] "
-                        f"store.test_mode_declared requires a token-bound human admin principal (got role={role!r}, assurance={ev.get('actor_assurance')!r})"
-                    )
             tm = True
         elif t == "policy.updated":
             pol_obj = p.get("policy") if isinstance(p.get("policy"), dict) else {}
@@ -91,15 +86,6 @@ def validate_test_mode_events(base_st, sealed_list):
                     "[INV-26.test_mode_irreversible] test_mode can only be declared via store.test_mode_declared "
                     "and cannot be modified or disabled via policy.updated"
                 )
-        elif t == "view.exported_external":
-            # Only a human principal with token can release a document outside—even in test mode!
-            if not is_human_actor(ev) or ev.get("actor_assurance") != "token_bound":
-                raise SotError(
-                    "[FR-22.human_principal_required] [INV-26.external_export_requires_human] "
-                    f"view.exported_external requires a token-bound human principal (got role={role!r}, assurance={ev.get('actor_assurance')!r})"
-                )
-        # Note: test_mode and test_only stamps are attached prior to sealing in commit_gate.py
-
 
 def apply_test_mode_event(st, ev):
     """Deterministic replay fold for INV-26 test mode and external export records."""

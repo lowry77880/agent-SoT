@@ -30,9 +30,10 @@ def _resolve_base_snap_for_binding(st, b):
     if is_governed_reads_active(st):
         if st.get("_read_mode") != b_rm:
             cache = st.setdefault("_gr_mode_cache", {})
-            if b_rm not in cache:
-                cache[b_rm] = resolve_store_state_for_mode(st, read_mode=b_rm)
-            eff_st = cache[b_rm]
+            ckey = (b_rm, len(st.get("events") or ()), len(((st.get("cases") or {}).get("cases") or {})))
+            if ckey not in cache:
+                cache[ckey] = resolve_store_state_for_mode(st, read_mode=b_rm)
+            eff_st = cache[ckey]
     snap = resolve(eff_st, b["input_set"])
     live = resolve_head(eff_st)
     merged_ents = {**live["entities"], **snap["entities"]}
@@ -58,7 +59,7 @@ def compute_case_input_hash(st, b, case_id, base_eff_st=None, base_snap=None):
     if base_eff_st is None or base_snap is None:
         base_eff_st, base_snap = _resolve_base_snap_for_binding(st, b)
     cid = resolve_case_id(st, case_id) or case_id
-    csnap = _case_snap(base_eff_st, base_snap, cid)
+    csnap = _case_snap(st, base_snap, cid)
     picked = select_inputs(
         csnap,
         b.get("inputs"),

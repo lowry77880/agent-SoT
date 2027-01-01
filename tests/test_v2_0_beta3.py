@@ -665,10 +665,10 @@ class TestRedTeamRound2Regressions(unittest.TestCase):
         # Cannot pre-approve a CR that does not exist yet
         r_pre = run_cli(
             self.store, "propose", "--type", "approval.recorded", "--subject", "cr.not_yet_created",
-            "--role", "contributor", "--actor", "agent.worker",
+            "--role", "admin", "--actor", "human.admin",
             "--payload", json.dumps({"decision": "approved"}),
             "--rationale", "Pre-approve non-existent CR",
-            principals_file=self.pfile, token="tok-agent-active",
+            principals_file=self.pfile, token="tok-human-admin",
         )
         assert_rejected_result(self, r_pre, "FR-08.approval_target_must_exist")
         self.assertIn("FR-08.approval_target_must_exist", r_pre.stderr)
@@ -689,7 +689,7 @@ class TestRedTeamRound2Regressions(unittest.TestCase):
             "--decision", "approved", "--rationale", "Agent self-approve CR",
             principals_file=self.pfile, token="tok-agent-active",
         )
-        assert_rejected_result(self, r_ag_app, "FR-25.hold_blocks_approval")
+        assert_rejected_result(self, r_ag_app, "FR-22.human_principal_required")
 
         # If a human approves, then gets revoked, their approval is ignored at USE time
         r_h1 = run_cli(
