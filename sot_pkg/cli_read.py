@@ -418,6 +418,8 @@ def _resolve_single_read(a, st, snap, set_id, target, suspect_items=None):
         from .governed_reads_envelope import attach_calc_binding_envelope
         b = hydrate_binding(st, target)
         return attach_calc_binding_envelope(st, dict(b, state=binding_state(st, b)))
+    if target in (st.get("baselines") or {}):
+        return dict(st["baselines"][target])
     if target in st["views"]:
         return st["views"][target]
     ev = [e for e in ensure_events(st) if e["event_id"] == target]

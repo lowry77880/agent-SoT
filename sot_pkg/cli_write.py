@@ -417,7 +417,7 @@ def cmd_validate(a):
         out = {"ok": ok, "strict": strict, "since": since_id, "events": state_head(st)[3], "entities": len(st["entities"]),
                "input_sets": len(st["input_sets"]), "bindings_active": active_b, "bindings_retired": len(st["bindings"]) - active_b,
                "views": len(st["views"]), "issues_open": len(open_issues(st)), "issues_resolved": len(resolved_issues(st)),
-               "errors": errors, "warnings": warnings, "info": [_strip_info(w) for w in info_notices],
+               "errors": errors, "warnings": blocking_warnings, "info": info_notices,
                "blocking_warnings_count": len(blocking_warnings), "legacy_warnings_count": len(legacy_warnings),
                "hash_chain_intact": not any("hash" in e or "prev_hash" in e for e in errors), "materialized": materialized}
         if getattr(a, "as_of", None): out["as_of"] = a.as_of

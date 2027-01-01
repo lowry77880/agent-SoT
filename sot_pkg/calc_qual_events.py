@@ -140,17 +140,30 @@ def _find_referenced_bindings(st, ev):
             for pr in (gr.get("proposals") or {}).get(f"{sid}.{fld}", []):
                 if isinstance(pr, dict) and pr.get("event_id"):
                     cand_eids.append(pr["event_id"])
-        for old_ev in (st.get("events") or []):
-            if old_ev.get("event_id") in cand_eids or (not cand_eids and old_ev.get("subject") == sid and old_ev.get("type") in ("entity.created", "entity.revised")):
-                op = old_ev.get("payload") if isinstance(old_ev.get("payload"), dict) else {}
+        # Fix 1: scope strictly to the target field's own proposal event(s) & field_provenance — never unrelated fields on the same entity
+        target_evs = [e for e in (st.get("events") or []) if e.get("event_id") in cand_eids]
+        if not target_evs and fld:
+            # Fall back ONLY to the latest event that explicitly wrote this exact field
+            for old_ev in reversed(st.get("events") or []):
+                if old_ev.get("subject") == sid and old_ev.get("type") in ("entity.created", "entity.revised"):
+                    op = old_ev.get("payload") if isinstance(old_ev.get("payload"), dict) else {}
+                    if isinstance(op.get("data"), dict) and fld in op["data"]:
+                        target_evs = [old_ev]
+                        break
+        for old_ev in target_evs:
+            op = old_ev.get("payload") if isinstance(old_ev.get("payload"), dict) else {}
+            fp_map = op.get("field_provenance") if isinstance(op.get("field_provenance"), dict) else {}
+            fp = fp_map.get(fld) if fld else None
+            if isinstance(fp, dict):
+                for k in ("binding_id", "source", "ref", "derived_from", "source_binding"):
+                    _add(fp.get(k))
+            elif isinstance(fp, str):
+                _add(fp)
+            else:
                 for k in ("binding_id", "calc_binding", "calc_id", "derived_from", "source_binding"):
                     _add(op.get(k))
                 for ref in (old_ev.get("evidence") or []):
                     _add(ref.get("ref") if isinstance(ref, dict) else str(ref))
-                fp = (op.get("field_provenance") or {}).get(fld) if fld else None
-                if isinstance(fp, dict):
-                    for k in ("binding_id", "source", "ref", "derived_from"):
-                        _add(fp.get(k))
         ent = (st.get("entities") or {}).get(sid) or {}
         fp_ent = (ent.get("field_provenance") or {}).get(fld) if fld else None
         if isinstance(fp_ent, dict):

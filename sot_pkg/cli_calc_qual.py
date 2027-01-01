@@ -201,6 +201,17 @@ def cmd_cq_sync_library(a):
                 "parents": [],
                 "status": "Preliminary",
             })
+        # 1a. Propagate withdrawal for any older version still referenced by active bindings
+        for _bv in sorted({str(b.get("calculator_version") or "") for b in (st.get("bindings") or {}).values() if isinstance(b, dict) and not b.get("retired") and b.get("calculator_id") == cid and not b.get("calculator_withdrawn")}):
+            if _bv and _bv != cur_v and isinstance(lib_vers.get(_bv), dict) and lib_vers[_bv].get("status") == "withdrawn":
+                evs.append({
+                    "type": "calculator.withdrawal_propagated",
+                    "subject": cid, "actor": actor, "role": role,
+                    "rationale": f"library {lib['store_id']} withdrew {cid}@{_bv} (still referenced by active binding)",
+                    "payload": {"version": _bv, "library_store_id": lib["store_id"], "reason": lib_vers[_bv].get("withdrawal_reason") or "withdrawn in library"},
+                    "evidence": [{"kind": "note", "ref": f"library:{lib['store_id']}"}],
+                    "parents": [], "status": "Preliminary",
+                })
         # 1b. Reflect deprecation info (never suspect) if adopted version was deprecated in library
         if isinstance(cur_lv, dict) and cur_lv.get("status") == "deprecated" and ad.get("status") == "qualified":
             evs.append({
@@ -263,11 +274,24 @@ def cmd_cq_show(a):
     cq = ensure_cq_state(st)
     cid = getattr(a, "calculator_id", None)
     if cid:
+        ad = (cq.get("adoptions") or {}).get(cid)
+        revs = {k: v for k, v in (cq.get("adoption_reviews") or {}).items() if v.get("calculator_id") == cid}
+        hist = []
+        if isinstance(ad, dict):
+            for h in (ad.get("history") or []):
+                hv = str(h.get("version") or "")
+                rv = revs.get(f"{cid}@{hv}") or {}
+                hist.append(dict(h, decision_status=rv.get("status") or h.get("status")))
+            cur_copy = {k: v for k, v in ad.items() if k != "history"}
+            cur_copy["decision_status"] = "adopted"
+            hist.append(cur_copy)
         out = {
             "calculator_id": cid,
             "local": (cq.get("calculators") or {}).get(cid),
-            "adoption": (cq.get("adoptions") or {}).get(cid),
-            "reviews": {k: v for k, v in (cq.get("adoption_reviews") or {}).items() if v.get("calculator_id") == cid},
+            "adoption": ad,
+            "adoption_history": hist,
+            "change_order_ref": ad.get("change_order_ref") if isinstance(ad, dict) else None,
+            "reviews": revs,
         }
     else:
         out = cq

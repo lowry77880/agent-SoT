@@ -445,3 +445,143 @@ def plan_calc_qual_migration(st):
         "migration_debt": debt,
         "legacy_bindings_count": len(debt),
     }
+
+
+def _refs_to_binding_ids(val, bindings):
+    out = set()
+    if isinstance(val, str):
+        s = val.strip()
+        for tok in (s, s.split(":")[-1], s.split("@")[0]):
+            if tok in bindings:
+                out.add(tok)
+    elif isinstance(val, dict):
+        for k in ("binding_id", "calc_binding", "calc_id", "source_binding", "derived_from", "source", "ref"):
+            if val.get(k):
+                out.update(_refs_to_binding_ids(val[k], bindings))
+    elif isinstance(val, (list, tuple)):
+        for it in val:
+            out.update(_refs_to_binding_ids(it, bindings))
+    return out
+
+
+def binding_own_output_fields(st, binding_id):
+    """Return {entity_id: set[field]} of fields derived from binding_id or any transitive downstream calc (Fix 2)."""
+    if not isinstance(st, dict) or not binding_id:
+        return {}
+    bindings = st.get("bindings") or {}
+    if binding_id not in bindings:
+        return {}
+    # Find transitive downstream bindings of binding_id
+    owned = {binding_id}
+    changed = True
+    while changed:
+        changed = False
+        for bid2, b2 in bindings.items():
+            if bid2 in owned or not isinstance(b2, dict) or b2.get("retired"):
+                continue
+            deps = set()
+            for inp in (b2.get("inputs") or []):
+                s = inp.get("selector") or inp.get("id") if isinstance(inp, dict) else str(inp)
+                if isinstance(s, str):
+                    deps.add(s[5:] if s.startswith("calc:") else s)
+            for dep in (b2.get("depends_on") or []):
+                deps.add(str(dep))
+            if deps & owned:
+                owned.add(bid2)
+                changed = True
+    out = {}
+    def _mark(eid, fld):
+        if eid and fld:
+            out.setdefault(eid, set()).add(fld)
+    # 1. From entity field_provenance
+    for eid, ent in (st.get("entities") or {}).items():
+        if not isinstance(ent, dict):
+            continue
+        for fld, fp in (ent.get("field_provenance") or {}).items():
+            if _refs_to_binding_ids(fp, bindings) & owned:
+                _mark(eid, fld)
+    # 2. From events (entity.created / entity.revised / fact.accepted)
+    ev_by_id = {}
+    for ev in (st.get("events") or []):
+        if ev.get("event_id"):
+            ev_by_id[ev["event_id"]] = ev
+        t = ev.get("type")
+        sid = ev.get("subject")
+        p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+        if t in ("entity.created", "entity.revised") and sid:
+            data = p.get("data") if isinstance(p.get("data"), dict) else {}
+            fp_map = p.get("field_provenance") if isinstance(p.get("field_provenance"), dict) else {}
+            ev_bids = _refs_to_binding_ids(ev.get("evidence"), bindings) | _refs_to_binding_ids(p, bindings)
+            for fld in data.keys():
+                f_bids = _refs_to_binding_ids(fp_map.get(fld), bindings) if fld in fp_map else ev_bids
+                if f_bids & owned:
+                    _mark(sid, fld)
+        elif t == "fact.accepted" and sid and p.get("field"):
+            fld = p["field"]
+            ev_bids = _refs_to_binding_ids(ev.get("evidence"), bindings) | _refs_to_binding_ids(p, bindings)
+            teid = p.get("target_event_id") or p.get("proposal_event_id") or p.get("source_event_id") or p.get("event_id")
+            if teid and teid in ev_by_id:
+                tev = ev_by_id[teid]
+                tp = tev.get("payload") if isinstance(tev.get("payload"), dict) else {}
+                tfp = (tp.get("field_provenance") or {}).get(fld)
+                ev_bids |= _refs_to_binding_ids(tfp, bindings) if tfp is not None else (_refs_to_binding_ids(tev.get("evidence"), bindings) | _refs_to_binding_ids(tp, bindings))
+            if ev_bids & owned:
+                _mark(sid, fld)
+    return out
+
+
+def field_calc_provenance_status(st, entity_id, field, target_event_id=None):
+    """Return (statuses, root_causes, pending_rerun_proposals) propagated from calc binding(s) feeding entity_id.field (Fix 3)."""
+    if not isinstance(st, dict) or not is_calc_qual_active(st):
+        return [], [], []
+    bindings = st.get("bindings") or {}
+    if not bindings:
+        return [], [], []
+    ent = (st.get("entities") or {}).get(entity_id) or {}
+    bids = set()
+    fp = (ent.get("field_provenance") or {}).get(field)
+    if fp is not None:
+        bids.update(_refs_to_binding_ids(fp, bindings))
+    if target_event_id:
+        for ev in (st.get("events") or []):
+            if ev.get("event_id") == target_event_id:
+                p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+                ev_fp = (p.get("field_provenance") or {}).get(field)
+                if ev_fp is not None:
+                    bids.update(_refs_to_binding_ids(ev_fp, bindings))
+                else:
+                    bids.update(_refs_to_binding_ids(ev.get("evidence"), bindings))
+                    bids.update(_refs_to_binding_ids(p, bindings))
+                break
+    if not bids:
+        return [], [], []
+    statuses, causes, reruns = [], [], []
+    for bid in sorted(bids):
+        b = bindings.get(bid)
+        if not isinstance(b, dict) or b.get("retired"):
+            continue
+        cqs = binding_calc_qual_state(st, b)
+        if cqs.get("withdrawn") or b.get("suspect"):
+            if "suspect" not in statuses:
+                statuses.append("suspect")
+            causes.append({
+                "kind": "version_withdrawn" if cqs.get("withdrawn") else "calc_binding_suspect",
+                "binding_id": bid,
+                "calculator_id": cqs.get("calculator_id"),
+                "version": cqs.get("calculator_version"),
+                "reason": cqs.get("withdrawal_reason") or b.get("suspect_reason") or f"calc binding '{bid}' is suspect",
+            })
+        elif cqs.get("stale_on_adoption"):
+            if "stale" not in statuses:
+                statuses.append("stale")
+            causes.append({
+                "kind": "calculator_version_adopted",
+                "binding_id": bid,
+                "calculator_id": cqs.get("calculator_id"),
+                "pinned_version": cqs.get("calculator_version"),
+                "adopted_version": cqs.get("adopted_version"),
+                "reason": f"calc binding '{bid}' is stale after adopting {cqs.get('calculator_id')}@{cqs.get('adopted_version')}",
+            })
+            for rp in (b.get("rerun_proposals") or []):
+                reruns.append(dict(rp, binding_id=bid))
+    return statuses, causes, reruns

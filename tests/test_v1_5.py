@@ -146,7 +146,7 @@ class TestV15Release(unittest.TestCase):
             v = json.loads(run_sot("--root", dst, "validate", "--json").stdout)
             self.assertTrue(v["ok"], v)
             self.assertEqual(v["errors"], [])
-            self.assertTrue(any("legacy_bar" in w for w in v["warnings"]))
+            self.assertTrue(any("legacy_bar" in w for w in v["info"]))
             self.assertFalse(any("from_station" in w or "custom_tag" in w for w in v["warnings"]))
 
             # New unflagged write is REJECTED in on_write mode

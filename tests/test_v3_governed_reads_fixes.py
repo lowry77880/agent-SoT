@@ -448,7 +448,7 @@ class TestGovernedReadsFixRound(unittest.TestCase):
         self.assertTrue(vdoc["ok"])
         non_info = [w for w in vdoc["warnings"] if not w.startswith("[info:governed]")]
         self.assertEqual(non_info, [])
-        self.assertTrue(any("[info:governed] [INV-14.provisional]" in w for w in vdoc["warnings"]))
+        self.assertTrue(any("[INV-14.provisional]" in w for w in vdoc["info"]))
 
     def test_fix8_unified_read_envelope_and_mcp_parity(self):
         """Fix 8: one response-envelope across read, query, batch-get, context-pack, and MCP read/query/governed_resolve + governed_dispose."""

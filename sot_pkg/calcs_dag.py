@@ -114,7 +114,20 @@ def select_inputs(snap, selectors, st=None, exclude_binding_id=None):
                   (s == "requirements" and e["kind"] == "requirement"))
             if not ok:
                 continue
-            picked[eid] = {f: (_get_path(e, f) if _get_path(e, f) is not None else (_get_path(e.get("data") or {}, f) if not str(f).startswith("data.") else None)) for f in fields} if fields else {"version": e["version"], "data": e["data"]}
+            if fields:
+                picked[eid] = {f: (_get_path(e, f) if _get_path(e, f) is not None else (_get_path(e.get("data") or {}, f) if not str(f).startswith("data.") else None)) for f in fields}
+            elif exclude_binding_id and st is not None:
+                from .calc_qual import binding_own_output_fields
+                _own_flds = binding_own_output_fields(st, exclude_binding_id).get(eid) or set()
+                if _own_flds:
+                    _edata = {k: v for k, v in (e.get("data") or {}).items() if k not in _own_flds}
+                    _ent_evs = [ev for ev in (core.ensure_events(st) or []) if ev.get("subject") == eid and ev.get("type") in ("entity.created", "entity.revised")][:int(e.get("version") or 1)]
+                    _own_revs = sum(1 for ev in _ent_evs if ev.get("type") == "entity.revised" and (lambda _ks: bool(_ks) and _ks.issubset(_own_flds))(set(((ev.get("payload") or {}).get("data") or {}).keys())))
+                    picked[eid] = {"version": max(1, (e.get("version") or 1) - _own_revs), "data": _edata}
+                else:
+                    picked[eid] = {"version": e["version"], "data": e["data"]}
+            else:
+                picked[eid] = {"version": e["version"], "data": e["data"]}
             if e["kind"] == "requirement" and eid in snap["requirements"]:
                 picked[eid]["resolved_requirements"] = {
                     k: v["effective"] for k, v in snap["requirements"][eid]["parameters"].items()}

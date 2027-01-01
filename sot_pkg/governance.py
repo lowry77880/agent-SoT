@@ -2292,8 +2292,8 @@ def render_baselines_data(st, snap):
             "input_set": bl.get("input_set"),
             "entity_count": len(bl.get("entity_versions") or {}),
             "change_control": bl.get("change_control"),
-            "changed_since": drift["changed_count"],
-            "added_since": drift["added_count"],
+            "freeze_kind": bl.get("freeze_kind"), "status": bl.get("status"), "required_parties": bl.get("required_parties") or [], "signatures": bl.get("signatures") or {}, "qualification_evidence": bl.get("qualification_evidence") or [],
+            "changed_since": drift["changed_count"], "added_since": drift["added_count"],
             "provenance": bl.get("provenance"),
         })
     return {"count": len(rows), "active_change_control": cc, "baselines": rows}

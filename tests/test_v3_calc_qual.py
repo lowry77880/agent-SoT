@@ -1164,5 +1164,279 @@ class TestCalcQualContract(unittest.TestCase):
             assert_rejected_result(self, p_int, "INV-24.library_integrity_failed")
 
 
+    def test_fix1_fact_accepted_provenance_scoped_to_target_field_only(self):
+        """Hardening Fix 1: fact.accepted checks only target field's own derivation, citing the right calc and rule."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pf = self._setup_principals(tmp)
+            lib = Path(tmp) / "calc-lib"
+            proj = Path(tmp) / "proj-f1"
+            self._init_store(lib, "calc-lib")
+            self._init_store(proj, "proj-f1")
+            self._seed_project(proj, pf)
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "register", "calculator:pipe_dp", "--title", "Pipe dP", "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "publish", "calculator:pipe_dp", "--version", "1.0.0", "--code-sha256", SHA_V1,
+                 "--method-basis", "Crane", "--validity-envelope", json.dumps(ENV_V1),
+                 "--reference-cases", json.dumps(REF_CASES), "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-qual",
+                 "calc-qual", "qualify", "calculator:pipe_dp", "--version", "1.0.0", "--role", "qualifier", "--actor", "sam.qualifier")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "1.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--role", "approver", "--actor", "claire.approver")
+
+            # Field A derives from an unadopted calc on eq.line_101
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "bind-calc", "--id", "calc.field_a_unad", "--input-set", "set-v1",
+                 "--tool", "calculator:other_calc", "--tool-version", "0.1.0",
+                 "--calculator-id", "calculator:other_calc", "--calculator-version", "0.1.0",
+                 "--code-sha256", SHA_DRAFT, "--input", "id:eq.line_101", "--result", json.dumps({"a": 1}),
+                 "--role", "contributor", "--actor", "alex.author", "--rationale", "unadopted A")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "propose", "--type", "entity.revised", "--subject", "eq.line_101",
+                 "--role", "contributor", "--actor", "alex.author", "--rationale", "propose field_a",
+                 "--evidence", "calc_run:calc.field_a_unad",
+                 "--field-provenance", json.dumps({"field_a": {"kind": "derived", "binding_id": "calc.field_a_unad"}}),
+                 "--data", json.dumps({"field_a": 1}))
+
+            # Field B derives from an out-of-envelope qualified calc on the SAME entity eq.line_101
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "bind-calc", "--id", "calc.field_b_ooe", "--input-set", "set-v1",
+                 "--tool", "calculator:pipe_dp", "--tool-version", "1.0.0",
+                 "--calculator-id", "calculator:pipe_dp", "--calculator-version", "1.0.0",
+                 "--code-sha256", SHA_V1, "--calc-inputs", json.dumps({"velocity": {"value": 9.5, "unit": "m/s"}}),
+                 "--input", "id:eq.line_101", "--result", json.dumps({"b": 2}),
+                 "--role", "contributor", "--actor", "alex.author", "--rationale", "ooe B")
+            ev_b = jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                        "propose", "--type", "entity.revised", "--subject", "eq.line_101",
+                        "--role", "contributor", "--actor", "alex.author", "--rationale", "propose field_b",
+                        "--evidence", "calc_run:calc.field_b_ooe",
+                        "--field-provenance", json.dumps({"field_b": {"kind": "derived", "binding_id": "calc.field_b_ooe"}}),
+                        "--data", json.dumps({"field_b": 2}))
+            peid_b = ev_b["event"]["event_id"]
+
+            # Accepting field_b MUST cite outside_validity_envelope for calc.field_b_ooe (NOT unadopted_calculator from field_a!)
+            p_cli = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                            "governed-reads", "accept", "eq.line_101", "--field", "field_b", "--event-id", peid_b,
+                            "--role", "approver", "--actor", "claire.approver", "--rationale", "accept field_b")
+            assert_rejected_result(self, p_cli, "INV-24.outside_validity_envelope")
+            self.assertIn("calc.field_b_ooe", p_cli.stderr)
+            self.assertNotIn("calc.field_a_unad", p_cli.stderr)
+            is_err, m_res = mcp_call(proj, "governed_accept", {
+                "entity_id": "eq.line_101", "field": "field_b", "event_id": peid_b,
+                "role": "approver", "actor": "claire.approver", "rationale": "accept field_b mcp",
+            }, pfile=pf, token="tok-app")
+            self.assertTrue(is_err)
+            assert_rejected_result(self, m_res, "INV-24.outside_validity_envelope")
+
+    def test_fix2_own_outputs_excluded_from_input_hash_same_entity_and_3_level_chain(self):
+        """Hardening Fix 2: Own derived outputs (and 3-level chain outputs) on same entity never self-invalidate; unrelated field change still marks stale; strict validate clean after freeze & library deletion."""
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            pf = self._setup_principals(tmp)
+            lib = Path(tmp) / "calc-lib"
+            proj = Path(tmp) / "proj-f2"
+            self._init_store(lib, "calc-lib")
+            self._init_store(proj, "proj-f2")
+            self._seed_project(proj, pf)
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "register", "calculator:pipe_dp", "--title", "Pipe dP", "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "publish", "calculator:pipe_dp", "--version", "1.0.0", "--code-sha256", SHA_V1,
+                 "--method-basis", "Crane", "--validity-envelope", json.dumps(ENV_V1),
+                 "--reference-cases", json.dumps(REF_CASES), "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-qual",
+                 "calc-qual", "qualify", "calculator:pipe_dp", "--version", "1.0.0", "--role", "qualifier", "--actor", "sam.qualifier")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "1.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--role", "approver", "--actor", "claire.approver")
+
+            # 3-level chain where each level binds, proposes, and accepts its output onto eq.line_101 (whole-entity selector id:eq.line_101)
+            for cid, upstream, fld, val in (
+                ("calc.l1", None, "l1_out", 10.0),
+                ("calc.l2", "calc:calc.l1", "l2_out", 20.0),
+                ("calc.l3", "calc:calc.l2", "l3_out", 30.0),
+            ):
+                inp_args = (["--input", upstream] if upstream else []) + ["--input", "id:eq.line_101"]
+                jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                     "bind-calc", "--id", cid, "--input-set", "set-v1",
+                     "--tool", "calculator:pipe_dp", "--tool-version", "1.0.0",
+                     "--calculator-id", "calculator:pipe_dp", "--calculator-version", "1.0.0",
+                     "--code-sha256", SHA_V1, "--calc-inputs", json.dumps({"velocity": {"value": 2.0, "unit": "m/s"}}),
+                     *inp_args, "--result", json.dumps({fld: val}),
+                     "--role", "contributor", "--actor", "alex.author", "--rationale", cid)
+                pev = jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                           "propose", "--type", "entity.revised", "--subject", "eq.line_101",
+                           "--role", "contributor", "--actor", "alex.author", "--rationale", f"write {fld}",
+                           "--evidence", f"calc_run:{cid}",
+                           "--field-provenance", json.dumps({fld: {"kind": "derived", "binding_id": cid}}),
+                           "--data", json.dumps({fld: val}))
+                jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                     "governed-reads", "accept", "eq.line_101", "--field", fld, "--event-id", pev["event"]["event_id"],
+                     "--role", "approver", "--actor", "claire.approver", "--rationale", f"accept {fld}")
+
+            # All 3 bindings must remain FRESH and NON-SUSPECT!
+            for cid in ("calc.l1", "calc.l2", "calc.l3"):
+                rb = jrun(self, "--root", str(proj), "read", cid)["result"]
+                self.assertEqual(rb["state"]["freshness"], "fresh", f"{cid} self-invalidated: {rb['state']}")
+                self.assertFalse(rb["state"].get("suspect"), f"{cid} falsely suspect")
+
+            # Handover freeze -> strict validate clean BEFORE and AFTER deleting library!
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-admin",
+                 "baseline", "create", "baseline.f2", "--freeze-kind", "handover_freeze",
+                 "--required-parties", "owner,client", "--role", "admin", "--actor", "nadia.admin", "--rationale", "freeze")
+            v1 = jrun(self, "--root", str(proj), "validate", "--strict", "--json")
+            self.assertTrue(v1["ok"], v1)
+            self.assertEqual(v1["warnings"], [])
+            shutil.rmtree(lib)
+            v2 = jrun(self, "--root", str(proj), "validate", "--strict", "--json")
+            self.assertTrue(v2["ok"], v2)
+            self.assertEqual(v2["warnings"], [])
+
+            # Now change an unrelated input field on eq.line_101 (via post-freeze CO or on a fresh store): test unrelated field marks stale
+            proj2 = Path(tmp) / "proj-f2-unrel"
+            self._init_store(proj2, "proj-f2-unrel")
+            self._seed_project(proj2, pf)
+            jrun(self, "--root", str(proj2), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "bind-calc", "--id", "calc.u1", "--input-set", "set-v1",
+                 "--tool", "plain_tool", "--tool-version", "1.0.0",
+                 "--input", "id:eq.line_101", "--result", json.dumps({"y": 1}),
+                 "--role", "contributor", "--actor", "alex.author", "--rationale", "u1")
+            pev_u = jrun(self, "--root", str(proj2), "--principals-file", pf, "--principal-token", "tok-eng",
+                         "propose", "--type", "entity.revised", "--subject", "eq.line_101",
+                         "--role", "contributor", "--actor", "alex.author", "--rationale", "change unrelated input",
+                         "--evidence", "note:u1", "--data", json.dumps({"unrelated_input": 999}))
+            jrun(self, "--root", str(proj2), "--principals-file", pf, "--principal-token", "tok-app",
+                 "governed-reads", "accept", "eq.line_101", "--field", "unrelated_input", "--event-id", pev_u["event"]["event_id"],
+                 "--role", "approver", "--actor", "claire.approver", "--rationale", "accept unrelated")
+            ru = jrun(self, "--root", str(proj2), "read", "calc.u1")["result"]
+            self.assertIn(ru["state"]["freshness"], ("stale", "suspect"))
+
+    def test_fix3_calc_stale_and_suspect_propagate_to_entity_field_governed_reads(self):
+        """Hardening Fix 3: Calc binding stale/suspect + rerun proposals propagate to entity field governed-reads resolve & read (CLI + MCP)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pf = self._setup_principals(tmp)
+            lib = Path(tmp) / "calc-lib"
+            proj = Path(tmp) / "proj-f3"
+            self._init_store(lib, "calc-lib")
+            self._init_store(proj, "proj-f3")
+            self._seed_project(proj, pf)
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "register", "calculator:pipe_dp", "--title", "Pipe dP", "--role", "contributor", "--actor", "alex.author")
+            for ver, sha in (("1.0.0", SHA_V1), ("2.0.0", SHA_V2)):
+                jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                     "calc-qual", "publish", "calculator:pipe_dp", "--version", ver, "--code-sha256", sha,
+                     "--method-basis", f"Crane {ver}", "--validity-envelope", json.dumps(ENV_V1),
+                     "--reference-cases", json.dumps(REF_CASES), "--role", "contributor", "--actor", "alex.author")
+                jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-qual",
+                     "calc-qual", "qualify", "calculator:pipe_dp", "--version", ver, "--role", "qualifier", "--actor", "sam.qualifier")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "1.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--role", "approver", "--actor", "claire.approver")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "bind-calc", "--id", "calc.dp", "--input-set", "set-v1",
+                 "--tool", "calculator:pipe_dp", "--tool-version", "1.0.0",
+                 "--calculator-id", "calculator:pipe_dp", "--calculator-version", "1.0.0",
+                 "--code-sha256", SHA_V1, "--calc-inputs", json.dumps({"velocity": {"value": 2.0, "unit": "m/s"}}),
+                 "--input", "id:eq.line_101", "--result", json.dumps({"dp_bar": 0.18}),
+                 "--role", "contributor", "--actor", "alex.author", "--rationale", "v1 run")
+            pev = jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                       "propose", "--type", "entity.revised", "--subject", "eq.line_101",
+                       "--role", "contributor", "--actor", "alex.author", "--rationale", "dp from calc.dp",
+                       "--evidence", "calc_run:calc.dp",
+                       "--field-provenance", json.dumps({"dp_bar": {"kind": "derived", "binding_id": "calc.dp"}}),
+                       "--data", json.dumps({"dp_bar": 0.18}))
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "governed-reads", "accept", "eq.line_101", "--field", "dp_bar", "--event-id", pev["event"]["event_id"],
+                 "--role", "approver", "--actor", "claire.approver", "--rationale", "accept dp_bar")
+
+            # Adopt v2.0.0 with rerun proposal -> entity field dp_bar shows status 'stale' + pending_rerun_proposals on CLI & MCP!
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "2.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--rerun-proposals", json.dumps([{"binding_id": "calc.dp", "new_result": {"dp_bar": 0.19}}]),
+                 "--role", "approver", "--actor", "claire.approver")
+            res_cli = jrun(self, "--root", str(proj), "governed-reads", "resolve", "eq.line_101", "--field", "dp_bar")
+            self.assertEqual(res_cli["status"], "stale")
+            self.assertTrue(res_cli.get("pending_rerun_proposals"))
+            is_err, res_mcp = mcp_call(proj, "governed_resolve", {"entity_id": "eq.line_101", "field": "dp_bar"}, pfile=pf, token="tok-eng")
+            self.assertFalse(is_err, res_mcp)
+            self.assertEqual(res_mcp["status"], "stale")
+
+            # Withdraw v1.0.0 & sync -> entity field dp_bar shows status 'suspect'!
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-qual",
+                 "calc-qual", "withdraw", "calculator:pipe_dp", "--version", "1.0.0",
+                 "--reason", "bug", "--role", "qualifier", "--actor", "sam.qualifier")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "sync-library", "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--role", "contributor", "--actor", "alex.author")
+            res_wd = jrun(self, "--root", str(proj), "governed-reads", "resolve", "eq.line_101", "--field", "dp_bar")
+            self.assertEqual(res_wd["status"], "suspect")
+
+    def test_fix4_and_fix5_baseline_read_list_calc_show_history_and_validate_info_separation(self):
+        """Hardening Fixes 4 & 5: read baseline.<id>, baseline list signatures/evidence, calc-qual show adoption_history/CO, and validate info never in warnings."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pf = self._setup_principals(tmp)
+            lib = Path(tmp) / "calc-lib"
+            proj = Path(tmp) / "proj-f4"
+            self._init_store(lib, "calc-lib")
+            self._init_store(proj, "proj-f4")
+            self._seed_project(proj, pf)
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "register", "calculator:pipe_dp", "--title", "Pipe dP", "--role", "contributor", "--actor", "alex.author")
+            for ver, sha in (("1.0.0", SHA_V1), ("2.0.0", SHA_V2)):
+                jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                     "calc-qual", "publish", "calculator:pipe_dp", "--version", ver, "--code-sha256", sha,
+                     "--method-basis", f"Crane {ver}", "--validity-envelope", json.dumps(ENV_V1),
+                     "--reference-cases", json.dumps(REF_CASES), "--role", "contributor", "--actor", "alex.author")
+                jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-qual",
+                     "calc-qual", "qualify", "calculator:pipe_dp", "--version", ver, "--role", "qualifier", "--actor", "sam.qualifier")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "1.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--role", "approver", "--actor", "claire.approver")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "2.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--role", "approver", "--actor", "claire.approver")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "1.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--role", "approver", "--actor", "claire.approver", "--rationale", "rollback")
+            # calc-qual show includes adoption_history with adopted_then_rolled_back
+            sh = jrun(self, "--root", str(proj), "calc-qual", "show", "calculator:pipe_dp")
+            self.assertIn("adoption_history", sh)
+            self.assertTrue(any(h.get("version") == "2.0.0" and h.get("decision_status") == "adopted_then_rolled_back" for h in sh["adoption_history"]))
+
+            # Handover freeze + sign -> read baseline.ho works via CLI & MCP, baseline list has signatures & qualification_evidence!
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-admin",
+                 "baseline", "create", "baseline.ho", "--freeze-kind", "handover_freeze",
+                 "--required-parties", "owner,client", "--role", "admin", "--actor", "nadia.admin", "--rationale", "freeze")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-admin",
+                 "propose", "--type", "baseline.signed", "--subject", "baseline.ho",
+                 "--role", "admin", "--actor", "nadia.admin", "--rationale", "sign",
+                 "--evidence", "note:s1", "--payload", json.dumps({"party": "owner"}))
+            r_bl_cli = jrun(self, "--root", str(proj), "read", "baseline.ho")["result"]
+            self.assertEqual(r_bl_cli["freeze_kind"], "handover_freeze")
+            self.assertTrue(r_bl_cli.get("qualification_evidence"))
+            is_err, r_bl_mcp = mcp_call(proj, "read", {"target": "baseline.ho"}, pfile=pf, token="tok-eng")
+            self.assertFalse(is_err, r_bl_mcp)
+            self.assertEqual(r_bl_mcp["result"]["freeze_kind"], "handover_freeze")
+
+            bl_list = jrun(self, "--root", str(proj), "baseline", "list")
+            row = [b for b in bl_list["baselines"] if b["id"] == "baseline.ho"][0]
+            self.assertIn("signatures", row)
+            self.assertIn("qualification_evidence", row)
+            self.assertTrue(row["qualification_evidence"])
+
+            # Fix 5: validate --strict --json keeps info items out of warnings
+            v_out = jrun(self, "--root", str(proj), "validate", "--strict", "--json")
+            self.assertTrue(v_out["ok"], v_out)
+            self.assertFalse(any(str(w).startswith("[info:") for w in v_out["warnings"]))
+
+
 if __name__ == "__main__":
     unittest.main()

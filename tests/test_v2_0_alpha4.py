@@ -242,7 +242,7 @@ class TestV20Alpha4(unittest.TestCase):
         p_off, v_off = _run_sot_json(self.root, ["validate", "--strict", "--json"])
         self.assertEqual(p_off.returncode, 0, p_off.stdout)
         self.assertTrue(v_off["ok"])
-        self.assertTrue(any("artifact_unverified" in w for w in v_off["warnings"]))
+        self.assertTrue(any("artifact_unverified" in w for w in v_off["info"]))
 
         # --verify-artifacts fails loudly with artifact_missing
         p_ver, v_ver = _run_sot_json(self.root, ["validate", "--strict", "--verify-artifacts", "--json"])

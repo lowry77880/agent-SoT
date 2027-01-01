@@ -531,6 +531,9 @@ def _mark_dependent_judgement_bindings_suspect(st, entity_id, field, ev):
         if ev_seq and b_seq and ev_seq <= b_seq:
             continue
         if _binding_depends_on(b, entity_id, field):
+            from .calc_qual import binding_own_output_fields
+            if field in (binding_own_output_fields(st, bid).get(entity_id) or ()):
+                continue
             b["suspect"] = True
             b["suspect_reason"] = f"governing input {entity_id}.{field} changed ({ev.get('event_id')})"
 
