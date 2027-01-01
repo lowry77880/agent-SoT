@@ -4,6 +4,20 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [3.3.0] - 2026-12-31
+
+Calculator Qualification & Shared Calculator Versions (`§3.13`, `INV-24`) release: shared calculator libraries with immutable published versions, independent human qualification, pointer-and-hash project adoption with rollback history, validity-envelope and code-hash enforcement, live withdrawal propagation, self-contained handover qualification evidence with offline replay, opt-in migration for pre-3.3 physical engineering stores, and full CLI/MCP parity. All 499 automated tests pass on stdlib-only Python.
+
+### Added
+- **Shared calculator libraries & immutable versions (`§3.13`, `INV-24`):** Register calculators (`calculator.registered`), publish immutable versions (`calculator.version_published`) with code SHA-256, method basis, validity envelopes, and reference cases, submit for review, and require an independent human qualifier (`calculator.qualified`, default `qualifier` role only; self-qualification and agent qualification rejected).
+- **Project adoption, rollback, deprecation & withdrawal:** Adopt qualified library versions by store ID and code hash (`calculator.adopted`, `INV-24.library_integrity_failed` on tampered libraries, `INV-24.library_unreachable` on missing/swapped libraries), track `adoption_history` (including `adopted_then_rolled_back`) and `change_order_ref`, record reasoned declines (`calculator.adoption_declined`), surface inline `deprecated` info status without false suspicion, and propagate withdrawals both on sync and via live library checks before verification, approval, or acceptance (`INV-24.version_withdrawn`).
+- **Field-scoped provenance, status propagation & handover evidence:** Scope `fact.accepted` `INV-24` checks strictly to the target field's own derivation; exclude a binding's own derived outputs (and transitive downstream outputs) from its whole-entity input hash and suspect triggers; propagate binding `stale`/`suspect` status and `pending_rerun_proposals` onto entity governed reads; capture `calculator.qualification_evidence_captured` on handover freeze for offline replay; and support `read baseline.<id>` and `baseline list` signatures/qualification evidence.
+- **Evaluation summary:** Added factual calculator-qualification blind evaluation results (Runs 1 and 2), non-blind post-hardening regression, recurring lesson, and remaining limits to `docs/v3/evaluation-summary.md`.
+
+### Changed
+- `validate --strict --json` keeps `[info:*]` notices (`[info:legacy-provenance]`, `[info:governed]`, `[info:unitless]`, `[info:artifact-unverified]`) exclusively in the `info` array, never in `warnings`.
+- Bumped new and migrated store `schema_version` to `3.3` with opt-in `calc-qual migrate --apply`.
+
 ## [3.2.0] - 2026-12-31
 
 Governed Reads (`§3.12`, `INV-23`) release: explicit human acceptance as the governing read basis, read-mode semantics (`governing`, `head`, `baseline:<id>`), consumer classification (`display_only` vs. `judgement`), issued view snapshots, opt-in legacy store migration, and a single canonical role registry for physical engineering stores. All 477 automated tests pass on stdlib-only Python.

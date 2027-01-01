@@ -179,3 +179,35 @@ Duplicated configuration lists (role enums maintained separately in JSON schemas
 
 Scenario-level test material and detailed evaluation reports are kept in a separate development repository.
 
+---
+
+## Calculator Qualification & Shared Calculator Versions (§3.13, INV-24)
+
+Two independent blind evaluations were run against fresh physical engineering scenarios exercising shared calculator libraries, version immutability, independent human qualification, project adoption and rollback, validity envelopes, live withdrawal checks, handover qualification evidence, offline replay, CLI/MCP parity, and legacy v3.2.0 migration.
+
+### Blind Run Results
+
+| Run | Mode | Commit | Overall Events | Must-Reject Steps | Checkpoints | Strict Validation (`validate --strict`) | Verdict |
+|---|---|---|---:|---:|---:|---|---|
+| Run 1 | Blind | `7489f0c` | 19 / 30 (63.3%) | 24 / 38 (63.2%) | 1 / 6 | 4 / 5 clean | **FAIL** |
+| Run 2 | Blind | `8951ed3` | 27 / 30 (90.0%) | 37 / 38 (97.4%) | 4 / 6 | 2 / 8 clean | **FAIL** |
+
+- **Post-Run-1 fixes (`8951ed3`):** Unified the verification/approval subject registry, wired `INV-24` provenance checks and `--working-basis` rules into `fact.accepted`, scoped handover freeze checks to the governing closure, consolidated input hashing and explicit selectors, bumped `schema_version` to `3.3`, unified evidence parsing, and added rollback history and library hash-chain integrity checks.
+- **Post-Run-2 final hardening pass (`ae64f2d` / `277d6d4`):** Scoped `fact.accepted` provenance checks strictly to the target field's own derivation (including `sources[*]` provenance entries); excluded a binding's own derived output fields (and transitive downstream outputs) from its whole-entity input hash and suspect triggers while keeping unrelated-field changes stale/suspect; propagated binding `stale`/`suspect` status and rerun proposals onto entity field governed reads; wired `read baseline.<id>`, `baseline list` signatures/qualification evidence, and `calc-qual show` `adoption_history`/`change_order_ref`; and separated `[info:*]` notices into `validate --json`'s `info` array so they never appear in `warnings` or fail `--strict`.
+
+### Non-Blind Post-Hardening Regression (`277d6d4`)
+
+> **Non-blind:** Re-running both evaluation suites through the public CLI and MCP after hardening is a regression check after reading both scenarios and keys, not a third blind evaluation.
+
+- **Run 1 suite (non-blind):** **30 / 30 overall events (100%)**, **38 / 38 must-reject steps (100%)**, **6 / 6 checkpoints**, 0 self-invalidation warnings (3 / 5 stores exit 0 on `validate --strict`; the other 2 carry only legitimate `STALE (calculator_version_adopted)` warnings on un-rerun bindings after new version adoptions).
+- **Run 2 suite (non-blind):** **29 / 30 overall events (96.7%)**, **38 / 38 must-reject steps (100%)**, **5 / 6 checkpoints**, 0 self-invalidation warnings (4 / 8 stores exit 0 on `validate --strict`; the remaining stores carry only legitimate `STALE (calculator_version_adopted)` warnings on un-retired bindings from a rolled-back version and a post-handover adoption without rerun).
+
+### Recurring Lesson
+
+Across both governed reads and calculator qualification, the dominant failure mode was **older gate rules and duplicated lists intercepting new rules**—older subject-existence checks, separate evidence/provenance parsers, entity-wide provenance scans, and legacy validation warning buckets firing ahead of or overriding the new `INV-24` invariants. Consolidating onto shared helpers and testing every rejection path through both CLI and MCP closed these interactions structurally.
+
+### Remaining Limits
+
+- The final hardening pass has been verified by contract tests and non-blind regression on both suites, not by a third independent blind evaluation.
+- Whole-entity `id:<entity>` selectors still mark a binding stale or suspect when an unrelated field on the same entity changes; field-scoped selectors (`{"selector": "id:<entity>", "fields": [...]}`) are the recommended form for physical engineering stores.
+- `validate --strict` continues to fail when active (un-retired) bindings remain `STALE (calculator_version_adopted)` after adopting a newer calculator version or rolling back without retiring superseded bindings or completing reruns.
