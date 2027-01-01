@@ -64,6 +64,7 @@ PHASE3_SELF_EVIDENCING_RULES = {
     "calculator.adoption_declined": "Declines adopting a newer calculator version with a recorded reason.",
     "calculator.adoption_review_opened": "Opens a project adoption review item for a newly published library version.",
     "calculator.withdrawal_propagated": "Propagates a library calculator withdrawal to dependent project bindings.",
+    "calculator.qualification_evidence_captured": "Captures adopted calculator qualification evidence in the project log at handover freeze.",
     "calculator_qualification.migrated": "Opt-in calculator qualification migration record (INV-24).",
 }
 

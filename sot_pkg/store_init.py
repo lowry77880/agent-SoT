@@ -199,6 +199,7 @@ def init_store(
                 schema_files.append(f"schemas/{fname}")
 
     man_doc = {
+        "store_id": raw_name,
         "name": raw_name,
         "version": "0.1.0",
         "title": store_title,

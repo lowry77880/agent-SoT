@@ -703,7 +703,13 @@ python3 sot.py --root <proj> bind-calc --id calc.header_dp --input-set set-v1 --
 python3 sot.py --root <proj> calc-qual sync-library --library-path <lib> --library-store-id <lib-id> --role contributor --actor eng-1
 python3 sot.py --root <proj> calc-qual alerts
 
-# 4. Project A adopts v2 (marks dependent bindings stale; records rerun proposal with old/new diff); Project B declines with reason
+# Note: default qualifier_roles is ["qualifier"] only (admin/approver cannot qualify unless added via policy.updated).
+# Library resolution requires exact manifest.store_id match (no manifest.name fallback) and verifies (code_sha256, qualification_event_id) pins on adopt and sync.
+# Live withdrawal check runs at verify/approve/adopt time even without syncing; sync-library pulls review alerts and propagates suspect for reads.
+# Handover freeze writes calculator.qualification_evidence_captured into the project log so frozen stores replay/validate after library deletion.
+
+# 4. Project A adopts v2 (marks dependent bindings stale; records rerun diff as a computed read projection).
+#    A rerun becomes governing only when committed via bind-calc and approved/accepted through the commit gate.
 python3 sot.py --root <projA> --principals-file <p> --principal-token <tok-app> \
   calc-qual adopt calculator:pipe_dp --version 2.0.0 --library-path <lib> --library-store-id <lib-id> \
   --rerun-proposals '[{"binding_id":"calc.header_dp","new_result":{"dp_bar":0.19}}]' --role approver --actor lead-app --rationale "adopt v2"

@@ -7,6 +7,7 @@ from .calc_qual import (
     plan_calc_qual_migration,
     resolve_calculator_version,
     resolve_library_store,
+    verify_library_version_pin,
 )
 from .commit_gate import commit_events_locked
 from .core import SotError, cached_state
@@ -154,6 +155,7 @@ def cmd_cq_sync_library(a):
         cur_v = str(ad.get("version") or "")
         # 1. Propagate withdrawal of adopted version
         cur_lv = lib_vers.get(cur_v)
+        verify_library_version_pin(cur_lv, ad.get("code_sha256"), ad.get("qualification_event_id"), cid, cur_v)
         if isinstance(cur_lv, dict) and cur_lv.get("status") == "withdrawn" and ad.get("status") != "withdrawn":
             evs.append({
                 "type": "calculator.withdrawal_propagated",
@@ -162,6 +164,25 @@ def cmd_cq_sync_library(a):
                 "role": role,
                 "rationale": f"library {lib['store_id']} withdrew {cid}@{cur_v}",
                 "payload": {"version": cur_v, "library_store_id": lib["store_id"], "reason": cur_lv.get("withdrawal_reason") or "withdrawn in library"},
+                "evidence": [{"kind": "note", "ref": f"library:{lib['store_id']}"}],
+                "parents": [],
+                "status": "Preliminary",
+            })
+        # 1b. Reflect deprecation info (never suspect) if adopted version was deprecated in library
+        if isinstance(cur_lv, dict) and cur_lv.get("status") == "deprecated" and ad.get("status") == "qualified":
+            evs.append({
+                "type": "calculator.adoption_review_opened",
+                "subject": cid,
+                "actor": actor,
+                "role": role,
+                "rationale": f"library {lib['store_id']} deprecated adopted version {cid}@{cur_v}",
+                "payload": {
+                    "version": cur_v,
+                    "code_sha256": cur_lv.get("code_sha256"),
+                    "library_store_id": lib["store_id"],
+                    "library_path": lib["path"],
+                    "current_version_deprecated": True,
+                },
                 "evidence": [{"kind": "note", "ref": f"library:{lib['store_id']}"}],
                 "parents": [],
                 "status": "Preliminary",

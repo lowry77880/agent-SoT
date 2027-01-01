@@ -38,7 +38,7 @@ def registered_roles(mdoc=None, st=None, include_system=True):
         gr_pol = pol.get("governed_reads") if isinstance(pol.get("governed_reads"), dict) else {}
         acc_roles = gr_pol.get("acceptor_roles") if isinstance(gr_pol.get("acceptor_roles"), list) and gr_pol.get("acceptor_roles") else ("approver", "admin")
         cq_pol = pol.get("calculator_qualification") if isinstance(pol.get("calculator_qualification"), dict) else {}
-        qual_roles = cq_pol.get("qualifier_roles") if isinstance(cq_pol.get("qualifier_roles"), list) and cq_pol.get("qualifier_roles") else ("qualifier", "approver", "admin")
+        qual_roles = cq_pol.get("qualifier_roles") if isinstance(cq_pol.get("qualifier_roles"), list) and cq_pol.get("qualifier_roles") else ("qualifier",)
         for r in list(acc_roles) + list(qual_roles):
             rs = str(r or "").strip()
             if rs and rs not in out and (include_system or rs != "system"):

@@ -80,6 +80,11 @@ class TestCalcQualUnit(unittest.TestCase):
         bad = check_validity_envelope(ENV_V1, {"velocity": {"value": 20.0, "unit": "ft/s"}})
         self.assertFalse(bad["in_envelope"])
         self.assertEqual(bad["violations"][0]["param"], "velocity")
+        # Inclusive bounds [0.5, 5.0] m/s: exact min & exact max pass; just outside fails
+        self.assertTrue(check_validity_envelope(ENV_V1, {"velocity": {"value": 0.5, "unit": "m/s"}})["in_envelope"])
+        self.assertTrue(check_validity_envelope(ENV_V1, {"velocity": {"value": 5.0, "unit": "m/s"}})["in_envelope"])
+        self.assertFalse(check_validity_envelope(ENV_V1, {"velocity": {"value": 0.499, "unit": "m/s"}})["in_envelope"])
+        self.assertFalse(check_validity_envelope(ENV_V1, {"velocity": {"value": 5.001, "unit": "m/s"}})["in_envelope"])
 
     def test_unit_library_unreachable_fails_closed(self):
         env = None
@@ -455,6 +460,382 @@ class TestCalcQualContract(unittest.TestCase):
             # Now calculator registration succeeds!
             jrun(self, "--root", str(leg), "--principals-file", pf, "--principal-token", "tok-eng",
                  "calc-qual", "register", "calculator:new_c", "--role", "contributor", "--actor", "alex.author")
+
+
+    def test_library_exact_store_id_and_pin_mismatch_fails_closed(self):
+        """Change 1: Exact manifest.store_id only (no name fallback) + pin verification on adopt and sync."""
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            pf = self._setup_principals(tmp)
+            lib = Path(tmp) / "calc-lib"
+            proj = Path(tmp) / "proj-pin"
+            self._init_store(lib, "calc-lib")
+            self._init_store(proj, "proj-pin")
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "register", "calculator:pipe_dp", "--title", "Pipe dP", "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "publish", "calculator:pipe_dp", "--version", "1.0.0", "--code-sha256", SHA_V1,
+                 "--method-basis", "Crane TP-410", "--validity-envelope", json.dumps(ENV_V1),
+                 "--reference-cases", json.dumps(REF_CASES), "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-qual",
+                 "calc-qual", "qualify", "calculator:pipe_dp", "--version", "1.0.0", "--role", "qualifier", "--actor", "sam.qualifier")
+
+            # Remove store_id leaving only manifest.name -> must fail closed (no name fallback)
+            mpath = lib / "manifest.json"
+            mdoc = json.loads(mpath.read_text(encoding="utf-8"))
+            self.assertEqual(mdoc.get("store_id"), "calc-lib")
+            mdoc_no_id = dict(mdoc)
+            mdoc_no_id.pop("store_id", None)
+            mpath.write_text(json.dumps(mdoc_no_id, indent=2), encoding="utf-8")
+            p_no_id = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                              "calc-qual", "adopt", "calculator:pipe_dp", "--version", "1.0.0",
+                              "--library-path", str(lib), "--library-store-id", "calc-lib",
+                              "--role", "approver", "--actor", "claire.approver")
+            assert_rejected_result(self, p_no_id, "INV-24.library_unreachable")
+            mpath.write_text(json.dumps(mdoc, indent=2), encoding="utf-8")
+
+            # Adopt succeeds with exact store_id
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "1.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--role", "approver", "--actor", "claire.approver")
+
+            # Replace library with a different store using same store_id & version 1.0.0 but different code_sha256 -> pin mismatch on sync AND adopt!
+            lib_tampered = Path(tmp) / "calc-lib-tampered"
+            self._init_store(lib_tampered, "calc-lib")
+            jrun(self, "--root", str(lib_tampered), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "register", "calculator:pipe_dp", "--title", "Pipe dP", "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(lib_tampered), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "publish", "calculator:pipe_dp", "--version", "1.0.0", "--code-sha256", SHA_V2,
+                 "--method-basis", "Tampered", "--validity-envelope", json.dumps(ENV_V1),
+                 "--reference-cases", json.dumps(REF_CASES), "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(lib_tampered), "--principals-file", pf, "--principal-token", "tok-qual",
+                 "calc-qual", "qualify", "calculator:pipe_dp", "--version", "1.0.0", "--role", "qualifier", "--actor", "sam.qualifier")
+            shutil.rmtree(lib)
+            shutil.move(str(lib_tampered), str(lib))
+
+            p_sync_bad = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                                 "calc-qual", "sync-library", "--library-path", str(lib), "--library-store-id", "calc-lib",
+                                 "--role", "contributor", "--actor", "alex.author")
+            assert_rejected_result(self, p_sync_bad, "INV-24.library_pin_mismatch")
+
+            p_adopt_bad = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                                  "calc-qual", "adopt", "calculator:pipe_dp", "--version", "1.0.0",
+                                  "--library-path", str(lib), "--library-store-id", "calc-lib",
+                                  "--role", "approver", "--actor", "claire.approver")
+            assert_rejected_result(self, p_adopt_bad, "INV-24.library_pin_mismatch")
+
+    def test_handover_freeze_logs_evidence_and_replays_after_library_deleted(self):
+        """Change 2: handover_freeze commits calculator.qualification_evidence_captured; frozen store replays & validates after library deletion."""
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            pf = self._setup_principals(tmp)
+            lib = Path(tmp) / "calc-lib"
+            proj = Path(tmp) / "proj-ho"
+            self._init_store(lib, "calc-lib")
+            self._init_store(proj, "proj-ho")
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "register", "calculator:pipe_dp", "--title", "Pipe dP", "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "publish", "calculator:pipe_dp", "--version", "1.0.0", "--code-sha256", SHA_V1,
+                 "--method-basis", "Crane TP-410", "--validity-envelope", json.dumps(ENV_V1),
+                 "--reference-cases", json.dumps(REF_CASES), "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-qual",
+                 "calc-qual", "qualify", "calculator:pipe_dp", "--version", "1.0.0", "--role", "qualifier", "--actor", "sam.qualifier")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "1.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--role", "approver", "--actor", "claire.approver")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-admin",
+                 "baseline", "create", "baseline.handover", "--freeze-kind", "handover_freeze",
+                 "--required-parties", "owner,client", "--role", "admin", "--actor", "nadia.admin", "--rationale", "handover freeze")
+
+            # Confirm calculator.qualification_evidence_captured event is in project's own events.jsonl
+            ev_lines = [json.loads(l) for l in (proj / "events" / "events.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+            qev_events = [e for e in ev_lines if e.get("type") == "calculator.qualification_evidence_captured"]
+            self.assertEqual(len(qev_events), 1)
+            self.assertEqual(qev_events[0]["payload"]["baseline_id"], "baseline.handover")
+            self.assertTrue(any(r["calculator_id"] == "calculator:pipe_dp" and r["code_sha256"] == SHA_V1 for r in qev_events[0]["payload"]["records"]))
+
+            # Delete the library store completely!
+            shutil.rmtree(lib)
+            self.assertFalse(lib.exists())
+
+            # Frozen project store must still validate --strict and replay cleanly with evidence intact
+            p_val = run_sot("--root", str(proj), "validate", "--strict")
+            self.assertEqual(p_val.returncode, 0, p_val.stdout + p_val.stderr)
+            from sot_pkg import core as _core
+            prev_r = _core.ROOT
+            try:
+                _core.set_root(str(proj))
+                st = _core.replay(ev_lines)
+                qev = st["baselines"]["baseline.handover"].get("qualification_evidence") or []
+                self.assertTrue(any(r["calculator_id"] == "calculator:pipe_dp" and r["version"] == "1.0.0" and r["code_sha256"] == SHA_V1 for r in qev))
+            finally:
+                _core.set_root(prev_r)
+
+    def test_live_withdrawal_blocks_approval_without_sync_and_unreachable_fails_closed(self):
+        """Change 3: Live library check rejects approval/adoption on withdrawn version even without sync, and fails closed if library unreachable."""
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            pf = self._setup_principals(tmp)
+            lib = Path(tmp) / "calc-lib"
+            proj = Path(tmp) / "proj-live"
+            self._init_store(lib, "calc-lib")
+            self._init_store(proj, "proj-live")
+            self._seed_project(proj, pf)
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "register", "calculator:pipe_dp", "--title", "Pipe dP", "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "publish", "calculator:pipe_dp", "--version", "1.0.0", "--code-sha256", SHA_V1,
+                 "--method-basis", "Crane TP-410", "--validity-envelope", json.dumps(ENV_V1),
+                 "--reference-cases", json.dumps(REF_CASES), "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-qual",
+                 "calc-qual", "qualify", "calculator:pipe_dp", "--version", "1.0.0", "--role", "qualifier", "--actor", "sam.qualifier")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "1.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--role", "approver", "--actor", "claire.approver")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "bind-calc", "--id", "calc.header_dp", "--input-set", "set-v1",
+                 "--tool", "calculator:pipe_dp", "--tool-version", "1.0.0",
+                 "--calculator-id", "calculator:pipe_dp", "--calculator-version", "1.0.0",
+                 "--code-sha256", SHA_V1, "--calc-inputs", json.dumps({"velocity": {"value": 2.5, "unit": "m/s"}}),
+                 "--input", json.dumps({"id": "eq.line_101"}), "--result", json.dumps({"dp_bar": 0.18}),
+                 "--role", "contributor", "--actor", "alex.author", "--rationale", "run v1")
+
+            # Library withdraws v1.0.0; project does NOT run sync-library!
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-qual",
+                 "calc-qual", "withdraw", "calculator:pipe_dp", "--version", "1.0.0",
+                 "--reason", "critical bug", "--role", "qualifier", "--actor", "sam.qualifier")
+
+            # Approval on unsynced project must fail closed live with INV-24.version_withdrawn!
+            p_app = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                            "propose", "--type", "approval.recorded", "--subject", "eq.line_101",
+                            "--role", "approver", "--actor", "claire.approver", "--rationale", "approve unsynced withdrawn",
+                            "--evidence", "note:a1", "--payload", json.dumps({"decision": "approved", "scope": "calc.header_dp", "binding_id": "calc.header_dp"}))
+            assert_rejected_result(self, p_app, "INV-24.version_withdrawn")
+
+            # Adopting withdrawn version also fails closed with INV-24.version_withdrawn!
+            p_adw = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                            "calc-qual", "adopt", "calculator:pipe_dp", "--version", "1.0.0",
+                            "--library-path", str(lib), "--library-store-id", "calc-lib",
+                            "--role", "approver", "--actor", "claire.approver")
+            assert_rejected_result(self, p_adw, "INV-24.version_withdrawn")
+
+            # Deleting library makes approval fail closed with INV-24.library_unreachable!
+            shutil.rmtree(lib)
+            p_unr = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                            "propose", "--type", "approval.recorded", "--subject", "eq.line_101",
+                            "--role", "approver", "--actor", "claire.approver", "--rationale", "approve unreachable lib",
+                            "--evidence", "note:a2", "--payload", json.dumps({"decision": "approved", "scope": "calc.header_dp", "binding_id": "calc.header_dp"}))
+            assert_rejected_result(self, p_unr, "INV-24.library_unreachable")
+
+    def test_default_qualifier_roles_strictly_qualifier_only_and_policy_extensible(self):
+        """Change 4: Default qualifier_roles is ['qualifier'] only; admin/approver rejected until extended via policy."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pf = self._setup_principals(tmp)
+            lib = Path(tmp) / "calc-lib"
+            self._init_store(lib, "calc-lib")
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "register", "calculator:pipe_dp", "--title", "Pipe dP", "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "publish", "calculator:pipe_dp", "--version", "1.0.0", "--code-sha256", SHA_V1,
+                 "--method-basis", "Crane TP-410", "--validity-envelope", json.dumps(ENV_V1),
+                 "--reference-cases", json.dumps(REF_CASES), "--role", "contributor", "--actor", "alex.author")
+
+            # (f) Identity checked before role: agent principal (even with non-qualifier role) is rejected with FR-22.human_principal_required
+            p_ag = run_sot("--root", str(lib), "--principals-file", pf, "--principal-token", "tok-agent",
+                           "calc-qual", "qualify", "calculator:pipe_dp", "--version", "1.0.0",
+                           "--role", "contributor", "--actor", "sorrel.agent")
+            assert_rejected_result(self, p_ag, "FR-22.human_principal_required")
+
+            # Approver and admin are rejected by default!
+            p_app = run_sot("--root", str(lib), "--principals-file", pf, "--principal-token", "tok-app",
+                            "calc-qual", "qualify", "calculator:pipe_dp", "--version", "1.0.0",
+                            "--role", "approver", "--actor", "claire.approver")
+            assert_rejected_result(self, p_app, "INV-24.qualifier_authority_required")
+            p_adm = run_sot("--root", str(lib), "--principals-file", pf, "--principal-token", "tok-admin",
+                            "calc-qual", "qualify", "calculator:pipe_dp", "--version", "1.0.0",
+                            "--role", "admin", "--actor", "nadia.admin")
+            assert_rejected_result(self, p_adm, "INV-24.qualifier_authority_required")
+
+            # Dedicated qualifier succeeds by default
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-qual",
+                 "calc-qual", "qualify", "calculator:pipe_dp", "--version", "1.0.0",
+                 "--role", "qualifier", "--actor", "sam.qualifier")
+
+            # Store policy can extend qualifier_roles to include approver
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-admin",
+                 "propose", "--type", "policy.updated", "--subject", "store",
+                 "--role", "admin", "--actor", "nadia.admin", "--rationale", "extend qualifier roles",
+                 "--evidence", "note:pol-1", "--payload", json.dumps({"policy": {"calculator_qualification": {"qualifier_roles": ["qualifier", "approver"]}}}))
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "publish", "calculator:pipe_dp", "--version", "2.0.0", "--code-sha256", SHA_V2,
+                 "--method-basis", "Crane TP-410 Rev 2", "--validity-envelope", json.dumps(ENV_V1),
+                 "--reference-cases", json.dumps(REF_CASES), "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "qualify", "calculator:pipe_dp", "--version", "2.0.0",
+                 "--role", "approver", "--actor", "claire.approver")
+
+    def test_rerun_diff_is_computed_read_and_committed_rerun_becomes_governing(self):
+        """Change 5: Stale rerun diff is a computed read; committing rerun via CLI bind-calc + approval makes it governing."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pf = self._setup_principals(tmp)
+            lib = Path(tmp) / "calc-lib"
+            proj = Path(tmp) / "proj-rerun"
+            self._init_store(lib, "calc-lib")
+            self._init_store(proj, "proj-rerun")
+            self._seed_project(proj, pf)
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "register", "calculator:pipe_dp", "--title", "Pipe dP", "--role", "contributor", "--actor", "alex.author")
+            for ver, sha in (("1.0.0", SHA_V1), ("2.0.0", SHA_V2)):
+                jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                     "calc-qual", "publish", "calculator:pipe_dp", "--version", ver, "--code-sha256", sha,
+                     "--method-basis", f"Crane {ver}", "--validity-envelope", json.dumps(ENV_V1),
+                     "--reference-cases", json.dumps(REF_CASES), "--role", "contributor", "--actor", "alex.author")
+                jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-qual",
+                     "calc-qual", "qualify", "calculator:pipe_dp", "--version", ver, "--role", "qualifier", "--actor", "sam.qualifier")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "1.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--role", "approver", "--actor", "claire.approver")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "bind-calc", "--id", "calc.header_dp", "--input-set", "set-v1",
+                 "--tool", "calculator:pipe_dp", "--tool-version", "1.0.0",
+                 "--calculator-id", "calculator:pipe_dp", "--calculator-version", "1.0.0",
+                 "--code-sha256", SHA_V1, "--calc-inputs", json.dumps({"velocity": {"value": 2.5, "unit": "m/s"}}),
+                 "--input", json.dumps({"id": "eq.line_101"}), "--result", json.dumps({"dp_bar": 0.18}),
+                 "--role", "contributor", "--actor", "alex.author", "--rationale", "v1 run")
+
+            # Adopt v2.0.0 with rerun diff proposal -> binding is stale, governing result is STILL v1 (0.18), diff is computed read
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "2.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--rerun-proposals", json.dumps([{"binding_id": "calc.header_dp", "new_result": {"dp_bar": 0.19}}]),
+                 "--role", "approver", "--actor", "claire.approver")
+            r_stale = jrun(self, "--root", str(proj), "read", "calc.header_dp")["result"]
+            self.assertTrue(r_stale["stale_on_adoption"])
+            self.assertEqual(r_stale["result"]["dp_bar"], 0.18)
+            self.assertEqual(r_stale["rerun_proposals"][-1]["status"], "proposed")
+            self.assertEqual(r_stale["rerun_proposals"][-1]["diff"]["new"]["dp_bar"], 0.19)
+
+            # Commit the rerun through real CLI bind-calc and approve it -> v2 result (0.19) becomes governing!
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "bind-calc", "--id", "calc.header_dp", "--record-run", "--input-set", "set-v1",
+                 "--tool", "calculator:pipe_dp", "--tool-version", "2.0.0",
+                 "--calculator-id", "calculator:pipe_dp", "--calculator-version", "2.0.0",
+                 "--code-sha256", SHA_V2, "--calc-inputs", json.dumps({"velocity": {"value": 2.5, "unit": "m/s"}}),
+                 "--input", json.dumps({"id": "eq.line_101"}), "--result", json.dumps({"dp_bar": 0.19}),
+                 "--role", "contributor", "--actor", "alex.author", "--rationale", "commit v2 rerun")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "propose", "--type", "approval.recorded", "--subject", "eq.line_101",
+                 "--role", "approver", "--actor", "claire.approver", "--rationale", "accept v2 rerun",
+                 "--evidence", "note:rerun-1", "--payload", json.dumps({"decision": "approved", "scope": "calc.header_dp", "binding_id": "calc.header_dp"}))
+            r_gov = jrun(self, "--root", str(proj), "read", "calc.header_dp")["result"]
+            self.assertFalse(r_gov.get("stale_on_adoption"))
+            self.assertEqual(r_gov["calculator_version"], "2.0.0")
+            self.assertEqual(r_gov["result"]["dp_bar"], 0.19)
+
+
+    def test_deprecated_blocks_new_adoption_but_existing_adopter_gets_deprecated_info_status(self):
+        """Clarification (b): Deprecated version cannot be newly adopted; existing adopter keeps working with inline 'deprecated' info status and no suspect."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pf = self._setup_principals(tmp)
+            lib = Path(tmp) / "calc-lib"
+            proj_old = Path(tmp) / "proj-old"
+            proj_new = Path(tmp) / "proj-new"
+            self._init_store(lib, "calc-lib")
+            for pdir, pname in ((proj_old, "proj-old"), (proj_new, "proj-new")):
+                self._init_store(pdir, pname)
+                self._seed_project(pdir, pf)
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "register", "calculator:pipe_dp", "--title", "Pipe dP", "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "publish", "calculator:pipe_dp", "--version", "1.0.0", "--code-sha256", SHA_V1,
+                 "--method-basis", "Crane TP-410", "--validity-envelope", json.dumps(ENV_V1),
+                 "--reference-cases", json.dumps(REF_CASES), "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-qual",
+                 "calc-qual", "qualify", "calculator:pipe_dp", "--version", "1.0.0", "--role", "qualifier", "--actor", "sam.qualifier")
+            jrun(self, "--root", str(proj_old), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "1.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--role", "approver", "--actor", "claire.approver")
+
+            # Library deprecates 1.0.0
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-qual",
+                 "calc-qual", "deprecate", "calculator:pipe_dp", "--version", "1.0.0", "--role", "qualifier", "--actor", "sam.qualifier")
+
+            # New project cannot adopt deprecated version
+            p_new_ad = run_sot("--root", str(proj_new), "--principals-file", pf, "--principal-token", "tok-app",
+                               "calc-qual", "adopt", "calculator:pipe_dp", "--version", "1.0.0",
+                               "--library-path", str(lib), "--library-store-id", "calc-lib",
+                               "--role", "approver", "--actor", "claire.approver")
+            assert_rejected_result(self, p_new_ad, "INV-24.cannot_adopt_unqualified")
+
+            # Existing adopter syncs -> new binding allowed, no suspect, inline 'deprecated' info status!
+            jrun(self, "--root", str(proj_old), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "sync-library", "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(proj_old), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "bind-calc", "--id", "calc.dep_run", "--input-set", "set-v1",
+                 "--tool", "calculator:pipe_dp", "--tool-version", "1.0.0",
+                 "--calculator-id", "calculator:pipe_dp", "--calculator-version", "1.0.0",
+                 "--code-sha256", SHA_V1, "--calc-inputs", json.dumps({"velocity": {"value": 2.0, "unit": "m/s"}}),
+                 "--input", json.dumps({"id": "eq.line_101"}), "--result", json.dumps({"dp_bar": 0.15}),
+                 "--role", "contributor", "--actor", "alex.author", "--rationale", "new binding on already-adopted deprecated v1")
+            r_dep = jrun(self, "--root", str(proj_old), "read", "calc.dep_run")["result"]
+            self.assertFalse(r_dep["state"]["suspect"])
+            self.assertEqual(r_dep["inline_status"], "deprecated")
+            self.assertIn("deprecated", r_dep["inline_statuses"])
+
+    def test_adoption_staleness_propagates_downstream_in_calc_dag(self):
+        """Clarification (d): Adopting a new calculator version propagates staleness transitively downstream in the calc DAG."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pf = self._setup_principals(tmp)
+            lib = Path(tmp) / "calc-lib"
+            proj = Path(tmp) / "proj-dag"
+            self._init_store(lib, "calc-lib")
+            self._init_store(proj, "proj-dag")
+            self._seed_project(proj, pf)
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "register", "calculator:pipe_dp", "--title", "Pipe dP", "--role", "contributor", "--actor", "alex.author")
+            for ver, sha in (("1.0.0", SHA_V1), ("2.0.0", SHA_V2)):
+                jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                     "calc-qual", "publish", "calculator:pipe_dp", "--version", ver, "--code-sha256", sha,
+                     "--method-basis", f"Crane {ver}", "--validity-envelope", json.dumps(ENV_V1),
+                     "--reference-cases", json.dumps(REF_CASES), "--role", "contributor", "--actor", "alex.author")
+                jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-qual",
+                     "calc-qual", "qualify", "calculator:pipe_dp", "--version", ver, "--role", "qualifier", "--actor", "sam.qualifier")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "1.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--role", "approver", "--actor", "claire.approver")
+            # Upstream calc.up bound to pipe_dp@1.0.0
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "bind-calc", "--id", "calc.up", "--input-set", "set-v1",
+                 "--tool", "calculator:pipe_dp", "--tool-version", "1.0.0",
+                 "--calculator-id", "calculator:pipe_dp", "--calculator-version", "1.0.0",
+                 "--code-sha256", SHA_V1, "--calc-inputs", json.dumps({"velocity": {"value": 2.0, "unit": "m/s"}}),
+                 "--input", json.dumps({"id": "eq.line_101"}), "--result", json.dumps({"dp_bar": 0.18}),
+                 "--role", "contributor", "--actor", "alex.author", "--rationale", "upstream")
+            # Downstream calc.down consumes calc.up
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "bind-calc", "--id", "calc.down", "--input-set", "set-v1",
+                 "--tool", "pump_head_tool", "--tool-version", "1.0.0",
+                 "--input", json.dumps({"id": "calc.up"}), "--result", json.dumps({"head_m": 24.0}),
+                 "--role", "contributor", "--actor", "alex.author", "--rationale", "downstream")
+
+            # Adopt v2.0.0 -> BOTH calc.up AND downstream calc.down become stale!
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "2.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--role", "approver", "--actor", "claire.approver")
+            r_up = jrun(self, "--root", str(proj), "read", "calc.up")["result"]
+            r_dn = jrun(self, "--root", str(proj), "read", "calc.down")["result"]
+            self.assertTrue(r_up["calc_qualification"]["stale_on_adoption"])
+            self.assertTrue(r_dn["calc_qualification"]["stale_on_adoption"])
+            self.assertIn("stale", r_dn["inline_statuses"])
 
 
 if __name__ == "__main__":

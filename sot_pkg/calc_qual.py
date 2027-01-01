@@ -16,10 +16,11 @@ CALC_QUAL_EVENT_TYPES = frozenset({
     "calculator.adoption_declined",
     "calculator.adoption_review_opened",
     "calculator.withdrawal_propagated",
+    "calculator.qualification_evidence_captured",
     "calculator_qualification.migrated",
 })
 
-DEFAULT_QUALIFIER_ROLES = ("qualifier", "approver", "admin")
+DEFAULT_QUALIFIER_ROLES = ("qualifier",)
 
 
 def ensure_cq_state(st):
@@ -30,6 +31,7 @@ def ensure_cq_state(st):
         "calculators": {},
         "adoptions": {},
         "adoption_reviews": {},
+        "handover_evidence": {},
         "migration_debt": [],
     })
 
@@ -68,11 +70,16 @@ def resolve_library_store(library_path, expected_store_id=None):
             mdoc = json.load(fh)
     except Exception as exc:
         raise SotError(f"[INV-24.library_unreachable] failed to read library manifest at '{lpath}': {exc}") from exc
-    actual_id = str(mdoc.get("store_id") or mdoc.get("name") or "").strip()
-    if expected_store_id and actual_id != str(expected_store_id).strip():
+    actual_id = str(mdoc.get("store_id") or "").strip()
+    exp_id = str(expected_store_id or "").strip()
+    if not actual_id:
+        raise SotError(
+            f"[INV-24.library_unreachable] library manifest at '{lpath}' is missing required exact 'store_id'"
+        )
+    if not exp_id or actual_id != exp_id:
         raise SotError(
             f"[INV-24.library_unreachable] library store_id mismatch at '{lpath}': "
-            f"expected '{expected_store_id}', got '{actual_id}'"
+            f"expected '{exp_id}', got '{actual_id}'"
         )
     events = []
     try:
@@ -92,6 +99,26 @@ def resolve_library_store(library_path, expected_store_id=None):
     finally:
         core.set_root(prev_root)
     return {"store_id": actual_id, "path": os.path.abspath(lpath), "manifest": mdoc, "state": lib_st}
+
+
+def verify_library_version_pin(lib_v, pinned_sha256, pinned_qual_event_id, cid, ver):
+    """Verify library version record matches project's pinned code_sha256 and qualification_event_id. Fails closed."""
+    if not isinstance(lib_v, dict):
+        raise SotError(
+            f"[INV-24.library_pin_mismatch] library no longer has pinned version '{cid}@{ver}'"
+        )
+    lib_sha = str(lib_v.get("code_sha256") or "").strip()
+    lib_qid = str(lib_v.get("qualification_event_id") or "").strip()
+    if pinned_sha256 and lib_sha != str(pinned_sha256).strip():
+        raise SotError(
+            f"[INV-24.library_pin_mismatch] code_sha256 mismatch for '{cid}@{ver}': "
+            f"project pinned '{pinned_sha256}', library has '{lib_sha}'"
+        )
+    if pinned_qual_event_id and lib_qid != str(pinned_qual_event_id).strip():
+        raise SotError(
+            f"[INV-24.library_pin_mismatch] qualification_event_id mismatch for '{cid}@{ver}': "
+            f"project pinned '{pinned_qual_event_id}', library has '{lib_qid}'"
+        )
 
 
 def _to_unit_val(raw, target_unit, st=None):
@@ -196,8 +223,8 @@ def binding_calc_qual_state(st, b):
     cver = b.get("calculator_version")
     if not cid:
         eng = b.get("engine") or {}
-        ename = str(eng.get("name") or "")
-        if ename.startswith("calculator:"):
+        ename = str(eng.get("name") or "").strip()
+        if ename.startswith("calculator:") or (ename and is_calc_qual_active(st)):
             cid = ename
             cver = cver or eng.get("version")
     if not cid:
@@ -234,6 +261,7 @@ def binding_calc_qual_state(st, b):
         "provisional_reasons": provisional_reasons,
         "stale_on_adoption": adopted_changed or bool(b.get("stale_on_adoption")),
         "adopted_version": ad.get("version") if isinstance(ad, dict) else None,
+        "deprecated": (status_now == "deprecated") and not withdrawn,
         "withdrawn": withdrawn,
         "withdrawal_reason": (rec or {}).get("withdrawal_reason") or b.get("withdrawal_reason"),
     }

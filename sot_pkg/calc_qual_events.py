@@ -11,6 +11,7 @@ from .calc_qual import (
     qualifier_roles,
     resolve_calculator_version,
     resolve_library_store,
+    verify_library_version_pin,
 )
 from .core import SotError
 from .lifecycle_v3 import bump_entity_version, make_initial_entity
@@ -52,6 +53,31 @@ def _extract_calc_ref_from_binding_payload(p, existing_b=None):
     return cid, cver, csha
 
 
+def _check_live_library_not_withdrawn(st, b, label):
+    """Live library check at verification/approval time so withdrawal never depends on last sync."""
+    cid = b.get("calculator_id")
+    cver = str(b.get("calculator_version") or "")
+    if not cid or not cver:
+        return
+    cq = ensure_cq_state(st)
+    ad = (cq.get("adoptions") or {}).get(cid)
+    if not isinstance(ad, dict):
+        return
+    lpath = ad.get("library_path")
+    lsid = ad.get("library_store_id")
+    if not lpath and not lsid:
+        return
+    lib = resolve_library_store(lpath, lsid)
+    lib_v = resolve_calculator_version(lib["state"], cid, cver)
+    pinned_sha = b.get("code_sha256") or (ad.get("code_sha256") if str(ad.get("version") or "") == cver else "")
+    pinned_qid = ad.get("qualification_event_id") if str(ad.get("version") or "") == cver else ""
+    verify_library_version_pin(lib_v, pinned_sha, pinned_qid, cid, cver)
+    if lib_v.get("status") == "withdrawn":
+        raise SotError(
+            f"[INV-24.version_withdrawn] live library check failed for '{label}': '{cid}@{cver}' is withdrawn in library '{lsid}'"
+        )
+
+
 def _check_binding_verifiable(st, b, label):
     """Gate rule: a calc result can be verified/approved only if version is qualified, not withdrawn, and in-envelope."""
     cqs = binding_calc_qual_state(st, b)
@@ -73,6 +99,7 @@ def _check_binding_verifiable(st, b, label):
             f"[INV-24.outside_validity_envelope] cannot verify/approve {label}: "
             f"inputs outside validity envelope ({viols})"
         )
+    _check_live_library_not_withdrawn(st, b, label)
 
 
 def _find_referenced_bindings(st, ev):
@@ -156,6 +183,8 @@ def validate_calc_qual_events(base_st, sealed_list):
                 )
 
         elif t == "calculator.qualified":
+            if str(ev.get("principal_type") or "").strip().lower() == "agent":
+                raise SotError(f"[FR-22.human_principal_required] {t} requires a token-bound human principal, got agent '{actor}'")
             qroles = qualifier_roles(sim_st)
             if role not in qroles:
                 raise SotError(
@@ -181,6 +210,8 @@ def validate_calc_qual_events(base_st, sealed_list):
                 )
 
         elif t == "calculator.deprecated":
+            if str(ev.get("principal_type") or "").strip().lower() == "agent":
+                raise SotError(f"[FR-22.human_principal_required] {t} requires a token-bound human principal, got agent '{actor}'")
             qroles = qualifier_roles(sim_st)
             if role not in qroles:
                 raise SotError(
@@ -197,6 +228,8 @@ def validate_calc_qual_events(base_st, sealed_list):
                 )
 
         elif t == "calculator.withdrawn":
+            if str(ev.get("principal_type") or "").strip().lower() == "agent":
+                raise SotError(f"[FR-22.human_principal_required] {t} requires a token-bound human principal, got agent '{actor}'")
             qroles = qualifier_roles(sim_st)
             if role not in qroles:
                 raise SotError(
@@ -229,15 +262,24 @@ def validate_calc_qual_events(base_st, sealed_list):
                 raise SotError(
                     f"[INV-24.unknown_version] library '{lib['store_id']}' has no version '{p.get('version')}' for '{sid}'"
                 )
+            if lib_v.get("status") == "withdrawn":
+                raise SotError(
+                    f"[INV-24.version_withdrawn] cannot adopt withdrawn version '{sid}@{p.get('version')}' from library '{lib['store_id']}'"
+                )
             if lib_v.get("status") != "qualified":
                 raise SotError(
                     f"[INV-24.cannot_adopt_unqualified] cannot adopt '{sid}@{p.get('version')}' with library status '{lib_v.get('status')}' (must be qualified)"
                 )
             req_sha = str(p.get("code_sha256") or "").strip()
-            if req_sha and req_sha != str(lib_v.get("code_sha256") or ""):
-                raise SotError(
-                    f"[INV-24.code_hash_mismatch] adoption code_sha256 '{req_sha}' does not match library hash '{lib_v.get('code_sha256')}'"
-                )
+            req_qid = str(p.get("qualification_event_id") or "").strip()
+            verify_library_version_pin(lib_v, req_sha, req_qid, sid, str(p.get("version") or ""))
+            prev_ad = (cq.get("adoptions") or {}).get(sid)
+            if isinstance(prev_ad, dict) and str(prev_ad.get("version") or "") == str(p.get("version") or ""):
+                verify_library_version_pin(lib_v, prev_ad.get("code_sha256"), prev_ad.get("qualification_event_id"), sid, str(p.get("version") or ""))
+
+        elif t == "calculator.qualification_evidence_captured":
+            if not str(p.get("baseline_id") or "").strip() or not isinstance(p.get("records"), list):
+                raise SotError("[INV-24.invalid_evidence_record] calculator.qualification_evidence_captured requires baseline_id and records list")
 
         elif t == "calculator.adoption_declined":
             if not str(p.get("reason") or "").strip():
@@ -280,11 +322,16 @@ def apply_calc_qual_event(st, ev):
     sid = ev.get("subject")
     p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
 
-    if t == "baseline.created" and p.get("freeze_kind") == "handover_freeze" and is_calc_qual_active(st):
-        bs = (st.get("baselines") or {}).get(sid)
+    if t == "calculator.qualification_evidence_captured":
+        cq = ensure_cq_state(st)
+        bid = str(p.get("baseline_id") or sid or "")
+        recs = copy.deepcopy(p.get("records") or [])
+        cq.setdefault("handover_evidence", {})[bid] = {"event_id": ev.get("event_id"), "records": recs}
+        bs = (st.get("baselines") or {}).get(bid)
         if isinstance(bs, dict):
-            bs["qualification_evidence"] = capture_handover_qualification_evidence(st)
-        return False
+            bs["qualification_evidence"] = copy.deepcopy(recs)
+            bs["qualification_evidence_event_id"] = ev.get("event_id")
+        return True
 
     if t in ("calc.bound", "calc.run_recorded"):
         b = (st.get("bindings") or {}).get(sid)
@@ -432,6 +479,8 @@ def apply_calc_qual_event(st, ev):
         return True
 
     if t == "calculator.adoption_review_opened":
+        if p.get("current_version_deprecated") and isinstance(cq["adoptions"].get(sid), dict) and cq["adoptions"][sid].get("status") == "qualified":
+            cq["adoptions"][sid]["status"] = "deprecated"
         ver = str(p["version"])
         key = f"{sid}@{ver}"
         cq["adoption_reviews"][key] = {
@@ -495,6 +544,35 @@ def apply_calc_qual_event(st, ev):
                         "diff": {"old": copy.deepcopy(b.get("result")), "new": copy.deepcopy(rp.get("new_result"))},
                         "status": "proposed",
                     })
+        # (d) Propagate adoption staleness transitively downstream through the calc DAG
+        stale_ids = {bid for bid, b in (st.get("bindings") or {}).items() if isinstance(b, dict) and not b.get("retired") and b.get("stale_on_adoption")}
+        changed = True
+        while changed:
+            changed = False
+            produced = set(stale_ids)
+            for sbid in stale_ids:
+                sb = (st.get("bindings") or {}).get(sbid) or {}
+                for out_ref in (sb.get("outputs") or sb.get("targets") or []):
+                    oid = out_ref.get("id") if isinstance(out_ref, dict) else str(out_ref)
+                    if oid:
+                        produced.add(oid)
+            for bid2, b2 in sorted((st.get("bindings") or {}).items()):
+                if bid2 in stale_ids or not isinstance(b2, dict) or b2.get("retired"):
+                    continue
+                in_refs = set()
+                for inp in (b2.get("inputs") or []):
+                    iid = inp.get("id") if isinstance(inp, dict) else str(inp)
+                    if iid:
+                        in_refs.add(iid)
+                for dep in (b2.get("depends_on") or []):
+                    if dep:
+                        in_refs.add(str(dep))
+                if in_refs & produced:
+                    b2["stale_on_adoption"] = True
+                    b2["adopted_version"] = ver
+                    b2["stale_upstream"] = sorted(in_refs & produced)
+                    stale_ids.add(bid2)
+                    changed = True
         # Reconcile Phase 4: mark bound external_model linked to this calculator suspect on adoption (not publish)
         for _mid, ment in sorted(ents.items()):
             if ment.get("kind") == "external_model":

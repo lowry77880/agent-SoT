@@ -213,6 +213,15 @@ def attach_calc_binding_envelope(st, b_out):
                 else "; ".join(v.get("reason", str(v)) for v in (cqs.get("envelope_violations") or []))
             ),
         })
+    if cqs.get("deprecated") and not cqs.get("withdrawn"):
+        statuses.append("deprecated")
+        root_causes.append({
+            "kind": "version_deprecated",
+            "severity": "info",
+            "calculator_id": cqs["calculator_id"],
+            "version": cqs["calculator_version"],
+            "reason": f"calculator {cqs['calculator_id']}@{cqs['calculator_version']} is deprecated (existing adoptions remain valid, no suspect flag)",
+        })
     out = dict(b_out)
     out["calc_qualification"] = cqs
     out["provisional"] = bool(out.get("provisional") or cqs.get("provisional"))
