@@ -276,14 +276,9 @@ def execute_multicase_binding(st, b, only_cases=None, fallback_calcs=None):
     mst = multicase_binding_state(st, b)
     base_eff_st, base_snap = _resolve_base_snap_for_binding(st, b)
     ename = (b.get("engine") or {}).get("name") or ""
-    calcs_dir, _ = get_calcs_dir()
-    script = os.path.join(calcs_dir, f"{ename}.py")
-    if not os.path.isfile(script):
-        alt = os.path.join(calcs_dir, f"{ename.replace('-', '_')}.py")
-        if os.path.isfile(alt):
-            script = alt
-        else:
-            raise SotError(f"calc script not found for multi-case binding '{b['id']}': {script}")
+    script = _resolve_calculator_script(st, ename, calculator_id=b.get("calculator_id"), calculator_version=b.get("calculator_version"))
+    if not script:
+        raise SotError(f"calc script not found for multi-case binding '{b['id']}' (engine='{ename}', calculator_id={b.get('calculator_id')!r})")
 
     want_cases = None
     if only_cases:
@@ -329,3 +324,103 @@ def execute_multicase_binding(st, b, only_cases=None, fallback_calcs=None):
             "run_state": "fresh",
         })
     return runs_out, skipped_fresh
+
+
+_RULE_ENV_CACHE = {}
+
+
+def _resolve_calculator_script(st, ename, calculator_id=None, calculator_version=None):
+    """Resolve an executable Python script for a calculator from library store, version metadata, or store calcs_dir."""
+    calcs_dir, _ = get_calcs_dir()
+    short = ename[len("calculator:"):] if ename.startswith("calculator:") else ename
+    cid = calculator_id or (ename if ename.startswith("calculator:") else None)
+    search_dirs = []
+    if cid:
+        try:
+            from .calc_qual import resolve_calculator_version, resolve_library_store
+            vrec = resolve_calculator_version(st, cid, calculator_version)
+            if isinstance(vrec, dict):
+                for pk in ("code_path", "script_path", "entrypoint", "source_path"):
+                    sp = vrec.get(pk)
+                    if isinstance(sp, str) and os.path.isfile(sp):
+                        return sp
+            lib_path = resolve_library_store(st, cid)
+            if lib_path and os.path.isdir(lib_path):
+                search_dirs.extend([
+                    os.path.join(lib_path, "calcs"),
+                    os.path.join(lib_path, "calculators"),
+                    lib_path,
+                ])
+        except Exception:
+            pass
+    search_dirs.append(calcs_dir)
+    names = [short, short.replace("-", "_"), short.replace("_", "-")]
+    if ename != short:
+        names.extend([ename, ename.replace("-", "_")])
+    for d in search_dirs:
+        if not d or not os.path.isdir(d):
+            continue
+        for nm in names:
+            cand = os.path.join(d, nm if nm.endswith(".py") else f"{nm}.py")
+            if os.path.isfile(cand):
+                return cand
+    return None
+
+
+def evaluate_rule_envelope(st, binding, field_name, rule, participating, case_results):
+    """Deterministically evaluate a qualified op:'rule' envelope calculator over participating case results."""
+    if not isinstance(rule, dict) or not participating:
+        return None, None
+    rule_calc_id = rule.get("rule_calc") or rule.get("calculator_id") or rule.get("calculator")
+    rule_ver = rule.get("calculator_version") or rule.get("version")
+    if not rule_calc_id:
+        return None, None
+    from .calc_qual import resolve_calculator_version
+    from .quantities import build_unit_table, convert_quantity, is_quantity, normalize_quantity_dict
+    vrec = resolve_calculator_version(st, rule_calc_id, rule_ver)
+    if not isinstance(vrec, dict) or str(vrec.get("status") or "").lower() != "qualified":
+        return None, None
+    script = _resolve_calculator_script(st, str(rule_calc_id), calculator_id=str(rule_calc_id), calculator_version=rule_ver or vrec.get("version"))
+    if not script:
+        return None, None
+    case_payload = {cid: (case_results.get(cid) or {}).get("result") for cid in participating}
+    case_inputs = {cid: (case_results.get(cid) or {}).get("calc_inputs") or {} for cid in participating}
+    req_obj = {
+        "binding_id": binding.get("id"),
+        "field": field_name,
+        "rule": rule,
+        "cases": case_payload,
+        "case_inputs": case_inputs,
+        "participating_cases": list(participating),
+    }
+    ckey = (str(rule_calc_id), str(vrec.get("version") or ""), str(vrec.get("code_sha256") or ""), sha(req_obj))
+    if ckey in _RULE_ENV_CACHE:
+        return _RULE_ENV_CACHE[ckey]
+    p = subprocess.run([sys.executable, script], input=json.dumps(req_obj), text=True, capture_output=True)
+    if p.returncode != 0:
+        return None, None
+    try:
+        raw_out = json.loads(p.stdout)
+    except json.JSONDecodeError:
+        return None, None
+    gov = None
+    val = raw_out
+    if isinstance(raw_out, dict):
+        if isinstance(raw_out.get("governing_cases"), list):
+            gov = sorted(str(x) for x in raw_out["governing_cases"])
+        if field_name in raw_out:
+            val = raw_out[field_name]
+        elif "value" in raw_out and "unit" not in raw_out:
+            val = raw_out["value"]
+        elif "result" in raw_out and "unit" not in raw_out:
+            val = raw_out["result"]
+    val = normalize_quantity_dict(val)
+    target_unit = rule.get("unit")
+    if target_unit and is_quantity(val) and val.get("unit") != target_unit:
+        try:
+            ut = build_unit_table(st)
+            val = convert_quantity(val, target_unit, unit_table=ut)
+        except Exception:
+            return None, None
+    _RULE_ENV_CACHE[ckey] = (val, gov)
+    return val, gov

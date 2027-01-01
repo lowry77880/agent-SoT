@@ -73,7 +73,20 @@ def calc_dependencies(st, b):
         from .cases import parse_calc_selector
         _ps = parse_calc_selector(s)
         target = _ps["target"] if _ps else s[5:]
-        matches = _match_calc_bindings(st, b["input_set"], target, exclude_id=b["id"])
+        if _ps and _ps.get("mode") is not None:
+            _direct = (st.get("bindings") or {}).get(target)
+            if isinstance(_direct, dict) and not _direct.get("retired") and _direct["id"] != b["id"]:
+                matches = [_direct]
+            else:
+                _norm = target.replace("-", "_")
+                matches = sorted(
+                    [ob for bid, ob in (st.get("bindings") or {}).items()
+                     if bid != b["id"] and not ob.get("retired") and ob.get("case_set")
+                     and (((ob.get("engine") or {}).get("name") or "").replace("-", "_") == _norm)],
+                    key=lambda x: x["id"],
+                )
+        else:
+            matches = _match_calc_bindings(st, b["input_set"], target, exclude_id=b["id"])
         if not matches:
             unresolved.append(target)
         else:
@@ -594,6 +607,16 @@ def checked_select_inputs(snap, selectors, st=None, exclude_binding_id=None, exp
             if not select_inputs(snap, [sel], st=st, exclude_binding_id=exclude_binding_id) and (
                 st is None or not select_inputs(resolve_head(st), [sel], st=st, exclude_binding_id=exclude_binding_id)
             ):
+                if s.startswith("calc:") and st is not None:
+                    from .cases import parse_calc_selector
+                    _ps = parse_calc_selector(s)
+                    if _ps and _ps.get("mode") is None:
+                        _tb = (st.get("bindings") or {}).get(_ps["target"])
+                        if isinstance(_tb, dict) and _tb.get("case_set") and not _tb.get("retired"):
+                            raise SotError(
+                                f"[INV-25.ambiguous_selector] selector '{s}' targets multi-case binding '{_tb['id']}' "
+                                "without specifying @envelope, @case:<id>, @cases, or @current"
+                            )
                 raise SotError(
                     f"bind-calc --input selector '{s}' resolved to 0 items "
                     "(valid syntax: '*', 'id:<entity_id>', 'kind:<kind>', 'tag:<tag>', 'requirements', 'calc:<binding_id>')"

@@ -268,10 +268,11 @@ def cmd_view_export(a):
     if not getattr(a, "external", False):
         raise SotError("view export currently requires --external")
     from .views import render
-    from .test_mode import build_external_export
+    from .test_mode import build_external_export, write_external_export_atomic
     st = cached_state()
     body = render(st, a.view_id, getattr(a, "input_set", None), getattr(a, "format", "markdown"))
-    clean_body, manifest = build_external_export(st, a.view_id, body, output_path=getattr(a, "output", None))
+    out_path = getattr(a, "output", None)
+    clean_body, manifest = build_external_export(st, a.view_id, body, output_path=out_path, write_files=False)
     from .gov_principals import get_principal_context
     pctx = get_principal_context()
     has_tok = pctx.get("actor_assurance") == "token_bound"
@@ -292,7 +293,10 @@ def cmd_view_export(a):
         ev["principal_type"] = pctx["principal_type"]
     if has_tok and pctx.get("token_id"):
         ev["token_id"] = pctx["token_id"]
-    sealed = commit_events_locked([ev], dry_run=bool(getattr(a, "dry_run", False)))
+    dry = bool(getattr(a, "dry_run", False))
+    sealed = commit_events_locked([ev], dry_run=dry)
+    if not dry and out_path:
+        write_external_export_atomic(clean_body, manifest, out_path)
     print(json.dumps({"ok": True, "event": sealed[0], "manifest": manifest, "body": clean_body}, indent=2, ensure_ascii=False))
     return 0
 
@@ -361,6 +365,11 @@ def _attach_case_args(group, sub, ap):
     if group == "cases":
         if sub == "migrate":
             ap.add_argument("--apply", action="store_true")
+            ap.add_argument("--case-map", dest="case_map")
+            ap.add_argument("--case-set", dest="case_set")
+            ap.add_argument("--binding-id", dest="binding_id")
+            ap.add_argument("--base-input-set", dest="base_input_set")
+            ap.add_argument("--envelope-rules", dest="envelope_rules")
             _add_common_write(ap)
             return cmd_cases_migrate
         if sub == "envelope":

@@ -65,7 +65,30 @@ def allowed_case_categories(st):
     return DEFAULT_CASE_CATEGORIES
 
 
+def policy_locked_case_fields(st):
+    """Single lookup for policy-locked fields that operating cases may not override."""
+    pol = (st.get("policy") or {}) if isinstance(st, dict) else {}
+    oc = pol.get("operating_cases") if isinstance(pol.get("operating_cases"), dict) else {}
+    raw = []
+    for src in (oc.get("locked_fields"), pol.get("case_locked_fields"), pol.get("locked_fields")):
+        if isinstance(src, (list, tuple, set)):
+            raw.extend(src)
+    return frozenset(str(x).strip() for x in raw if str(x or "").strip())
+
+
 def forbidden_override_fields(st):
+    """Single lookup for policy-locked / case-invariant fields (operating_cases.locked_fields, forbidden_override_fields, case_locked_fields, locked_fields)."""
+    pol = (st.get("policy") or {}) if isinstance(st, dict) else {}
+    oc = pol.get("operating_cases") if isinstance(pol.get("operating_cases"), dict) else {}
+    out = set(policy_locked_case_fields(st))
+    for k in ("forbidden_override_fields", "invariant_fields"):
+        vals = oc.get(k) or pol.get(k)
+        if isinstance(vals, (list, tuple, set)):
+            out.update(str(x).strip() for x in vals if str(x or "").strip())
+    return frozenset(out)
+
+
+def _legacy_forbidden_override_fields(st):
     """Return policy-declared case-invariant field names that overrides may not touch."""
     pol = (st.get("policy") or {}) if isinstance(st, dict) else {}
     raw = pol.get("case_invariant_fields") or []
@@ -307,13 +330,16 @@ def compute_binding_envelope(st, binding, case_freshness=None):
             raise SotError(f"[INV-25.incompatible_envelope_units] unsupported envelope op '{op}' on '{field_name}'")
 
         if op == "rule":
-            # Qualified cross-case reducer output stored on binding["rule_envelope_results"] if run
-            rval = (binding.get("rule_envelope_results") or {}).get(field_name)
+            from .cases_dag import evaluate_rule_envelope
+            rule_calc_id = (rule.get("rule_calc") or rule.get("calculator_id") or rule.get("calculator")) if isinstance(rule, dict) else None
+            rval, rgov = evaluate_rule_envelope(st, binding, field_name, rule, participating, case_results)
+            if rval is None:
+                rval = (binding.get("rule_envelope_results") or {}).get(field_name)
             fentry = {
                 "op": "rule",
-                "rule_calc": rule.get("rule_calc") if isinstance(rule, dict) else None,
+                "rule_calc": rule_calc_id,
                 "value": copy.deepcopy(rval),
-                "governing_cases": list(participating),
+                "governing_cases": list(rgov) if rgov is not None else list(participating),
                 "tie": False,
                 "complete": complete and (rval is not None),
                 "unit": target_unit,

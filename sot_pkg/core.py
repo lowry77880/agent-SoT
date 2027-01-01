@@ -51,6 +51,8 @@ GENERIC_PERMISSIONS = {
     "admin":       {"discover", "read", "propose", "bind-calc", "view", "verify", "promote"},
     "contributor": {"discover", "read", "propose", "bind-calc", "view"},
     "reviewer":    {"discover", "read", "propose", "view", "verify"},
+    "approver":    {"discover", "read", "propose", "view", "verify", "promote"},
+    "qualifier":   {"discover", "read", "propose", "view", "verify"},
     "observer":    {"discover", "read", "view"},
     "system":      {"discover", "read", "propose", "bind-calc", "view", "verify", "promote"},
 }
@@ -59,7 +61,7 @@ ROLES = ["architect", "structural_engineer", "energy_modeler", "homeowner",
          "admin", "contributor", "reviewer", "qualifier", "observer", "system"]
 # Domain-neutral core kinds; domain plugins add their own via ENTITY_KINDS (house: wall/opening/space).
 ENTITY_KINDS = ["project", "site", "assembly", "material",
-                "system", "requirement", "decision", "issue", "document", "change_request", "instrument", "rejected_alternative", "hold_item", "interface_boundary", "missing_input", "equipment", "evidence", "clarification_query", "stakeholder_need", "process_line", "line_spec", "valve", "control_loop", "option_set", "finding", "approval", "change_order", "external_model", "import_debt", "plot_object", "coord_frame", "pipe_route", "reserved_zone", "calculator", "operating_case", "case_set"]
+                "system", "requirement", "decision", "issue", "document", "change_request", "instrument", "rejected_alternative", "hold_item", "interface_boundary", "missing_input", "equipment", "evidence", "clarification_query", "stakeholder_need", "process_line", "line_spec", "valve", "control_loop", "option_set", "finding", "approval", "change_order", "external_model", "import_debt", "plot_object", "coord_frame", "pipe_route", "reserved_zone", "calculator", "operating_case", "case_set", "deliverable"]
 EVENT_TYPES = ["project.defined", "entity.created", "entity.revised", "requirement.defined",
                "input_set.defined", "input_set.promoted", "calc.bound", "calc.run_recorded", "calc.retired",
                "view.defined", "view.updated", "status.changed", "decision.recorded",
@@ -88,7 +90,7 @@ PERMISSIONS = {
     "inspector":            {"discover", "read", "propose", "view", "verify"},
     "code_official":        {"discover", "read", "propose", "view", "verify", "promote"},
     "admin":                {"discover", "read", "propose", "bind-calc", "view", "verify", "promote"},
-    "qualifier": {"assert", "verify", "approve", "read"},
+    "qualifier":            {"discover", "read", "propose", "view", "verify"},
     "approver":             {"discover", "read", "propose", "view", "verify", "promote"},
     "contributor":          {"discover", "read", "propose", "bind-calc", "view"},
     "reviewer":             {"discover", "read", "propose", "view", "verify"},

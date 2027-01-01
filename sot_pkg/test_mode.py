@@ -84,11 +84,18 @@ def validate_test_mode_events(base_st, sealed_list):
                         f"store.test_mode_declared requires a token-bound human admin principal (got role={role!r}, assurance={ev.get('actor_assurance')!r})"
                     )
             tm = True
+        elif t == "policy.updated":
+            pol_obj = p.get("policy") if isinstance(p.get("policy"), dict) else {}
+            if "test_mode" in p or "test_mode" in pol_obj:
+                raise SotError(
+                    "[INV-26.test_mode_irreversible] test_mode can only be declared via store.test_mode_declared "
+                    "and cannot be modified or disabled via policy.updated"
+                )
         elif t == "view.exported_external":
             # Only a human principal with token can release a document outside—even in test mode!
             if not is_human_actor(ev) or ev.get("actor_assurance") != "token_bound":
                 raise SotError(
-                    "[INV-26.external_export_requires_human] [FR-22.human_principal_required] "
+                    "[FR-22.human_principal_required] [INV-26.external_export_requires_human] "
                     f"view.exported_external requires a token-bound human principal (got role={role!r}, assurance={ev.get('actor_assurance')!r})"
                 )
         # Note: test_mode and test_only stamps are attached prior to sealing in commit_gate.py
@@ -125,8 +132,11 @@ def apply_test_mode_event(st, ev):
     return False
 
 
-def build_external_export(st, view_id, body_text, output_path=None):
-    """Strip any TEST MODE banner from document body and build the audit manifest + stamp."""
+def build_external_export(st, view_id, body_text, output_path=None, write_files=False):
+    """Strip any TEST MODE banner from document body and build the audit manifest + stamp.
+
+    Does NOT write files unless write_files=True (call write_external_export_atomic ONLY after gate commit!).
+    """
     clean_lines = [ln for ln in body_text.splitlines() if TEST_MODE_BANNER not in ln]
     clean_body = "\n".join(clean_lines) + ("\n" if body_text.endswith("\n") else "")
     out_bytes = clean_body.encode("utf-8")
@@ -149,10 +159,36 @@ def build_external_export(st, view_id, body_text, output_path=None):
         "head_event_id": st.get("head_event_id"),
         "head_hash": st.get("head_hash"),
     }
-    if output_path:
-        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
-        with open(output_path, "wb") as f:
-            f.write(out_bytes)
-        with open(output_path + ".manifest.json", "w", encoding="utf-8") as f:
-            json.dump(manifest, f, indent=2, ensure_ascii=False)
+    if write_files and output_path:
+        write_external_export_atomic(clean_body, manifest, output_path)
     return clean_body, manifest
+
+
+def write_external_export_atomic(clean_body, manifest, output_path):
+    """Write unwatermarked export body and manifest via temp files + atomic os.replace, cleaning up on error."""
+    if not output_path:
+        return
+    import tempfile
+    abs_out = os.path.abspath(output_path)
+    parent = os.path.dirname(abs_out)
+    os.makedirs(parent, exist_ok=True)
+    tmp_body = None
+    tmp_man = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=parent, prefix=".sot-exp-", suffix=".tmp", delete=False) as fb:
+            tmp_body = fb.name
+            fb.write(clean_body.encode("utf-8"))
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=parent, prefix=".sot-man-", suffix=".tmp", delete=False) as fm:
+            tmp_man = fm.name
+            json.dump(manifest, fm, indent=2, ensure_ascii=False)
+        os.replace(tmp_body, abs_out)
+        tmp_body = None
+        os.replace(tmp_man, abs_out + ".manifest.json")
+        tmp_man = None
+    finally:
+        for p in (tmp_body, tmp_man):
+            if p and os.path.exists(p):
+                try:
+                    os.unlink(p)
+                except OSError:
+                    pass

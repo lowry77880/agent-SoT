@@ -69,10 +69,12 @@ def _check_human_and_authority(ev, st, ev_type):
     if ev_type == "cases.migrated" and p.get("mode") == "init":
         return
     from .test_mode import is_test_mode
-    if not _is_human_principal(ev) and not is_test_mode(st):
-        raise SotError(
-            f"[INV-25.case_governance_requires_human] '{ev_type}' requires a human principal (got role={role!r})"
-        )
+    if not is_test_mode(st):
+        if not _is_human_principal(ev) or ev.get("actor_assurance") != "token_bound":
+            raise SotError(
+                f"[FR-22.human_principal_required] (detail: INV-25.case_governance_requires_human) "
+                f"'{ev_type}' requires a token-bound human principal (got role={role!r}, assurance={ev.get('actor_assurance')!r})"
+            )
     allowed = acceptor_roles(st)
     if role not in allowed:
         raise SotError(
@@ -92,12 +94,38 @@ def _validate_overrides(st, overrides):
             raise SotError(f"[INV-25.override_target_missing] override targets unknown entity '{eid}'")
         if not isinstance(patch, dict):
             raise SotError(f"[INV-25.override_target_missing] override for '{eid}' must be a JSON object")
-        for fpath in patch.keys():
+        from .quantities import build_unit_table, is_quantity, normalize_quantity_dict, to_si
+        base_data = (ents[eid].get("data") or {}) if isinstance(ents[eid], dict) else {}
+        ut = None
+        for fpath, nval in patch.items():
             top = str(fpath).split(".", 1)[0]
-            if fpath in forb or top in forb:
+            if fpath in forb or top in forb or f"{eid}.{fpath}" in forb:
                 raise SotError(
-                    f"[INV-25.override_forbidden_field] field '{fpath}' on '{eid}' is declared case-invariant by store policy"
+                    f"[INV-25.override_forbidden_field] field '{fpath}' on '{eid}' is policy-locked and cannot be overridden by an operating case"
                 )
+            bval = base_data.get(fpath)
+            if bval is None and "." in str(fpath):
+                cur = base_data
+                for part in str(fpath).split("."):
+                    cur = cur.get(part) if isinstance(cur, dict) else None
+                bval = cur
+            nb = normalize_quantity_dict(bval)
+            nn = normalize_quantity_dict(nval)
+            if is_quantity(nb) and is_quantity(nn):
+                if ut is None:
+                    ut = build_unit_table(st)
+                try:
+                    _, b_si_u, b_udef = to_si(nb, unit_table=ut)
+                    _, n_si_u, n_udef = to_si(nn, unit_table=ut)
+                except Exception as exc:
+                    raise SotError(
+                        f"[INV-25.incompatible_override_units] override '{eid}.{fpath}' unit '{nn.get('unit')}' invalid: {exc}"
+                    ) from exc
+                if (b_udef.get("dimension") or b_si_u) != (n_udef.get("dimension") or n_si_u):
+                    raise SotError(
+                        f"[INV-25.incompatible_override_units] override '{eid}.{fpath}' unit '{nn.get('unit')}' "
+                        f"({n_udef.get('dimension')}) is incompatible with base field unit '{nb.get('unit')}' ({b_udef.get('dimension')})"
+                    )
 
 
 def _validate_calc_selectors_for_multicase(st, b_inputs, b_case_set):
@@ -142,7 +170,20 @@ def _validate_envelope_acceptance(st, ev):
     p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
     field = str(p.get("field") or "")
     oc = str(p.get("operating_case") or "")
+    bid = ev.get("subject")
+    b = (st.get("bindings") or {}).get(bid)
     if field != "envelope" and oc != "@envelope":
+        if isinstance(b, dict) and b.get("case_set") and oc:
+            crun = (b.get("case_results") or {}).get(oc)
+            venv = crun.get("validity_envelope_check") if isinstance(crun, dict) else None
+            if isinstance(venv, dict) and venv.get("in_envelope") is False:
+                is_wb = bool(p.get("as_working_basis")) or str(p.get("acceptance_kind") or "").lower() == "working_basis"
+                if not is_wb:
+                    viols = "; ".join(v.get("reason", str(v)) for v in (venv.get("violations") or []))
+                    raise SotError(
+                        f"[INV-24.outside_validity_envelope] normal acceptance of out-of-validity-envelope case '{oc}' "
+                        f"on '{bid}' is forbidden ({viols}); use --as-working-basis"
+                    )
         return
     if not is_cases_active(st):
         raise SotError("[INV-25.not_migrated] envelope acceptance requires cases.migrated first")
@@ -206,9 +247,11 @@ def validate_cases_events(base_st, sealed_list):
             if sid in cs["cases"]:
                 raise SotError(f"[INV-25.unknown_case] operating_case '{sid}' already exists")
             cat = str(p.get("category") or "normal").strip()
+            if not cat:
+                raise SotError("[INV-25.invalid_case_category] operating_case category must be a non-empty string")
             allowed_cats = allowed_case_categories(sim_st)
-            if cat not in allowed_cats:
-                raise SotError(f"[INV-25.unknown_case] unknown operating_case category '{cat}' (allowed: {allowed_cats})")
+            if allowed_cats is not None and cat not in allowed_cats:
+                raise SotError(f"[INV-25.invalid_case_category] operating_case category '{cat}' not in project vocabulary {allowed_cats}")
             ext = p.get("extends")
             if ext is not None:
                 ext_id = resolve_case_id(sim_st, ext)
@@ -320,10 +363,51 @@ def validate_cases_events(base_st, sealed_list):
                 erules = p.get("envelope_rules") or {}
                 if not isinstance(erules, dict):
                     raise SotError("[INV-25.incompatible_envelope_units] envelope_rules must be a JSON object")
+                from .quantities import build_unit_table, is_quantity, normalize_quantity_dict, to_si
+                _ut = build_unit_table(sim_st)
+                _res0 = p.get("result") if isinstance(p.get("result"), dict) else {}
                 for fname, rule in erules.items():
                     op = (rule.get("op") if isinstance(rule, dict) else str(rule)) or "max"
                     if op not in ENVELOPE_OPS:
                         raise SotError(f"[INV-25.incompatible_envelope_units] unsupported envelope op '{op}' on '{fname}'")
+                    _tunit = rule.get("unit") if isinstance(rule, dict) else None
+                    if _tunit:
+                        try:
+                            _, _t_si_u, _t_udef = to_si({"v": 1.0, "unit": _tunit}, unit_table=_ut)
+                        except Exception as exc:
+                            raise SotError(f"[INV-25.incompatible_envelope_units] unknown envelope unit '{_tunit}' on '{fname}': {exc}") from exc
+                        # Check against initial result if provided, or calculator output_schema if registered
+                        _rval = normalize_quantity_dict(_res0.get(fname)) if fname in _res0 else None
+                        if is_quantity(_rval):
+                            _, _r_si_u, _r_udef = to_si(_rval, unit_table=_ut)
+                            if (_r_udef.get("dimension") or _r_si_u) != (_t_udef.get("dimension") or _t_si_u):
+                                raise SotError(
+                                    f"[INV-25.incompatible_envelope_units] envelope unit '{_tunit}' ({_t_udef.get('dimension')}) "
+                                    f"on '{fname}' is incompatible with output unit '{_rval.get('unit')}' ({_r_udef.get('dimension')})"
+                                )
+                        # Also check against adopted calculator output_schema / reference_cases when calculator_id is given
+                        _cid = p.get("calculator_id") or ((p.get("engine") or {}).get("name") if str((p.get("engine") or {}).get("name") or "").startswith("calculator:") else None)
+                        _cver = p.get("calculator_version") or (p.get("engine") or {}).get("version")
+                        if _cid and _cver:
+                            try:
+                                from .calc_qual import resolve_calculator_version
+                                _vrec = resolve_calculator_version(sim_st, _cid, _cver)
+                                _refs = (_vrec.get("reference_cases") or []) if isinstance(_vrec, dict) else []
+                                for _rc in _refs:
+                                    _exp = (_rc.get("expected") or _rc.get("outputs") or {}) if isinstance(_rc, dict) else {}
+                                    _ev_q = normalize_quantity_dict(_exp.get(fname)) if isinstance(_exp, dict) and fname in _exp else None
+                                    if is_quantity(_ev_q):
+                                        _, _e_si_u, _e_udef = to_si(_ev_q, unit_table=_ut)
+                                        if (_e_udef.get("dimension") or _e_si_u) != (_t_udef.get("dimension") or _t_si_u):
+                                            raise SotError(
+                                                f"[INV-25.incompatible_envelope_units] envelope unit '{_tunit}' ({_t_udef.get('dimension')}) "
+                                                f"on '{fname}' is incompatible with calculator output unit '{_ev_q.get('unit')}' ({_e_udef.get('dimension')})"
+                                            )
+                                        break
+                            except SotError:
+                                raise
+                            except Exception:
+                                pass
             _validate_calc_selectors_for_multicase(sim_st, p.get("inputs"), cset_id)
 
         elif t == "fact.accepted":

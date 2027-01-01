@@ -66,6 +66,7 @@ V3_ENTITY_KINDS = (
     "reserved_zone",
     "operating_case",
     "case_set",
+    "deliverable",
 )
 
 V3_STORE_SCOPED_EVENTS = frozenset({

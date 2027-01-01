@@ -412,6 +412,8 @@ class TestV3Slice1WholeDocRework(unittest.TestCase):
                     },
                 },
             ])
+            from sot_pkg.gov_principals import set_principal_context, clear_principal_context
+            set_principal_context(principal_type="human", assurance="token_bound", party="owner", actor="independent-verifier", role="reviewer")
             commit_events_locked([{
                 "type": "vv.recorded",
                 "subject": "req.toy.pmax-mv",
@@ -427,6 +429,7 @@ class TestV3Slice1WholeDocRework(unittest.TestCase):
                     "evidence": [{"kind": "predicate", "ref": "req.toy.pmax-mv#0"}],
                 },
             }])
+            clear_principal_context()
 
             st_before = cached_state()
             vv_before = st_before["entities"]["req.toy.pmax-mv"]["vv_results"]["vp-1"]

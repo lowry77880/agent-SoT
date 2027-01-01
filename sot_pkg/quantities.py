@@ -126,13 +126,28 @@ def units_for_dimension(dimension, unit_table=None, kind=None):
     return out
 
 
+def normalize_quantity_dict(obj):
+    """Canonical quantity-dict normalizer: returns {v, unit, ...} for both {v, unit} and {value, unit} dicts."""
+    if not isinstance(obj, dict):
+        return obj
+    if "v" in obj and "unit" in obj:
+        return obj
+    if "value" in obj and "unit" in obj and "v" not in obj:
+        out = dict(obj)
+        out["v"] = out.pop("value")
+        return out
+    return obj
+
+
 def looks_like_quantity(obj):
     """True if obj is a dict attempting to represent a quantity ({v, unit, ...})."""
+    obj = normalize_quantity_dict(obj)
     return isinstance(obj, dict) and "v" in obj and "unit" in obj
 
 
 def is_quantity(obj):
     """True if obj is a well-shaped quantity dict ({v: num, unit: str, ...})."""
+    obj = normalize_quantity_dict(obj)
     if not looks_like_quantity(obj):
         return False
     if not _is_num(obj["v"]) or not isinstance(obj["unit"], str) or not obj["unit"].strip():
@@ -430,6 +445,7 @@ def _unc_half_native(q):
 
 
 def to_si(q, unit_table=None, atm_ref=None, mdoc=None, require_absolute_pressure=False):
+    q = normalize_quantity_dict(q)
     """Convert quantity q to canonical SI value. Returns (si_val, si_unit, udef).
 
     For gauge pressure (barg/psig):

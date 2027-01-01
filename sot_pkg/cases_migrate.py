@@ -1,13 +1,13 @@
-"""Opt-in migration scanner for INV-25 Multi-Case Operating Envelopes. Stdlib-only."""
+"""Opt-in migration scanner & materializer for INV-25 Multi-Case Operating Envelopes. Stdlib-only."""
 from .cases import BUILTIN_NORMAL_CASE_ID, is_cases_active
 
 
-def plan_cases_migration(st):
+def plan_cases_migration(st, case_map=None, case_set_id=None, binding_id=None, base_input_set=None):
     """Read-only scan of an existing store to plan opt-in migration to INV-25.
 
-    Inspects input_sets with extends/overrides, sibling calc_bindings sharing
-    (engine.name, purpose), and free-string operating_case tags. Never infers
-    unrecorded approvals.
+    Supports optional explicit mapping (case_map={input_set_id: case_id}, case_set_id, binding_id)
+    in addition to auto-discovering input_sets with extends/overrides and sibling bindings.
+    Never infers unrecorded approvals (inferred_approvals: 0).
     """
     already = is_cases_active(st)
     input_sets = st.get("input_sets") or {}
@@ -15,12 +15,23 @@ def plan_cases_migration(st):
 
     candidate_cases = []
     ambiguous = []
+    explicit_map = dict(case_map) if isinstance(case_map, dict) else {}
 
     for isid, isrec in sorted(input_sets.items()):
         if not isinstance(isrec, dict):
             continue
         overrides = isrec.get("overrides") or {}
-        if isrec.get("extends") and overrides:
+        if isid in explicit_map:
+            cid = str(explicit_map[isid]).strip()
+            candidate_cases.append({
+                "case_id": cid,
+                "source_input_set": isid,
+                "extends": None,
+                "category": "migrated",
+                "override_entity_count": len(overrides),
+                "overrides": overrides,
+            })
+        elif isrec.get("extends") and overrides:
             cid = f"case.{isid}" if not isid.startswith("case.") else isid
             candidate_cases.append({
                 "case_id": cid,
@@ -46,7 +57,8 @@ def plan_cases_migration(st):
     for (ename, purpose), blist in sorted(groups.items()):
         isets = sorted({b.get("input_set") for b in blist if b.get("input_set")})
         if len(blist) < 2 or len(isets) < 2:
-            continue
+            if not (explicit_map and any(b.get("input_set") in explicit_map for b in blist)):
+                continue
         input_sigs = {tuple(sorted(str(s) for s in (b.get("inputs") or []))) for b in blist}
         entry = {
             "engine": ename,
@@ -54,6 +66,9 @@ def plan_cases_migration(st):
             "legacy_binding_ids": [b["id"] for b in blist],
             "source_input_sets": isets,
             "inputs_identical": len(input_sigs) == 1,
+            "target_binding_id": binding_id or f"calc.{ename.replace('calculator:', '').replace('-', '_')}_multi",
+            "target_case_set_id": case_set_id or f"cset.migrated_{ename.replace('calculator:', '').replace('-', '_')}",
+            "template_binding": blist[0],
         }
         if len(input_sigs) > 1:
             ambiguous.append({
@@ -65,7 +80,6 @@ def plan_cases_migration(st):
             })
         candidate_multicase_bindings.append(entry)
 
-    # Scan free-string operating_case tags on governed_reads acceptances
     gr = st.get("v3_governed_reads") or {}
     free_cases = set()
     for acc in (gr.get("acceptances") or {}).values():
@@ -85,7 +99,126 @@ def plan_cases_migration(st):
         "already_migrated": already,
         "builtin_case": BUILTIN_NORMAL_CASE_ID,
         "candidate_cases": candidate_cases,
-        "candidate_multicase_bindings": candidate_multicase_bindings,
+        "candidate_multicase_bindings": [
+            {k: v for k, v in e.items() if k != "template_binding"} for e in candidate_multicase_bindings
+        ],
+        "_templates": candidate_multicase_bindings,
+        "target_case_set_id": case_set_id,
+        "target_binding_id": binding_id,
+        "base_input_set": base_input_set or st.get("default_input_set"),
         "ambiguous": ambiguous,
         "inferred_approvals": 0,
     }
+
+
+def build_migration_events(st, plan, actor, role, rationale, evidence=None, pctx=None, envelope_rules=None):
+    """Build atomic event list to materialize cases.migrated + mapped cases + case set + multi-case binding (0 inferred approvals)."""
+    ev_list = []
+    evid = list(evidence or [])
+    pctx = pctx or {}
+    has_tok = pctx.get("actor_assurance") == "token_bound"
+
+    def _mk(etype, subj, payload, rat=None):
+        ev = {
+            "type": etype,
+            "subject": subj,
+            "actor": actor,
+            "role": role,
+            "rationale": rat or rationale,
+            "payload": payload,
+            "evidence": evid,
+            "parents": [],
+            "status": "Preliminary",
+        }
+        if pctx.get("principal_type"):
+            ev["principal_type"] = pctx["principal_type"]
+        if has_tok and pctx.get("token_id"):
+            ev["token_id"] = pctx["token_id"]
+        return ev
+
+    # 1. cases.migrated event (unless already migrated)
+    if not plan.get("already_migrated"):
+        ev_list.append(_mk("cases.migrated", st.get("project") or "store", {
+            "mode": "explicit",
+            "candidate_cases": len(plan.get("candidate_cases") or []),
+            "candidate_multicase_bindings": len(plan.get("candidate_multicase_bindings") or []),
+            "inferred_approvals": 0,
+        }))
+
+    existing_cases = set(((st.get("v3_cases") or {}).get("cases") or {}).keys())
+    existing_csets = set(((st.get("v3_cases") or {}).get("case_sets") or {}).keys())
+    existing_bindings = set((st.get("bindings") or {}).keys())
+
+    created_case_ids = []
+    for cc in plan.get("candidate_cases") or []:
+        cid = cc["case_id"]
+        if cid not in existing_cases:
+            ev_list.append(_mk("case.defined", cid, {
+                "case_id": cid,
+                "label": cid,
+                "category": cc.get("category") or "migrated",
+                "extends": cc.get("extends"),
+                "scope": "*",
+                "overrides": dict(cc.get("overrides") or {}),
+                "description": f"Migrated from input_set '{cc.get('source_input_set')}'",
+                "activate": True,
+            }, rat=f"Migrate input_set '{cc.get('source_input_set')}' to operating_case '{cid}'"))
+            created_case_ids.append(cid)
+            existing_cases.add(cid)
+
+    # 2. Materialize case_set if requested or candidate cases exist
+    cset_id = plan.get("target_case_set_id")
+    if not cset_id and created_case_ids:
+        cset_id = (plan.get("_templates") or [{}])[0].get("target_case_set_id") or "cset.migrated"
+    if cset_id and cset_id not in existing_csets and created_case_ids:
+        ev_list.append(_mk("case_set.defined", cset_id, {
+            "case_set_id": cset_id,
+            "mode": "explicit",
+            "cases": list(created_case_ids),
+        }, rat=f"Materialize migrated case_set '{cset_id}'"))
+        existing_csets.add(cset_id)
+
+    # 3. Materialize multi-case binding(s) with 0 inferred approvals
+    templates = plan.get("_templates") or []
+    base_is = plan.get("base_input_set") or st.get("default_input_set")
+    if templates:
+        for tmpl in templates:
+            bid = plan.get("target_binding_id") or tmpl["target_binding_id"]
+            tb = tmpl.get("template_binding") or {}
+            if bid in existing_bindings or not cset_id:
+                continue
+            bp = {
+                "binding_id": bid,
+                "input_set": base_is or tb.get("input_set"),
+                "engine": dict(tb.get("engine") or {"name": tmpl["engine"], "version": "1.0.0"}),
+                "inputs": list(tb.get("inputs") or []),
+                "expects": list(tb.get("expects") or []),
+                "purpose": tb.get("purpose") or f"Migrated multi-case binding for {tmpl['engine']}",
+                "case_set": cset_id,
+                "envelope_rules": dict(envelope_rules or {}),
+                "run_state": "unrun",
+                "inferred_approvals": 0,
+            }
+            if tb.get("calculator_id"):
+                bp["calculator_id"] = tb["calculator_id"]
+            if tb.get("calculator_version"):
+                bp["calculator_version"] = tb["calculator_version"]
+            if tb.get("code_sha256"):
+                bp["code_sha256"] = tb["code_sha256"]
+            ev_list.append(_mk("calc.bound", bid, bp, rat=f"Materialize migrated multi-case binding '{bid}' (0 inferred approvals)"))
+            existing_bindings.add(bid)
+    elif plan.get("target_binding_id") and cset_id and plan["target_binding_id"] not in existing_bindings:
+        bid = plan["target_binding_id"]
+        ev_list.append(_mk("calc.bound", bid, {
+            "binding_id": bid,
+            "input_set": base_is,
+            "engine": {"name": bid, "version": "1.0.0"},
+            "inputs": [],
+            "expects": [],
+            "purpose": f"Migrated multi-case binding '{bid}'",
+            "case_set": cset_id,
+            "envelope_rules": dict(envelope_rules or {}),
+            "run_state": "unrun",
+            "inferred_approvals": 0,
+        }, rat=f"Materialize migrated multi-case binding '{bid}' (0 inferred approvals)"))
+    return ev_list

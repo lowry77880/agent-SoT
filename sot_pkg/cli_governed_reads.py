@@ -191,6 +191,14 @@ def cmd_gr_resolve(a):
             operating_case=getattr(a, "operating_case", None),
             compact=bool(getattr(a, "compact", False)),
         )
+        if res is None and a.entity_id in (st.get("bindings") or {}):
+            from .calcs_dag import binding_state, hydrate_binding
+            from .governed_reads_envelope import attach_calc_binding_envelope
+            b = hydrate_binding(st, a.entity_id)
+            res = attach_calc_binding_envelope(st, dict(b, state=binding_state(st, b)))
+        if res is None and isinstance(a.entity_id, str) and a.entity_id.startswith("calc:") and "@" in a.entity_id:
+            from .cases_dag import select_multicase_calc_input
+            res = select_multicase_calc_input(st, a.entity_id)
         if res is None:
             raise SotError(f"[INV-23.unknown_entity] unknown entity '{a.entity_id}'")
     print(json.dumps(res, indent=2, ensure_ascii=False))
