@@ -302,6 +302,8 @@ def cmd_propose(a):
 
 def cmd_bind_calc(a):
     check_role(a.role, "bind-calc")
+    if a.inputs:
+        from .selector_syntax import validate_selector_syntax; validate_selector_syntax(a.inputs)
     from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(replay_cached(load_events()), read_mode=getattr(a, "read_mode", None)); snap = resolve(st, a.input_set)
     record_run = bool(getattr(a, "record_run", False))
     tool_path = getattr(a, "tool_path", None)

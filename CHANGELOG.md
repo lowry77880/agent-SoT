@@ -6,7 +6,7 @@ All notable changes to `agent-SoT` are documented in this file.
 
 ## [3.3.1] - 2026-12-31
 
-Patch release for packaging, CLI fixes, performance, and atomic batch writes. All 508 automated tests pass on stdlib-only Python.
+Patch release for packaging, CLI fixes, performance, and atomic batch writes. All 509 automated tests pass on stdlib-only Python.
 
 ### Added
 - Atomic batch proposals: `propose --batch @file.jsonl` and the MCP `propose` tool's `batch` argument run every event through the full commit gate in order and write all events or none. `--tx-id` / `tx_id` is a shared prefix for idempotent retries; if omitted, a prefix is derived from the batch content.
@@ -28,7 +28,15 @@ Synthetic stores, CLI wall-clock seconds including process startup. "Before" is 
 | `recompute` | 0.502 | 0.218 | 24.801 | 0.541 |
 | `validate` | 0.308 | 0.173 | 12.045 | 0.348 |
 
+Copy of the outside user's 118-event store (92 entities, 8 input sets, 7 bindings), using `q2-htp-membrane-v1` and read mode `head`; CLI wall-clock seconds.
+
+| Command | v3.2.0 | main e0da5b3 | v3.3.1 |
+|---|---:|---:|---:|
+| `bind-calc` | 18.211 | 18.512 | 0.710 |
+| `recompute` | 18.274 | 18.698 | 0.794 |
+
 ### Fixed
+- `bind-calc` checks input selector syntax before reading or replaying the event log. Malformed selectors and unknown prefixes are rejected with `RULE.bad_selector` and a hint listing the valid forms.
 - `source --help` documents `source register`, `source diff`, and `source disposition` alongside the legacy document-reading form.
 - `source register` recognizes PDF headings that are numbered and contain parentheses or symbols, as well as ALL-CAPS headings, without folding their clauses into the previous section.
 - `option-set create --options` accepts `@file`, using the same JSON argument loader as `propose --data` and `bind-calc --result`.
