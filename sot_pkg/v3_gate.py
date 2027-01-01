@@ -187,4 +187,6 @@ def validate_v3_state(st, mdoc=None):
             f"[INV-09.expiring_soon] {es['kind']} '{es['id']}' expires at {es['expires_at']} "
             f"({es['days_remaining']} days remaining)"
         )
+    from .cases_envelope_rules import envelope_rule_warnings
+    warnings.extend(envelope_rule_warnings(st))
     return errors, warnings

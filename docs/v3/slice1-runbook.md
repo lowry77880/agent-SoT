@@ -757,3 +757,29 @@ python3 sot.py --root <store> bind-calc --id b-down -s alt-set --tool down --too
 python3 sot.py --root <store> --principals-file <pf> --principal-token <human_admin_tok> store declare-test-mode --rationale "Autonomous study sandbox"
 python3 sot.py --root <store> --principals-file <pf> --principal-token <human_admin_tok> view export view.agent_brief --external --output /tmp/external_brief.md
 ```
+
+
+### Explicit envelope rules
+
+Every new multi-case binding must declare an explicit operation (`min`, `max`, `range`, or `rule`) for each numeric/quantity output it aggregates. List those outputs in `--envelope-rules`; listing a subset selects only those outputs. No rule is inferred, and `max` is never assumed. For minimum-governed quantities such as NPSH available, minimum flow, or minimum wall thickness, declare `min`.
+
+If a new binding omits `envelope_rules`, passes `{}`, or lists a field without an operation, the commit gate rejects it with `INV-25.envelope_rule_required` and names the missing fields. Add the named fields with the intended operations and submit the binding again.
+
+Existing bindings recorded before this requirement still replay. For an existing or migrated binding, a field without a rule remains in the envelope with its `per_case_values`, `aggregate: null`, `value: null`, and `reason: "no_envelope_rule"`. The envelope is incomplete and cannot be accepted. `validate --strict` reports a warning with `INV-25.no_envelope_rule`, the binding ID, and the affected fields.
+
+```bash
+python3 sot.py --root <store> validate --strict --json
+python3 sot.py --root <store> cases envelope b-reactor
+
+# Migrate with explicit rules (recommended)
+python3 sot.py --root <store> cases migrate --apply --case-set cset.old --binding-id calc.old_multi --envelope-rules '{"npsh_available":{"op":"min","unit":"m"}}' --role approver --rationale "Migrate legacy cases"
+
+# Migration without rules leaves the gap open; it does not choose an aggregation
+python3 sot.py --root <store> cases migrate --apply --case-set cset.old --binding-id calc.old_multi --role approver --rationale "Migrate legacy cases"
+python3 sot.py --root <store> issues
+
+# Supply explicit rules for an existing or migrated binding
+python3 sot.py --root <store> bind-calc --id calc.old_multi -s baseline-v1 --tool reactor_hmb --tool-version 1.0 --input id:stream.feed-01 --case-set cset.old --rebind --envelope-rules '{"heat_duty":{"op":"max","unit":"kW"}}' --role admin --rationale "Declare envelope rules"
+```
+
+MCP `cases_migrate` accepts the same optional mapping as `envelope_rules` or `rules`. If migration creates a binding and no rules are given, it records an open issue `issue.envelope_rules.<binding-id>` and an `envelope_rule_gap` in the binding event. Rebinding with explicit `--envelope-rules` resolves that issue.

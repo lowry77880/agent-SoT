@@ -406,7 +406,7 @@ def _attach_case_args(group, sub, ap):
             ap.add_argument("--case-set", dest="case_set")
             ap.add_argument("--binding-id", dest="binding_id")
             ap.add_argument("--base-input-set", dest="base_input_set")
-            ap.add_argument("--envelope-rules", dest="envelope_rules")
+            ap.add_argument("--envelope-rules", "--rules", dest="envelope_rules")
             _add_common_write(ap)
             return cmd_cases_migrate
         if sub == "envelope":

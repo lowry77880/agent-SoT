@@ -111,8 +111,17 @@ def plan_cases_migration(st, case_map=None, case_set_id=None, binding_id=None, b
     }
 
 
-def build_migration_events(st, plan, actor, role, rationale, evidence=None, pctx=None, envelope_rules=None):
+def build_migration_events(st, plan, actor, role, rationale, evidence=None, pctx=None, envelope_rules=None, rules=None):
     """Build atomic event list to materialize cases.migrated + mapped cases + case set + multi-case binding (0 inferred approvals)."""
+    from .cases_envelope_rules import declared_outputs
+    from .core import SotError
+
+    if rules is not None:
+        if envelope_rules is not None and envelope_rules != rules:
+            raise SotError("[INV-25.envelope_rule_required] cases_migrate received conflicting rules and envelope_rules")
+        envelope_rules = rules
+    if envelope_rules is not None and not isinstance(envelope_rules, dict):
+        raise SotError("[INV-25.incompatible_envelope_units] envelope_rules must be a JSON object")
     ev_list = []
     evid = list(evidence or []) or [{"kind": "statement", "ref": f"cases.migrate:{st.get('project') or 'store'}"}]
     pctx = pctx or {}
@@ -198,7 +207,7 @@ def build_migration_events(st, plan, actor, role, rationale, evidence=None, pctx
                 "expects": list(tb.get("expects") or []),
                 "purpose": tb.get("purpose") or f"Migrated multi-case binding for {tmpl['engine']}",
                 "case_set": cset_id,
-                "envelope_rules": dict(envelope_rules) if envelope_rules else {f: {"op": "max"} for f in (tb.get("expects") or []) if isinstance(f, str)},
+                "envelope_rules": dict(envelope_rules) if envelope_rules else {},
                 "run_state": "pending_run",
                 "inferred_approvals": 0,
             }
@@ -208,6 +217,21 @@ def build_migration_events(st, plan, actor, role, rationale, evidence=None, pctx
                 bp["calculator_version"] = tb["calculator_version"]
             if tb.get("code_sha256"):
                 bp["code_sha256"] = tb["code_sha256"]
+            legacy_ids = list(tmpl.get("legacy_binding_ids") or [])
+            bp["cases_migration"] = {"legacy_binding_ids": legacy_ids}
+            if tb.get("output_contract") is not None:
+                bp["output_contract"] = dict(tb["output_contract"])
+            if not bp["envelope_rules"]:
+                known_fields = set(declared_outputs(st, bp)[1])
+                for lid in legacy_ids:
+                    lb = (st.get("bindings") or {}).get(lid)
+                    if isinstance(lb, dict):
+                        known_fields.update(declared_outputs(st, lb)[1])
+                bp["envelope_rule_gap"] = {
+                    "status": "open",
+                    "reason": "no_envelope_rule",
+                    "fields": sorted(known_fields),
+                }
             ev_list.append(_mk("calc.bound", bid, bp, rat=f"Materialize migrated multi-case binding '{bid}' (0 inferred approvals)", input_set=bp.get("input_set")))
             existing_bindings.add(bid)
     elif plan.get("target_binding_id") and cset_id and plan["target_binding_id"] not in existing_bindings:
@@ -224,4 +248,10 @@ def build_migration_events(st, plan, actor, role, rationale, evidence=None, pctx
             "run_state": "pending_run",
             "inferred_approvals": 0,
         }, rat=f"Materialize migrated multi-case binding '{bid}' (0 inferred approvals)", input_set=base_is))
+    for ev in ev_list:
+        bp = ev.get("payload") or {}
+        if ev.get("type") == "calc.bound" and "cases_migration" not in bp:
+            bp["cases_migration"] = {"legacy_binding_ids": []}
+            if not bp.get("envelope_rules"):
+                bp["envelope_rule_gap"] = {"status": "open", "reason": "no_envelope_rule", "fields": []}
     return ev_list

@@ -376,23 +376,14 @@ def compute_binding_envelope(st, binding, case_freshness=None):
         and len(participating) > 0
     )
 
-    if not rules and participating:
-        inferred_rules = {}
-        for cid in participating:
-            raw_res = case_results[cid].get("result")
-            if not isinstance(raw_res, dict):
-                continue
-            for k, v in raw_res.items():
-                if k in inferred_rules:
-                    continue
-                if is_quantity(v) or (isinstance(v, (int, float)) and not isinstance(v, bool)):
-                    inferred_rules[k] = {"op": "max"}
-        rules = inferred_rules
+    from .cases_envelope_rules import add_unruled_outputs, has_explicit_op
 
     outputs = {}
     field_hashes = {}
     for field_name, rule in sorted(rules.items()):
-        op = (rule.get("op") if isinstance(rule, dict) else str(rule)) or "max"
+        if not has_explicit_op(rule):
+            continue
+        op = rule.get("op") if isinstance(rule, dict) else str(rule)
         target_unit = rule.get("unit") if isinstance(rule, dict) else None
         tol = float(rule.get("tol", 0.0)) if isinstance(rule, dict) and rule.get("tol") is not None else 0.0
         rel_tol = float(rule.get("rel_tol", DEFAULT_ENVELOPE_REL_TOL)) if isinstance(rule, dict) and rule.get("rel_tol") is not None else DEFAULT_ENVELOPE_REL_TOL
@@ -505,7 +496,11 @@ def compute_binding_envelope(st, binding, case_freshness=None):
         outputs[field_name] = fentry
         field_hashes[field_name] = sha({"field": field_name, "entry": fentry, "membership_hash": mhash})
 
-    all_complete = complete and all(e.get("complete") for e in outputs.values()) if outputs else complete
+    unruled = add_unruled_outputs(
+        st, binding, participating, outputs, field_hashes, mhash,
+        missing_cases, stale_cases, provisional_cases, na_cases,
+    )
+    all_complete = complete and not unruled and all(e.get("complete") for e in outputs.values())
     if provisional_cases:
         status = "provisional"
     elif stale_cases or membership_stale:
@@ -534,6 +529,12 @@ def compute_binding_envelope(st, binding, case_freshness=None):
         "outputs": outputs,
         "field_hashes": field_hashes,
     }
+    if unruled:
+        env_obj["no_envelope_rule_fields"] = sorted(
+            f for f, e in outputs.items() if e.get("reason") == "no_envelope_rule"
+        )
+        if not any(e.get("reason") != "no_envelope_rule" for e in outputs.values()):
+            env_obj["reason"] = "no_envelope_rule"
     env_obj["envelope_hash"] = sha({
         "membership_hash": mhash,
         "status": status,

@@ -429,11 +429,13 @@ def validate_cases_events(base_st, sealed_list):
                 erules = p.get("envelope_rules") or {}
                 if not isinstance(erules, dict):
                     raise SotError("[INV-25.incompatible_envelope_units] envelope_rules must be a JSON object")
+                from .cases_envelope_rules import validate_required_envelope_rules
+                validate_required_envelope_rules(sim_st, sid, p, erules)
                 from .quantities import build_unit_table, is_quantity, normalize_quantity_dict, to_si
                 _ut = build_unit_table(sim_st)
                 _res0 = p.get("result") if isinstance(p.get("result"), dict) else {}
                 for fname, rule in erules.items():
-                    op = (rule.get("op") if isinstance(rule, dict) else str(rule)) or "max"
+                    op = rule.get("op") if isinstance(rule, dict) else str(rule)
                     if op not in ENVELOPE_OPS:
                         raise SotError(f"[INV-25.incompatible_envelope_units] unsupported envelope op '{op}' on '{fname}'")
                     _tunit = rule.get("unit") if isinstance(rule, dict) else None
@@ -632,6 +634,7 @@ def apply_cases_event(st, ev):
         if isinstance(b, dict) and p.get("case_set"):
             b["case_set"] = p["case_set"]
             b["envelope_rules"] = copy.deepcopy(p.get("envelope_rules") or {})
+            from .cases_envelope_rules import apply_migration_rule_state; apply_migration_rule_state(st, ev, b)
             b.setdefault("case_results", {})
             b.setdefault("na_cases", {})
             if is_cases_active(st) and p["case_set"] in cs["case_sets"]:

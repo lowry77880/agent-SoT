@@ -2,7 +2,7 @@
 
 A. Single 7-stage gate pipeline with fixed stage order + generated test over every event type.
 B. Governance by event family + generated family-consistency test + case_set.updated parity.
-C. Pure-function envelope (N/A drop, empty envelope_rules, fresh completeness) & fact.accepted --operating-case.
+C. Pure-function envelope (N/A drop, existing bindings without envelope_rules, fresh completeness) & fact.accepted --operating-case.
 D. Reference model + seeded random-sequence model-based test (220 sequences).
 """
 import copy
@@ -279,6 +279,26 @@ class TestPartBEventFamilyGovernance(unittest.TestCase):
             self.assertFalse(is_err, parsed)
 
 
+def _make_historical_binding(proj, subject, rules):
+    """Rewrite a test store's binding event as one recorded before explicit envelope rules were required."""
+    log_path = Path(proj) / "events" / "events.jsonl"
+    events = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    changed = False
+    for ev in events:
+        if ev.get("type") == "calc.bound" and ev.get("subject") == subject:
+            ev["payload"]["envelope_rules"] = copy.deepcopy(rules)
+            changed = True
+    if not changed:
+        raise AssertionError(f"binding event not found: {subject}")
+    prev_hash = None
+    for ev in events:
+        ev["prev_hash"] = prev_hash
+        ev.pop("hash", None)
+        ev["hash"] = core.sha(ev)
+        prev_hash = ev["hash"]
+    log_path.write_text("\n".join(json.dumps(e) for e in events) + "\n", encoding="utf-8")
+
+
 class TestPartCPureFunctionEnvelope(unittest.TestCase):
     def _setup_multicase(self, proj, pf, *, empty_rules=False):
         h.init_v3_store(self, proj, pf, with_cases=True)
@@ -319,13 +339,15 @@ class TestPartCPureFunctionEnvelope(unittest.TestCase):
         h.jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-admin",
                "calc-qual", "qualify", "calculator:env_calc", "--version", "1.0.0",
                "--role", "qualifier", "--actor", "claire.admin")
-        rules = {} if empty_rules else {"duty": {"op": "max"}}
+        rules = {"duty": {"op": "max"}}
         h.jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-admin",
                "bind-calc", "--id", "calc.env", "--input-set", "is.base", "--case-set", "cset.ops",
                "--tool", "env_calc", "--tool-version", "1.0.0", "--calculator-id", "calculator:env_calc", "--calculator-version", "1.0.0",
                "--code-sha256", csha, "--input", "stream.feed",
                "--envelope-rules", json.dumps(rules),
                "--purpose", "env test", "--role", "admin", "--actor", "claire.admin", "--rationale", "bind")
+        if empty_rules:
+            _make_historical_binding(proj, "calc.env", {})
 
     def test_na_drops_case_and_preserves_other_outputs_including_empty_rules(self):
         for empty_rules in (False, True):
@@ -336,9 +358,18 @@ class TestPartCPureFunctionEnvelope(unittest.TestCase):
 
                 r1 = h.jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-admin",
                             "cases", "run", "calc.env", "--role", "admin", "--actor", "claire.admin", "--rationale", "run1")
-                self.assertTrue(r1["envelope"]["complete"])
-                self.assertEqual(r1["envelope"]["outputs"]["duty"]["value"], 80.0)
-                self.assertEqual(r1["envelope"]["outputs"]["duty"]["governing_cases"], ["case.c"])
+                self.assertIn("duty", r1["envelope"]["outputs"])
+                if empty_rules:
+                    out1 = r1["envelope"]["outputs"]["duty"]
+                    self.assertFalse(r1["envelope"]["complete"])
+                    self.assertIsNone(out1["aggregate"])
+                    self.assertIsNone(out1["value"])
+                    self.assertEqual(out1["reason"], "no_envelope_rule")
+                    self.assertEqual(out1["per_case_values"], {"case.a": 20.0, "case.b": 50.0, "case.c": 80.0})
+                else:
+                    self.assertTrue(r1["envelope"]["complete"])
+                    self.assertEqual(r1["envelope"]["outputs"]["duty"]["value"], 80.0)
+                    self.assertEqual(r1["envelope"]["outputs"]["duty"]["governing_cases"], ["case.c"])
 
                 # Declare case.c N/A and recompute (0 cases executed, membership refreshed)
                 h.jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-admin",
@@ -349,10 +380,19 @@ class TestPartCPureFunctionEnvelope(unittest.TestCase):
                 self.assertEqual(r2["executed"], [])
                 self.assertEqual(sorted(r2["skipped_fresh"]), ["case.a", "case.b"])
                 env = r2["envelope"]
-                self.assertTrue(env["complete"])
                 self.assertIn("duty", env["outputs"], "outputs must not collapse to {} after N/A recompute")
-                self.assertEqual(env["outputs"]["duty"]["value"], 50.0)
-                self.assertEqual(env["outputs"]["duty"]["governing_cases"], ["case.b"])
+                if empty_rules:
+                    out2 = env["outputs"]["duty"]
+                    self.assertFalse(env["complete"])
+                    self.assertIsNone(out2["aggregate"])
+                    self.assertIsNone(out2["value"])
+                    self.assertEqual(out2["reason"], "no_envelope_rule")
+                    self.assertEqual(out2["per_case_values"], {"case.a": 20.0, "case.b": 50.0})
+                    self.assertEqual(out2["governing_cases"], [])
+                else:
+                    self.assertTrue(env["complete"])
+                    self.assertEqual(env["outputs"]["duty"]["value"], 50.0)
+                    self.assertEqual(env["outputs"]["duty"]["governing_cases"], ["case.b"])
                 self.assertEqual(env["na_cases"], ["case.c"])
 
     def test_fact_accepted_operating_case_rejects_unknown_na_retired_and_unrun(self):
@@ -489,7 +529,7 @@ class TestPartDModelBasedMulticase(unittest.TestCase):
             "import json, sys\n"
             "inp = json.load(sys.stdin)\n"
             "r = float(list(inp['inputs'].values())[0]['data']['rate'])\n"
-            "json.dump({'duty': r * 2.0}, sys.stdout)\n",
+            "json.dump({'duty': r * 2.0, 'npsh': {'v': 100.0 - r, 'unit': 'm'}}, sys.stdout)\n",
             encoding="utf-8",
         )
         st = core.replay([])
@@ -556,6 +596,20 @@ class TestPartDModelBasedMulticase(unittest.TestCase):
                     model.cases["case.1"] = {"active": True, "rate": 20.0}
                     model.cset = ["case.0", "case.1"]
                     next_cid = 2
+
+                    bad_rules = [{}, {"duty": {}, "npsh": {"op": "min"}}, {"duty": {"op": "max"}, "npsh": None}, {"duty": ""}][seq_idx % 4]
+                    bad = _mk_ev("calc.bound", subject=f"calc.bad.{seq_idx}", actor="claire.admin", role="admin",
+                                 payload={
+                                     "input_set": "is.base", "case_set": "cset.ops",
+                                     "engine": {"name": "mcalc", "version": "1.0.0"}, "inputs": ["stream.feed"],
+                                     "output_contract": {"duty": {"dimension": "dimensionless"}, "npsh": {"unit": "m"}},
+                                     "envelope_rules": bad_rules,
+                                 })
+                    bad["input_set"] = "is.base"
+                    with assertRejected(self, "INV-25.envelope_rule_required", msg=f"seq={seq_idx}") as rejected:
+                        _commit(st, bad)
+                    expected_missing = [["duty", "npsh"], ["duty"], ["npsh"], ["duty"]][seq_idx % 4]
+                    self.assertIn("missing fields: " + ", ".join(expected_missing), str(rejected.exception))
 
                     ops = ["define", "add", "remove", "retire", "na", "edit_override", "run", "accept", "recompute"]
                     for step in range(10):
@@ -705,6 +759,52 @@ class TestPartDModelBasedMulticase(unittest.TestCase):
                         duty_out = env["outputs"]["duty"]
                         self.assertEqual(duty_out["value"], exp["duty"], f"seq={seq_idx} step={step} op={op}")
                         self.assertEqual(duty_out["governing_cases"], exp["gov"], f"seq={seq_idx} step={step} op={op}")
+
+                        # Alternate between legacy and migrated bindings without explicit rules,
+                        # and new bindings that explicitly aggregate a minimum-governed quantity.
+                        ctx = f"seq={seq_idx} step={step} op={op}"
+                        variant = copy.deepcopy(b)
+                        mode = seq_idx % 4
+                        variant["output_contract"] = {
+                            "duty": {"dimension": "dimensionless"},
+                            "npsh": {"unit": "m"},
+                        }
+                        if mode == 0:
+                            variant["envelope_rules"] = {}
+                            unruled = ["duty", "npsh"]
+                        elif mode == 1:
+                            variant["envelope_rules"] = {"duty": {"op": "max"}, "npsh": {}}
+                            unruled = ["npsh"]
+                        elif mode == 2:
+                            variant["cases_migration"] = {"legacy_binding_ids": []}
+                            variant["envelope_rule_gap"] = {"status": "open", "reason": "no_envelope_rule", "fields": ["duty", "npsh"]}
+                            variant["envelope_rules"] = {}
+                            unruled = ["duty", "npsh"]
+                        else:
+                            variant["envelope_rules"] = {"duty": {"op": "max"}, "npsh": {"op": "min", "unit": "m"}}
+                            unruled = []
+                        before = copy.deepcopy(variant)
+                        venv = compute_binding_envelope(st, variant, case_freshness=model.case_freshness())
+                        self.assertEqual(variant, before, ctx)
+                        self.assertEqual(sorted(venv["outputs"]), ["duty", "npsh"], ctx)
+                        for field in unruled:
+                            fo = venv["outputs"][field]
+                            self.assertIn("aggregate", fo, ctx)
+                            self.assertIsNone(fo["aggregate"], ctx)
+                            self.assertIsNone(fo["value"], ctx)
+                            self.assertEqual(fo["reason"], "no_envelope_rule", ctx)
+                            expected_values = {
+                                c: (model.runs[c]["duty"] if field == "duty" else {"v": 100.0 - model.runs[c]["rate"], "unit": "m"})
+                                for c in exp["participating"]
+                            }
+                            self.assertEqual(fo["per_case_values"], expected_values, ctx)
+                            self.assertEqual(fo["governing_cases"], [], ctx)
+                        self.assertEqual(venv["complete"], bool(exp["complete"] and not unruled), ctx)
+                        if mode in (1, 3):
+                            self.assertEqual(venv["outputs"]["duty"]["value"], exp["duty"], ctx)
+                        if mode == 3 and exp["participating"]:
+                            expected_npsh = min(100.0 - model.runs[c]["rate"] for c in exp["participating"])
+                            self.assertEqual(venv["outputs"]["npsh"]["value"]["v"], expected_npsh, ctx)
             finally:
                 core.ROOT = old_root
 

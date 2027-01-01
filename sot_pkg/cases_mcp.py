@@ -179,6 +179,7 @@ CASES_MCP_TOOLS = [
                 "binding_id": {"type": "string"},
                 "base_input_set": {"type": "string"},
                 "envelope_rules": {"type": "object"},
+                "rules": {"type": "object", "description": "Alias for envelope_rules. If omitted, migrated bindings record an open item for missing envelope rules."},
                 "role": _ROLE_PROP,
                 "actor": {"type": "string"},
                 "rationale": {"type": "string"},
@@ -267,6 +268,10 @@ def build_cases_mcp_argv(name, a, role=None, actor=None):
         if a.get("case_set"): av += ["--case-set", str(a["case_set"])]
         if a.get("binding_id"): av += ["--binding-id", str(a["binding_id"])]
         if a.get("base_input_set"): av += ["--base-input-set", str(a["base_input_set"])]
-        if a.get("envelope_rules") is not None: av += ["--envelope-rules", json.dumps(a["envelope_rules"]) if isinstance(a["envelope_rules"], dict) else str(a["envelope_rules"])]
+        migration_rules = a.get("envelope_rules") if a.get("envelope_rules") is not None else a.get("rules")
+        if a.get("envelope_rules") is not None and a.get("rules") is not None and a["envelope_rules"] != a["rules"]:
+            from .core import SotError
+            raise SotError("[INV-25.envelope_rule_required] cases_migrate received conflicting rules and envelope_rules")
+        if migration_rules is not None: av += ["--envelope-rules", json.dumps(migration_rules) if isinstance(migration_rules, dict) else str(migration_rules)]
         return av
     raise ValueError(f"unknown cases MCP tool: {name}")
