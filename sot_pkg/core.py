@@ -51,6 +51,8 @@ GENERIC_PERMISSIONS = {
     "admin":       {"discover", "read", "propose", "bind-calc", "view", "verify", "promote"},
     "contributor": {"discover", "read", "propose", "bind-calc", "view"},
     "reviewer":    {"discover", "read", "propose", "view", "verify"},
+    "approver":    {"discover", "read", "propose", "view", "verify", "promote"},
+    "qualifier":   {"discover", "read", "propose", "view", "verify"},
     "observer":    {"discover", "read", "view"},
     "system":      {"discover", "read", "propose", "bind-calc", "view", "verify", "promote"},
 }
@@ -88,7 +90,7 @@ PERMISSIONS = {
     "inspector":            {"discover", "read", "propose", "view", "verify"},
     "code_official":        {"discover", "read", "propose", "view", "verify", "promote"},
     "admin":                {"discover", "read", "propose", "bind-calc", "view", "verify", "promote"},
-    "qualifier": {"assert", "verify", "approve", "read"},
+    "qualifier":            {"discover", "read", "propose", "view", "verify"},
     "approver":             {"discover", "read", "propose", "view", "verify", "promote"},
     "contributor":          {"discover", "read", "propose", "bind-calc", "view"},
     "reviewer":             {"discover", "read", "propose", "view", "verify"},

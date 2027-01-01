@@ -1243,6 +1243,7 @@ class TestV3Slice1DefectFixes(unittest.TestCase):
                 },
             },
         ])
+        set_principal_context(principal_type="human", assurance="token_bound", party="owner", actor="verifier", role="reviewer")
         commit_events_locked([
             {
                 "type": "vv.recorded",
@@ -1261,6 +1262,7 @@ class TestV3Slice1DefectFixes(unittest.TestCase):
             }
             for rid, _, _, cstr in req_defs
         ])
+        clear_principal_context()
 
         rep = diff_source_revisions(cached_state(), "document.toy-gran", "Rev A", "Rev B")
         changed_ids = {c["req_id"] for c in rep["changed_requirements"]}
@@ -1355,6 +1357,9 @@ class TestV3Slice1DefectFixes(unittest.TestCase):
                     },
                 },
             },
+        ])
+        set_principal_context(principal_type="human", assurance="token_bound", party="owner", actor="verifier", role="reviewer")
+        commit_events_locked([
             {
                 "type": "vv.recorded",
                 "subject": "req.toy.sparing",
@@ -1371,6 +1376,7 @@ class TestV3Slice1DefectFixes(unittest.TestCase):
                 },
             },
         ])
+        clear_principal_context()
 
         code, out, err = self._cli(sdir, "source", "diff", "document.toy-move", "--from", "Rev A", "--to", "Rev B",
             "--record", "--role", "contributor",

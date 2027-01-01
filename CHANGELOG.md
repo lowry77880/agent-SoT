@@ -4,6 +4,12 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [3.3.2] - 2027-01-01
+
+### Security
+- Enforced token-bound human principal (`FR-22.human_principal_required`) and canonical role authorization (`FR-22.authority_role_denied`, sourced from `role_registry.py`) on `approval.recorded`, `vv.recorded`, and `review.{approved,issued,assumption_dispositioned}` for governed and v3 stores. Previously, an agent with role `contributor` could call `approve` on non-tier-tagged entities or calculation bindings.
+- Registered `qualifier` and `approver` permissions in the single role permissions table so qualified human verifiers can record `vv.recorded`.
+
 ## [3.3.1] - 2026-12-31
 
 Patch release for packaging, CLI fixes, performance, and atomic batch writes. All 509 automated tests pass on stdlib-only Python.
