@@ -3439,6 +3439,74 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "vv.recorded"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "purpose": {
+                "type": "string"
+              },
+              "plan_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "method": {
+                "type": "string"
+              },
+              "result": {
+                "type": "string",
+                "enum": [
+                  "pass",
+                  "fail",
+                  "indeterminate",
+                  "waived"
+                ]
+              },
+              "outcome": {
+                "type": "string"
+              },
+              "evidence": {
+                "type": "array"
+              },
+              "targets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "cases": {
+                "type": "array"
+              },
+              "data": {
+                "type": "object"
+              },
+              "binding_id": {
+                "type": "string"
+              },
+              "operating_case": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Optional operating case ID (or '@envelope') for per-case verification."
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

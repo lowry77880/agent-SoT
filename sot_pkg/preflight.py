@@ -461,10 +461,12 @@ def enforce_hold_events(base_st, events):
     from .vv import check_verification_events
     from .gov_rules import enforce_cr_governance_events
     errors = check_hold_events(base_st, events)
-    errors += [e for e in check_verification_events(base_st, events) if e not in errors]
     if errors:
         raise SotError("event validation failed (log unchanged):" + "".join("\n  " + e for e in errors))
     enforce_cr_governance_events(base_st, events)
+    verrs = check_verification_events(base_st, events)
+    if verrs:
+        raise SotError("event validation failed (log unchanged):" + "".join("\n  " + e for e in verrs))
 
 
 def apply_simulate_checks(base_st, new_sealed, mdoc, val_errors, val_all_warnings):

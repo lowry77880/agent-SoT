@@ -142,7 +142,8 @@ def check_handover_and_co_events(base_st, sealed_list, mdoc=None):
         t = ev.get("type")
         sid = ev.get("subject")
         p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
-        is_human = ev.get("principal_type") == "human" and ev.get("actor_assurance") == "token_bound"
+        from .signoff_registry import is_effective_human_principal
+        is_human = is_effective_human_principal(base_st, ev)
 
         if t == "change_order.opened":
             if sid in sim_ents:

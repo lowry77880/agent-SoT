@@ -407,9 +407,9 @@ def _capture_stdio(out_buf, err_buf):
 def _invoke_tool(name, arguments):
     from .cli import main as cli_main
 
-    argv = _tool_args_to_argv(name, arguments)
-    if argv is None:
-        return None, f"unknown tool: {name}"
+    from .signoff_registry import safe_tool_args_to_argv
+    argv, _unk, _aerr = safe_tool_args_to_argv(name, arguments, _tool_args_to_argv, _lean_error)
+    if _aerr is not None or _unk is not None: return _aerr, _unk
 
     out_buf = io.StringIO()
     err_buf = io.StringIO()
@@ -490,7 +490,6 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None, profile=None)
     if not isinstance(method, str):
         return _err(req_id, -32600, "Invalid Request: missing method"), []
 
-    # Notifications (no id) produce no response
     if req_id is None and method.startswith("notifications/"):
         return None, []
 
@@ -562,8 +561,9 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None, profile=None)
     if req_id is None:
         return None, []
     return _err(req_id, -32601, f"Method not found: {method}"), []
-
 def _invoke_profile_tool(name, arguments, profile=None):
+    from .signoff_registry import check_mcp_protected_args_err; _perr = check_mcp_protected_args_err(name, arguments, _lean_error)
+    if _perr is not None: return _perr, None
     from .mcp_profiles import LEAN_TOOLS, dispatch_lean_tool, resolve_mcp_profile
     if name in {t["name"] for t in LEAN_TOOLS} or resolve_mcp_profile(profile) == "lean":
         from .cli import main as cli_main

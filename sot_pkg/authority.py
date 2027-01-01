@@ -554,7 +554,7 @@ def evaluate_authority_table(st, ev, *, before=None, after=None, record_err=None
             f"[FR-22.authority_role_denied] role '{role}' cannot perform '{t}' on '{sid}' ({scope}); allowed={sorted(allowed_roles)}",
         )
     princ = rule["principal"]
-    if princ == "token_bound_human":
+    if princ == "token_bound_human" and not (isinstance(st, dict) and st.get("test_mode") and t not in ("store.test_mode_declared", "view.exported_external")):
         if ptype != "human" or assurance != "token_bound":
             for code, msg in check_human_principal(ev, sid, f"{t} ({scope})", trigger=f"authority_table:{t}"):
                 _emit(code, msg)

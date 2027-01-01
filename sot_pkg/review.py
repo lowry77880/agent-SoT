@@ -489,8 +489,9 @@ def on_content_event(st, ev):
         })
 
 
-def _require_token_human(ev, sid, action_desc):
-    if ev.get("test_mode"):
+def _require_token_human(ev, sid, action_desc, st=None):
+    from .signoff_registry import is_effective_human_principal
+    if ev.get("test_mode") or is_effective_human_principal(st, ev):
         return
     ctx = get_principal_context()
     ptype = ev.get("principal_type") or ctx.get("principal_type")
@@ -594,7 +595,7 @@ def check_review_events(base_st, sealed_list, mdoc=None):
                 )
 
         elif t == "review.approved":
-            _require_token_human(ev, sid, "review.approved")
+            _require_token_human(ev, sid, "review.approved", st=work_st)
             stage = p.get("stage")
             if stage not in APPROVAL_STAGES:
                 _deny("FR-29.invalid_stage", ev, f"[FR-29.invalid_stage] approval stage must be 'checker' or 'approver', got {stage!r}")
@@ -616,19 +617,25 @@ def check_review_events(base_st, sealed_list, mdoc=None):
                         f"[FR-29.duplicate_checker_approval] '{sid}' already has human checker approval from '{chk_app.get('actor')}'",
                     )
             elif stage == "approver":
-                if chk_app is None:
+                in_tm = bool(isinstance(work_st, dict) and work_st.get("test_mode"))
+                eff_chk = chk_app
+                if eff_chk is None and in_tm:
+                    chk_rec = rinfo.get("check")
+                    if isinstance(chk_rec, dict) and chk_rec.get("result") == "pass" and chk_rec.get("actor") not in originators:
+                        eff_chk = chk_rec
+                if eff_chk is None:
                     _deny(
                         "FR-29.checker_approval_required", ev,
-                        f"[FR-29.checker_approval_required] '{sid}' requires human checker approval before human approver sign-off",
+                        f"[FR-29.checker_approval_required] '{sid}' requires {'checker approval or passing independent check' if in_tm else 'human checker approval'} before approver sign-off",
                     )
-                if chk_app.get("actor") == actor:
+                if eff_chk.get("actor") == actor:
                     _deny(
                         "FR-29.same_checker_and_approver", ev,
-                        f"[FR-29.same_checker_and_approver] human approver '{actor}' must be different from human checker '{chk_app.get('actor')}' on '{sid}'",
+                        f"[FR-29.same_checker_and_approver] approver '{actor}' must be different from checker '{eff_chk.get('actor')}' on '{sid}'",
                     )
 
         elif t == "review.issued":
-            _require_token_human(ev, sid, "review.issued")
+            _require_token_human(ev, sid, "review.issued", st=work_st)
             purpose = p.get("purpose")
             if purpose not in ISSUE_PURPOSES:
                 _deny("FR-29.invalid_purpose", ev, f"[FR-29.invalid_purpose] issue purpose must be one of {ISSUE_PURPOSES}, got {purpose!r}")
@@ -639,7 +646,7 @@ def check_review_events(base_st, sealed_list, mdoc=None):
                 )
 
         elif t == "review.assumption_dispositioned":
-            _require_token_human(ev, sid, "review.assumption_dispositioned")
+            _require_token_human(ev, sid, "review.assumption_dispositioned", st=work_st)
             if actor in originators:
                 _deny(
                     "FR-29.originator_assumption_denied", ev,

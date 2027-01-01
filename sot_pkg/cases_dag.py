@@ -177,6 +177,10 @@ def multicase_binding_state(st, b, _seen=None):
     """Compute per-case freshness, per-case calc_qual validity, and derived envelope for a multi-case binding."""
     mem_info = resolve_case_set_members(st, b["case_set"])
     members = mem_info["members"]
+    from .cases import effective_binding_membership_hash
+    cur_mhash = effective_binding_membership_hash(st, b)
+    rec_mhash = b.get("last_run_membership_hash")
+    membership_stale = bool(rec_mhash and rec_mhash != cur_mhash)
     base_eff_st, base_snap = _resolve_base_snap_for_binding(st, b)
     cqs = binding_calc_qual_state(st, b)
     withdrawn = cqs.get("status") == "withdrawn"
@@ -197,9 +201,11 @@ def multicase_binding_state(st, b, _seen=None):
             case_freshness[cid] = "missing"
             case_details[cid] = {"freshness": "missing", "current_input_hash": cur_h}
             continue
+        crun_mhash = crun.get("membership_hash")
+        crun_mhash_stale = bool(crun_mhash and crun_mhash != cur_mhash) or membership_stale
         if withdrawn:
             fstate = "suspect"
-        elif crun.get("case_input_hash") != cur_h:
+        elif crun.get("case_input_hash") != cur_h or crun_mhash_stale:
             fstate = "stale"
         else:
             fstate = "fresh"
@@ -208,6 +214,8 @@ def multicase_binding_state(st, b, _seen=None):
             "freshness": fstate,
             "recorded_input_hash": crun.get("case_input_hash"),
             "current_input_hash": cur_h,
+            "recorded_membership_hash": crun_mhash,
+            "current_membership_hash": cur_mhash,
             "validity_envelope_check": crun.get("validity_envelope_check"),
             "provisional": bool(crun.get("provisional")),
             "read_mode": crun.get("read_mode"),
@@ -219,7 +227,7 @@ def multicase_binding_state(st, b, _seen=None):
     any_missing = any(v == "missing" for v in case_freshness.values())
     if withdrawn:
         overall = "suspect"
-    elif any_stale or any_missing:
+    elif any_stale or any_missing or membership_stale:
         overall = "stale"
     else:
         overall = "fresh"
@@ -244,6 +252,9 @@ def multicase_binding_state(st, b, _seen=None):
         "live_stale_upstream": [],
         "recorded_input_set_hash": b.get("input_set_hash"),
         "current_input_set_hash": base_snap.get("input_set_hash"),
+        "recorded_membership_hash": rec_mhash,
+        "current_membership_hash": cur_mhash,
+        "membership_stale": membership_stale,
         "missing_expected_inputs": [],
         "stale_on_adoption": bool(cqs.get("stale_on_adoption")) if cqs else False,
         "suspect": bool(b.get("suspect")) or withdrawn,
@@ -273,7 +284,9 @@ def execute_multicase_binding(st, b, only_cases=None, fallback_calcs=None):
 
     Returns list of run dicts suitable for a single atomic calc.case_run_recorded event payload.
     """
+    from .cases import effective_binding_membership_hash
     mst = multicase_binding_state(st, b)
+    mem_info = resolve_case_set_members(st, b["case_set"])
     base_eff_st, base_snap = _resolve_base_snap_for_binding(st, b)
     ename = (b.get("engine") or {}).get("name") or ""
     script = _resolve_calculator_script(st, ename, calculator_id=b.get("calculator_id"), calculator_version=b.get("calculator_version"))
@@ -331,6 +344,8 @@ def execute_multicase_binding(st, b, only_cases=None, fallback_calcs=None):
             "validity_envelope_check": venv,
             "provisional": bool((not venv.get("in_envelope", True)) or rm == "head"),
             "run_state": "fresh",
+            "membership_hash": effective_binding_membership_hash(st, b),
+            "case_set_members": list(mem_info["members"]),
         })
     return runs_out, skipped_fresh
 

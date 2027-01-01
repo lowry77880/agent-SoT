@@ -212,6 +212,17 @@ def cmd_cases_migrate(a):
     rat = getattr(a, "rationale", None) or "Opt-in INV-25 multi-case migration"
     ev_items = parse_evidence_items(getattr(a, "evidence", None))
     evs = build_migration_events(st, plan, actor=actor, role=role, rationale=rat, evidence=ev_items, pctx=pctx, envelope_rules=env_rules)
+    if not evs:
+        print(json.dumps({
+            "ok": True,
+            "already_migrated": True,
+            "event": None,
+            "events": [],
+            "plan": plan,
+            "inferred_approvals": 0,
+            "materialized": 0,
+        }, indent=2, ensure_ascii=False))
+        return 0
     co = getattr(a, "change_order", None)
     if co:
         for ev in evs:
@@ -219,7 +230,7 @@ def cmd_cases_migrate(a):
     sealed = commit_events_locked(evs, dry_run=bool(getattr(a, "dry_run", False)))
     print(json.dumps({
         "ok": True,
-        "event": sealed[0],
+        "event": sealed[0] if sealed else None,
         "events": sealed,
         "plan": plan,
         "inferred_approvals": 0,

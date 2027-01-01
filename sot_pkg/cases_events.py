@@ -234,12 +234,22 @@ def _validate_envelope_acceptance(st, ev):
     from .cases_dag import multicase_binding_state
     mst = multicase_binding_state(st, b)
     env = mst.get("envelope") or {}
-    if (not env.get("complete") or env.get("status") != "complete"
+    from .cases import effective_binding_membership_hash
+    cur_mhash = env.get("membership_hash") or effective_binding_membership_hash(st, b)
+    rec_mhash = b.get("last_run_membership_hash")
+    mhash_mismatch = bool(env.get("membership_stale") or mst.get("membership_stale") or (rec_mhash and cur_mhash and rec_mhash != cur_mhash))
+    if not mhash_mismatch and cur_mhash:
+        for _cid in env.get("participating_cases") or []:
+            _cmh = ((b.get("case_results") or {}).get(_cid) or {}).get("membership_hash")
+            if _cmh and _cmh != cur_mhash:
+                mhash_mismatch = True
+                break
+    if (mhash_mismatch or not env.get("complete") or env.get("status") != "complete"
             or env.get("stale_cases") or env.get("missing_cases")
             or mst.get("stale_cases") or mst.get("missing_cases")):
         raise SotError(
             f"[INV-25.envelope_incomplete] cannot accept envelope for '{bid}': status={env.get('status')!r}, "
-            f"missing={env.get('missing_cases') or mst.get('missing_cases')}, "
+            f"membership_stale={mhash_mismatch}, missing={env.get('missing_cases') or mst.get('missing_cases')}, "
             f"stale={env.get('stale_cases') or mst.get('stale_cases')}, provisional={env.get('provisional_cases')}"
         )
     # Require each participating case to have an active governing acceptance covering its current run
@@ -260,7 +270,7 @@ def _validate_envelope_acceptance(st, ev):
             covered = False
             for acc in accs:
                 teid = acc.get("target_event_id")
-                if teid:
+                if teid and teid != acc.get("event_id"):
                     if teid == crun_eid:
                         covered = True
                         break
@@ -651,6 +661,10 @@ def apply_cases_event(st, ev):
         if isinstance(b, dict):
             runs = p.get("runs") if isinstance(p.get("runs"), list) else [p]
             cr = b.setdefault("case_results", {})
+            run_mhash = p.get("membership_hash")
+            if not run_mhash and b.get("case_set") and b["case_set"] in cs["case_sets"]:
+                from .cases import effective_binding_membership_hash
+                run_mhash = effective_binding_membership_hash(st, b)
             for r in runs:
                 cid = resolve_case_id(st, r.get("case_id")) or r.get("case_id")
                 venv = r.get("validity_envelope_check")
@@ -667,10 +681,15 @@ def apply_cases_event(st, ev):
                     "calculator_version_hash": r.get("calculator_version_hash") or b.get("code_sha256"),
                     "validity_envelope_check": copy.deepcopy(venv) if venv is not None else {"in_envelope": True, "violations": []},
                     "provisional": bool(r.get("provisional") or (isinstance(venv, dict) and not venv.get("in_envelope", True)) or (r.get("read_mode") == "head")),
+                    "membership_hash": r.get("membership_hash") or run_mhash,
                     "event_id": ev.get("event_id"),
                     "actor": ev.get("actor"),
                     "role": ev.get("role"),
                 }
+            if run_mhash:
+                b["last_run_membership_hash"] = run_mhash
+            if ev.get("event_id"):
+                b["last_run_event_id"] = ev.get("event_id")
             if b.get("case_set"):
                 b["envelope"] = compute_binding_envelope(st, b)
                 b["run_state"] = "fresh" if b["envelope"].get("complete") else "partial"

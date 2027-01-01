@@ -192,6 +192,57 @@ def _roles_for_signoff_gate(gate, st):
     return authorized_roles_for_gate(gate, st=st)
 
 
+def is_effective_human_principal(st, ev):
+    """Single canonical check: token-bound human principal, OR irreversible store test_mode."""
+    if isinstance(st, dict) and st.get("test_mode"):
+        return True
+    if not isinstance(ev, dict):
+        return False
+    return ev.get("principal_type") == "human" and ev.get("actor_assurance") == "token_bound"
+
+
+_MCP_PROTECTED_EXEMPT_TOOLS = frozenset({"propose", "init", "store_declare_test_mode"})
+
+
+def enforce_mcp_protected_arguments(tool_name, arguments):
+    """Reject protected governance/test_mode keys passed via non-exempt MCP tool arguments (INV-26)."""
+    if tool_name in _MCP_PROTECTED_EXEMPT_TOOLS or not isinstance(arguments, dict):
+        return
+    hits = [(dotted, key) for dotted, key, _ in _walk_keys(arguments) if key in PROTECTED_PAYLOAD_KEYS]
+    if hits:
+        paths = ", ".join(d for d, _ in hits)
+        raise SotError(
+            f"[INV-26.test_mode_irreversible] MCP tool '{tool_name}' forbids protected argument(s) ({paths}); "
+            "use dedicated store.test_mode_declared / store.governance_enabled events"
+        )
+
+
+def check_mcp_protected_args_err(tool_name, arguments, err_fmt):
+    """Return an MCP error envelope if protected keys were passed to a non-exempt tool, else None."""
+    try:
+        enforce_mcp_protected_arguments(tool_name, arguments)
+        return None
+    except Exception as exc:
+        import json as _j
+        return {"content": [{"type": "text", "text": _j.dumps(err_fmt(tool_name, exc), ensure_ascii=False)}], "isError": True}
+
+
+def safe_tool_args_to_argv(name, arguments, converter, err_fmt):
+    """Run _tool_args_to_argv safely; malformed args return structured GATE.invalid_arguments instead of INFRA.unexpected_error."""
+    import json as _j
+    if not isinstance(arguments, dict):
+        exc = SotError(f"[GATE.invalid_arguments] tool '{name}' arguments must be a JSON object")
+        return None, None, {"content": [{"type": "text", "text": _j.dumps(err_fmt(name, exc), ensure_ascii=False)}], "isError": True}
+    try:
+        argv = converter(name, arguments)
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError) as exc:
+        se = SotError(f"[GATE.invalid_arguments] invalid arguments for tool '{name}': {exc}")
+        return None, None, {"content": [{"type": "text", "text": _j.dumps(err_fmt(name, se), ensure_ascii=False)}], "isError": True}
+    if argv is None:
+        return None, f"unknown tool: {name}", None
+    return argv, None, None
+
+
 def assert_events_classified_and_protected(base_st, gov_eval_list):
     """S1 default-deny classification check + S2 protected payload keys check for every event."""
     for ev in gov_eval_list:

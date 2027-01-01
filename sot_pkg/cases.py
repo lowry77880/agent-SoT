@@ -260,6 +260,15 @@ def _extract_numeric_or_quantity(raw, st=None):
     )
 
 
+DEFAULT_ENVELOPE_REL_TOL = 1e-9
+
+
+def _within_envelope_tol(val_si, ref_si, abs_tol=0.0, rel_tol=DEFAULT_ENVELOPE_REL_TOL):
+    """Compare two canonical SI floats with documented relative tolerance (default 1e-9) and optional absolute tol."""
+    bound = max(float(abs_tol or 0.0), float(rel_tol) * max(abs(val_si), abs(ref_si), 1.0))
+    return abs(val_si - ref_si) <= bound
+
+
 def _format_in_target_unit(display_val, target_unit, st=None):
     if target_unit and is_quantity(display_val):
         try:
@@ -268,6 +277,19 @@ def _format_in_target_unit(display_val, target_unit, st=None):
         except QuantityError as exc:
             raise SotError(f"[INV-25.incompatible_envelope_units] {exc}") from exc
     return copy.deepcopy(display_val)
+
+
+def effective_binding_membership_hash(st, binding):
+    """Canonical hash of non-N/A participating case_set members for a multi-case binding."""
+    cset_id = binding.get("case_set")
+    if not cset_id:
+        return None
+    mem_info = resolve_case_set_members(st, cset_id)
+    members = mem_info["members"]
+    cs = ensure_cases_state(st)
+    na_map = {**((cs.get("na_dispositions") or {}).get(binding.get("id")) or {}), **(binding.get("na_cases") or {})}
+    eff_members = [cid for cid in members if cid not in na_map]
+    return sha({"case_set": cset_id, "participating_members": eff_members})
 
 
 def compute_binding_envelope(st, binding, case_freshness=None):
@@ -290,6 +312,9 @@ def compute_binding_envelope(st, binding, case_freshness=None):
     store_na = (cs.get("na_dispositions") or {}).get(binding.get("id")) or {}
     effective_na = {**store_na, **na_map}
 
+    eff_mhash = sha({"case_set": cset_id, "participating_members": [cid for cid in members if cid not in effective_na]})
+    rec_mhash = binding.get("last_run_membership_hash")
+    membership_stale = bool(rec_mhash and rec_mhash != eff_mhash)
     participating = []
     missing_cases = []
     stale_cases = []
@@ -304,7 +329,9 @@ def compute_binding_envelope(st, binding, case_freshness=None):
         if not isinstance(crun, dict) or crun.get("result") is None:
             missing_cases.append(cid)
             continue
-        if case_freshness and case_freshness.get(cid) in ("stale", "suspect"):
+        crun_mhash = crun.get("membership_hash")
+        crun_mhash_stale = bool(crun_mhash and crun_mhash != eff_mhash) or membership_stale
+        if (case_freshness and case_freshness.get(cid) in ("stale", "suspect")) or crun_mhash_stale:
             stale_cases.append(cid)
         venv = crun.get("validity_envelope_check")
         in_env = True if not isinstance(venv, dict) else bool(venv.get("in_envelope", True))
@@ -315,6 +342,7 @@ def compute_binding_envelope(st, binding, case_freshness=None):
 
     complete = bool(
         members
+        and not membership_stale
         and not missing_cases
         and not stale_cases
         and not provisional_cases
@@ -327,6 +355,7 @@ def compute_binding_envelope(st, binding, case_freshness=None):
         op = (rule.get("op") if isinstance(rule, dict) else str(rule)) or "max"
         target_unit = rule.get("unit") if isinstance(rule, dict) else None
         tol = float(rule.get("tol", 0.0)) if isinstance(rule, dict) and rule.get("tol") is not None else 0.0
+        rel_tol = float(rule.get("rel_tol", DEFAULT_ENVELOPE_REL_TOL)) if isinstance(rule, dict) and rule.get("rel_tol") is not None else DEFAULT_ENVELOPE_REL_TOL
         if op not in ENVELOPE_OPS:
             raise SotError(f"[INV-25.incompatible_envelope_units] unsupported envelope op '{op}' on '{field_name}'")
 
@@ -388,7 +417,7 @@ def compute_binding_envelope(st, binding, case_freshness=None):
             }
         elif op in ("min", "max"):
             ext_si = min(x[1] for x in extracted) if op == "min" else max(x[1] for x in extracted)
-            winners = [x for x in extracted if abs(x[1] - ext_si) <= tol]
+            winners = [x for x in extracted if _within_envelope_tol(x[1], ext_si, abs_tol=tol, rel_tol=rel_tol)]
             gov_ids = sorted(x[0] for x in winners)
             rep = next(x for x in winners if x[0] == gov_ids[0])
             val_out = _format_in_target_unit(rep[2], target_unit, st=st)
@@ -398,6 +427,7 @@ def compute_binding_envelope(st, binding, case_freshness=None):
                 "unit": (val_out.get("unit") if is_quantity(val_out) else rep[3]) or target_unit,
                 "governing_cases": gov_ids,
                 "tie": len(gov_ids) > 1,
+                "rel_tol": rel_tol,
                 "complete": field_complete,
                 "missing_cases": sorted(set(missing_cases)),
                 "stale_cases": list(stale_cases),
@@ -407,8 +437,8 @@ def compute_binding_envelope(st, binding, case_freshness=None):
         else:  # range
             lo_si = min(x[1] for x in extracted)
             hi_si = max(x[1] for x in extracted)
-            lo_w = [x for x in extracted if abs(x[1] - lo_si) <= tol]
-            hi_w = [x for x in extracted if abs(x[1] - hi_si) <= tol]
+            lo_w = [x for x in extracted if _within_envelope_tol(x[1], lo_si, abs_tol=tol, rel_tol=rel_tol)]
+            hi_w = [x for x in extracted if _within_envelope_tol(x[1], hi_si, abs_tol=tol, rel_tol=rel_tol)]
             lo_ids = sorted(x[0] for x in lo_w)
             hi_ids = sorted(x[0] for x in hi_w)
             lo_rep = next(x for x in lo_w if x[0] == lo_ids[0])
@@ -422,7 +452,10 @@ def compute_binding_envelope(st, binding, case_freshness=None):
                 "governing_cases": sorted(set(lo_ids + hi_ids)),
                 "min_cases": lo_ids,
                 "max_cases": hi_ids,
+                "min_tie": len(lo_ids) > 1,
+                "max_tie": len(hi_ids) > 1,
                 "tie": len(lo_ids) > 1 or len(hi_ids) > 1,
+                "rel_tol": rel_tol,
                 "complete": field_complete,
                 "missing_cases": sorted(set(missing_cases)),
                 "stale_cases": list(stale_cases),
@@ -435,7 +468,7 @@ def compute_binding_envelope(st, binding, case_freshness=None):
     all_complete = complete and all(e.get("complete") for e in outputs.values()) if outputs else complete
     if provisional_cases:
         status = "provisional"
-    elif stale_cases:
+    elif stale_cases or membership_stale:
         status = "stale"
     elif missing_cases or not all_complete:
         status = "incomplete"
@@ -445,7 +478,10 @@ def compute_binding_envelope(st, binding, case_freshness=None):
     env_obj = {
         "binding_id": binding.get("id"),
         "case_set": cset_id,
-        "membership_hash": mhash,
+        "membership_hash": eff_mhash,
+        "case_set_membership_hash": mhash,
+        "recorded_membership_hash": rec_mhash,
+        "membership_stale": membership_stale,
         "member_count": len(members),
         "members": members,
         "participating_cases": participating,

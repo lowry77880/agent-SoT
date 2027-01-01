@@ -239,7 +239,8 @@ def check_lifecycle_events(base_st, sealed_list, mdoc=None):
         t = ev.get("type")
         sid = ev.get("subject")
         p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
-        is_human = ev.get("principal_type") == "human" and ev.get("actor_assurance") == "token_bound"
+        from .signoff_registry import is_effective_human_principal
+        is_human = is_effective_human_principal(base_st, ev)
 
         if t == "option_set.down_selected":
             if not is_human:
