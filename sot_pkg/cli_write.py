@@ -530,12 +530,12 @@ def cmd_recompute(a):
             b = st["bindings"][b_init["id"]]
             eng = b.get("engine") or {}
             epath = eng.get("path")
-            if not epath:
-                actions.append({"binding": b["id"], "action": "skipped", "reason": "no_engine_path"})
-                continue
-            script_abs = os.path.realpath(os.path.join(core.ROOT, epath))
-            if not script_abs.startswith(calcs_dir + os.sep) or not os.path.isfile(script_abs):
-                actions.append({"binding": b["id"], "action": "skipped", "reason": f"script_not_in_calcs:{epath}"})
+            script_abs = os.path.realpath(os.path.join(core.ROOT, epath)) if epath else None
+            if not script_abs or not os.path.isfile(script_abs):
+                from .cases_dag import _resolve_calculator_script
+                script_abs = _resolve_calculator_script(st, eng.get("name"), calculator_id=b.get("calculator_id"), calculator_version=b.get("calculator_version"))
+            if not script_abs or not os.path.isfile(script_abs):
+                actions.append({"binding": b["id"], "action": "skipped", "reason": "no_engine_path" if not epath else f"script_not_in_calcs:{epath}"})
                 continue
             bs = binding_state(modes.view(b)[0], b)
             if not a.force and bs["freshness"] == "fresh":
@@ -567,7 +567,7 @@ def cmd_recompute(a):
                 "role": a.role,
                 "timestamp": now_iso(),
                 "rationale": a.rationale,
-                "evidence": _evidence(a.evidence) if a.evidence else [{"kind": "calc_run", "ref": f"{eng_info['path']}@{eng_info['version']}"}],
+                "evidence": _evidence(a.evidence) if a.evidence else [{"kind": "calc_run", "ref": f"{eng_info.get('path') or eng_info.get('name')}@{eng_info['version']}"}],
                 "parents": [b["history"][-1]],
                 "input_set": input_set,
                 "status": status,

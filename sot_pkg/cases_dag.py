@@ -386,19 +386,51 @@ def evaluate_rule_envelope(st, binding, field_name, rule, participating, case_re
         return None, None
     from .calc_qual import resolve_calculator_version
     from .quantities import build_unit_table, convert_quantity, is_quantity, normalize_quantity_dict
+    if "@" in str(rule_calc_id) and not rule_ver:
+        rule_calc_id, rule_ver = str(rule_calc_id).split("@", 1)
     vrec = resolve_calculator_version(st, rule_calc_id, rule_ver)
-    if isinstance(vrec, dict) and str(vrec.get("status") or "").lower() != "qualified" and vrec.get("library_path"):
-        try:
-            from .calc_qual import resolve_library_store
-            _lib_info = resolve_library_store(vrec.get("library_path"), vrec.get("library_store_id"))
-            _lib_v = resolve_calculator_version(_lib_info.get("state"), rule_calc_id, rule_ver or vrec.get("version"))
-            if isinstance(_lib_v, dict):
-                vrec = {**vrec, **_lib_v}
-        except Exception:
-            pass
+    lib_candidates = []
+    if isinstance(vrec, dict) and vrec.get("library_path"):
+        lib_candidates.append((vrec.get("library_path"), vrec.get("library_store_id")))
+    for _ad in ((st.get("v3_calc_qual") or {}).get("adoptions") or {}).values():
+        if isinstance(_ad, dict) and _ad.get("library_path"):
+            lib_candidates.append((_ad.get("library_path"), _ad.get("library_store_id")))
+    for _cv in ((st.get("v3_calc_qual") or {}).get("versions") or {}).values():
+        if isinstance(_cv, dict) and _cv.get("library_path"):
+            lib_candidates.append((_cv.get("library_path"), _cv.get("library_store_id")))
+    _env_lib = os.environ.get("SOT_CALC_LIBRARY_PATH")
+    if _env_lib:
+        lib_candidates.append((_env_lib, None))
+    resolved_lib_path = (vrec or {}).get("library_path") if isinstance(vrec, dict) else None
+    if not isinstance(vrec, dict) or str(vrec.get("status") or "").lower() != "qualified":
+        from .calc_qual import resolve_library_store
+        seen_libs = set()
+        for _lp, _lsid in lib_candidates:
+            if not _lp or _lp in seen_libs:
+                continue
+            seen_libs.add(_lp)
+            try:
+                _lib_info = resolve_library_store(_lp, _lsid)
+                _lib_v = resolve_calculator_version(_lib_info.get("state"), rule_calc_id, rule_ver or ((vrec or {}).get("version") if isinstance(vrec, dict) else None))
+                if isinstance(_lib_v, dict) and str(_lib_v.get("status") or "").lower() == "qualified":
+                    vrec = {**(vrec if isinstance(vrec, dict) else {}), **_lib_v, "library_path": _lp}
+                    resolved_lib_path = _lp
+                    break
+            except Exception:
+                continue
     if not isinstance(vrec, dict) or str(vrec.get("status") or "").lower() != "qualified":
         return None, None
     script = _resolve_calculator_script(st, str(rule_calc_id), calculator_id=str(rule_calc_id), calculator_version=rule_ver or vrec.get("version"))
+    if not script and resolved_lib_path:
+        short_nm = str(rule_calc_id).split(":", 1)[-1]
+        for _sub in ("calcs", "calculators", ""):
+            for _nm in (short_nm, short_nm.replace("-", "_"), short_nm.replace("_", "-")):
+                _cand = os.path.join(resolved_lib_path, _sub, f"{_nm}.py") if _sub else os.path.join(resolved_lib_path, f"{_nm}.py")
+                if os.path.isfile(_cand):
+                    script = _cand
+                    break
+            if script:
+                break
     if not script:
         return None, None
     case_payload = {cid: (case_results.get(cid) or {}).get("result") for cid in participating}
@@ -408,6 +440,8 @@ def evaluate_rule_envelope(st, binding, field_name, rule, participating, case_re
         "field": field_name,
         "rule": rule,
         "cases": case_payload,
+        "case_results": case_payload,
+        "inputs": {"cases": case_payload, "case_inputs": case_inputs},
         "case_inputs": case_inputs,
         "participating_cases": list(participating),
     }
@@ -434,6 +468,8 @@ def evaluate_rule_envelope(st, binding, field_name, rule, participating, case_re
             val = raw_out["result"]
     val = normalize_quantity_dict(val)
     target_unit = rule.get("unit")
+    if isinstance(val, (int, float)) and not isinstance(val, bool) and target_unit:
+        val = {"v": float(val), "unit": target_unit}
     if target_unit and is_quantity(val) and val.get("unit") != target_unit:
         try:
             ut = build_unit_table(st)
@@ -452,3 +488,32 @@ def resolve_multicase_selector_read(st, selector, input_set=None):
         raise SotError(f"[INV-25.unknown_case] selector '{selector}' did not match a multi-case binding")
     key, payload = hit
     return {"selector": selector, "key": key, "value": payload}
+
+
+def binding_as_governed_entity(st, binding_id, operating_case=None):
+    """Synthesize a governed-read entity view for a calculation binding (single-case or multi-case)."""
+    bnd = (st.get("bindings") or {}).get(binding_id)
+    if not isinstance(bnd, dict):
+        return None
+    bdata = {}
+    if bnd.get("case_set"):
+        from .cases import compute_binding_envelope, resolve_case_id
+        env = compute_binding_envelope(st, bnd)
+        bdata["envelope"] = env.get("outputs") or {}
+        for ef, eo in (env.get("outputs") or {}).items():
+            bdata[f"envelope:{ef}"] = eo.get("value") if isinstance(eo, dict) else eo
+        cid = resolve_case_id(st, operating_case) if operating_case and operating_case != "@envelope" else None
+        cr = ((bnd.get("case_results") or {}).get(cid) or {}).get("result") if cid else None
+        if isinstance(cr, dict):
+            bdata.update(cr)
+            bdata["result"] = cr
+    elif isinstance(bnd.get("result"), dict):
+        bdata.update(bnd["result"])
+        bdata["result"] = bnd["result"]
+    return {
+        "id": binding_id,
+        "kind": "calc_binding",
+        "version": len(bnd.get("history") or []) or 1,
+        "status": bnd.get("status") or "Calculated",
+        "data": bdata,
+    }

@@ -324,6 +324,8 @@ def prepare_and_gate_events(base_st, event_list, *, expected_head=None, expected
     if cc_errs:
         subj = cc_errs[0].get("subject") or (sealed_list[0].get("subject") if sealed_list else "unknown")
         raise ChangeControlError(subj, cc_errs)
+    from .post_handover import enforce_post_handover_change_control
+    enforce_post_handover_change_control(base_st, gov_eval_list)
 
     run_v2_precommit_checks(base_st, gov_eval_list, mdoc)
     from .v3_gate import run_v3_precommit_checks; run_v3_precommit_checks(base_st, gov_eval_list, mdoc)

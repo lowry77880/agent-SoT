@@ -1,0 +1,117 @@
+"""Default-deny post-handover change-control gate (§3.3, §3.14, INV-25). Stdlib-only."""
+from .core import SotError
+
+# Single explicit allowlist of event types exempt from requiring an approved change_order
+# after an enforce-mode handover freeze is active. Every other event type in core.EVENT_TYPES
+# (including all case.*, case_set.*, cases.migrated, entity.*, calc.bound, etc.) is DENIED by default.
+POST_HANDOVER_EXEMPT_EVENTS = frozenset({
+    # Change-order & handover signing lifecycle itself
+    "change_order.opened",
+    "change_order.approved",
+    "baseline.signed",
+    "milestone.labeled",
+    # Audit / checkpoint / export / operational ledger / non-design records
+    "checkpoint.sealed",
+    "view.exported_external",
+    "view.defined",
+    "view.updated",
+    "view.issued",
+    "store.test_mode_declared",
+    "store.governance_enabled",
+    "principal.revoked",
+    # Reviews, approvals, verification, issues, findings, waivers, fact acceptances, calcs run
+    "approval.recorded",
+    "approval.dispositioned",
+    "review.checked",
+    "review.approved",
+    "review.issued",
+    "review.issued_for_review",
+    "review.assumption_dispositioned",
+    "vv.recorded",
+    "fact.accepted",
+    "fact.proposal_disposed",
+    "fact.merged",
+    "issue.raised",
+    "issue.resolved",
+    "finding.opened",
+    "finding.accepted",
+    "finding.fix_submitted",
+    "waiver.granted",
+    "waiver.closed",
+    "calc.run_recorded",
+    "calc.case_run_recorded",
+    "reference.recorded",
+    "decision.recorded",
+    "conflict.resolved",
+    "suspect.confirmed",
+    "source.diff_recorded",
+    "source.section_dispositioned",
+    "source.uncovered_change_dispositioned",
+    "import_debt.opened",
+    "import_debt.reconciled",
+    "calibration.drift_discovered",
+    "calculator.qualification_evidence_captured",
+    "calculator.submitted_for_review",
+    "calculator.adoption_review_opened",
+    "calculator.adoption_declined",
+    "calculator.withdrawal_propagated",
+    "spatial.check_recorded",
+    "external_model.pulled",
+    "external_model.pushed",
+})
+
+
+def has_enforced_handover_freeze(st):
+    """Return True if the store has an active enforce-mode handover/contract freeze baseline."""
+    if not isinstance(st, dict):
+        return False
+    from .handover_v3 import active_frozen_baselines
+    if active_frozen_baselines(st):
+        return True
+    for b in (st.get("baselines") or {}).values():
+        if not isinstance(b, dict):
+            continue
+        fk = str(b.get("freeze_kind") or "").lower()
+        _cc = b.get("change_control")
+        cc = str(_cc.get("mode") if isinstance(_cc, dict) else (_cc or "")).lower()
+        if fk in ("handover_freeze", "contract_freeze"):
+            return True
+        if fk == "handover" and cc == "enforce":
+            return True
+    return False
+
+
+def is_approved_change_order(st, co_id):
+    """Return True iff co_id names an existing approved change_order entity in st."""
+    if not co_id or not isinstance(st, dict):
+        return False
+    co = (st.get("entities") or {}).get(co_id)
+    if not isinstance(co, dict) or co.get("kind") != "change_order":
+        return False
+    st_val = str((co.get("data") or {}).get("co_status") or co.get("status") or "").lower()
+    return st_val in ("approved", "verified")
+
+
+def enforce_post_handover_change_control(base_st, gov_eval_list):
+    """Default-deny post-handover change-control check over every event in gov_eval_list."""
+    if not has_enforced_handover_freeze(base_st):
+        return
+    for ev in gov_eval_list:
+        t = ev.get("type")
+        if t in POST_HANDOVER_EXEMPT_EVENTS:
+            continue
+        p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+        # Allow creating a change_request / change_order entity via entity.created
+        if t == "entity.created" and p.get("kind") in ("change_order", "change_request"):
+            continue
+        co_id = (
+            p.get("change_order_id")
+            or p.get("change_order")
+            or p.get("change_request_ref")
+            or ev.get("change_order_id")
+        )
+        if not is_approved_change_order(base_st, co_id):
+            raise SotError(
+                f"[INV-25.post_freeze_requires_change_order] '{t}' on '{ev.get('subject')}' "
+                f"after enforce-mode handover freeze requires an approved change_order"
+            )

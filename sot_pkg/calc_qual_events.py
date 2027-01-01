@@ -18,13 +18,8 @@ from .lifecycle_v3 import bump_entity_version, make_initial_entity
 
 
 def _has_frozen_handover(st):
-    from .handover_v3 import active_frozen_baselines
-    if active_frozen_baselines(st):
-        return True
-    for b in (st.get("baselines") or {}).values():
-        if isinstance(b, dict) and b.get("freeze_kind") in ("handover_freeze", "contract_freeze"):
-            return True
-    return False
+    from .post_handover import has_enforced_handover_freeze
+    return has_enforced_handover_freeze(st)
 
 
 def _co_is_approved(st, co_id):

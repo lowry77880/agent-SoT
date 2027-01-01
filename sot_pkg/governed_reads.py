@@ -237,6 +237,9 @@ def resolve_field(st, entity_id, field, read_mode=None, stage=None, operating_ca
 
     ent = (st.get("entities") or {}).get(entity_id)
     if not isinstance(ent, dict):
+        from .cases_dag import binding_as_governed_entity
+        ent = binding_as_governed_entity(st, entity_id, operating_case=operating_case)
+    if not isinstance(ent, dict):
         res = {
             "entity_id": entity_id, "field": field, "value": None, "unit": None,
             "read_mode": mode, "fact_version": None, "governing_source": None,

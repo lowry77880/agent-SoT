@@ -500,11 +500,14 @@ def _execute_calc_script(st, snap, b, fallback_calcs=None):
     calcs_dir, _ = get_calcs_dir()
     eng = b.get("engine") or {}
     epath = eng.get("path")
-    if not epath:
-        return None, None, "no_engine_path"
-    script_abs = os.path.realpath(os.path.join(core.ROOT, epath))
-    if not script_abs.startswith(calcs_dir + os.sep) or not os.path.isfile(script_abs):
+    script_abs = os.path.realpath(os.path.join(core.ROOT, epath)) if epath else None
+    if script_abs and not script_abs.startswith(calcs_dir + os.sep):
         return None, None, f"script_not_in_calcs:{epath}"
+    if not script_abs or not os.path.isfile(script_abs):
+        from .cases_dag import _resolve_calculator_script
+        script_abs = _resolve_calculator_script(st, eng.get("name"), calculator_id=b.get("calculator_id"), calculator_version=b.get("calculator_version"))
+    if not script_abs or not os.path.isfile(script_abs):
+        return None, None, "no_engine_path" if not epath else f"script_not_in_calcs:{epath}"
     calcs_ctx = dict(fallback_calcs or {})
     for ob in st["bindings"].values():
         if ob["id"] == b["id"] or ob.get("retired") or ob["input_set"] != b["input_set"] or ob.get("run_state") != "complete":
@@ -525,7 +528,8 @@ def _execute_calc_script(st, snap, b, fallback_calcs=None):
             mdoc = core.read_json(mp)
         except Exception:
             mdoc = {}
-    snap_for_calc = dict(snap, calcs=calcs_ctx)
+    sel_inputs = checked_select_inputs(snap, b.get("inputs"), st=st, exclude_binding_id=b["id"])
+    snap_for_calc = dict(snap, calcs=calcs_ctx, selected_inputs=sel_inputs)
     if b.get("input_contracts"):
         try:
             snap_for_calc["typed_inputs"] = prepare_calc_inputs(
@@ -546,7 +550,7 @@ def _execute_calc_script(st, snap, b, fallback_calcs=None):
     res_eng = result.get("engine") if isinstance(result, dict) else {}
     eng_name = (res_eng or {}).get("name") or eng.get("name") or b["id"]
     eng_ver = (res_eng or {}).get("version") or eng.get("version") or "0.0.0"
-    return result, {"name": eng_name, "version": eng_ver, "path": epath}, None
+    return result, {"name": eng_name, "version": eng_ver, **({"path": epath} if epath else {})}, None
 
 
 def _simulate_subjects(patch):

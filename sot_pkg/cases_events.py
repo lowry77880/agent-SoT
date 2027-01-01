@@ -203,35 +203,58 @@ def _validate_envelope_acceptance(st, ev):
     oc = str(p.get("operating_case") or "")
     bid = ev.get("subject")
     b = (st.get("bindings") or {}).get(bid)
-    if field != "envelope" and oc != "@envelope":
-        if isinstance(b, dict) and b.get("case_set") and oc:
-            is_wb = bool(p.get("as_working_basis")) or str(p.get("acceptance_kind") or "").lower() == "working_basis"
-            check_multicase_validity_envelope(st, b, operating_case=oc, allow_working_basis=is_wb, label="normal acceptance")
+    is_env_field = (field == "envelope" or field.startswith("envelope:") or oc == "@envelope")
+    if not is_env_field:
+        if isinstance(b, dict):
+            teid = p.get("target_event_id")
+            if b.get("case_set") and oc:
+                is_wb = bool(p.get("as_working_basis")) or str(p.get("acceptance_kind") or "").lower() == "working_basis"
+                check_multicase_validity_envelope(st, b, operating_case=oc, allow_working_basis=is_wb, label="normal acceptance")
+                cid = resolve_case_id(st, oc) or oc
+                crun_eid = ((b.get("case_results") or {}).get(cid) or {}).get("event_id")
+                if teid and crun_eid and str(teid) != str(crun_eid):
+                    raise SotError(
+                        f"[INV-23.superseded_fact] cannot accept superseded run '{teid}' for '{bid}' case '{cid}'; "
+                        f"current run is '{crun_eid}'"
+                    )
+            elif teid:
+                latest_eid = b.get("last_run_event_id") or ((b.get("history") or [None])[-1])
+                if latest_eid and str(teid) != str(latest_eid):
+                    raise SotError(
+                        f"[INV-23.superseded_fact] cannot accept superseded run '{teid}' for '{bid}'; "
+                        f"current run is '{latest_eid}'"
+                    )
         return
     if not is_cases_active(st):
         raise SotError("[INV-25.not_migrated] envelope acceptance requires cases.migrated first")
-    bid = ev.get("subject")
-    b = (st.get("bindings") or {}).get(bid)
     if not isinstance(b, dict) or not b.get("case_set"):
         raise SotError(f"[INV-25.envelope_incomplete] subject '{bid}' is not a multi-case calc binding")
+    is_wb = bool(p.get("as_working_basis")) or str(p.get("acceptance_kind") or "").lower() == "working_basis"
+    check_multicase_validity_envelope(st, b, operating_case="@envelope", allow_working_basis=is_wb, label="envelope acceptance")
     from .cases_dag import multicase_binding_state
     mst = multicase_binding_state(st, b)
     env = mst.get("envelope") or {}
-    if not env.get("complete") or env.get("status") != "complete":
+    if (not env.get("complete") or env.get("status") != "complete"
+            or env.get("stale_cases") or env.get("missing_cases")
+            or mst.get("stale_cases") or mst.get("missing_cases")):
         raise SotError(
             f"[INV-25.envelope_incomplete] cannot accept envelope for '{bid}': status={env.get('status')!r}, "
-            f"missing={env.get('missing_cases')}, stale={env.get('stale_cases')}, provisional={env.get('provisional_cases')}"
+            f"missing={env.get('missing_cases') or mst.get('missing_cases')}, "
+            f"stale={env.get('stale_cases') or mst.get('stale_cases')}, provisional={env.get('provisional_cases')}"
         )
-    # Require each participating case to have an active governing acceptance when governed reads are active
+    # Require each participating case to have an active governing acceptance covering its current run
     if is_governed_reads_active(st):
         gr = st.get("v3_governed_reads") or {}
         stage = p.get("stage")
         from .core import ensure_events
         ev_order = {e.get("event_id"): i for i, e in enumerate(ensure_events(st) or [])}
         cresults = b.get("case_results") or {}
+        env_fname = field.split(":", 1)[1].strip() if field.startswith("envelope:") else None
         unaccepted = []
         for cid in env.get("participating_cases") or []:
-            accs = active_acceptances_for(gr, bid, "result", stage=stage, op_case=cid)
+            accs = list(active_acceptances_for(gr, bid, "result", stage=stage, op_case=cid))
+            if env_fname:
+                accs.extend(active_acceptances_for(gr, bid, env_fname, stage=stage, op_case=cid))
             crun_eid = (cresults.get(cid) or {}).get("event_id")
             crun_idx = ev_order.get(crun_eid, -1)
             covered = False

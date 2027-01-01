@@ -114,7 +114,7 @@ def plan_cases_migration(st, case_map=None, case_set_id=None, binding_id=None, b
 def build_migration_events(st, plan, actor, role, rationale, evidence=None, pctx=None, envelope_rules=None):
     """Build atomic event list to materialize cases.migrated + mapped cases + case set + multi-case binding (0 inferred approvals)."""
     ev_list = []
-    evid = list(evidence or [])
+    evid = list(evidence or []) or [{"kind": "statement", "ref": f"cases.migrate:{st.get('project') or 'store'}"}]
     pctx = pctx or {}
     has_tok = pctx.get("actor_assurance") == "token_bound"
 

@@ -235,6 +235,14 @@ def rule_codes(value):
         for c in value.get("rule_codes") or []:
             add(c)
         add(value.get("rule_code") if isinstance(value.get("rule_code"), str) else None)
+    def _rank(c):
+        if c == "FR-22.human_principal_required": return 0
+        if c.startswith(("INV-26.", "INV-25.", "INV-24.", "INV-23.")): return 1
+        if c.startswith("FR-22.") and c != "FR-22.identity_binding": return 2
+        if c.startswith(("INV-", "FR-")): return 3
+        if c.startswith("GATE."): return 4
+        return 5
+    codes.sort(key=_rank)
     return codes
 
 
