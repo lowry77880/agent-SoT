@@ -14,6 +14,12 @@ Multi-Case Operating Envelopes (`INV-25`), cross-input-set calculation selectors
 - **Store-Level Test Mode (`INV-26`, FR-22) & External Release Path:** Irreversible `store.test_mode_declared` (token-bound human admin or `init --v3 --test-mode`) allowing agent sign-offs stamped with `principal_type: "agent"` and `test_mode: true` while preserving separation of duties, visible `TEST MODE` watermarks/flags on views, stamps, baselines, and `validate` (handover freezes marked `test_only: true`), and human-only `view export --external` / MCP `view_export_external` logging `view.exported_external` with clean body and audit manifest.
 - **CLI Help Polish:** `calc-qual publish --help` documents JSON or `@file` inputs for `--validity-envelope`, `--reference-cases`, and `--known-limits`; `calc-qual register --help` documents the required `calculator:` prefix.
 
+## [3.3.3] - 2027-01-01
+
+### Security
+- Added a single default-deny commit-gate sign-off authorization registry (`sot_pkg/signoff_registry.py`) classifying every registered event type. Every human judgement sign-off event—including `review.checked`, `approval.*`, `vv.recorded`, `calculator.{qualified,deprecated,withdrawn}`, `fact.accepted`, `baseline.signed`, `change_order.approved`, `waiver.{granted,closed}`, `requirement.agreed`, and `finding.accepted`—now requires a token-bound human principal with its canonical role on governed/v3 stores.
+- Added central protected-payload-key enforcement in the commit gate: `test_mode` (and `governance_enabled`) are rejected with `INV-26.test_mode_irreversible` on every event type other than their dedicated declaration event.
+
 ## [3.3.2] - 2027-01-01
 
 ### Security

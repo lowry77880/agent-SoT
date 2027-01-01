@@ -552,8 +552,8 @@ def evaluate_authority_table(st, ev, *, before=None, after=None, record_err=None
             f"[FR-22.authority_role_denied] role '{role}' cannot perform '{t}' on '{sid}' ({scope}); allowed={sorted(allowed_roles)}",
         )
 
-    from .role_registry import enforce_strict_gate_authorization
-    enforce_strict_gate_authorization(st, ev, scope, ptype, assurance, gov_store, check_human_principal, _emit)
+    from .signoff_registry import enforce_signoff_authorization
+    enforce_signoff_authorization(st, ev, scope, ptype, assurance, gov_store, check_human_principal, _emit)
     princ = rule["principal"]
     if princ == "token_bound_human":
         if ptype != "human" or assurance != "token_bound":
