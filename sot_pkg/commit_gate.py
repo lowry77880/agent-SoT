@@ -275,6 +275,8 @@ def prepare_and_gate_events(base_st, event_list, *, expected_head=None, expected
         else:
             s = seal(checked_ev, prev)
             gs = s
+        from .signoff_registry import enforce_protected_payload_keys
+        enforce_protected_payload_keys(base_st, s)
         try:
             validate_event_schema(s)
         except Exception as _sve:
@@ -303,6 +305,8 @@ def prepare_and_gate_events(base_st, event_list, *, expected_head=None, expected
         subj = fp_viols[0].get("subject") or (sealed_list[0].get("subject") if sealed_list else "unknown")
         raise FieldProvenanceError(subj, fp_viols)
 
+    from .signoff_registry import assert_events_classified_and_protected
+    assert_events_classified_and_protected(base_st, gov_eval_list)
     auth_errs, _ = check_authority_events(base_st, gov_eval_list, mdoc)
     from .policy_actions import EVENT_POLICY_ACTIONS
     for _ev in gov_eval_list:

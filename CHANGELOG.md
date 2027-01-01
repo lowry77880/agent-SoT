@@ -4,6 +4,12 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [3.3.3] - 2027-01-01
+
+### Security
+- Added a single default-deny commit-gate sign-off authorization registry (`sot_pkg/signoff_registry.py`) classifying every registered event type. Every human judgement sign-off event—including `review.checked`, `approval.*`, `vv.recorded`, `calculator.{qualified,deprecated,withdrawn}`, `fact.accepted`, `baseline.signed`, `change_order.approved`, `waiver.{granted,closed}`, `requirement.agreed`, and `finding.accepted`—now requires a token-bound human principal with its canonical role on governed/v3 stores.
+- Added central protected-payload-key enforcement in the commit gate: `test_mode` (and `governance_enabled`) are rejected with `INV-26.test_mode_irreversible` on every event type other than their dedicated declaration event.
+
 ## [3.3.2] - 2027-01-01
 
 ### Security
