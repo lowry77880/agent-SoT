@@ -1,5 +1,5 @@
 """v3 Slice 2 native P&ID connectivity graph model and commit-gate integrity checks (stdlib only)."""
-import copy
+import copy; from .perf_cache import lazy_copy as _lazy_copy
 
 from .core import SotError
 from .fact_once import get_entity_field_resolved, is_fact_ref
@@ -335,11 +335,11 @@ def find_pid_dependents(ents, conns, target_id):
 
 def check_pid_graph_events(base_st, sealed_list, mdoc=None):
     """Pre-commit gate check for P&ID graph integrity, removal safety, unique tags, layout events, and milestone labels."""
-    sim_ents = copy.deepcopy(base_st.get("entities") or {})
-    sim_conns = copy.deepcopy(base_st.get("v3_connections") or {})
-    sim_milestones = copy.deepcopy(base_st.get("v3_milestones") or {})
+    sim_ents = _lazy_copy(base_st.get("entities") or {})
+    sim_conns = _lazy_copy(base_st.get("v3_connections") or {})
+    sim_milestones = _lazy_copy(base_st.get("v3_milestones") or {})
     sim_retired_assets = set(str(x) for x in (base_st.get("v3_retired_asset_ids") or []))
-    for _eid, _ent in sim_ents.items():
+    for _eid, _ent in (base_st.get("entities") or {}).items():
         _aid = (_ent.get("data") or {}).get("asset_id")
         if _aid and is_pid_deleted(_ent):
             sim_retired_assets.add(str(_aid))
@@ -539,7 +539,7 @@ def _check_final_pid_batch(base_st, sealed_list, ents, conns, removed, touched, 
             _check_connection_payload(ents, cid, conns[cid])
 
     if layout_checks:
-        layouts = copy.deepcopy(base_st.get("v3_layout_hints") or {})
+        layouts = _lazy_copy(base_st.get("v3_layout_hints") or {})
         for ev in sealed_list:
             t = ev.get("type")
             p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}

@@ -1,5 +1,5 @@
 """v3 Phase 3 asset continuity & lineage: immutable asset_id vs mutable tag, replacement, rerate, decommissioning (stdlib only)."""
-import copy
+import copy; from .perf_cache import lazy_copy as _lazy_copy
 
 from .core import SotError
 from .lifecycle_v3 import bump_entity_version
@@ -150,7 +150,7 @@ def check_asset_events(base_st, sealed_list, mdoc=None):
     """Commit-gate checks for asset continuity events, certificate hash reuse, CR validation, and immutable asset_id."""
     if not is_v3_store(base_st, mdoc):
         return
-    sim_ents = copy.deepcopy(base_st.get("entities") or {})
+    sim_ents = _lazy_copy(base_st.get("entities") or {})
     enforcing_cc = _has_enforcing_change_control(base_st)
     policy = base_st.get("policy")
 

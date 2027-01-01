@@ -44,14 +44,11 @@ def materialize(st):
 
 def _materialize_unlocked(st):
     ensure_full_bindings(st)
-    for sub in ("entities", "input-sets", "bindings", "views"):
-        d = os.path.join(core.ROOT, sub)
-        os.makedirs(d, exist_ok=True)
-        for fn in os.listdir(d):
-            if fn.endswith(".json"):
-                os.remove(os.path.join(d, fn))
+    from .materialize_cache import MaterializedFiles
+    derived = MaterializedFiles()
+    write_derived = derived.write
     for eid, e in st["entities"].items():
-        write_json(os.path.join(core.ROOT, "entities", eid + ".json"), dict(e, materialized=True))
+        write_derived(os.path.join(core.ROOT, "entities", eid + ".json"), dict(e, materialized=True))
     states = []
     for sid, s in st["input_sets"].items():
         rec = {k: v for k, v in s.items() if not k.startswith("_")}
@@ -61,7 +58,7 @@ def _materialize_unlocked(st):
             rec["resolved_members"] = {k: v["version"] for k, v in sorted(snap["entities"].items())}
         except SotError as ex:
             rec["resolve_error"] = str(ex)
-        write_json(os.path.join(core.ROOT, "input-sets", sid + ".json"), dict(rec, materialized=True))
+        write_derived(os.path.join(core.ROOT, "input-sets", sid + ".json"), dict(rec, materialized=True))
     for bid, b in st["bindings"].items():
         rec = dict(b)
         try:
@@ -76,9 +73,10 @@ def _materialize_unlocked(st):
             rec["depends_on"] = []
             rec["stale_upstream"] = []
             rec["error"] = str(ex)
-        write_json(os.path.join(core.ROOT, "bindings", bid + ".json"), dict(rec, materialized=True))
+        write_derived(os.path.join(core.ROOT, "bindings", bid + ".json"), dict(rec, materialized=True))
     for vid, v in st["views"].items():
-        write_json(os.path.join(core.ROOT, "views", vid + ".json"), dict(v, materialized=True))
+        write_derived(os.path.join(core.ROOT, "views", vid + ".json"), dict(v, materialized=True))
+    derived.finish()
     if st.get("default_input_set"):
         mpath = os.path.join(core.ROOT, "manifest.json")
         if os.path.isfile(mpath):

@@ -72,6 +72,8 @@ def cli_request_hash(args):
     for k, v in sorted(raw.items()):
         if k in _NON_SEMANTIC_CLI_KEYS or callable(v):
             continue
+        if k == "batch" and v is None:
+            continue  # Preserve request hashes recorded before batch proposals existed.
         semantic[k] = v
     return hashlib.sha256(canonical(semantic).encode("utf-8")).hexdigest()
 
@@ -207,6 +209,8 @@ def run_cli_with_tx_id(fn, args):
     tx = getattr(args, "tx_id", None)
     dry_run = bool(getattr(args, "dry_run", False))
     try:
+        if getattr(args, "cmd", None) == "propose" and getattr(args, "batch", None) is not None:
+            return fn(args)
         if tx:
             req_hash = cli_request_hash(args)
             ledger = _load_ledger()

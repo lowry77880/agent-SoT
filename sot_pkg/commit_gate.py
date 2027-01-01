@@ -367,6 +367,49 @@ def write_sealed_events_to_log(sealed_list, st, *, _gate_token=None):
     materialize(st)
 
 
+def write_atomic_batch_to_log(sealed, state, *, _gate_token=None):
+    if _gate_token is not _GATE_TOKEN:
+        raise SotError("[GATE.direct_write_forbidden] direct writes to events.jsonl are forbidden; route through commit_gate")
+    import tempfile
+    from . import snapshots
+
+    old_mode = os.stat(core.LOG).st_mode & 0o777 if os.path.isfile(core.LOG) else 0o644
+    directory = os.path.dirname(core.LOG)
+    fd, tmp = tempfile.mkstemp(prefix=".events-batch-", suffix=".tmp", dir=directory)
+    try:
+        with os.fdopen(fd, "wb") as out:
+            if os.path.isfile(core.LOG):
+                with open(core.LOG, "rb") as src:
+                    while True:
+                        chunk = src.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        out.write(chunk)
+            for ev in sealed:
+                out.write((json.dumps(ev, ensure_ascii=False) + "\n").encode("utf-8"))
+            out.flush()
+            os.fsync(out.fileno())
+        os.chmod(tmp, old_mode)
+        os.replace(tmp, core.LOG)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    advance_state_cache(state, core.LOG)
+    if os.path.isfile(snapshot_path(core.LOG)):
+        write_snapshot(state, core.LOG)
+    from .views import materialize
+    materialize(state)
+
+
+def commit_batch_locked():
+    """Persist the current fully gated batch atomically while the caller holds the log lock."""
+    from .batch_propose import _STAGED
+    batch = _STAGED.get()
+    if batch is None or batch["root"] != core.ROOT:
+        raise SotError("[GATE.batch_invalid] no staged batch")
+    write_atomic_batch_to_log(batch["events"], batch["state"], _gate_token=_GATE_TOKEN)
+
+
 def commit_already_locked(base_st, event_list, *, expected_head=None, expected_subject_versions=None,
                           dry_run=False, is_import=False, preserve_sealed=False):
     """Gate and commit events while caller already holds log_write_lock()."""
@@ -402,6 +445,14 @@ def replace_log_after_gate_locked(base_st, new_events, active_merged, merged_st,
 def commit_events_locked(event_list, *, expected_head=None, expected_subject_versions=None,
                          dry_run=False, is_import=False, preserve_sealed=False):
     """Acquire log_write_lock, check tx_id idempotency, run full commit gate, and write."""
+    from .batch_propose import staged_commit
+    staged = staged_commit(
+        event_list, expected_head=expected_head,
+        expected_subject_versions=expected_subject_versions,
+        dry_run=dry_run, is_import=is_import, preserve_sealed=preserve_sealed,
+    )
+    if staged is not None:
+        return staged
     if dry_run:
         sealed_list, _ = prepare_and_gate_events(
             cached_state(), event_list,

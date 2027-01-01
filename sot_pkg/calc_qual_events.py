@@ -1,5 +1,5 @@
 """Commit-gate validation and deterministic replay for Calculator Qualification (§3.13, INV-24)."""
-import copy
+import copy; from .perf_cache import lazy_copy as _lazy_copy
 
 from .calc_qual import (
     CALC_QUAL_EVENT_TYPES,
@@ -173,7 +173,7 @@ def _find_referenced_bindings(st, ev):
 
 def validate_calc_qual_events(base_st, sealed_list):
     """Validate calculator qualification events and result-verification gates before commit."""
-    sim_st = copy.deepcopy(base_st)
+    sim_st = _lazy_copy(base_st)
     for ev in sealed_list:
         t = ev.get("type")
         sid = ev.get("subject")

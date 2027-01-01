@@ -1,5 +1,5 @@
 """v3 Phase 4: External model bindings (INV-18), push/pull drift checks, suspect propagation, and deterministic fake simulator."""
-import copy
+import copy; from .perf_cache import lazy_copy as _lazy_copy
 import hashlib
 import json
 
@@ -113,7 +113,7 @@ def check_external_model_events(base_st, sealed_list, mdoc=None):
     if not is_v3_store(base_st, mdoc):
         return
     sim_reg = _manifest_external_systems(base_st, mdoc=mdoc)
-    sim_ents = copy.deepcopy(base_st.get("entities") or {})
+    sim_ents = _lazy_copy(base_st.get("entities") or {})
 
     for ev in sealed_list:
         t = ev.get("type")

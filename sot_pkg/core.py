@@ -211,10 +211,12 @@ def read_json(path):
         return json.load(f)
 
 
+_JSON_WRITER = json.JSONEncoder(indent=2, ensure_ascii=False)
+
 def write_json(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
-        json.dump(obj, f, indent=2, ensure_ascii=False)
+        f.write(_JSON_WRITER.encode(obj))
         f.write("\n")
 
 

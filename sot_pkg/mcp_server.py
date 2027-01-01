@@ -76,7 +76,7 @@ def _tool_args_to_argv(name, args):
         _add_opt(argv, "--purpose", a.get("purpose")); _add_opt(argv, "--read-mode", a.get("read_mode"))
         _add_opt(argv, "--json", bool(a.get("json", True)))
     elif name == "propose":
-        _add_opt(argv, "--type", a.get("type"))
+        _add_opt(argv, "--type", a.get("type")); _add_opt(argv, "--batch", a.get("batch"))
         _add_opt(argv, "--change-request", a.get("change_request_ref") or a.get("change_request"))
         _add_opt(argv, "--subject", a.get("subject"))
         _add_opt(argv, "--role", a.get("role"))

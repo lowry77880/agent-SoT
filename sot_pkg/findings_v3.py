@@ -1,5 +1,5 @@
 """v3 Phase 3 inspection finding lifecycle: finding.opened -> finding.fix_submitted -> finding.accepted (stdlib only)."""
-import copy
+import copy; from .perf_cache import lazy_copy as _lazy_copy
 
 from .core import SotError
 from .lifecycle_v3 import bump_entity_version, make_initial_entity
@@ -71,7 +71,7 @@ def check_finding_events(base_st, sealed_list, mdoc=None):
     """Commit-gate checks for inspection finding lifecycle and reviewer SoD."""
     if not is_v3_store(base_st, mdoc):
         return
-    sim_ents = copy.deepcopy(base_st.get("entities") or {})
+    sim_ents = _lazy_copy(base_st.get("entities") or {})
 
     for ev in sealed_list:
         t = ev.get("type")

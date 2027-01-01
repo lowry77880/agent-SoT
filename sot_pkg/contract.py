@@ -137,8 +137,9 @@ def build_mcp_tools():
             "cli_usage": "python3 sot.py propose --type <t> --subject <id> --role <r> --rationale <why> [--data <json>] [--evidence <k:ref>] [--dry-run]",
             "inputSchema": {
                 "type": "object",
-                "required": ["type", "subject", "role", "rationale"],
+                "required": ["role"], "anyOf": [{"required": ["type", "subject", "rationale"]}, {"required": ["batch"]}],
                 "properties": {
+                    "batch": {"type": "array", "minItems": 1, "items": {"type": "object"}, "description": "Atomic ordered batch of proposal objects. Each item passes through the full propose gate; all events are written or none are. tx_id is the shared idempotency prefix."},
                     "type": {"type": "string", "enum": EVENT_TYPES},
                     "subject": {"type": "string", "minLength": 1},
                     "role": role_prop,

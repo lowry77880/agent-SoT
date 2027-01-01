@@ -399,7 +399,25 @@ def cmd_source(a):
 
 
 def register_source_subcommand(sp):
-    p = sp.add_parser("source", help="Read cited source document page via provenance (governed index over sources)")
+    p = sp.add_parser(
+        "source",
+        help="Read cited source document page via provenance (governed index over sources)",
+        description="Read a cited source document page via provenance, or register, compare, and classify controlled source documents.",
+        formatter_class=__import__("argparse").RawDescriptionHelpFormatter,
+        epilog="""legacy form:
+  sot.py source <entity-or-document> [--page N] [--doc DOC] [--corpus-dir DIR] [--json]
+      Read the pages cited by an entity, or read a document directly.
+
+controlled source subcommands:
+  sot.py source register <doc_id> --file FILE --rev REV [--title TITLE] [--evidence-id ID] [--dry-run]
+      Register a controlled source document revision and index its sections and clauses.
+  sot.py source diff <doc_id> --from REV --to REV [--record] [--dry-run]
+      Compare two registered revisions of a source document; --record saves the diff.
+  sot.py source disposition <doc_id> --rev REV --section SECTION --role ROLE --rationale TEXT
+      [--disposition DISPOSITION] [--dry-run]
+      Record a disposition for a section of a registered source revision.
+
+Run 'sot.py source <register|diff|disposition> --help' for subcommand-specific options.""")
     p.add_argument("target", help="Entity ID/alias (reads cited pages) or document name (e.g. P16, P16.pdf, P16.pdf#p29)")
     p.add_argument("--page", type=int, default=None, help="1-based page number to extract")
     p.add_argument("--doc", default=None, help="Specific document name when entity cites multiple documents")

@@ -15,7 +15,7 @@ from .source_diff_units import _NUM_UNIT_RE
 
 _TOC_DOTS_RE = re.compile(r"\.{4,}\s*[ivxlcdm\d]+\s*$", re.IGNORECASE)
 _PAGE_NUM_RE = re.compile(r"^\s*(?:[ivxlcdm]+|\d+)\s*$", re.IGNORECASE)
-_NUMBERED_HDR_RE = re.compile(r"^\s*(\d{1,2}(?:\.\d{1,2})*)\.?\s+([A-Z][^\n]{2,80})$")
+_NUMBERED_HDR_RE = re.compile(r"^\s*(\d{1,2}(?:\.\d{1,2})*)[.)]?\s+([(\[]?[A-Z0-9][^\n]{2,160})$")
 _TABLE_HDR_RE = re.compile(r"^\s*(Table\s+\d+[.\-:]?\s+[^\n]{3,100})$", re.IGNORECASE)
 _SENT_SPLIT_RE = re.compile(
     r"(?<=[.!?])(?<!\bin\.)(?<!\bvs\.)(?<!\bNo\.)(?<!\bFig\.)"
@@ -72,22 +72,51 @@ def _extract_toc_titles(text):
 
 def _is_heading_line(line, prev_blank, toc_titles):
     s = line.strip()
-    if not s or len(s) > 90 or _TOC_DOTS_RE.search(s) or _PAGE_NUM_RE.match(s):
+    if not s or len(s) > 170 or _TOC_DOTS_RE.search(s) or _PAGE_NUM_RE.match(s):
         return None
     if "|" in s and s.count("|") >= 2:
         return None
     m_tbl = _TABLE_HDR_RE.match(s)
-    if m_tbl:
+    if m_tbl and len(s) <= 90:
         return norm_ws(m_tbl.group(1)).rstrip(".")
     m_num = _NUMBERED_HDR_RE.match(s)
-    if m_num and not s.endswith((",", ".")) and len(s.split()) <= 12:
+    if m_num and len(s) <= 90 and not s.endswith((",", ".")) and len(s.split()) <= 12:
         return f"{m_num.group(1)} {norm_ws(m_num.group(2))}"
+
+    # Numbered headings with parenthetical limits, symbols, or longer questions.
+    extended = re.match(r"^(\d{1,2}(?:\.\d{1,2})*)([.)]?)\s+(.+)$", s)
+    if extended:
+        number, delimiter, title = extended.groups()
+        explicit = bool(delimiter) or "." in number
+        starts_title = title[0].isupper() or title[0] in "([<>≤≥" or (
+            title[0].isdigit() and len(title) > 1 and title[1].isupper()
+        )
+        symbolic = bool(re.search(r"[()\[\]{}<>≤≥=+*/%&?:±~°]", title))
+        ends_heading = not s.endswith((",", ";", ".", "-")) or bool(re.search(r"[)\]]\.$", s))
+        normative = bool(re.search(r"\b(?:shall|must|will)\b", title, re.IGNORECASE)) and s.endswith(".")
+        if (
+            explicit and starts_title and any(c.isalpha() for c in title) and len(title) >= 3
+            and (symbolic or title.isupper()) and ends_heading and not normative
+            and len(s.split()) <= 30 and not re.search(r"\t|\s{2,}", s)
+        ):
+            return f"{number} {norm_ws(title).rstrip('.')}"
+
     low = norm_ws(s).lower()
-    if low in toc_titles:
+    if low in toc_titles and len(s) <= 90:
         return norm_ws(s)
-    if prev_blank and len(s) >= 4 and s.isupper() and any(c.isalpha() for c in s) and len(s.split()) <= 8:
+    if prev_blank and len(s) <= 90 and len(s) >= 4 and s.isupper() and any(c.isalpha() for c in s) and len(s.split()) <= 8:
         return norm_ws(s)
-    if s.startswith("#"):
+    # PDF extraction often omits blank lines around uppercase headings.
+    if (
+        len(s) >= 3 and s.isupper() and sum(c.isalpha() for c in s) >= 3
+        and (s[0].isalpha() or s[0] in "([")
+        and len(s.split()) <= 16
+        and not s.endswith((".", ",", ";"))
+        and not re.search(r"\t|\s{2,}", s)
+        and not re.match(r"^(?:PAGE\s+\d+(?:\s+OF\s+\d+)?|\d+)$", s)
+    ):
+        return norm_ws(s)
+    if len(s) <= 90 and s.startswith("#"):
         return norm_ws(s.lstrip("#").strip())
     return None
 

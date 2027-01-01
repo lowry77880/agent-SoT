@@ -1,5 +1,5 @@
 """v3 Phase 4: External-system role registry (INV-04), project deliverable policy (INV-17), and Role (b) 3D CAD / plot-plan adapter."""
-import copy
+import copy; from .perf_cache import lazy_copy as _lazy_copy
 import json
 import os
 
@@ -183,7 +183,7 @@ def check_external_system_events(base_st, sealed_list, mdoc=None):
         raise SotError("; ".join(reg_errs))
 
     sim_reg = _manifest_external_systems(base_st, mdoc=mdoc)
-    sim_ents = copy.deepcopy(base_st.get("entities") or {})
+    sim_ents = _lazy_copy(base_st.get("entities") or {})
 
     for ev in sealed_list:
         t = ev.get("type")

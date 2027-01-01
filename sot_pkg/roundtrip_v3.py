@@ -1,5 +1,5 @@
 """v3 Phase 4: Temporary brownfield import_debt lifecycle and structured roundtrip diff scorer (§3.5)."""
-import copy
+import copy; from .perf_cache import lazy_copy as _lazy_copy
 import hashlib
 import json
 import os
@@ -54,7 +54,7 @@ def check_import_debt_events(base_st, sealed_list, mdoc=None):
     """Commit-gate checks for import_debt.opened and import_debt.reconciled."""
     if not is_v3_store(base_st, mdoc):
         return
-    sim_ents = copy.deepcopy(base_st.get("entities") or {})
+    sim_ents = _lazy_copy(base_st.get("entities") or {})
 
     for ev in sealed_list:
         t = ev.get("type")

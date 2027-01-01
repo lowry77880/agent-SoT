@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-sot"
+version = "3.3.1"
+description = "Zero-dependency, event-sourced physical engineering Source of Truth"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+sot = "sot_pkg.console:main"
+
+[tool.setuptools]
+packages = ["sot_pkg", "schemas"]
+py-modules = ["sot"]
+include-package-data = false
+
+[tool.setuptools.package-data]
+sot_pkg = ["legacy_rules.json"]
+schemas = ["*.json"]

@@ -4,6 +4,36 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [3.3.1] - 2026-12-31
+
+Patch release for packaging, CLI fixes, performance, and atomic batch writes. All 508 automated tests pass on stdlib-only Python.
+
+### Added
+- Atomic batch proposals: `propose --batch @file.jsonl` and the MCP `propose` tool's `batch` argument run every event through the full commit gate in order and write all events or none. `--tx-id` / `tx_id` is a shared prefix for idempotent retries; if omitted, a prefix is derived from the batch content.
+- Minimal `pyproject.toml` packaging for the stdlib-only `sot_pkg` package, bundled schemas, and the installed `sot` console command; `python3 sot.py` remains supported.
+
+### Changed
+- Writes, governed reads, and validation are faster: governed-read diagnostics are memoized per state and head hash, gate simulations copy nested data only when accessed, bind-calc and recompute reuse replay results keyed on the head hash, and materialization writes only changed derived files. The commit gate still runs its full checks, and commit-time hash-chain, quantity, and requirement checks remain limited to new events and touched subjects.
+- Added a performance regression test on a synthetic 1000-event store.
+
+### Performance
+
+Synthetic stores, CLI wall-clock seconds including process startup. "Before" is main at e0da5b3.
+
+| Command | 100 events before | 100 events after | 1000 events before | 1000 events after |
+|---|---:|---:|---:|---:|
+| `propose` | 0.208 | 0.168 | 0.618 | 0.285 |
+| `option-set create` | 0.165 | 0.133 | 0.589 | 0.225 |
+| `bind-calc` | 0.449 | 0.187 | 24.449 | 0.476 |
+| `recompute` | 0.502 | 0.218 | 24.801 | 0.541 |
+| `validate` | 0.308 | 0.173 | 12.045 | 0.348 |
+
+### Fixed
+- `source --help` documents `source register`, `source diff`, and `source disposition` alongside the legacy document-reading form.
+- `source register` recognizes PDF headings that are numbered and contain parentheses or symbols, as well as ALL-CAPS headings, without folding their clauses into the previous section.
+- `option-set create --options` accepts `@file`, using the same JSON argument loader as `propose --data` and `bind-calc --result`.
+- `recompute` uses each binding's pinned `read_mode` when no override is passed, through both the CLI and MCP.
+
 ## [3.3.0] - 2026-12-31
 
 Calculator Qualification & Shared Calculator Versions (`§3.13`, `INV-24`) release: shared calculator libraries with immutable published versions, independent human qualification, pointer-and-hash project adoption with rollback history, validity-envelope and code-hash enforcement, live withdrawal propagation, self-contained handover qualification evidence with offline replay, opt-in migration for pre-3.3 physical engineering stores, and full CLI/MCP parity. All 499 automated tests pass on stdlib-only Python.

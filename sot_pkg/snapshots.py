@@ -138,9 +138,10 @@ def clone_state_shallow(base_st):
         "default_input_set": base_st.get("default_input_set"),
         "default_input_set_event": base_st.get("default_input_set_event"),
     }
+    from .perf_cache import fast_copy
     for k, v in base_st.items():
         if k not in out:
-            out[k] = copy.deepcopy(v)
+            out[k] = fast_copy(v)
     return out
 
 
@@ -387,6 +388,10 @@ def cached_state():
       3. Cache miss with valid derived .state.snapshot.json -> O(1) or O(delta) snapshot load.
       4. Otherwise -> full replay from evt-0001.
     """
+    from .batch_propose import staged_state
+    staged = staged_state()
+    if staged is not None:
+        return staged
     with _CACHE_LOCK:
         if not os.path.isfile(_core.LOG):
             _STATE_CACHE["misses"] += 1

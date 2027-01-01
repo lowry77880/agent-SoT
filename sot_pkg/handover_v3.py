@@ -1,5 +1,5 @@
 """v3 Phase 3 contractual handover freeze, post-freeze change-order gate, and PCO tracking (stdlib only)."""
-import copy
+import copy; from .perf_cache import lazy_copy as _lazy_copy
 
 from .approvals_v3 import unsettled_approvals
 from .asset_lineage import incomplete_decommissioned_assets, missing_replacement_certs
@@ -135,7 +135,7 @@ def check_handover_and_co_events(base_st, sealed_list, mdoc=None):
     """Commit-gate checks for handover/decommissioning freeze readiness, post-freeze CO guard, and change_order events."""
     if not is_v3_store(base_st, mdoc):
         return
-    sim_ents = copy.deepcopy(base_st.get("entities") or {})
+    sim_ents = _lazy_copy(base_st.get("entities") or {})
     frozen_bls = active_frozen_baselines(base_st)
 
     for ev in sealed_list:
@@ -289,7 +289,7 @@ def check_handover_and_co_events(base_st, sealed_list, mdoc=None):
                 continue  # The spatial commit gate reports INV-20.unknown_entity.
             try:
                 from .spatial_v3 import apply_spatial_event
-                apply_spatial_event({"entities": sim_ents, "v3_spatial": copy.deepcopy(base_st.get("v3_spatial") or {})}, ev)
+                apply_spatial_event({"entities": sim_ents, "v3_spatial": _lazy_copy(base_st.get("v3_spatial") or {})}, ev)
             except SotError:
                 pass
 

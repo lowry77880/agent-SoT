@@ -1,5 +1,5 @@
 """Governed Reads (v3 §3.12, INV-23): THE single shared read-only resolver for CLI, MCP, context packs, bulk queries, calculators, spatial checks, and views."""
-import copy
+import copy; from .perf_cache import cached_diagnostic as _cached_diagnostic, diagnostic_scope as _diagnostic_scope
 
 from .core import SotError, load_events, replay, sha
 from .fact_once import is_fact_ref
@@ -127,7 +127,7 @@ def _collect_inline_causes(st, entity_id, field, ent, base_statuses, base_causes
 
     # 3. Provisional propagation (import_debt, missing_input, head-produced calc outputs)
     try:
-        prov = compute_provisional_status(st)
+        prov = _cached_diagnostic(compute_provisional_status, st)
         for root in (prov.get("roots") or []):
             targs = root.get("affected_targets") or []
             if ef_key in targs or entity_id in targs or root.get("root_entity") == entity_id and (root.get("root_field") in (None, field)):
@@ -144,7 +144,7 @@ def _collect_inline_causes(st, entity_id, field, ent, base_statuses, base_causes
     # 4. Suspect / stale bindings targeting this entity
     try:
         from .governance import compute_suspect_items
-        for s in (compute_suspect_items(st) or []):
+        for s in (_cached_diagnostic(compute_suspect_items, st) or []):
             if s.get("subject") == entity_id or s.get("entity_id") == entity_id or s.get("id") == entity_id:
                 statuses.add("suspect")
                 causes.append({"kind": "suspect", "id": s.get("id") or entity_id, "reason": s.get("reason") or "suspect item"})
@@ -427,6 +427,7 @@ def _finalize_resolved_raw(st, entity_id, field, ent, raw, mode, fact_ver, gov_s
     return _compact_field_result(res) if compact else res
 
 
+@_diagnostic_scope
 def resolve_entity_read(st, entity_id, read_mode=None, stage=None, operating_case=None, fields=None, compact=False):
     """Resolve an entire entity through the shared governed read resolver. Never writes."""
     mode = parse_read_mode(read_mode, st=st)
@@ -622,6 +623,7 @@ def get_issued_revision(st, view_id, revision=None):
     return None
 
 
+@_diagnostic_scope
 def resolve_store_state_for_mode(st, read_mode=None):
     """Return a read-only projected state whose entities['*']['data'] reflect read_mode via the shared resolver.
 

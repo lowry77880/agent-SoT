@@ -1,5 +1,5 @@
 """v3 Phase 3 lifecycle stages, concept ranges, option_set down-selection, and as-built deviations (stdlib only)."""
-import copy
+import copy; from .perf_cache import lazy_copy as _lazy_copy
 
 from .core import SotError
 from .stages import is_stage_envelope, stage_entry_value
@@ -233,7 +233,7 @@ def check_lifecycle_events(base_st, sealed_list, mdoc=None):
     if not is_v3_store(base_st, mdoc):
         return
     sim_stage = current_project_stage(base_st, mdoc)
-    sim_ents = copy.deepcopy(base_st.get("entities") or {})
+    sim_ents = _lazy_copy(base_st.get("entities") or {})
 
     for ev in sealed_list:
         t = ev.get("type")

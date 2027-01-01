@@ -10,6 +10,8 @@ import subprocess
 import sys
 
 from . import core
+from .cli_args import load_json_arg
+from .perf_cache import replay_cached
 from .error_types import annotate_result as _annotate_result
 from .core import (
     BUILTIN_RENDERERS,
@@ -132,6 +134,8 @@ def _parents_ok(parents, st=None):
             raise SotError(f"parent {p} not found in log")
 
 def cmd_propose(a):
+    if getattr(a, "batch", None) is not None:
+        from .batch_propose import run_batch; return run_batch(a, cmd_propose)
     check_role(a.role, "propose")
     st = cached_state()
     _existing_ent = st["entities"].get(a.subject) if a.type == "entity.revised" else None
@@ -146,11 +150,7 @@ def cmd_propose(a):
     def _load_json_obj(raw, flag_name):
         if not raw:
             return {}
-        txt = raw
-        if isinstance(txt, str) and txt.startswith("@"):
-            with open(txt[1:], encoding="utf-8") as _f:
-                txt = _f.read()
-        obj = json.loads(txt) if isinstance(txt, str) else txt
+        obj = load_json_arg(raw)
         if not isinstance(obj, dict):
             raise SotError(f"{flag_name} must be a JSON object")
         return obj
@@ -302,7 +302,7 @@ def cmd_propose(a):
 
 def cmd_bind_calc(a):
     check_role(a.role, "bind-calc")
-    from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(replay(load_events()), read_mode=getattr(a, "read_mode", None)); snap = resolve(st, a.input_set)
+    from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(replay_cached(load_events()), read_mode=getattr(a, "read_mode", None)); snap = resolve(st, a.input_set)
     record_run = bool(getattr(a, "record_run", False))
     tool_path = getattr(a, "tool_path", None)
     if not tool_path:
@@ -327,11 +327,7 @@ def cmd_bind_calc(a):
         selectors = st["bindings"][a.id]["inputs"]
     else:
         raise SotError("[INV-24.missing_input_selectors] bind-calc requires explicit --input selector(s); implicit wildcard '*' is forbidden")
-    raw_res = a.result
-    if raw_res and raw_res.startswith("@"):
-        with open(raw_res[1:], encoding="utf-8") as _f:
-            raw_res = _f.read()
-    result = json.loads(raw_res) if raw_res else None
+    result = load_json_arg(a.result) if a.result else None
     if record_run:
         if a.id not in st["bindings"]:
             raise SotError(f"unknown binding {a.id}")
@@ -363,7 +359,7 @@ def cmd_bind_calc(a):
     eng_obj = {"name": a.tool, "version": a.tool_version, **({"code_sha256": _csha} if _csha else {})}
     if tool_path:
         eng_obj["path"] = tool_path
-    def _jarg(v): return None if not v else (v if isinstance(v, dict) else json.loads(open(v[1:], encoding="utf-8").read() if v.startswith("@") else v))
+    def _jarg(v): return load_json_arg(v) if v else None
     in_contracts, out_contract = _jarg(getattr(a, "input_contracts", None)), _jarg(getattr(a, "output_contract", None))
     _rm = getattr(a, "read_mode", None); _ci = _jarg(getattr(a, "calc_inputs", None)); payload = {**({"read_mode": _rm, "provisional": _rm == "head"} if _rm else {}), **({"calculator_id": _cid, "calculator_version": _cver} if _cid else {}), **({"code_sha256": _csha} if _csha else {}), **({"calc_inputs": _ci} if _ci is not None else {}), "purpose": a.purpose or "", "engine": eng_obj,
                "inputs": selectors, "expects": a.expects if a.expects is not None else (st["bindings"][a.id].get("expects", []) if record_run and a.id in st["bindings"] else []), "input_set_hash": snap["input_set_hash"],
@@ -504,7 +500,7 @@ def cmd_recompute(a):
     base_events = load_events()
     expected_head = getattr(a, "expected_head", None)
     check_expected_head(base_events, expected_head)
-    from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(replay(base_events), read_mode=getattr(a, "read_mode", None)); input_set = default_input_set(st) if a.input_set == "default" else a.input_set
+    from .governed_reads import resolve_store_state_for_mode; st = resolve_store_state_for_mode(replay_cached(base_events), read_mode=getattr(a, "read_mode", None)); input_set = default_input_set(st) if a.input_set == "default" else a.input_set
     if input_set not in st["input_sets"]:
         raise SotError(f"unknown input set {input_set}")
     snap = resolve(st, input_set)
@@ -522,7 +518,7 @@ def cmd_recompute(a):
     max_workers = jobs if (jobs is not None and jobs > 0) else None
     actions = []
     pending_events = []
-    cand_events = list(base_events)
+    cand_events = list(base_events); from .recompute_modes import RecomputeModes; modes = RecomputeModes(st, snap, input_set, getattr(a, "read_mode", None), _run_level_parallel)
 
     for lvl in levels:
         runnable = []
@@ -537,7 +533,7 @@ def cmd_recompute(a):
             if not script_abs.startswith(calcs_dir + os.sep) or not os.path.isfile(script_abs):
                 actions.append({"binding": b["id"], "action": "skipped", "reason": f"script_not_in_calcs:{epath}"})
                 continue
-            bs = binding_state(st, b)
+            bs = binding_state(modes.view(b)[0], b)
             if not a.force and bs["freshness"] == "fresh":
                 actions.append({"binding": b["id"], "action": "skipped", "reason": "already_fresh"})
                 continue
@@ -546,7 +542,7 @@ def cmd_recompute(a):
             continue
         if leases_enforced:
             enforce_leases([b["id"] for b in runnable], rc_actor)
-        outcomes = _run_level_parallel(st, snap, runnable, max_workers=max_workers)
+        outcomes = modes.run(runnable, max_workers=max_workers)
         for b, (result, eng_info, err) in zip(runnable, outcomes):
             if err:
                 raise SotError(err)
@@ -555,8 +551,8 @@ def cmd_recompute(a):
                 "engine": eng_info,
                 "inputs": b["inputs"],
                 "expects": b.get("expects", []),
-                "input_set_hash": snap["input_set_hash"],
-                "input_hash": sha(__import__("sot_pkg.calcs_dag", fromlist=["checked_select_inputs"]).checked_select_inputs(snap, b["inputs"], st=st, exclude_binding_id=b["id"])),
+                "input_set_hash": modes.hashes(b)[0],
+                "input_hash": modes.hashes(b)[1],
                 "run_state": "complete",
                 "result": result,
             }
@@ -582,7 +578,7 @@ def cmd_recompute(a):
                 "event_id": sealed_mem["event_id"],
                 "engine": f"{eng_info['name']}@{eng_info['version']}",
             })
-        st = replay(cand_events)
+        st = replay_cached(cand_events); modes.refresh(st)
 
     if pending_events:
         sealed_batch = append_events_batch(pending_events, dry_run=a.dry_run, expected_head=expected_head)
@@ -594,7 +590,7 @@ def cmd_recompute(a):
     out = {"input_set": input_set, "dry_run": a.dry_run, "actions": actions, "lease_diagnostics": lease_diag}
     if pending_events:
         from .governance import post_recompute_calc_diagnostics
-        cv, cs = post_recompute_calc_diagnostics(st if a.dry_run else replay(load_events()), {act["binding"] for act in actions if act["action"] in ("dry_run", "recorded")})
+        cv, cs = post_recompute_calc_diagnostics(st if a.dry_run else replay_cached(load_events()), {act["binding"] for act in actions if act["action"] in ("dry_run", "recorded")})
         if cv: out["requirement_violations"] = cv
         if cs: out["suspect_items"] = cs
     print(json.dumps(out, indent=2, ensure_ascii=False))

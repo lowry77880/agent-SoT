@@ -1,5 +1,5 @@
 """Governed Reads (v3 §3.12, INV-23): replay state, commit-gate validation, and opt-in migration."""
-import copy
+import copy; from .perf_cache import lazy_copy as _lazy_copy
 
 from .core import SotError, load_events, replay, sha
 from .v3_registry import is_v3_store
@@ -569,7 +569,7 @@ def validate_governed_reads_events(base_st, events):
     errors = []
     if not any(ev.get("type") in GOVERNED_READ_EVENT_TYPES for ev in events):
         return errors
-    sim = copy.deepcopy(base_st)
+    sim = _lazy_copy(base_st)
     for ev in events:
         t = ev.get("type")
         if t not in GOVERNED_READ_EVENT_TYPES:

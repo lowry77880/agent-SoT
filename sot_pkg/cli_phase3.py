@@ -44,12 +44,15 @@ def _out(obj):
     print(json.dumps(obj, indent=2, ensure_ascii=False))
 
 
-def _parse_json_arg(raw, label):
+def _parse_json_arg(raw, label, allow_file=False):
     if raw is None:
         return None
     if isinstance(raw, (dict, list)):
         return raw
     try:
+        if allow_file:
+            from .cli_args import load_json_arg
+            return load_json_arg(raw)
         return json.loads(raw)
     except json.JSONDecodeError as exc:
         raise SotError(f"invalid JSON for {label}: {exc}")
@@ -152,7 +155,7 @@ def cmd_stage_status(a):
 
 
 def cmd_option_set_create(a):
-    opts = _parse_json_arg(a.options, "--options")
+    opts = _parse_json_arg(a.options, "--options", allow_file=True)
     if not isinstance(opts, list) or not opts:
         raise SotError("--options must be a non-empty JSON array of strings or {id, name?, ...} objects")
     payload = {
@@ -359,7 +362,7 @@ def _configure_subparser(ap, key):
     if key == ("option-set", "create"):
         ap.add_argument("option_set_id")
         ap.add_argument("--title")
-        ap.add_argument("--options", required=True, help="JSON array of option IDs or objects [{id, name?, description?, ...}] (key must be 'id')")
+        ap.add_argument("--options", required=True, help="JSON array or @file of option IDs or objects [{id, name?, description?, ...}] (key must be 'id')")
         _add_write_args(ap)
         return cmd_option_set_create
     if key == ("option-set", "down-select"):

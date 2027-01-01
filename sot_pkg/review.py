@@ -6,7 +6,7 @@ Implements the physical engineering deliverable review lifecycle:
 All transitions are append-only events enforced through the single mandatory
 commit gate (commit_gate.prepare_and_gate_events -> run_v2_precommit_checks).
 """
-import copy
+import copy; from .perf_cache import lazy_copy as _lazy_copy
 
 from .core import SotError, sha
 from .gov_principals import get_principal_context, log_bypass_attempt
@@ -516,7 +516,7 @@ def check_review_events(base_st, sealed_list, mdoc=None):
         return
 
     from .core import apply_event
-    work_st = copy.deepcopy(base_st)
+    work_st = _lazy_copy(base_st)
 
     for ev in sealed_list:
         t = ev.get("type")

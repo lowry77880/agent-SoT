@@ -1,5 +1,5 @@
 """v3 Fact-once store: $fact_ref resolution, duplicate-fact check (INV-02), audit, and gated merge (stdlib only)."""
-import copy
+import copy; from .perf_cache import lazy_copy as _lazy_copy
 import json
 
 from .core import SotError
@@ -183,7 +183,7 @@ def check_duplicate_fact_events(base_st, events, mdoc=None):
     if pol == "off":
         return []
     reg_classes = registered_property_classes(base_st, mdoc)
-    ents = copy.deepcopy(base_st.get("entities") or {})
+    ents = _lazy_copy(base_st.get("entities") or {})
     violations = []
 
     for ev in events:
@@ -204,7 +204,7 @@ def check_duplicate_fact_events(base_st, events, mdoc=None):
             cand = {"id": sid, "kind": p.get("kind", "entity"), "data": copy.deepcopy(pdata), "refs": list(p.get("refs") or [])}
 
         # Validate any $fact_ref values written in this event
-        tmp_st = {"entities": {**ents, sid: cand}}
+        tmp_st = {"entities": {**dict(ents.items()), sid: cand}}
         for fk, fv in pdata.items():
             for _stg, _oc, val, is_ref in _iter_field_entries(cand, fk, fv):
                 if is_ref:

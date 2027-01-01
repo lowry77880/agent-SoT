@@ -1,5 +1,5 @@
 """Phase 5 Slice 1: Spatial commit-gate validators, replay fold, and feature-scoped versioning (stdlib only)."""
-import copy
+import copy; from .perf_cache import lazy_copy as _lazy_copy
 import hashlib
 import json
 
@@ -318,7 +318,7 @@ def check_spatial_events(base_st, sealed_list, mdoc=None):
     """Commit-gate enforcement of Phase 5 spatial invariants across ALL write paths."""
     if not is_v3_store(base_st, mdoc):
         return
-    sim = copy.deepcopy(base_st)
+    sim = _lazy_copy(base_st)
     sim.setdefault("entities", {})
     for ev in sealed_list:
         t = ev.get("type")
