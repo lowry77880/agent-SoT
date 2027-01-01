@@ -155,6 +155,8 @@ def cmd_propose(a):
             raise SotError(f"{flag_name} must be a JSON object")
         return obj
     payload = _load_json_obj(raw_payload, "--payload") if raw_payload else _load_json_obj(raw_data, "--data")
+    from .signoff_registry import enforce_protected_payload_keys
+    enforce_protected_payload_keys(st, {"type": a.type, "payload": payload})
     from_data_flag = False if raw_payload else bool(raw_data)
     if a.type == "status.changed":
         if _find_any(st, a.subject) is None: raise SotError(f"unknown subject {a.subject}")

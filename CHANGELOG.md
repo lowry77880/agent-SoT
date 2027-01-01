@@ -14,6 +14,12 @@ Multi-Case Operating Envelopes (`INV-25`), cross-input-set calculation selectors
 - **Store-Level Test Mode (`INV-26`, FR-22) & External Release Path:** Irreversible `store.test_mode_declared` (token-bound human admin or `init --v3 --test-mode`) allowing agent sign-offs stamped with `principal_type: "agent"` and `test_mode: true` while preserving separation of duties, visible `TEST MODE` watermarks/flags on views, stamps, baselines, and `validate` (handover freezes marked `test_only: true`), and human-only `view export --external` / MCP `view_export_external` logging `view.exported_external` with clean body and audit manifest.
 - **CLI Help Polish:** `calc-qual publish --help` documents JSON or `@file` inputs for `--validity-envelope`, `--reference-cases`, and `--known-limits`; `calc-qual register --help` documents the required `calculator:` prefix.
 
+## [3.3.4] - 2027-01-01
+
+### Security
+- **Commit-gate sign-off registry runs unconditionally before `governed_store_only` checks (`sot_pkg/authority.py`):** Fixed a bypass where `governed_store_only` authority rules (such as `waiver.granted` and `waiver.closed`) returned early in ordinary (non-governed) v3 stores before invoking `enforce_signoff_authorization`. All `signoff` and `human_only` event types now enforce token-bound human sign-off in every v3 store across CLI, MCP, and batch paths.
+- **Raw caller payload scan for protected keys before per-event normalization (`sot_pkg/cli_write.py`):** `cmd_propose` now runs `enforce_protected_payload_keys` on the raw caller `--payload` / `--data` object before `entity.revised` or `status.changed` strips non-whitelisted top-level keys, preventing `test_mode: false` or `governance_enabled` from being silently dropped instead of rejected with `INV-26.test_mode_irreversible`.
+
 ## [3.3.3] - 2027-01-01
 
 ### Security
