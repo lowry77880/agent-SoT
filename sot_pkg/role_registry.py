@@ -136,3 +136,12 @@ def validate_event_role(role, base_st=None, mdoc=None):
             f"[GATE.unknown_role] unknown role '{r}'. Known roles: {', '.join(public_known)}"
         )
     return r
+
+
+STRICT_HUMAN_GATE_EVENTS = frozenset({
+    "approval.recorded",
+    "vv.recorded",
+    "review.approved",
+    "review.issued",
+    "review.assumption_dispositioned",
+})

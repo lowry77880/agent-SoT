@@ -14,6 +14,12 @@ Multi-Case Operating Envelopes (`INV-25`), cross-input-set calculation selectors
 - **Store-Level Test Mode (`INV-26`, FR-22) & External Release Path:** Irreversible `store.test_mode_declared` (token-bound human admin or `init --v3 --test-mode`) allowing agent sign-offs stamped with `principal_type: "agent"` and `test_mode: true` while preserving separation of duties, visible `TEST MODE` watermarks/flags on views, stamps, baselines, and `validate` (handover freezes marked `test_only: true`), and human-only `view export --external` / MCP `view_export_external` logging `view.exported_external` with clean body and audit manifest.
 - **CLI Help Polish:** `calc-qual publish --help` documents JSON or `@file` inputs for `--validity-envelope`, `--reference-cases`, and `--known-limits`; `calc-qual register --help` documents the required `calculator:` prefix.
 
+## [3.3.2] - 2027-01-01
+
+### Security
+- Enforced token-bound human principal (`FR-22.human_principal_required`) and canonical role authorization (`FR-22.authority_role_denied`, sourced from `role_registry.py`) on `approval.recorded`, `vv.recorded`, and `review.{approved,issued,assumption_dispositioned}` for governed and v3 stores. Previously, an agent with role `contributor` could call `approve` on non-tier-tagged entities or calculation bindings.
+- Registered `qualifier` and `approver` permissions in the single role permissions table so qualified human verifiers can record `vv.recorded`.
+
 ## [3.3.1] - 2026-12-31
 
 Patch release for packaging, CLI fixes, performance, and atomic batch writes. All 509 automated tests pass on stdlib-only Python.
