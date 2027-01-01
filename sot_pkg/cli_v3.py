@@ -17,6 +17,7 @@ from .cli_phase3 import PHASE3_VERB_SUBS, build_phase3_subparser, register_phase
 from .cli_phase4 import PHASE4_VERB_SUBS, build_phase4_subparser, register_phase4_subparsers
 from .cli_phase5 import PHASE5_VERB_SUBS, build_phase5_subparser, register_phase5_subparsers
 from .cli_governed_reads import GOVERNED_READS_VERB_SUBS, build_governed_reads_subparser, register_governed_reads_subparsers
+from .cli_calc_qual import CALC_QUAL_VERB_SUBS, build_calc_qual_subparser, register_calc_qual_subparsers
 from .pid_render import render_instrument_index, render_line_list
 from .views_v3 import (
     resolve_view_state,
@@ -434,6 +435,7 @@ def register_v3_subparsers(sp):
     register_phase4_subparsers(sp)
     register_phase5_subparsers(sp)
     register_governed_reads_subparsers(sp)
+    register_calc_qual_subparsers(sp)
 
 
 def _strip_global_opts(argv):

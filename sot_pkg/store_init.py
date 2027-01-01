@@ -297,6 +297,21 @@ def init_store(
                 "migration_debt": [],
             },
         })
+        genesis_events.append({
+            "type": "calculator_qualification.migrated",
+            "subject": proj_id,
+            "actor": act,
+            "role": role if role in ("admin", "approver", "system") else "system",
+            "rationale": f"Enable calculator qualification by default on new v3 store '{raw_name}'.",
+            "evidence": [{"kind": "note", "ref": "sot.py init --v3"}],
+            "status": "Preliminary",
+            "payload": {
+                "mode": "init",
+                "schema_version": "3.3",
+                "legacy_unregistered_bindings": [],
+                "inferred_count": 0,
+            },
+        })
 
     orig_root = core.ROOT
     try:

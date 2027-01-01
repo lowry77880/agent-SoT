@@ -1,0 +1,521 @@
+"""Commit-gate validation and deterministic replay for Calculator Qualification (§3.13, INV-24)."""
+import copy
+
+from .calc_qual import (
+    CALC_QUAL_EVENT_TYPES,
+    binding_calc_qual_state,
+    capture_handover_qualification_evidence,
+    check_validity_envelope,
+    ensure_cq_state,
+    is_calc_qual_active,
+    qualifier_roles,
+    resolve_calculator_version,
+    resolve_library_store,
+)
+from .core import SotError
+from .lifecycle_v3 import bump_entity_version, make_initial_entity
+
+
+def _has_frozen_handover(st):
+    from .handover_v3 import active_frozen_baselines
+    if active_frozen_baselines(st):
+        return True
+    for b in (st.get("baselines") or {}).values():
+        if isinstance(b, dict) and b.get("freeze_kind") in ("handover_freeze", "contract_freeze"):
+            return True
+    return False
+
+
+def _co_is_approved(st, co_id):
+    if not co_id:
+        return False
+    co = (st.get("entities") or {}).get(co_id)
+    if not isinstance(co, dict) or co.get("kind") != "change_order":
+        return False
+    st_val = str((co.get("data") or {}).get("co_status") or co.get("status") or "").lower()
+    return st_val in ("approved", "verified")
+
+
+def _extract_calc_ref_from_binding_payload(p, existing_b=None):
+    cid = p.get("calculator_id")
+    cver = p.get("calculator_version")
+    csha = p.get("code_sha256")
+    eng = p.get("engine") if isinstance(p.get("engine"), dict) else {}
+    if not cid and isinstance(eng.get("name"), str) and eng["name"].startswith("calculator:"):
+        cid = eng["name"]
+    if not cver and cid:
+        cver = eng.get("version")
+    if isinstance(existing_b, dict):
+        cid = cid or existing_b.get("calculator_id")
+        cver = cver or existing_b.get("calculator_version")
+        csha = csha or existing_b.get("code_sha256")
+    return cid, cver, csha
+
+
+def _check_binding_verifiable(st, b, label):
+    """Gate rule: a calc result can be verified/approved only if version is qualified, not withdrawn, and in-envelope."""
+    cqs = binding_calc_qual_state(st, b)
+    if not cqs:
+        return
+    if cqs.get("withdrawn"):
+        raise SotError(
+            f"[INV-24.version_withdrawn] cannot verify/approve {label}: "
+            f"calculator {cqs['calculator_id']}@{cqs['calculator_version']} has been withdrawn"
+        )
+    if cqs.get("qualification_status") not in ("qualified", "deprecated"):
+        raise SotError(
+            f"[INV-24.unqualified_calculator] cannot verify/approve {label}: "
+            f"calculator {cqs['calculator_id']}@{cqs['calculator_version']} has status '{cqs['qualification_status']}' (must be qualified)"
+        )
+    if not cqs.get("in_envelope", True):
+        viols = "; ".join(v.get("reason", str(v)) for v in (cqs.get("envelope_violations") or []))
+        raise SotError(
+            f"[INV-24.outside_validity_envelope] cannot verify/approve {label}: "
+            f"inputs outside validity envelope ({viols})"
+        )
+
+
+def _find_referenced_bindings(st, ev):
+    """Find calc bindings referenced by a vv.recorded, approval.recorded, or fact.accepted event."""
+    sid = ev.get("subject")
+    p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+    bindings = st.get("bindings") or {}
+    out = []
+    if sid in bindings:
+        out.append((sid, bindings[sid]))
+    for key in ("binding_id", "calc_binding", "calc_id"):
+        bid = p.get(key)
+        if bid and bid in bindings and bid != sid:
+            out.append((bid, bindings[bid]))
+    for ref in (ev.get("evidence") or []):
+        rstr = ref.get("ref") if isinstance(ref, dict) else str(ref)
+        if rstr in bindings and all(x[0] != rstr for x in out):
+            out.append((rstr, bindings[rstr]))
+    return out
+
+
+def validate_calc_qual_events(base_st, sealed_list):
+    """Validate calculator qualification events and result-verification gates before commit."""
+    sim_st = copy.deepcopy(base_st)
+    for ev in sealed_list:
+        t = ev.get("type")
+        sid = ev.get("subject")
+        p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+        role = str(ev.get("role") or "")
+        actor = str(ev.get("actor") or "")
+
+        if t == "calculator_qualification.migrated":
+            qroles = set(qualifier_roles(sim_st)) | {"admin", "approver", "system"}
+            if role not in qroles:
+                raise SotError(
+                    f"[INV-24.migration_requires_authority] calculator_qualification.migrated requires role in {sorted(qroles)}, got '{role}'"
+                )
+            apply_calc_qual_event(sim_st, ev)
+            continue
+
+        if t in CALC_QUAL_EVENT_TYPES and not is_calc_qual_active(sim_st):
+            raise SotError(
+                f"[INV-24.not_migrated] '{t}' requires calculator qualification to be enabled "
+                f"(run 'calc-qual migrate --apply' on legacy stores)"
+            )
+
+        cq = ensure_cq_state(sim_st)
+
+        if t == "calculator.registered":
+            if not str(sid).startswith("calculator:"):
+                raise SotError(f"[INV-24.invalid_calculator_id] calculator subject '{sid}' must start with 'calculator:'")
+
+        elif t == "calculator.version_published":
+            c = cq["calculators"].get(sid)
+            if not isinstance(c, dict):
+                raise SotError(f"[INV-24.unknown_calculator] calculator '{sid}' must be registered before publishing versions")
+            ver = str(p.get("version") or "").strip()
+            sha = str(p.get("code_sha256") or "").strip()
+            if not ver or not sha:
+                raise SotError("[INV-24.missing_version_metadata] version and code_sha256 are required")
+            if ver in (c.get("versions") or {}):
+                raise SotError(
+                    f"[INV-24.version_immutable] calculator '{sid}' version '{ver}' already exists and is immutable"
+                )
+            if not str(p.get("method_basis") or "").strip():
+                raise SotError("[INV-24.missing_version_metadata] method_basis is required")
+            if not isinstance(p.get("validity_envelope"), dict):
+                raise SotError("[INV-24.missing_version_metadata] validity_envelope dict is required")
+            if not isinstance(p.get("reference_cases"), list) or not p["reference_cases"]:
+                raise SotError("[INV-24.missing_version_metadata] at least one reference_case is required")
+
+        elif t == "calculator.submitted_for_review":
+            c = cq["calculators"].get(sid) or {}
+            ver = str(p.get("version") or "").strip()
+            vrec = (c.get("versions") or {}).get(ver)
+            if not isinstance(vrec, dict):
+                raise SotError(f"[INV-24.unknown_version] unknown calculator version '{sid}@{ver}'")
+            if vrec.get("status") != "draft":
+                raise SotError(
+                    f"[INV-24.invalid_lifecycle_transition] cannot submit '{sid}@{ver}' for review from status '{vrec.get('status')}'"
+                )
+
+        elif t == "calculator.qualified":
+            qroles = qualifier_roles(sim_st)
+            if role not in qroles:
+                raise SotError(
+                    f"[INV-24.qualifier_authority_required] calculator.qualified requires role in {qroles}, got '{role}'"
+                )
+            c = cq["calculators"].get(sid) or {}
+            ver = str(p.get("version") or "").strip()
+            vrec = (c.get("versions") or {}).get(ver)
+            if not isinstance(vrec, dict):
+                raise SotError(f"[INV-24.unknown_version] unknown calculator version '{sid}@{ver}'")
+            if vrec.get("status") not in ("draft", "under_review"):
+                raise SotError(
+                    f"[INV-24.invalid_lifecycle_transition] cannot qualify '{sid}@{ver}' from status '{vrec.get('status')}'"
+                )
+            if vrec.get("author") and actor and str(vrec["author"]).strip() == actor.strip():
+                raise SotError(
+                    f"[INV-24.self_qualification_forbidden] author '{actor}' cannot qualify their own calculator version '{sid}@{ver}'"
+                )
+            rcases = vrec.get("reference_cases") or []
+            if not rcases or any(not bool(rc.get("passed")) for rc in rcases):
+                raise SotError(
+                    f"[INV-24.reference_cases_not_passed] all reference_cases must pass before qualifying '{sid}@{ver}'"
+                )
+
+        elif t == "calculator.deprecated":
+            qroles = qualifier_roles(sim_st)
+            if role not in qroles:
+                raise SotError(
+                    f"[INV-24.qualifier_authority_required] calculator.deprecated requires role in {qroles}, got '{role}'"
+                )
+            c = cq["calculators"].get(sid) or {}
+            ver = str(p.get("version") or "").strip()
+            vrec = (c.get("versions") or {}).get(ver)
+            if not isinstance(vrec, dict):
+                raise SotError(f"[INV-24.unknown_version] unknown calculator version '{sid}@{ver}'")
+            if vrec.get("status") != "qualified":
+                raise SotError(
+                    f"[INV-24.invalid_lifecycle_transition] can only deprecate a qualified version (got '{vrec.get('status')}')"
+                )
+
+        elif t == "calculator.withdrawn":
+            qroles = qualifier_roles(sim_st)
+            if role not in qroles:
+                raise SotError(
+                    f"[INV-24.qualifier_authority_required] calculator.withdrawn requires role in {qroles}, got '{role}'"
+                )
+            if not str(p.get("reason") or "").strip():
+                raise SotError("[INV-24.withdrawal_reason_required] withdrawing a calculator version requires a reason")
+            c = cq["calculators"].get(sid) or {}
+            ver = str(p.get("version") or "").strip()
+            vrec = (c.get("versions") or {}).get(ver)
+            if not isinstance(vrec, dict):
+                raise SotError(f"[INV-24.unknown_version] unknown calculator version '{sid}@{ver}'")
+            if vrec.get("status") == "withdrawn":
+                raise SotError(f"[INV-24.invalid_lifecycle_transition] '{sid}@{ver}' is already withdrawn")
+
+        elif t == "calculator.adopted":
+            if "code" in p or "source_code" in p or "implementation" in p:
+                raise SotError(
+                    "[INV-24.adoption_must_be_pointer_only] project adoption must be a pointer+hash, never a copy of calculator code"
+                )
+            if _has_frozen_handover(sim_st):
+                co_ref = p.get("change_order_ref") or p.get("change_order")
+                if not _co_is_approved(sim_st, co_ref):
+                    raise SotError(
+                        "[INV-24.change_order_required_after_handover] adopting a calculator version after handover freeze requires an approved change_order"
+                    )
+            lib = resolve_library_store(p.get("library_path"), p.get("library_store_id"))
+            lib_v = resolve_calculator_version(lib["state"], sid, str(p.get("version") or ""))
+            if not isinstance(lib_v, dict):
+                raise SotError(
+                    f"[INV-24.unknown_version] library '{lib['store_id']}' has no version '{p.get('version')}' for '{sid}'"
+                )
+            if lib_v.get("status") != "qualified":
+                raise SotError(
+                    f"[INV-24.cannot_adopt_unqualified] cannot adopt '{sid}@{p.get('version')}' with library status '{lib_v.get('status')}' (must be qualified)"
+                )
+            req_sha = str(p.get("code_sha256") or "").strip()
+            if req_sha and req_sha != str(lib_v.get("code_sha256") or ""):
+                raise SotError(
+                    f"[INV-24.code_hash_mismatch] adoption code_sha256 '{req_sha}' does not match library hash '{lib_v.get('code_sha256')}'"
+                )
+
+        elif t == "calculator.adoption_declined":
+            if not str(p.get("reason") or "").strip():
+                raise SotError("[INV-24.decline_reason_required] declining a calculator version requires a non-empty reason")
+
+        elif t in ("calc.bound", "calc.run_recorded"):
+            existing_b = (sim_st.get("bindings") or {}).get(sid)
+            cid, cver, csha = _extract_calc_ref_from_binding_payload(p, existing_b=existing_b)
+            if cid and is_calc_qual_active(sim_st):
+                vrec = resolve_calculator_version(sim_st, cid, cver)
+                if isinstance(vrec, dict):
+                    exp_sha = str(vrec.get("code_sha256") or "")
+                    if csha and exp_sha and str(csha) != exp_sha:
+                        raise SotError(
+                            f"[INV-24.code_hash_mismatch] runtime code_sha256 '{csha}' does not match registered/adopted hash '{exp_sha}' for '{cid}@{cver}'"
+                        )
+                    if str(ev.get("status") or "") == "Verified":
+                        env_chk = check_validity_envelope(vrec.get("validity_envelope"), p.get("calc_inputs"), st=sim_st)
+                        tmp_b = dict(existing_b or {}, calculator_id=cid, calculator_version=cver, qualification_status_at_run=vrec.get("status"), envelope_check=env_chk)
+                        _check_binding_verifiable(sim_st, tmp_b, sid)
+
+        elif t in ("vv.recorded", "approval.recorded", "fact.accepted"):
+            if is_calc_qual_active(sim_st):
+                is_approving = (
+                    t == "vv.recorded"
+                    or t == "fact.accepted"
+                    or (t == "approval.recorded" and str(p.get("decision") or "").lower() == "approved")
+                )
+                if is_approving:
+                    for bid, b in _find_referenced_bindings(sim_st, ev):
+                        _check_binding_verifiable(sim_st, b, f"{t} referencing {bid}")
+
+        if t in CALC_QUAL_EVENT_TYPES or t in ("calc.bound", "calc.run_recorded"):
+            apply_calc_qual_event(sim_st, ev)
+
+
+def apply_calc_qual_event(st, ev):
+    """Apply calculator qualification events and binding/handover annotations during deterministic replay."""
+    t = ev.get("type")
+    sid = ev.get("subject")
+    p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+
+    if t == "baseline.created" and p.get("freeze_kind") == "handover_freeze" and is_calc_qual_active(st):
+        bs = (st.get("baselines") or {}).get(sid)
+        if isinstance(bs, dict):
+            bs["qualification_evidence"] = capture_handover_qualification_evidence(st)
+        return False
+
+    if t in ("calc.bound", "calc.run_recorded"):
+        b = (st.get("bindings") or {}).get(sid)
+        if isinstance(b, dict):
+            cid, cver, csha = _extract_calc_ref_from_binding_payload(p, existing_b=b)
+            if cid:
+                b["calculator_id"] = cid
+                b["calculator_version"] = cver
+                vrec = resolve_calculator_version(st, cid, cver)
+                b["code_sha256"] = csha or (vrec or {}).get("code_sha256")
+                qstatus = (vrec or {}).get("status") or "unqualified"
+                b["qualification_status_at_run"] = qstatus
+                calc_inputs = p.get("calc_inputs") if isinstance(p.get("calc_inputs"), dict) else b.get("calc_inputs")
+                if isinstance(calc_inputs, dict):
+                    b["calc_inputs"] = copy.deepcopy(calc_inputs)
+                env = (vrec or {}).get("validity_envelope") if isinstance(vrec, dict) else None
+                env_chk = check_validity_envelope(env, calc_inputs, st=st)
+                b["envelope_check"] = env_chk
+                reasons = []
+                if qstatus not in ("qualified", "deprecated"):
+                    reasons.append("unqualified_calculator")
+                if not env_chk.get("in_envelope", True):
+                    reasons.append("outside_envelope")
+                b["provisional"] = bool(b.get("provisional")) or bool(reasons)
+                b["provisional_reasons"] = reasons
+                if qstatus == "withdrawn":
+                    b["calculator_withdrawn"] = True
+                    b["suspect"] = True
+                    b["suspect_reason"] = f"calculator {cid}@{cver} withdrawn"
+                else:
+                    b["stale_on_adoption"] = False
+        return False
+
+    if t not in CALC_QUAL_EVENT_TYPES:
+        return False
+
+    cq = ensure_cq_state(st)
+    ents = st.setdefault("entities", {})
+
+    if t == "calculator_qualification.migrated":
+        cq["enabled"] = True
+        cq["migrated_event_id"] = ev.get("event_id")
+        cq["migration_debt"] = copy.deepcopy(p.get("migration_debt") or [])
+        return True
+
+    if t == "calculator.registered":
+        rec = {
+            "id": sid,
+            "title": p.get("title") or sid,
+            "description": p.get("description") or "",
+            "owner_discipline": p.get("discipline") or "process",
+            "versions": {},
+            "registered_event_id": ev.get("event_id"),
+            "registered_by": ev.get("actor"),
+        }
+        cq["calculators"][sid] = rec
+        ents[sid] = make_initial_entity(sid, "calculator", rec["title"], ev.get("status", "Preliminary"), copy.deepcopy(rec), ev)
+        return True
+
+    if t == "calculator.version_published":
+        ver = str(p["version"])
+        vrec = {
+            "version": ver,
+            "code_sha256": str(p["code_sha256"]),
+            "method_basis": str(p.get("method_basis") or ""),
+            "validity_envelope": copy.deepcopy(p.get("validity_envelope") or {}),
+            "reference_cases": copy.deepcopy(p.get("reference_cases") or []),
+            "known_limits": list(p.get("known_limits") or []),
+            "author": ev.get("actor"),
+            "author_role": ev.get("role"),
+            "status": "draft",
+            "published_event_id": ev.get("event_id"),
+            "published_at": ev.get("timestamp"),
+        }
+        c = cq["calculators"].setdefault(sid, {"id": sid, "title": sid, "versions": {}})
+        c["versions"][ver] = vrec
+        if sid in ents:
+            ents[sid]["data"] = copy.deepcopy(c)
+            bump_entity_version(ents[sid], ev)
+        return True
+
+    if t == "calculator.submitted_for_review":
+        ver = str(p["version"])
+        vrec = cq["calculators"][sid]["versions"][ver]
+        vrec["status"] = "under_review"
+        vrec["review_submitted_event_id"] = ev.get("event_id")
+        if sid in ents:
+            ents[sid]["data"] = copy.deepcopy(cq["calculators"][sid])
+            bump_entity_version(ents[sid], ev)
+        return True
+
+    if t == "calculator.qualified":
+        ver = str(p["version"])
+        vrec = cq["calculators"][sid]["versions"][ver]
+        vrec["status"] = "qualified"
+        vrec["qualifier"] = ev.get("actor")
+        vrec["qualifier_role"] = ev.get("role")
+        vrec["qualification_event_id"] = ev.get("event_id")
+        vrec["qualified_at"] = ev.get("timestamp")
+        if sid in ents:
+            ents[sid]["data"] = copy.deepcopy(cq["calculators"][sid])
+            bump_entity_version(ents[sid], ev)
+        return True
+
+    if t == "calculator.deprecated":
+        ver = str(p["version"])
+        vrec = cq["calculators"][sid]["versions"][ver]
+        vrec["status"] = "deprecated"
+        vrec["deprecated_event_id"] = ev.get("event_id")
+        vrec["deprecation_reason"] = p.get("reason") or ev.get("rationale")
+        if sid in ents:
+            ents[sid]["data"] = copy.deepcopy(cq["calculators"][sid])
+            bump_entity_version(ents[sid], ev)
+        return True
+
+    if t in ("calculator.withdrawn", "calculator.withdrawal_propagated"):
+        ver = str(p["version"])
+        reason = str(p.get("reason") or ev.get("rationale") or "withdrawn")
+        if sid in cq["calculators"] and ver in (cq["calculators"][sid].get("versions") or {}):
+            vrec = cq["calculators"][sid]["versions"][ver]
+            vrec["status"] = "withdrawn"
+            vrec["withdrawal_reason"] = reason
+            vrec["withdrawn_event_id"] = ev.get("event_id")
+            if sid in ents:
+                ents[sid]["data"] = copy.deepcopy(cq["calculators"][sid])
+                bump_entity_version(ents[sid], ev)
+        if sid in cq["adoptions"]:
+            ad = cq["adoptions"][sid]
+            if str(ad.get("version")) == ver:
+                ad["status"] = "withdrawn"
+                ad["withdrawal_reason"] = reason
+            for h in (ad.get("history") or []):
+                if str(h.get("version")) == ver:
+                    h["status"] = "withdrawn"
+                    h["withdrawal_reason"] = reason
+        # Mark all dependent bindings suspect
+        for _bid, b in sorted((st.get("bindings") or {}).items()):
+            if not isinstance(b, dict) or b.get("retired"):
+                continue
+            if b.get("calculator_id") == sid and str(b.get("calculator_version")) == ver:
+                b["calculator_withdrawn"] = True
+                b["withdrawal_reason"] = reason
+                b["suspect"] = True
+                b["suspect_reason"] = f"calculator {sid}@{ver} withdrawn: {reason}"
+        return True
+
+    if t == "calculator.adoption_review_opened":
+        ver = str(p["version"])
+        key = f"{sid}@{ver}"
+        cq["adoption_reviews"][key] = {
+            "calculator_id": sid,
+            "version": ver,
+            "code_sha256": p.get("code_sha256"),
+            "library_store_id": p.get("library_store_id"),
+            "library_path": p.get("library_path"),
+            "status": "open",
+            "opened_event_id": ev.get("event_id"),
+        }
+        return True
+
+    if t == "calculator.adopted":
+        ver = str(p["version"])
+        prev = cq["adoptions"].get(sid)
+        hist = list(prev.get("history") or []) if isinstance(prev, dict) else []
+        if isinstance(prev, dict) and str(prev.get("version")) != ver:
+            prev_copy = {k: v for k, v in prev.items() if k != "history"}
+            hist.append(prev_copy)
+        ad_rec = {
+            "calculator_id": sid,
+            "version": ver,
+            "code_sha256": str(p["code_sha256"]),
+            "library_store_id": str(p.get("library_store_id") or ""),
+            "library_path": str(p.get("library_path") or ""),
+            "qualification_event_id": p.get("qualification_event_id"),
+            "qualifier": p.get("qualifier"),
+            "qualified_at": p.get("qualified_at"),
+            "method_basis": p.get("method_basis"),
+            "validity_envelope": copy.deepcopy(p.get("validity_envelope") or {}),
+            "status": "qualified",
+            "adoption_event_id": ev.get("event_id"),
+            "adopted_by": ev.get("actor"),
+            "change_order_ref": p.get("change_order_ref") or p.get("change_order"),
+            "rerun_proposals": copy.deepcopy(p.get("rerun_proposals") or []),
+            "history": hist,
+        }
+        cq["adoptions"][sid] = ad_rec
+        # Close matching open review alert
+        key = f"{sid}@{ver}"
+        if key in cq["adoption_reviews"]:
+            cq["adoption_reviews"][key]["status"] = "adopted"
+            cq["adoption_reviews"][key]["resolved_event_id"] = ev.get("event_id")
+        # Mark dependent calc bindings on older versions stale & attach rerun proposal diffs
+        rerun_map = {rp.get("binding_id"): rp for rp in (p.get("rerun_proposals") or []) if isinstance(rp, dict) and rp.get("binding_id")}
+        for bid, b in sorted((st.get("bindings") or {}).items()):
+            if not isinstance(b, dict) or b.get("retired"):
+                continue
+            if b.get("calculator_id") == sid and str(b.get("calculator_version")) != ver:
+                b["stale_on_adoption"] = True
+                b["adopted_version"] = ver
+                if bid in rerun_map:
+                    rp = rerun_map[bid]
+                    b.setdefault("rerun_proposals", []).append({
+                        "event_id": ev.get("event_id"),
+                        "new_version": ver,
+                        "new_code_sha256": str(p["code_sha256"]),
+                        "old_result": copy.deepcopy(b.get("result")),
+                        "new_result": copy.deepcopy(rp.get("new_result")),
+                        "diff": {"old": copy.deepcopy(b.get("result")), "new": copy.deepcopy(rp.get("new_result"))},
+                        "status": "proposed",
+                    })
+        # Reconcile Phase 4: mark bound external_model linked to this calculator suspect on adoption (not publish)
+        for _mid, ment in sorted(ents.items()):
+            if ment.get("kind") == "external_model":
+                md = ment.get("data") or {}
+                if (md.get("metadata") or {}).get("calculator_id") == sid:
+                    md["suspect"] = True
+                    md["suspect_reason"] = f"adopted calculator {sid}@{ver} ({ev.get('event_id')})"
+        return True
+
+    if t == "calculator.adoption_declined":
+        ver = str(p["version"])
+        key = f"{sid}@{ver}"
+        cq["adoption_reviews"][key] = {
+            "calculator_id": sid,
+            "version": ver,
+            "library_store_id": p.get("library_store_id"),
+            "status": "declined",
+            "reason": str(p.get("reason") or ""),
+            "declined_by": ev.get("actor"),
+            "resolved_event_id": ev.get("event_id"),
+        }
+        return True
+
+    return False

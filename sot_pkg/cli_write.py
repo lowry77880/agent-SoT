@@ -359,12 +359,13 @@ def cmd_bind_calc(a):
     ev_kind = "calc_run" if etype == "calc.run_recorded" else "calc_spec"
     ev_ref = f"{tool_path or a.tool}@{a.tool_version}"
     evidence = _evidence(a.evidence) if a.evidence else [{"kind": ev_kind, "ref": ev_ref}]
-    eng_obj = {"name": a.tool, "version": a.tool_version}
+    from .calc_qual import resolve_calculator_version; _cid = getattr(a, "calculator_id", None) or (a.tool if str(a.tool).startswith("calculator:") else None); _cver = getattr(a, "calculator_version", None) or (a.tool_version if _cid else None); _cvrec = resolve_calculator_version(st, _cid, _cver) if _cid else None; _csha = getattr(a, "code_sha256", None) or (_cvrec or {}).get("code_sha256")
+    eng_obj = {"name": a.tool, "version": a.tool_version, **({"code_sha256": _csha} if _csha else {})}
     if tool_path:
         eng_obj["path"] = tool_path
     def _jarg(v): return None if not v else (v if isinstance(v, dict) else json.loads(open(v[1:], encoding="utf-8").read() if v.startswith("@") else v))
     in_contracts, out_contract = _jarg(getattr(a, "input_contracts", None)), _jarg(getattr(a, "output_contract", None))
-    _rm = getattr(a, "read_mode", None); payload = {**({"read_mode": _rm, "provisional": _rm == "head"} if _rm else {}), "purpose": a.purpose or "", "engine": eng_obj,
+    _rm = getattr(a, "read_mode", None); _ci = _jarg(getattr(a, "calc_inputs", None)); payload = {**({"read_mode": _rm, "provisional": _rm == "head"} if _rm else {}), **({"calculator_id": _cid, "calculator_version": _cver} if _cid else {}), **({"code_sha256": _csha} if _csha else {}), **({"calc_inputs": _ci} if _ci is not None else {}), "purpose": a.purpose or "", "engine": eng_obj,
                "inputs": selectors, "expects": a.expects if a.expects is not None else (st["bindings"][a.id].get("expects", []) if record_run and a.id in st["bindings"] else []), "input_set_hash": snap["input_set_hash"],
                "input_hash": sha(__import__("sot_pkg.calcs_dag", fromlist=["checked_select_inputs"]).checked_select_inputs(snap, selectors, st=st, exclude_binding_id=a.id, explicit=bool(a.inputs))),
                "run_state": "complete" if result is not None else "pending_run", "result": result}

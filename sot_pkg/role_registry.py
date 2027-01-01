@@ -1,7 +1,7 @@
 """Single canonical role registry for agent-SoT (no role enums in JSON/MCP schemas)."""
 
 DEFAULT_GENERIC_ROLES = ("admin", "contributor", "reviewer", "observer")
-DEFAULT_V3_ROLES = ("admin", "approver", "reviewer", "contributor", "observer")
+DEFAULT_V3_ROLES = ("admin", "approver", "qualifier", "reviewer", "contributor", "observer")
 
 DEFAULT_POLICY_ADMIN_ROLES = frozenset({"owner", "architect", "governance", "admin", "lead"})
 DEFAULT_REVIEWER_ADMIN_ROLES = frozenset({"admin", "reviewer"})
@@ -37,7 +37,9 @@ def registered_roles(mdoc=None, st=None, include_system=True):
         pol = (st.get("policy") if isinstance(st, dict) and isinstance(st.get("policy"), dict) else None) or {}
         gr_pol = pol.get("governed_reads") if isinstance(pol.get("governed_reads"), dict) else {}
         acc_roles = gr_pol.get("acceptor_roles") if isinstance(gr_pol.get("acceptor_roles"), list) and gr_pol.get("acceptor_roles") else ("approver", "admin")
-        for r in acc_roles:
+        cq_pol = pol.get("calculator_qualification") if isinstance(pol.get("calculator_qualification"), dict) else {}
+        qual_roles = cq_pol.get("qualifier_roles") if isinstance(cq_pol.get("qualifier_roles"), list) and cq_pol.get("qualifier_roles") else ("qualifier", "approver", "admin")
+        for r in list(acc_roles) + list(qual_roles):
             rs = str(r or "").strip()
             if rs and rs not in out and (include_system or rs != "system"):
                 out.append(rs)

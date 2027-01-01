@@ -6,10 +6,11 @@ import os
 from . import core
 
 GOVERNED_READS_SCHEMA_VERSION = "3.2"
+CALC_QUAL_SCHEMA_VERSION = "3.3"
 DEFAULT_LEGACY_SCHEMA_VERSION = "2.0"
 DEFAULT_V3_SCHEMA_VERSION = "3.0"
 
-KNOWN_SCHEMA_VERSIONS = frozenset({"1.0", "2.0", "3.0", "3.1", "3.2"})
+KNOWN_SCHEMA_VERSIONS = frozenset({"1.0", "2.0", "3.0", "3.1", "3.2", "3.3"})
 
 _ENGINE_EVENT_SCHEMA_CACHE = None
 

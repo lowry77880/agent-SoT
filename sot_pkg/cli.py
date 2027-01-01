@@ -187,7 +187,7 @@ def main(argv=None):
     b.add_argument("--id", required=True)
     b.add_argument("--input-set", "-s", required=True)
     b.add_argument("--tool", required=True); b.add_argument("--read-mode", default=None, help="governed read mode pinned on binding: governing | head | baseline:<id>")
-    b.add_argument("--tool-version", required=True)
+    b.add_argument("--tool-version", required=True); b.add_argument("--calculator-id", dest="calculator_id"); b.add_argument("--calculator-version", dest="calculator_version"); b.add_argument("--code-sha256", dest="code_sha256"); b.add_argument("--calc-inputs", dest="calc_inputs")
     b.add_argument("--purpose")
     b.add_argument("--input", dest="inputs", action="append", default=[], help="input selector: '*', 'id:<entity_id>', 'kind:<kind>', 'tag:<tag>', 'requirements', 'calc:<binding_id>', or JSON")
     b.add_argument("--expect", dest="expects", action="append", default=[], help="expected input key 'entity_id:field' checked in bound input set (input keys, not output names)")

@@ -54,6 +54,17 @@ PHASE3_SELF_EVIDENCING_RULES = {
     "consumer.classified": "Consumer classification record (display_only vs judgement).",
     "view.issued": "Issued deliverable revision pinning governing field values at issue.",
     "governed_reads.migrated": "Opt-in governed reads migration record with inferred acceptances and migration debt.",
+    "calculator.registered": "Registers a calculator entity (INV-24).",
+    "calculator.version_published": "Publishes an immutable calculator version.",
+    "calculator.submitted_for_review": "Submits a calculator version for independent qualification review.",
+    "calculator.qualified": "Qualifies a calculator version by an independent human qualifier.",
+    "calculator.deprecated": "Deprecates a qualified calculator version without marking results suspect.",
+    "calculator.withdrawn": "Withdraws a calculator version and propagates suspect status.",
+    "calculator.adopted": "Adopts a qualified calculator version pointer and hash into a project.",
+    "calculator.adoption_declined": "Declines adopting a newer calculator version with a recorded reason.",
+    "calculator.adoption_review_opened": "Opens a project adoption review item for a newly published library version.",
+    "calculator.withdrawal_propagated": "Propagates a library calculator withdrawal to dependent project bindings.",
+    "calculator_qualification.migrated": "Opt-in calculator qualification migration record (INV-24).",
 }
 
 

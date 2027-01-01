@@ -177,8 +177,12 @@ def binding_state(st, b, _seen=None):
         freshness = "retired"
         live_freshness = "retired"
     else:
-        if gr_active and b.get("suspect"):
+        from .calc_qual import binding_calc_qual_state
+        _cqs = binding_calc_qual_state(st, b)
+        if (_cqs.get("withdrawn") or (gr_active and b.get("suspect"))):
             freshness = "suspect"
+        elif _cqs.get("stale_on_adoption"):
+            freshness = "stale"
         elif b.get("input_hash") and b["input_hash"] != cur_in:
             freshness = "stale"
         elif stale_upstream:
@@ -214,6 +218,16 @@ def binding_state(st, b, _seen=None):
         out["stale_set_membership"] = is_set_stale
         if is_set_stale:
             out["stale_reason"] = "stale_set_membership"
+    if not b.get("retired") and _cqs:
+        out["calc_qualification"] = _cqs
+        out["provisional"] = bool(_cqs.get("provisional"))
+        out["provisional_reasons"] = list(_cqs.get("provisional_reasons") or [])
+        if _cqs.get("stale_on_adoption"):
+            out["stale_on_adoption"] = True
+            out["stale_reason"] = "calculator_version_adopted"
+        if _cqs.get("withdrawn"):
+            out["suspect"] = True
+            out["suspect_reason"] = b.get("suspect_reason") or f"calculator {_cqs['calculator_id']}@{_cqs['calculator_version']} withdrawn"
     return out
 
 

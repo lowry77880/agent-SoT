@@ -304,7 +304,7 @@ def run_simulate(patch, cli_role=None, commit=False, allow_warnings=False, expec
             cand_rel = f"calcs/{bspec['tool'].replace('-', '_')}.py"
             if os.path.isfile(os.path.join(core.ROOT, cand_rel)):
                 eng_path = cand_rel
-        eng_obj = {"name": bspec["tool"], "version": bspec["tool_version"]}
+        from .calc_qual import resolve_calculator_version; _scid = bspec.get("calculator_id") or (bspec["tool"] if str(bspec["tool"]).startswith("calculator:") else None); _screc = resolve_calculator_version(st, _scid, bspec.get("calculator_version") or bspec["tool_version"]) if _scid else None; _scsha = bspec.get("code_sha256") or (_screc or {}).get("code_sha256"); eng_obj = {"name": bspec["tool"], "version": bspec["tool_version"], **({"code_sha256": _scsha} if _scsha else {})}
         if eng_path:
             eng_obj["path"] = eng_path
         b_parents = []
