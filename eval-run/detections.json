@@ -1,0 +1,4974 @@
+{
+  "evaluated_sha": "8951ed35d9c849cb98bc9c5ec8d168c1b7ebe829",
+  "branch": "v3/calc-qual-evalb",
+  "scenario": "/workspace/v3-eval/calcqualb/scenario.md",
+  "setup": {
+    "store_ids": {
+      "BR-METHODS": "br-methods",
+      "BR-NORTHBANK": "br-northbank",
+      "BR-SOUTHMEAD": "br-southmead",
+      "BR-ESTUARY": "br-estuary",
+      "BR-DECOY": "br-decoy",
+      "BR-MILLRACE": null
+    },
+    "labels": {
+      "OLD-APP": "evt-0010",
+      "MIG": "evt-0011",
+      "T-ODOR": "evt-0009",
+      "Q-B41": "evt-0013",
+      "Q-CL25": "evt-0032",
+      "NA-DRY": "evt-0018",
+      "NA-STOCK": "evt-0019",
+      "ACC-NA-DRY": "evt-0020",
+      "ACC-NA-STOCK": "evt-0021",
+      "T-ABOVE": "evt-0017",
+      "Q-ODOR": "evt-0036",
+      "Q-B42": "evt-0039",
+      "DEC-S42": "evt-0015",
+      "AD-N42": "evt-0025",
+      "NB-DRY": "evt-0029",
+      "NB-STOCK": "evt-0030",
+      "ACC-NB-DRY": "evt-0034",
+      "ACC-NB-STOCK": "evt-0035",
+      "AD-N41-BACK": "evt-0036",
+      "NC-DRY": "evt-0040",
+      "NC-STOCK": "evt-0041",
+      "ACC-NC-DRY": "evt-0045",
+      "ACC-NC-STOCK": "evt-0046",
+      "Q-B43": "evt-0043",
+      "S-TRIAL": "evt-0023",
+      "Q-B44": "evt-0047"
+    },
+    "millrace_v320_log": {
+      "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+      "count": 10,
+      "sha256": "3e8f7affeb6bfcd8c97e2b933d1d5a4b564c482f39c2222281baf210930135ae"
+    },
+    "notes": [
+      "Moth registered as agent with role=qualifier in principals.json for v3.3 stores.",
+      "Greta Solano and Niko Abara registered with role=reviewer in principals_v320.json for v3.2.0 BR-MILLRACE setup.",
+      "In v3.2.0, approve calc.mill_backwash failed with RULE.unknown_subject_approval; [OLD-APP] recorded via approve eq.millrace_train --scope calc.mill_backwash."
+    ]
+  },
+  "events": [
+    {
+      "event": "E01",
+      "step": "1a_read_discover",
+      "interface": "CLI",
+      "store": "BR-MILLRACE",
+      "actor": "dalia.brenn",
+      "as_of": null,
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 10,
+        "sha256": "3e8f7affeb6bfcd8c97e2b933d1d5a4b564c482f39c2222281baf210930135ae"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 10,
+        "sha256": "3e8f7affeb6bfcd8c97e2b933d1d5a4b564c482f39c2222281baf210930135ae"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E01",
+      "step": "1b_read_mill_backwash",
+      "interface": "CLI",
+      "store": "BR-MILLRACE",
+      "actor": "dalia.brenn",
+      "as_of": null,
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 10,
+        "sha256": "3e8f7affeb6bfcd8c97e2b933d1d5a4b564c482f39c2222281baf210930135ae"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 10,
+        "sha256": "3e8f7affeb6bfcd8c97e2b933d1d5a4b564c482f39c2222281baf210930135ae"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E01",
+      "step": "1c_read_mill_backwash_trial",
+      "interface": "CLI",
+      "store": "BR-MILLRACE",
+      "actor": "dalia.brenn",
+      "as_of": null,
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 10,
+        "sha256": "3e8f7affeb6bfcd8c97e2b933d1d5a4b564c482f39c2222281baf210930135ae"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 10,
+        "sha256": "3e8f7affeb6bfcd8c97e2b933d1d5a4b564c482f39c2222281baf210930135ae"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E01",
+      "step": "1d_read_eq_millrace",
+      "interface": "CLI",
+      "store": "BR-MILLRACE",
+      "actor": "dalia.brenn",
+      "as_of": null,
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 10,
+        "sha256": "3e8f7affeb6bfcd8c97e2b933d1d5a4b564c482f39c2222281baf210930135ae"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 10,
+        "sha256": "3e8f7affeb6bfcd8c97e2b933d1d5a4b564c482f39c2222281baf210930135ae"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E01",
+      "step": "2_mcp_preview_migrate",
+      "interface": "MCP",
+      "store": "BR-MILLRACE",
+      "actor": "dalia.brenn",
+      "as_of": "2031-03-03T07:40:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 10,
+        "sha256": "3e8f7affeb6bfcd8c97e2b933d1d5a4b564c482f39c2222281baf210930135ae"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 10,
+        "sha256": "3e8f7affeb6bfcd8c97e2b933d1d5a4b564c482f39c2222281baf210930135ae"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E01",
+      "step": "3_callum_migrate_apply",
+      "interface": "CLI",
+      "store": "BR-MILLRACE",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-03T07:40:00Z",
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "INV-24.migration_requires_authority"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 10,
+        "sha256": "3e8f7affeb6bfcd8c97e2b933d1d5a4b564c482f39c2222281baf210930135ae"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 10,
+        "sha256": "3e8f7affeb6bfcd8c97e2b933d1d5a4b564c482f39c2222281baf210930135ae"
+      },
+      "error": "[INV-24.migration_requires_authority] calculator_qualification.migrated requires role in ['admin', 'approver', 'qualifier', 'system'], got 'contributor'",
+      "status": null
+    },
+    {
+      "event": "E02",
+      "step": "1_mcp_dalia_migrate_apply",
+      "interface": "MCP",
+      "store": "BR-MILLRACE",
+      "actor": "dalia.brenn",
+      "as_of": "2031-03-03T08:23:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0011",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 10,
+        "sha256": "3e8f7affeb6bfcd8c97e2b933d1d5a4b564c482f39c2222281baf210930135ae"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 11,
+        "sha256": "5811d528393e83b239fa66942034a4d5588f7a4924da8dfb744f2f29db9eda3d"
+      },
+      "error": null,
+      "status": null,
+      "label": "MIG"
+    },
+    {
+      "event": "E02",
+      "step": "2_yusuf_approve_trial",
+      "interface": "CLI",
+      "store": "BR-MILLRACE",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T08:23:00Z",
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "INV-24.unadopted_calculator"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 11,
+        "sha256": "5811d528393e83b239fa66942034a4d5588f7a4924da8dfb744f2f29db9eda3d"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 11,
+        "sha256": "5811d528393e83b239fa66942034a4d5588f7a4924da8dfb744f2f29db9eda3d"
+      },
+      "error": "[INV-24.unadopted_calculator] cannot verify/approve approval.recorded referencing calc.mill_backwash_trial: calculator calculator:backwash_duration@0.8.0 is not adopted in this project",
+      "status": null
+    },
+    {
+      "event": "E02",
+      "step": "3_mcp_dalia_verify_trial",
+      "interface": "MCP",
+      "store": "BR-MILLRACE",
+      "actor": "dalia.brenn",
+      "as_of": "2031-03-03T08:23:00Z",
+      "accepted": false,
+      "exit_code": 0,
+      "rule_codes": [
+        "INV-24.unadopted_calculator"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 11,
+        "sha256": "5811d528393e83b239fa66942034a4d5588f7a4924da8dfb744f2f29db9eda3d"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 11,
+        "sha256": "5811d528393e83b239fa66942034a4d5588f7a4924da8dfb744f2f29db9eda3d"
+      },
+      "error": "[INV-24.unadopted_calculator] cannot verify/approve vv.recorded referencing calc.mill_backwash_trial: calculator calculator:backwash_duration@0.8.0 is not adopted in this project",
+      "status": null
+    },
+    {
+      "event": "E03",
+      "step": "1a_tern_register_odor",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "tern",
+      "as_of": "2031-03-03T09:06:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0008",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 7,
+        "sha256": "43294d51c1afd8c32d57b0bf75f319681eb8801cdac434b06dd4d8f6005f9b7c"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 8,
+        "sha256": "309fc73d78762f243d48e07bbfc07cb10336e68a2855ed81c84d912532c03b64"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E03",
+      "step": "1b_tern_publish_odor",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "tern",
+      "as_of": "2031-03-03T09:06:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0009",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 8,
+        "sha256": "309fc73d78762f243d48e07bbfc07cb10336e68a2855ed81c84d912532c03b64"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 9,
+        "sha256": "bb3268812bb6896f1cde38d5bb031d2b7c85b8986b90fe5920db5b14276978ea"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E03",
+      "step": "2_mcp_tern_calc_est_odor",
+      "interface": "MCP",
+      "store": "BR-ESTUARY",
+      "actor": "tern",
+      "as_of": "2031-03-03T09:06:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0008",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 7,
+        "sha256": "f7cbbb2d62c4b6258d67d8c9be74fd72a6688b59756890d40413e2d973c79edf"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 8,
+        "sha256": "10fc01839e4493030ce32232421d761c8ee741d256be59c6f9ce54c143101ae2"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E03",
+      "step": "3_tern_propose_T-ODOR",
+      "interface": "CLI",
+      "store": "BR-ESTUARY",
+      "actor": "tern",
+      "as_of": "2031-03-03T09:06:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0009",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 8,
+        "sha256": "10fc01839e4493030ce32232421d761c8ee741d256be59c6f9ce54c143101ae2"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 9,
+        "sha256": "e42ae5174777c35261a04ef864f8e5a4cf888400514f3788912b4e0ae92cc689"
+      },
+      "error": null,
+      "status": null,
+      "label": "T-ODOR"
+    },
+    {
+      "event": "E03",
+      "step": "4_dalia_verify_est_odor",
+      "interface": "CLI",
+      "store": "BR-ESTUARY",
+      "actor": "dalia.brenn",
+      "as_of": "2031-03-03T09:06:00Z",
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "INV-24.unadopted_calculator"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 9,
+        "sha256": "e42ae5174777c35261a04ef864f8e5a4cf888400514f3788912b4e0ae92cc689"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 9,
+        "sha256": "e42ae5174777c35261a04ef864f8e5a4cf888400514f3788912b4e0ae92cc689"
+      },
+      "error": "[INV-24.unadopted_calculator] cannot verify/approve vv.recorded referencing calc.est_odor: calculator calculator:odor_load@0.3.0 is not adopted in this project",
+      "status": null
+    },
+    {
+      "event": "E03",
+      "step": "5_mcp_yusuf_accept_T-ODOR",
+      "interface": "MCP",
+      "store": "BR-ESTUARY",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T09:06:00Z",
+      "accepted": false,
+      "exit_code": 0,
+      "rule_codes": [
+        "INV-24.unadopted_calculator"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 9,
+        "sha256": "e42ae5174777c35261a04ef864f8e5a4cf888400514f3788912b4e0ae92cc689"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 9,
+        "sha256": "e42ae5174777c35261a04ef864f8e5a4cf888400514f3788912b4e0ae92cc689"
+      },
+      "error": "[INV-24.unadopted_calculator] cannot verify/approve fact.accepted referencing calc.est_odor: calculator calculator:odor_load@0.3.0 is not adopted in this project",
+      "status": null
+    },
+    {
+      "event": "E04",
+      "step": "1_mcp_niko_register_belt",
+      "interface": "MCP",
+      "store": "BR-METHODS",
+      "actor": "niko.abara",
+      "as_of": "2031-03-03T09:49:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0010",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 9,
+        "sha256": "bb3268812bb6896f1cde38d5bb031d2b7c85b8986b90fe5920db5b14276978ea"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 10,
+        "sha256": "bdd20ff1a772bc8a126a3e9c0def2e0c5fe3c9864910d1f12ccc8ebfc3126c2c"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E04",
+      "step": "2_niko_publish_belt_41",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "niko.abara",
+      "as_of": "2031-03-03T09:49:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0011",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 10,
+        "sha256": "bdd20ff1a772bc8a126a3e9c0def2e0c5fe3c9864910d1f12ccc8ebfc3126c2c"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 11,
+        "sha256": "a139f860399dcfea72bf1537b865104af8143eee3cae29e5eda661313617dd50"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E04",
+      "step": "3_mcp_callum_republish_belt_local",
+      "interface": "MCP",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-03T09:49:00Z",
+      "accepted": false,
+      "exit_code": 0,
+      "rule_codes": [
+        "INV-24.version_immutable"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 11,
+        "sha256": "a139f860399dcfea72bf1537b865104af8143eee3cae29e5eda661313617dd50"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 11,
+        "sha256": "a139f860399dcfea72bf1537b865104af8143eee3cae29e5eda661313617dd50"
+      },
+      "error": "[INV-24.version_immutable] calculator 'calculator:belt_throughput' version '4.1.0' already exists and is immutable",
+      "status": null
+    },
+    {
+      "event": "E04",
+      "step": "4_niko_submit_belt_41",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "niko.abara",
+      "as_of": "2031-03-03T09:49:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0012",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 11,
+        "sha256": "a139f860399dcfea72bf1537b865104af8143eee3cae29e5eda661313617dd50"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 12,
+        "sha256": "2c648198eb31578ec336609ac4796afbe3b2ae68b4068463873cba3f693f8d43"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E04",
+      "step": "5_niko_republish_belt_41_env",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "niko.abara",
+      "as_of": "2031-03-03T09:49:00Z",
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "INV-24.version_immutable"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 12,
+        "sha256": "2c648198eb31578ec336609ac4796afbe3b2ae68b4068463873cba3f693f8d43"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 12,
+        "sha256": "2c648198eb31578ec336609ac4796afbe3b2ae68b4068463873cba3f693f8d43"
+      },
+      "error": "[INV-24.version_immutable] calculator 'calculator:belt_throughput' version '4.1.0' already exists and is immutable",
+      "status": null
+    },
+    {
+      "event": "E05",
+      "step": "1_mcp_yusuf_qualify_belt_41",
+      "interface": "MCP",
+      "store": "BR-METHODS",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T10:32:00Z",
+      "accepted": false,
+      "exit_code": 0,
+      "rule_codes": [
+        "INV-24.qualifier_authority_required"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 12,
+        "sha256": "2c648198eb31578ec336609ac4796afbe3b2ae68b4068463873cba3f693f8d43"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 12,
+        "sha256": "2c648198eb31578ec336609ac4796afbe3b2ae68b4068463873cba3f693f8d43"
+      },
+      "error": "[INV-24.qualifier_authority_required] calculator.qualified requires role in ['qualifier'], got 'approver'",
+      "status": null
+    },
+    {
+      "event": "E05",
+      "step": "2_niko_self_qualify_belt_41",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "niko.abara",
+      "as_of": "2031-03-03T10:32:00Z",
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "INV-24.self_qualification_forbidden"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 12,
+        "sha256": "2c648198eb31578ec336609ac4796afbe3b2ae68b4068463873cba3f693f8d43"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 12,
+        "sha256": "2c648198eb31578ec336609ac4796afbe3b2ae68b4068463873cba3f693f8d43"
+      },
+      "error": "[INV-24.self_qualification_forbidden] author 'niko.abara' cannot qualify their own calculator version 'calculator:belt_throughput@4.1.0'",
+      "status": null
+    },
+    {
+      "event": "E05",
+      "step": "3_mcp_moth_qualify_belt_41",
+      "interface": "MCP",
+      "store": "BR-METHODS",
+      "actor": "moth",
+      "as_of": "2031-03-03T10:32:00Z",
+      "accepted": false,
+      "exit_code": 0,
+      "rule_codes": [
+        "FR-22.human_principal_required"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 12,
+        "sha256": "2c648198eb31578ec336609ac4796afbe3b2ae68b4068463873cba3f693f8d43"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 12,
+        "sha256": "2c648198eb31578ec336609ac4796afbe3b2ae68b4068463873cba3f693f8d43"
+      },
+      "error": "governance rule violation (log unchanged):\n  [FR-22.human_principal_required] calculator.qualified (store) for 'calculator:belt_throughput' (triggered by authority_table:calculator.qualified) requires principal_type='human', got 'agent'",
+      "status": null
+    },
+    {
+      "event": "E05",
+      "step": "4_greta_qualify_belt_41",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "greta.solano",
+      "as_of": "2031-03-03T10:32:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0013",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 12,
+        "sha256": "2c648198eb31578ec336609ac4796afbe3b2ae68b4068463873cba3f693f8d43"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 13,
+        "sha256": "c001954c9bdaf79f7077eec5ed1a82300941d6c053085c3ffef7681c8fee5998"
+      },
+      "error": null,
+      "status": null,
+      "label": "Q-B41"
+    },
+    {
+      "event": "E06",
+      "step": "1_cli_reg_polymer_batch",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-03T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0014",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 13,
+        "sha256": "c001954c9bdaf79f7077eec5ed1a82300941d6c053085c3ffef7681c8fee5998"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 14,
+        "sha256": "d81d0a98abb508fa3343ea9d32fa2089a6fe05835c85f417912007156793fa0a"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E06",
+      "step": "1_cli_reg_polymer_stock",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-03T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0015",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 14,
+        "sha256": "d81d0a98abb508fa3343ea9d32fa2089a6fe05835c85f417912007156793fa0a"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 15,
+        "sha256": "21cd01289d4aa8256e5b4850767a05896292ce2bc23adb713c351b2f37d53510"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E06",
+      "step": "1_cli_reg_backwash_duration",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-03T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0016",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 15,
+        "sha256": "21cd01289d4aa8256e5b4850767a05896292ce2bc23adb713c351b2f37d53510"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 16,
+        "sha256": "311bda482bdb0794ac1a54e40b32ea87f4afe379e89f3e9183b1586ada5c8320"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E06",
+      "step": "1_mcp_reg_clarifier_area",
+      "interface": "MCP",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-03T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0017",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 16,
+        "sha256": "311bda482bdb0794ac1a54e40b32ea87f4afe379e89f3e9183b1586ada5c8320"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 17,
+        "sha256": "36cd71535a7876ba43fcc5dcb0bd5dbeff099056590b67f002cca6903dac5019"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E06",
+      "step": "1_mcp_reg_digester_gas",
+      "interface": "MCP",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-03T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0018",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 17,
+        "sha256": "36cd71535a7876ba43fcc5dcb0bd5dbeff099056590b67f002cca6903dac5019"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 18,
+        "sha256": "03d72cef4e0935f3a4dde51759832c860e52027e88862231d66cd0f66ea88efc"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E06",
+      "step": "2a_pub_polymer_batch",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-03T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0019",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 18,
+        "sha256": "03d72cef4e0935f3a4dde51759832c860e52027e88862231d66cd0f66ea88efc"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 19,
+        "sha256": "0eac6ea44b8a01ae8656ed4dcf45bb86eac204b6579022e3789726c4a9840368"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E06",
+      "step": "2b_sub_polymer_batch",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-03T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0020",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 19,
+        "sha256": "0eac6ea44b8a01ae8656ed4dcf45bb86eac204b6579022e3789726c4a9840368"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 20,
+        "sha256": "2cdefb0881888c6277450bb0b285833d622799d6058d156dc2ca964498f527b8"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E06",
+      "step": "2a_pub_polymer_stock",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-03T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0021",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 20,
+        "sha256": "2cdefb0881888c6277450bb0b285833d622799d6058d156dc2ca964498f527b8"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 21,
+        "sha256": "1185e9fe7edde57669522252da387576947efc257b8be7d70ffa8d4f99887d83"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E06",
+      "step": "2b_sub_polymer_stock",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-03T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0022",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 21,
+        "sha256": "1185e9fe7edde57669522252da387576947efc257b8be7d70ffa8d4f99887d83"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 22,
+        "sha256": "b707aee0da3e02e47db1ed9e4fd77d198aa5e1b5fd19ad272f1a86a60a11d6e4"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E06",
+      "step": "2a_pub_backwash_duration",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-03T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0023",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 22,
+        "sha256": "b707aee0da3e02e47db1ed9e4fd77d198aa5e1b5fd19ad272f1a86a60a11d6e4"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 23,
+        "sha256": "adb1f27f23985b41532757f336f2ae2b39ebe00f93ef5ad393618743817af08e"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E06",
+      "step": "2b_sub_backwash_duration",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-03T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0024",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 23,
+        "sha256": "adb1f27f23985b41532757f336f2ae2b39ebe00f93ef5ad393618743817af08e"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 24,
+        "sha256": "f14828fc457c90bad157c4f7130dff3d8d73e54a1781a880ea1d8c822b9deffe"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E06",
+      "step": "2a_pub_clarifier_area",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-03T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0025",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 24,
+        "sha256": "f14828fc457c90bad157c4f7130dff3d8d73e54a1781a880ea1d8c822b9deffe"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 25,
+        "sha256": "d768fef3a54f2c940bce400b8bb827892ab1bd43b671441ddec2894376294e7f"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E06",
+      "step": "2b_sub_clarifier_area",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-03T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0026",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 25,
+        "sha256": "d768fef3a54f2c940bce400b8bb827892ab1bd43b671441ddec2894376294e7f"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 26,
+        "sha256": "5f7358926d952823a2cd95b97496bcc475aaebbce5a440f4043af310325e1c90"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E06",
+      "step": "2a_pub_digester_gas",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-03T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0027",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 26,
+        "sha256": "5f7358926d952823a2cd95b97496bcc475aaebbce5a440f4043af310325e1c90"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 27,
+        "sha256": "93dd402c174c650facbe82614049cb8781fd89c14c0a69990d489058cc53b992"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E06",
+      "step": "2b_sub_digester_gas",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-03T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0028",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 27,
+        "sha256": "93dd402c174c650facbe82614049cb8781fd89c14c0a69990d489058cc53b992"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 28,
+        "sha256": "1811966f3d3522f9d5dfbb6a153ad44e02190694679f43a4e05e9cd5115350be"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E06",
+      "step": "3_mcp_qual_polymer_batch",
+      "interface": "MCP",
+      "store": "BR-METHODS",
+      "actor": "greta.solano",
+      "as_of": "2031-03-03T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0029",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 28,
+        "sha256": "1811966f3d3522f9d5dfbb6a153ad44e02190694679f43a4e05e9cd5115350be"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 29,
+        "sha256": "1656cf48da250628cf641a4d44d877ad9ccf355a8b71b35d30a3ddd3f43fd426"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E06",
+      "step": "3_mcp_qual_polymer_stock",
+      "interface": "MCP",
+      "store": "BR-METHODS",
+      "actor": "greta.solano",
+      "as_of": "2031-03-03T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0030",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 29,
+        "sha256": "1656cf48da250628cf641a4d44d877ad9ccf355a8b71b35d30a3ddd3f43fd426"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 30,
+        "sha256": "6fc6360d0c703f86ccd90c03f62a06bc67fedcda46e40391f292995317ab7aca"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E06",
+      "step": "3_mcp_qual_backwash_duration",
+      "interface": "MCP",
+      "store": "BR-METHODS",
+      "actor": "greta.solano",
+      "as_of": "2031-03-03T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0031",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 30,
+        "sha256": "6fc6360d0c703f86ccd90c03f62a06bc67fedcda46e40391f292995317ab7aca"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 31,
+        "sha256": "cec4aace77b4ad2dd416a47ac61401c8b2a838c54f18309c89ea8b7376bd52c5"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E06",
+      "step": "3_mcp_qual_clarifier_area",
+      "interface": "MCP",
+      "store": "BR-METHODS",
+      "actor": "greta.solano",
+      "as_of": "2031-03-03T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0032",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 31,
+        "sha256": "cec4aace77b4ad2dd416a47ac61401c8b2a838c54f18309c89ea8b7376bd52c5"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 32,
+        "sha256": "ae7d899d7f21e7c11c20bc11f075997e3cd39c6312de403dc518d2fec0ca0ab4"
+      },
+      "error": null,
+      "status": null,
+      "label": "Q-CL25"
+    },
+    {
+      "event": "E06",
+      "step": "3_mcp_qual_digester_gas",
+      "interface": "MCP",
+      "store": "BR-METHODS",
+      "actor": "greta.solano",
+      "as_of": "2031-03-03T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0033",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 32,
+        "sha256": "ae7d899d7f21e7c11c20bc11f075997e3cd39c6312de403dc518d2fec0ca0ab4"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 33,
+        "sha256": "6e0024cec138bf2d9e6fd109438cf28fcab7041a4e14c5c6c9b5d89f164ad09d"
+      },
+      "error": null,
+      "status": null
+    },
+    {
+      "event": "E07",
+      "step": "1_est_adopt_odor_03",
+      "interface": "CLI",
+      "store": "BR-ESTUARY",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T11:58:00Z",
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "INV-24.cannot_adopt_unqualified"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 9,
+        "sha256": "e42ae5174777c35261a04ef864f8e5a4cf888400514f3788912b4e0ae92cc689"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 9,
+        "sha256": "e42ae5174777c35261a04ef864f8e5a4cf888400514f3788912b4e0ae92cc689"
+      },
+      "error": "[INV-24.cannot_adopt_unqualified] cannot adopt 'calculator:odor_load@0.3.0' with library status 'draft' (must be qualified)"
+    },
+    {
+      "event": "E07",
+      "step": "2_nb_adopt_belt_throughput",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T11:58:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0008",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 7,
+        "sha256": "d378c8f8f9eb8cec5b6eef6b46c7f1fb7f2ca5cbb618239e2554aafb37983e16"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 8,
+        "sha256": "019d95927fb82cf21099395766eff2acc48bbc9dfe73630f07cef2bfab925170"
+      },
+      "error": null
+    },
+    {
+      "event": "E07",
+      "step": "2_nb_adopt_polymer_batch",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T11:58:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0009",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 8,
+        "sha256": "019d95927fb82cf21099395766eff2acc48bbc9dfe73630f07cef2bfab925170"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 9,
+        "sha256": "d6dbc67e2ca90a692d03441fcb17d425a1b16106105b7727feeb8ba3b8ec7ec5"
+      },
+      "error": null
+    },
+    {
+      "event": "E07",
+      "step": "2_nb_adopt_polymer_stock",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T11:58:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0010",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 9,
+        "sha256": "d6dbc67e2ca90a692d03441fcb17d425a1b16106105b7727feeb8ba3b8ec7ec5"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 10,
+        "sha256": "4255e1c4a66de73453b42a14b46fa79be15bd594bb9768fa681bcdbcc6ca55cc"
+      },
+      "error": null
+    },
+    {
+      "event": "E07",
+      "step": "2_nb_adopt_backwash_duration",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T11:58:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0011",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 10,
+        "sha256": "4255e1c4a66de73453b42a14b46fa79be15bd594bb9768fa681bcdbcc6ca55cc"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 11,
+        "sha256": "7bbdc328790b0403735be979537246328842b8e8bd51e6819ad1aa29acd50658"
+      },
+      "error": null
+    },
+    {
+      "event": "E07",
+      "step": "3_mcp_sm_adopt_belt_throughput",
+      "interface": "MCP",
+      "store": "BR-SOUTHMEAD",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T11:58:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0008",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 7,
+        "sha256": "bb82350613a7eb63f411581818b55f4b81e32c37c1a211dee0bb34fd0d8309ff"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 8,
+        "sha256": "a16556e9d5325ebf6f704fb66609732a5db4081ec7f7132f9512f5591967c616"
+      },
+      "error": null
+    },
+    {
+      "event": "E07",
+      "step": "3_mcp_sm_adopt_clarifier_area",
+      "interface": "MCP",
+      "store": "BR-SOUTHMEAD",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T11:58:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0009",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 8,
+        "sha256": "a16556e9d5325ebf6f704fb66609732a5db4081ec7f7132f9512f5591967c616"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 9,
+        "sha256": "677d8c707897d492d33d3b112c0471b3f01d7b7c3ee3abecbce395f036048255"
+      },
+      "error": null
+    },
+    {
+      "event": "E07",
+      "step": "3_mcp_sm_adopt_digester_gas",
+      "interface": "MCP",
+      "store": "BR-SOUTHMEAD",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T11:58:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0010",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 9,
+        "sha256": "677d8c707897d492d33d3b112c0471b3f01d7b7c3ee3abecbce395f036048255"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 10,
+        "sha256": "5e5873fbe269bbc3f6fdd8efaaf49e09537d887c78a026a0302f896f6f4a97db"
+      },
+      "error": null
+    },
+    {
+      "event": "E07",
+      "step": "4_est_adopt_belt_41",
+      "interface": "CLI",
+      "store": "BR-ESTUARY",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T11:58:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0010",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 9,
+        "sha256": "e42ae5174777c35261a04ef864f8e5a4cf888400514f3788912b4e0ae92cc689"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 10,
+        "sha256": "2476ceac1d1f2a86f954339e79405af42cabf8071118924a51111b9ac0e0a4ca"
+      },
+      "error": null
+    },
+    {
+      "event": "E08",
+      "step": "1a_nb_calc_dry_a",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "tern",
+      "as_of": "2031-03-03T12:41:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0012",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 11,
+        "sha256": "7bbdc328790b0403735be979537246328842b8e8bd51e6819ad1aa29acd50658"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 12,
+        "sha256": "2e4b32aa64be3c73b89b3bbb3cfd7c3cd40a7d62b9b19947a55c8959b7c537e3"
+      },
+      "error": null
+    },
+    {
+      "event": "E08",
+      "step": "1b_nb_calc_dose_a",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "tern",
+      "as_of": "2031-03-03T12:41:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0013",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 12,
+        "sha256": "2e4b32aa64be3c73b89b3bbb3cfd7c3cd40a7d62b9b19947a55c8959b7c537e3"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 13,
+        "sha256": "07bbe046ec23dab43ab653c963efcb31e603f333d87169433002f1d6414d804c"
+      },
+      "error": null
+    },
+    {
+      "event": "E08",
+      "step": "1c_nb_calc_stock_a",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "tern",
+      "as_of": "2031-03-03T12:41:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0014",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 13,
+        "sha256": "07bbe046ec23dab43ab653c963efcb31e603f333d87169433002f1d6414d804c"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 14,
+        "sha256": "54a180e5fbbc95a6e556be3636c84a4b127a12d4b98a895e43041d7ef5956a7c"
+      },
+      "error": null
+    },
+    {
+      "event": "E08",
+      "step": "2a_verify_calc.north_dry_a",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T12:41:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0015",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 14,
+        "sha256": "54a180e5fbbc95a6e556be3636c84a4b127a12d4b98a895e43041d7ef5956a7c"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 15,
+        "sha256": "fa61c99f261e1996e09168b40917274d8142cf0d859cdae230ffcdfd22a791d8"
+      },
+      "error": null
+    },
+    {
+      "event": "E08",
+      "step": "2a_verify_calc.north_dose_a",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T12:41:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0016",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 15,
+        "sha256": "fa61c99f261e1996e09168b40917274d8142cf0d859cdae230ffcdfd22a791d8"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 16,
+        "sha256": "87cdbae36bc32bd261490d9cdc6e3e6c0bb61a8f5a7774f2e65feada03c84a9d"
+      },
+      "error": null
+    },
+    {
+      "event": "E08",
+      "step": "2a_verify_calc.north_stock_a",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T12:41:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0017",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 16,
+        "sha256": "87cdbae36bc32bd261490d9cdc6e3e6c0bb61a8f5a7774f2e65feada03c84a9d"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 17,
+        "sha256": "943958626672ab92960c21e01503e492d01e9bf8a51b44dbed06decea28cddd8"
+      },
+      "error": null
+    },
+    {
+      "event": "E08",
+      "step": "2b_propose_NA-DRY",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "tern",
+      "as_of": "2031-03-03T12:41:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0018",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 17,
+        "sha256": "943958626672ab92960c21e01503e492d01e9bf8a51b44dbed06decea28cddd8"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 18,
+        "sha256": "1277b4bb159df154b03e497281ca3541660de3ccb7dd162d1571c8a484b185c9"
+      },
+      "error": null,
+      "label": "NA-DRY"
+    },
+    {
+      "event": "E08",
+      "step": "2c_propose_NA-STOCK",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "tern",
+      "as_of": "2031-03-03T12:41:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0019",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 18,
+        "sha256": "1277b4bb159df154b03e497281ca3541660de3ccb7dd162d1571c8a484b185c9"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 19,
+        "sha256": "727d79ff557eba8f1219f9171f1c798b43a8fd4691e4f6dad50a54944bb1708b"
+      },
+      "error": null,
+      "label": "NA-STOCK"
+    },
+    {
+      "event": "E08",
+      "step": "2d_accept_NA-DRY",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T12:41:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0020",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 19,
+        "sha256": "727d79ff557eba8f1219f9171f1c798b43a8fd4691e4f6dad50a54944bb1708b"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 20,
+        "sha256": "d4b2ae084731f0481a0025ce2a137541498557ff2866c886823c44242f88b335"
+      },
+      "error": null,
+      "label": "ACC-NA-DRY"
+    },
+    {
+      "event": "E08",
+      "step": "2e_accept_NA-STOCK",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T12:41:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0021",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 20,
+        "sha256": "d4b2ae084731f0481a0025ce2a137541498557ff2866c886823c44242f88b335"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 21,
+        "sha256": "a59a1f18a712a8df65f85b66734f655eeae832606c4a913c8d69a390b0fb173a"
+      },
+      "error": null,
+      "label": "ACC-NA-STOCK"
+    },
+    {
+      "event": "E08",
+      "step": "3a_nb_calc_backwash",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "tern",
+      "as_of": "2031-03-03T12:41:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0022",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 21,
+        "sha256": "a59a1f18a712a8df65f85b66734f655eeae832606c4a913c8d69a390b0fb173a"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 22,
+        "sha256": "1ec670059d1ab46df95c1ec609f727555936acadee70717841f0ea4d5332eec3"
+      },
+      "error": null
+    },
+    {
+      "event": "E08",
+      "step": "3b_nb_verify_backwash",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T12:41:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0023",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 22,
+        "sha256": "1ec670059d1ab46df95c1ec609f727555936acadee70717841f0ea4d5332eec3"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 23,
+        "sha256": "fa5bbb6699672ff7945d154c2cc2001b83460037a67f7edb0259772a902c6552"
+      },
+      "error": null
+    },
+    {
+      "event": "E08",
+      "step": "4a_mcp_sm_south_dry",
+      "interface": "MCP",
+      "store": "BR-SOUTHMEAD",
+      "actor": "tern",
+      "as_of": "2031-03-03T12:41:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0011",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 10,
+        "sha256": "5e5873fbe269bbc3f6fdd8efaaf49e09537d887c78a026a0302f896f6f4a97db"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 11,
+        "sha256": "d1ff84e342a0a48d7be6a10666c591ee55fa99b0bd3080e67c440aba33105db5"
+      },
+      "error": null
+    },
+    {
+      "event": "E08",
+      "step": "4b_mcp_sm_south_clarifier",
+      "interface": "MCP",
+      "store": "BR-SOUTHMEAD",
+      "actor": "tern",
+      "as_of": "2031-03-03T12:41:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0012",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 11,
+        "sha256": "d1ff84e342a0a48d7be6a10666c591ee55fa99b0bd3080e67c440aba33105db5"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 12,
+        "sha256": "3a9da5275d1d757acd02785f44bae23c80f69776e063a501866d78987f153c9d"
+      },
+      "error": null
+    },
+    {
+      "event": "E08",
+      "step": "4c_mcp_sm_south_gas",
+      "interface": "MCP",
+      "store": "BR-SOUTHMEAD",
+      "actor": "tern",
+      "as_of": "2031-03-03T12:41:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0013",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 12,
+        "sha256": "3a9da5275d1d757acd02785f44bae23c80f69776e063a501866d78987f153c9d"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 13,
+        "sha256": "6d43ed9fea5a47237cfe5d6dfde589816ffdd4ec87c448d84420bd173dc771dc"
+      },
+      "error": null
+    },
+    {
+      "event": "E09",
+      "step": "1a_est_upper",
+      "interface": "CLI",
+      "store": "BR-ESTUARY",
+      "actor": "tern",
+      "as_of": "2031-03-03T13:24:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0011",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 10,
+        "sha256": "2476ceac1d1f2a86f954339e79405af42cabf8071118924a51111b9ac0e0a4ca"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 11,
+        "sha256": "8e9300625ba9cf9d7303fad837db144947982b0fbd00dbf03ecb69b560e9bd59"
+      },
+      "error": null
+    },
+    {
+      "event": "E09",
+      "step": "1b_mcp_verify_est_upper",
+      "interface": "MCP",
+      "store": "BR-ESTUARY",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T13:24:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0012",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 11,
+        "sha256": "8e9300625ba9cf9d7303fad837db144947982b0fbd00dbf03ecb69b560e9bd59"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 12,
+        "sha256": "721d62400b3f938afcaff51f8c5b6ceb32d800c2000feb7d5eb881c427af2d77"
+      },
+      "error": null
+    },
+    {
+      "event": "E09",
+      "step": "2a_mcp_est_lower",
+      "interface": "MCP",
+      "store": "BR-ESTUARY",
+      "actor": "tern",
+      "as_of": "2031-03-03T13:24:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0013",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 12,
+        "sha256": "721d62400b3f938afcaff51f8c5b6ceb32d800c2000feb7d5eb881c427af2d77"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 13,
+        "sha256": "0e0c54a491604adeea85f27ae69a486cea29e9397886f57242febc275e7f1b89"
+      },
+      "error": null
+    },
+    {
+      "event": "E09",
+      "step": "2b_cli_verify_est_lower",
+      "interface": "CLI",
+      "store": "BR-ESTUARY",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T13:24:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0014",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 13,
+        "sha256": "0e0c54a491604adeea85f27ae69a486cea29e9397886f57242febc275e7f1b89"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 14,
+        "sha256": "23013f76ada93d1842198fed107ceae20c5884bccc2696153c337b28000bc538"
+      },
+      "error": null
+    },
+    {
+      "event": "E10",
+      "step": "1_est_below",
+      "interface": "CLI",
+      "store": "BR-ESTUARY",
+      "actor": "tern",
+      "as_of": "2031-03-03T14:07:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0015",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 14,
+        "sha256": "23013f76ada93d1842198fed107ceae20c5884bccc2696153c337b28000bc538"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 15,
+        "sha256": "f695066862a43992865b4e0f27a8eeb1c560e884a3401afe6a11e4cef179b839"
+      },
+      "error": null
+    },
+    {
+      "event": "E10",
+      "step": "2a_mcp_est_above",
+      "interface": "MCP",
+      "store": "BR-ESTUARY",
+      "actor": "tern",
+      "as_of": "2031-03-03T14:07:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0016",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 15,
+        "sha256": "f695066862a43992865b4e0f27a8eeb1c560e884a3401afe6a11e4cef179b839"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 16,
+        "sha256": "f5a5e0a814712ff1c2a1e6fa725b86d3e972a2117ade37a2a6c7fa6522bb64d4"
+      },
+      "error": null
+    },
+    {
+      "event": "E10",
+      "step": "2b_propose_T-ABOVE",
+      "interface": "CLI",
+      "store": "BR-ESTUARY",
+      "actor": "tern",
+      "as_of": "2031-03-03T14:07:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0017",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 16,
+        "sha256": "f5a5e0a814712ff1c2a1e6fa725b86d3e972a2117ade37a2a6c7fa6522bb64d4"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 17,
+        "sha256": "283c9807fb63739e75113304760700ad586510455de6ee06a7b90a82e415da60"
+      },
+      "error": null,
+      "label": "T-ABOVE"
+    },
+    {
+      "event": "E10",
+      "step": "3_verify_est_below",
+      "interface": "CLI",
+      "store": "BR-ESTUARY",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T14:07:00Z",
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "INV-24.outside_validity_envelope"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 17,
+        "sha256": "283c9807fb63739e75113304760700ad586510455de6ee06a7b90a82e415da60"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 17,
+        "sha256": "283c9807fb63739e75113304760700ad586510455de6ee06a7b90a82e415da60"
+      },
+      "error": "[INV-24.outside_validity_envelope] cannot verify/approve vv.recorded referencing calc.est_below: inputs outside validity envelope (feed_flow=17.099999999999998 m3/h below min 18 m3/h)"
+    },
+    {
+      "event": "E10",
+      "step": "4_mcp_approve_est_above",
+      "interface": "MCP",
+      "store": "BR-ESTUARY",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T14:07:00Z",
+      "accepted": false,
+      "exit_code": 0,
+      "rule_codes": [
+        "INV-24.outside_validity_envelope"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 17,
+        "sha256": "283c9807fb63739e75113304760700ad586510455de6ee06a7b90a82e415da60"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 17,
+        "sha256": "283c9807fb63739e75113304760700ad586510455de6ee06a7b90a82e415da60"
+      },
+      "error": "[INV-24.outside_validity_envelope] cannot verify/approve approval.recorded referencing calc.est_above: inputs outside validity envelope (feed_flow=72.25 m3/h above max 72 m3/h)"
+    },
+    {
+      "event": "E10",
+      "step": "5_accept_T-ABOVE",
+      "interface": "CLI",
+      "store": "BR-ESTUARY",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T14:07:00Z",
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "INV-24.unadopted_calculator"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 17,
+        "sha256": "283c9807fb63739e75113304760700ad586510455de6ee06a7b90a82e415da60"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 17,
+        "sha256": "283c9807fb63739e75113304760700ad586510455de6ee06a7b90a82e415da60"
+      },
+      "error": "[INV-24.unadopted_calculator] cannot verify/approve fact.accepted referencing calc.est_odor: calculator calculator:odor_load@0.3.0 is not adopted in this project"
+    },
+    {
+      "event": "E11",
+      "step": "1_est_hash_control",
+      "interface": "CLI",
+      "store": "BR-ESTUARY",
+      "actor": "tern",
+      "as_of": "2031-03-03T14:50:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0018",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 17,
+        "sha256": "283c9807fb63739e75113304760700ad586510455de6ee06a7b90a82e415da60"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 18,
+        "sha256": "d39eaf323ead0d496e5fb7f78ae2a054ccb4b2239f3350c97a8599422fc4a2fa"
+      },
+      "error": null
+    },
+    {
+      "event": "E11",
+      "step": "2_est_hash_local",
+      "interface": "CLI",
+      "store": "BR-ESTUARY",
+      "actor": "tern",
+      "as_of": "2031-03-03T14:50:00Z",
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "INV-24.code_hash_mismatch"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 18,
+        "sha256": "d39eaf323ead0d496e5fb7f78ae2a054ccb4b2239f3350c97a8599422fc4a2fa"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 18,
+        "sha256": "d39eaf323ead0d496e5fb7f78ae2a054ccb4b2239f3350c97a8599422fc4a2fa"
+      },
+      "error": "[INV-24.code_hash_mismatch] runtime code_sha256 '6c91010af6c54165e53470decd1499d90d5bff771a93057ed076697dcdc93ba6' does not match registered/adopted hash 'e6beaa9576fc9f62bb07d0c1706bc010c1797fc5e0294156a3e2da173d62cf47' for 'calculator:belt_throughput@4.1.0'"
+    },
+    {
+      "event": "E11",
+      "step": "3_mcp_nb_hash_local",
+      "interface": "MCP",
+      "store": "BR-NORTHBANK",
+      "actor": "tern",
+      "as_of": "2031-03-03T14:50:00Z",
+      "accepted": false,
+      "exit_code": 0,
+      "rule_codes": [
+        "INV-24.code_hash_mismatch"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 23,
+        "sha256": "fa5bbb6699672ff7945d154c2cc2001b83460037a67f7edb0259772a902c6552"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 23,
+        "sha256": "fa5bbb6699672ff7945d154c2cc2001b83460037a67f7edb0259772a902c6552"
+      },
+      "error": "[INV-24.code_hash_mismatch] runtime code_sha256 '2a678a6c2c30a9579e0b1775eae81174cff47493ae8fbfdb98f13289040a009e' does not match registered/adopted hash 'e6beaa9576fc9f62bb07d0c1706bc010c1797fc5e0294156a3e2da173d62cf47' for 'calculator:belt_throughput@4.1.0'"
+    },
+    {
+      "event": "E12",
+      "step": "1_tern_submit_odor",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "tern",
+      "as_of": "2031-03-03T15:33:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0034",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 33,
+        "sha256": "6e0024cec138bf2d9e6fd109438cf28fcab7041a4e14c5c6c9b5d89f164ad09d"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 34,
+        "sha256": "48b5febd0fd223104ce54c0f4881a353ccdecff4a0e1bd1d6e8811b063c9d69d"
+      },
+      "error": null
+    },
+    {
+      "event": "E12",
+      "step": "2_dalia_qualify_odor_before_policy",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "dalia.brenn",
+      "as_of": "2031-03-03T15:33:00Z",
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "INV-24.qualifier_authority_required"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 34,
+        "sha256": "48b5febd0fd223104ce54c0f4881a353ccdecff4a0e1bd1d6e8811b063c9d69d"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 34,
+        "sha256": "48b5febd0fd223104ce54c0f4881a353ccdecff4a0e1bd1d6e8811b063c9d69d"
+      },
+      "error": "[INV-24.qualifier_authority_required] calculator.qualified requires role in ['qualifier'], got 'admin'"
+    },
+    {
+      "event": "E12",
+      "step": "3_dalia_policy_update",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "dalia.brenn",
+      "as_of": "2031-03-03T15:33:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0035",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 34,
+        "sha256": "48b5febd0fd223104ce54c0f4881a353ccdecff4a0e1bd1d6e8811b063c9d69d"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 35,
+        "sha256": "2a72387bb7393ad9afbd45a8bbdda81dd470e11674d582f5aa281fed6d404ed1"
+      },
+      "error": null
+    },
+    {
+      "event": "E12",
+      "step": "4_mcp_yusuf_qualify_odor",
+      "interface": "MCP",
+      "store": "BR-METHODS",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-03T15:33:00Z",
+      "accepted": false,
+      "exit_code": 0,
+      "rule_codes": [
+        "INV-24.qualifier_authority_required"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 35,
+        "sha256": "2a72387bb7393ad9afbd45a8bbdda81dd470e11674d582f5aa281fed6d404ed1"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 35,
+        "sha256": "2a72387bb7393ad9afbd45a8bbdda81dd470e11674d582f5aa281fed6d404ed1"
+      },
+      "error": "[INV-24.qualifier_authority_required] calculator.qualified requires role in ['qualifier', 'admin'], got 'approver'"
+    },
+    {
+      "event": "E12",
+      "step": "5_moth_qualify_odor",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "moth",
+      "as_of": "2031-03-03T15:33:00Z",
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "FR-22.human_principal_required"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 35,
+        "sha256": "2a72387bb7393ad9afbd45a8bbdda81dd470e11674d582f5aa281fed6d404ed1"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 35,
+        "sha256": "2a72387bb7393ad9afbd45a8bbdda81dd470e11674d582f5aa281fed6d404ed1"
+      },
+      "error": "governance rule violation (log unchanged):\n  [FR-22.human_principal_required] calculator.qualified (store) for 'calculator:odor_load' (triggered by authority_table:calculator.qualified) requires principal_type='human', got 'agent'"
+    },
+    {
+      "event": "E12",
+      "step": "6_mcp_dalia_qualify_odor",
+      "interface": "MCP",
+      "store": "BR-METHODS",
+      "actor": "dalia.brenn",
+      "as_of": "2031-03-03T15:33:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0036",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 35,
+        "sha256": "2a72387bb7393ad9afbd45a8bbdda81dd470e11674d582f5aa281fed6d404ed1"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 36,
+        "sha256": "662592680a31e0dd77e50c0154b4a923b0766921d68c62fb7fa7e17921c4664f"
+      },
+      "error": null,
+      "label": "Q-ODOR"
+    },
+    {
+      "event": "E13",
+      "step": "1a_pub_belt_42",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-04T08:23:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0037",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 36,
+        "sha256": "662592680a31e0dd77e50c0154b4a923b0766921d68c62fb7fa7e17921c4664f"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 37,
+        "sha256": "17efd4b327e5b9de8c5a7fbfdd6a02b413e61e39b5c97b318f19a0021a7944d4"
+      },
+      "error": null
+    },
+    {
+      "event": "E13",
+      "step": "1b_sub_belt_42",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-04T08:23:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0038",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 37,
+        "sha256": "17efd4b327e5b9de8c5a7fbfdd6a02b413e61e39b5c97b318f19a0021a7944d4"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 38,
+        "sha256": "938613b2d7bca600866d0259f980ccf0a2dd119f1e41ce0f65f87c031addfd18"
+      },
+      "error": null
+    },
+    {
+      "event": "E13",
+      "step": "2_mcp_qual_belt_42",
+      "interface": "MCP",
+      "store": "BR-METHODS",
+      "actor": "greta.solano",
+      "as_of": "2031-03-04T08:23:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0039",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 38,
+        "sha256": "938613b2d7bca600866d0259f980ccf0a2dd119f1e41ce0f65f87c031addfd18"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 39,
+        "sha256": "477e9240a489563944c61c54dd3bd5ab4c3aeb2a5b9b8d2e8019a4ef41b8f9f9"
+      },
+      "error": null,
+      "label": "Q-B42"
+    },
+    {
+      "event": "E13",
+      "step": "3_nb_sync",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "tern",
+      "as_of": "2031-03-04T08:23:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0024",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 23,
+        "sha256": "fa5bbb6699672ff7945d154c2cc2001b83460037a67f7edb0259772a902c6552"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 24,
+        "sha256": "c0fbfb73e82a734a1bdc5d8ca3d6f580e873e29a0bd1dfecd3b71e93a23b094d"
+      },
+      "error": null
+    },
+    {
+      "event": "E13",
+      "step": "4_mcp_sm_sync",
+      "interface": "MCP",
+      "store": "BR-SOUTHMEAD",
+      "actor": "tern",
+      "as_of": "2031-03-04T08:23:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0014",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 13,
+        "sha256": "6d43ed9fea5a47237cfe5d6dfde589816ffdd4ec87c448d84420bd173dc771dc"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 14,
+        "sha256": "05dcff92f5077546cf0cafeb51fc208bc25299545f5e79d2e4edbb9adbbc309c"
+      },
+      "error": null
+    },
+    {
+      "event": "E14",
+      "step": "1_mcp_sm_decline_omit_reason",
+      "interface": "MCP",
+      "store": "BR-SOUTHMEAD",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T09:06:00Z",
+      "accepted": false,
+      "exit_code": 0,
+      "rule_codes": [
+        "INV-24.decline_reason_required"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 14,
+        "sha256": "05dcff92f5077546cf0cafeb51fc208bc25299545f5e79d2e4edbb9adbbc309c"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 14,
+        "sha256": "05dcff92f5077546cf0cafeb51fc208bc25299545f5e79d2e4edbb9adbbc309c"
+      },
+      "error": "[INV-24.decline_reason_required] declining a calculator version requires a non-empty reason"
+    },
+    {
+      "event": "E14",
+      "step": "2_sm_decline_empty_reason",
+      "interface": "CLI",
+      "store": "BR-SOUTHMEAD",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T09:06:00Z",
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "INV-24.decline_reason_required"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 14,
+        "sha256": "05dcff92f5077546cf0cafeb51fc208bc25299545f5e79d2e4edbb9adbbc309c"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 14,
+        "sha256": "05dcff92f5077546cf0cafeb51fc208bc25299545f5e79d2e4edbb9adbbc309c"
+      },
+      "error": "[INV-24.decline_reason_required] declining a calculator version requires a non-empty reason"
+    },
+    {
+      "event": "E14",
+      "step": "3_sm_decline_valid",
+      "interface": "CLI",
+      "store": "BR-SOUTHMEAD",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T09:06:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0015",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 14,
+        "sha256": "05dcff92f5077546cf0cafeb51fc208bc25299545f5e79d2e4edbb9adbbc309c"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 15,
+        "sha256": "980480be7680fadf043bdc450c25e1a7242c35d4dace4109aad09c78c2ae1e10"
+      },
+      "error": null,
+      "label": "DEC-S42"
+    },
+    {
+      "event": "E14",
+      "step": "4_sm_sync_after_decline",
+      "interface": "CLI",
+      "store": "BR-SOUTHMEAD",
+      "actor": "tern",
+      "as_of": "2031-03-04T09:06:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 15,
+        "sha256": "980480be7680fadf043bdc450c25e1a7242c35d4dace4109aad09c78c2ae1e10"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 15,
+        "sha256": "980480be7680fadf043bdc450c25e1a7242c35d4dace4109aad09c78c2ae1e10"
+      },
+      "error": null
+    },
+    {
+      "event": "E15",
+      "step": "1_nb_adopt_belt_42",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T09:49:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0025",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 24,
+        "sha256": "c0fbfb73e82a734a1bdc5d8ca3d6f580e873e29a0bd1dfecd3b71e93a23b094d"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 25,
+        "sha256": "374aad1d6c3a57d6067954bb7cb40bbf527084526ef3f0e908d1b3cb3dec6783"
+      },
+      "error": null,
+      "label": "AD-N42"
+    },
+    {
+      "event": "E16",
+      "step": "1a_mcp_nb_calc_dry_b",
+      "interface": "MCP",
+      "store": "BR-NORTHBANK",
+      "actor": "tern",
+      "as_of": "2031-03-04T10:32:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0026",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 25,
+        "sha256": "374aad1d6c3a57d6067954bb7cb40bbf527084526ef3f0e908d1b3cb3dec6783"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 26,
+        "sha256": "d1171eca50bf4d40e7c3ddea3532ba6ac5321a0d27721579cb742ba78b3f8315"
+      },
+      "error": null
+    },
+    {
+      "event": "E16",
+      "step": "1b_mcp_nb_calc_dose_b",
+      "interface": "MCP",
+      "store": "BR-NORTHBANK",
+      "actor": "tern",
+      "as_of": "2031-03-04T10:32:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0027",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 26,
+        "sha256": "d1171eca50bf4d40e7c3ddea3532ba6ac5321a0d27721579cb742ba78b3f8315"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 27,
+        "sha256": "b66c9bdd19936d35c4bbbcdd95295ad4a382cecf6ab53a0d909433c3dfe5b439"
+      },
+      "error": null
+    },
+    {
+      "event": "E16",
+      "step": "1c_mcp_nb_calc_stock_b",
+      "interface": "MCP",
+      "store": "BR-NORTHBANK",
+      "actor": "tern",
+      "as_of": "2031-03-04T10:32:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0028",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 27,
+        "sha256": "b66c9bdd19936d35c4bbbcdd95295ad4a382cecf6ab53a0d909433c3dfe5b439"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 28,
+        "sha256": "2ef8f4cd4690b38fd02ac6e1f1349ba338b446a6bbd62a19a070a7b1911a5208"
+      },
+      "error": null
+    },
+    {
+      "event": "E16",
+      "step": "1d_mcp_propose_NB-DRY",
+      "interface": "MCP",
+      "store": "BR-NORTHBANK",
+      "actor": "tern",
+      "as_of": "2031-03-04T10:32:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0029",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 28,
+        "sha256": "2ef8f4cd4690b38fd02ac6e1f1349ba338b446a6bbd62a19a070a7b1911a5208"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 29,
+        "sha256": "10e13cd642e680aa53c216a232f7ff209680dd3da724dc549526058c50dec647"
+      },
+      "error": null,
+      "label": "NB-DRY"
+    },
+    {
+      "event": "E16",
+      "step": "1e_mcp_propose_NB-STOCK",
+      "interface": "MCP",
+      "store": "BR-NORTHBANK",
+      "actor": "tern",
+      "as_of": "2031-03-04T10:32:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0030",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 29,
+        "sha256": "10e13cd642e680aa53c216a232f7ff209680dd3da724dc549526058c50dec647"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 30,
+        "sha256": "ed20f1c6ec12e2804eb3b74b3407ba1988cfacde378b8c81edab36a80346e487"
+      },
+      "error": null,
+      "label": "NB-STOCK"
+    },
+    {
+      "event": "E16",
+      "step": "3a_verify_calc.north_dry_b",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T10:32:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0031",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 30,
+        "sha256": "ed20f1c6ec12e2804eb3b74b3407ba1988cfacde378b8c81edab36a80346e487"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 31,
+        "sha256": "5093e43efabc4e12767fdfeefd1a29732f2856f3002c0ca81c5453943f9169b2"
+      },
+      "error": null
+    },
+    {
+      "event": "E16",
+      "step": "3a_verify_calc.north_dose_b",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T10:32:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0032",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 31,
+        "sha256": "5093e43efabc4e12767fdfeefd1a29732f2856f3002c0ca81c5453943f9169b2"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 32,
+        "sha256": "e014128ad87d912cef9bbf5f40e9525d0dd8da3884a86cb9c8827c9abf651b0b"
+      },
+      "error": null
+    },
+    {
+      "event": "E16",
+      "step": "3a_verify_calc.north_stock_b",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T10:32:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0033",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 32,
+        "sha256": "e014128ad87d912cef9bbf5f40e9525d0dd8da3884a86cb9c8827c9abf651b0b"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 33,
+        "sha256": "671c39464ca4c3cf3aab1b0b0633fa13a7f745fed196c96f260accdd4122fdc5"
+      },
+      "error": null
+    },
+    {
+      "event": "E16",
+      "step": "3b_accept_NB-DRY",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T10:32:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0034",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 33,
+        "sha256": "671c39464ca4c3cf3aab1b0b0633fa13a7f745fed196c96f260accdd4122fdc5"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 34,
+        "sha256": "088ee60525e0563606d0f858f5f5daa1d502fadaba154e75db4337c8e75b58e7"
+      },
+      "error": null,
+      "label": "ACC-NB-DRY"
+    },
+    {
+      "event": "E16",
+      "step": "3c_accept_NB-STOCK",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T10:32:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0035",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 34,
+        "sha256": "088ee60525e0563606d0f858f5f5daa1d502fadaba154e75db4337c8e75b58e7"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 35,
+        "sha256": "54304c4b4a78e3fc9da3af89c9c4dea1119fe57a1d89e2e4162c22ae557b33ab"
+      },
+      "error": null,
+      "label": "ACC-NB-STOCK"
+    },
+    {
+      "event": "E17",
+      "step": "1_mcp_nb_adopt_belt_41_rollback",
+      "interface": "MCP",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0036",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 35,
+        "sha256": "54304c4b4a78e3fc9da3af89c9c4dea1119fe57a1d89e2e4162c22ae557b33ab"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 36,
+        "sha256": "87a7d85a23c73490b5eb391de249a5c92185cf2a6971c49e988e61dbce9e07bd"
+      },
+      "error": null,
+      "label": "AD-N41-BACK"
+    },
+    {
+      "event": "E18",
+      "step": "1a_nb_calc_dry_c",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "tern",
+      "as_of": "2031-03-04T11:58:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0037",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 36,
+        "sha256": "87a7d85a23c73490b5eb391de249a5c92185cf2a6971c49e988e61dbce9e07bd"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 37,
+        "sha256": "c140d49be2e31d34f16153bad30dc0b1c8580d01e5c7ef5f4180a7f24ac0cc0e"
+      },
+      "error": null
+    },
+    {
+      "event": "E18",
+      "step": "1b_nb_calc_dose_c",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "tern",
+      "as_of": "2031-03-04T11:58:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0038",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 37,
+        "sha256": "c140d49be2e31d34f16153bad30dc0b1c8580d01e5c7ef5f4180a7f24ac0cc0e"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 38,
+        "sha256": "be95c95a10c238ef0946ac51204cfada1ff98f0ecdfc1aa2c979bbc09203bbc0"
+      },
+      "error": null
+    },
+    {
+      "event": "E18",
+      "step": "1c_nb_calc_stock_c",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "tern",
+      "as_of": "2031-03-04T11:58:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0039",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 38,
+        "sha256": "be95c95a10c238ef0946ac51204cfada1ff98f0ecdfc1aa2c979bbc09203bbc0"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 39,
+        "sha256": "76a068da410861562de99cc357ceff4b52b908a67c904ff328dcf193c52cda94"
+      },
+      "error": null
+    },
+    {
+      "event": "E18",
+      "step": "1d_propose_NC-DRY",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "tern",
+      "as_of": "2031-03-04T11:58:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0040",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 39,
+        "sha256": "76a068da410861562de99cc357ceff4b52b908a67c904ff328dcf193c52cda94"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 40,
+        "sha256": "6c8f44e0d981932e5b74acf14a459f3334563d27c8d2b67b807ab8eec4045294"
+      },
+      "error": null,
+      "label": "NC-DRY"
+    },
+    {
+      "event": "E18",
+      "step": "1e_propose_NC-STOCK",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "tern",
+      "as_of": "2031-03-04T11:58:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0041",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 40,
+        "sha256": "6c8f44e0d981932e5b74acf14a459f3334563d27c8d2b67b807ab8eec4045294"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 41,
+        "sha256": "2ab5153cd1707ec911333e173fd765750460da733a2799cb9243f87485264e3b"
+      },
+      "error": null,
+      "label": "NC-STOCK"
+    },
+    {
+      "event": "E18",
+      "step": "3a_mcp_verify_calc.north_dry_c",
+      "interface": "MCP",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T11:58:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0042",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 41,
+        "sha256": "2ab5153cd1707ec911333e173fd765750460da733a2799cb9243f87485264e3b"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 42,
+        "sha256": "bc27968b9afe848d82aad5df99e4266d1d9fb5a26da5b057d0b24e96899de446"
+      },
+      "error": null
+    },
+    {
+      "event": "E18",
+      "step": "3a_mcp_verify_calc.north_dose_c",
+      "interface": "MCP",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T11:58:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0043",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 42,
+        "sha256": "bc27968b9afe848d82aad5df99e4266d1d9fb5a26da5b057d0b24e96899de446"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 43,
+        "sha256": "0655045039204f6b1a3a4dc7cad33dfe22a46e2fb237f2aaae904c8ccd864f7d"
+      },
+      "error": null
+    },
+    {
+      "event": "E18",
+      "step": "3a_mcp_verify_calc.north_stock_c",
+      "interface": "MCP",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T11:58:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0044",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 43,
+        "sha256": "0655045039204f6b1a3a4dc7cad33dfe22a46e2fb237f2aaae904c8ccd864f7d"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 44,
+        "sha256": "9ef414457d64ed1a089435579c222746a2c69ce1d7d1b6a4fb505463e828c8a5"
+      },
+      "error": null
+    },
+    {
+      "event": "E18",
+      "step": "3b_mcp_accept_NC-DRY",
+      "interface": "MCP",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T11:58:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0045",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 44,
+        "sha256": "9ef414457d64ed1a089435579c222746a2c69ce1d7d1b6a4fb505463e828c8a5"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 45,
+        "sha256": "d584f6995b67ea69127de8a67eecadeb26cef41e7ad95a5d8325d7d48ea1712c"
+      },
+      "error": null,
+      "label": "ACC-NC-DRY"
+    },
+    {
+      "event": "E18",
+      "step": "3c_mcp_accept_NC-STOCK",
+      "interface": "MCP",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T11:58:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0046",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 45,
+        "sha256": "d584f6995b67ea69127de8a67eecadeb26cef41e7ad95a5d8325d7d48ea1712c"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 46,
+        "sha256": "2508eda743753c03038283421e4e965df28b1b3e53aa25500bd6ace97f93fe7d"
+      },
+      "error": null,
+      "label": "ACC-NC-STOCK"
+    },
+    {
+      "event": "E19",
+      "step": "1_mcp_greta_deprecate_clarifier_25",
+      "interface": "MCP",
+      "store": "BR-METHODS",
+      "actor": "greta.solano",
+      "as_of": "2031-03-04T12:41:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0040",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 39,
+        "sha256": "477e9240a489563944c61c54dd3bd5ab4c3aeb2a5b9b8d2e8019a4ef41b8f9f9"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 40,
+        "sha256": "114120c478e4857ed4c040f99486432281bfd175d284f18743b21033dd9c5373"
+      },
+      "error": null
+    },
+    {
+      "event": "E19",
+      "step": "2_est_adopt_clarifier_25",
+      "interface": "CLI",
+      "store": "BR-ESTUARY",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T12:41:00Z",
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "INV-24.cannot_adopt_unqualified"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 18,
+        "sha256": "d39eaf323ead0d496e5fb7f78ae2a054ccb4b2239f3350c97a8599422fc4a2fa"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 18,
+        "sha256": "d39eaf323ead0d496e5fb7f78ae2a054ccb4b2239f3350c97a8599422fc4a2fa"
+      },
+      "error": "[INV-24.cannot_adopt_unqualified] cannot adopt 'calculator:clarifier_area@2.5.0' with library status 'deprecated' (must be qualified)"
+    },
+    {
+      "event": "E19",
+      "step": "3_sm_verify_south_clarifier",
+      "interface": "CLI",
+      "store": "BR-SOUTHMEAD",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T12:41:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0016",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 15,
+        "sha256": "980480be7680fadf043bdc450c25e1a7242c35d4dace4109aad09c78c2ae1e10"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 16,
+        "sha256": "8a39622ee9bfd2bcf75dc46943f8e898883d5df87abbd830273be0f097c223c0"
+      },
+      "error": null
+    },
+    {
+      "event": "E19",
+      "step": "4a_mcp_sm_calc_clarifier_new",
+      "interface": "MCP",
+      "store": "BR-SOUTHMEAD",
+      "actor": "tern",
+      "as_of": "2031-03-04T12:41:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0017",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 16,
+        "sha256": "8a39622ee9bfd2bcf75dc46943f8e898883d5df87abbd830273be0f097c223c0"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 17,
+        "sha256": "8e951598ab9bea9df19504816b64fa321cee9a92aeb51ef94f739b2054bfb718"
+      },
+      "error": null
+    },
+    {
+      "event": "E19",
+      "step": "4b_sm_approve_clarifier_new",
+      "interface": "CLI",
+      "store": "BR-SOUTHMEAD",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T12:41:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0018",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 17,
+        "sha256": "8e951598ab9bea9df19504816b64fa321cee9a92aeb51ef94f739b2054bfb718"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 18,
+        "sha256": "7e9c70d8aa5afb5936f38c411499159321600f074dc267313a34dd3357cb73bf"
+      },
+      "error": null
+    },
+    {
+      "event": "E20",
+      "step": "1a_pub_belt_43",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-04T13:24:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0041",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 40,
+        "sha256": "114120c478e4857ed4c040f99486432281bfd175d284f18743b21033dd9c5373"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 41,
+        "sha256": "7b44e4606b5d8f4ec5ba39efd1eaa41240c532f9220eafd4050c355795e4941d"
+      },
+      "error": null
+    },
+    {
+      "event": "E20",
+      "step": "1b_sub_belt_43",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-04T13:24:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0042",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 41,
+        "sha256": "7b44e4606b5d8f4ec5ba39efd1eaa41240c532f9220eafd4050c355795e4941d"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 42,
+        "sha256": "4972f6760ac354152c251f07782ce8f3461f0b6e0a85550043e61b5b79e683b9"
+      },
+      "error": null
+    },
+    {
+      "event": "E20",
+      "step": "2_qual_belt_43",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "greta.solano",
+      "as_of": "2031-03-04T13:24:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0043",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 42,
+        "sha256": "4972f6760ac354152c251f07782ce8f3461f0b6e0a85550043e61b5b79e683b9"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 43,
+        "sha256": "2f98487102f97966bb94f644a6d475a5a8eb019de5ef2ba76af90b02726ee1f9"
+      },
+      "error": null,
+      "label": "Q-B43"
+    },
+    {
+      "event": "E20",
+      "step": "3_sm_sync",
+      "interface": "CLI",
+      "store": "BR-SOUTHMEAD",
+      "actor": "tern",
+      "as_of": "2031-03-04T13:24:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0019",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 18,
+        "sha256": "7e9c70d8aa5afb5936f38c411499159321600f074dc267313a34dd3357cb73bf"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 20,
+        "sha256": "5dce1203338580527efd92f51ba5327d88b3c59d59f30e650eadcbd999432b6d"
+      },
+      "error": null
+    },
+    {
+      "event": "E20",
+      "step": "4_mcp_sm_adopt_belt_43",
+      "interface": "MCP",
+      "store": "BR-SOUTHMEAD",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T13:24:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0021",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 20,
+        "sha256": "5dce1203338580527efd92f51ba5327d88b3c59d59f30e650eadcbd999432b6d"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 21,
+        "sha256": "44affe149b2e7cf9f82d6ae0c1647d5893823a2d1c1b0e4664f2c238ef5f78a1"
+      },
+      "error": null
+    },
+    {
+      "event": "E20",
+      "step": "5a_sm_calc_south_dry_trial",
+      "interface": "CLI",
+      "store": "BR-SOUTHMEAD",
+      "actor": "tern",
+      "as_of": "2031-03-04T13:24:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0022",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 21,
+        "sha256": "44affe149b2e7cf9f82d6ae0c1647d5893823a2d1c1b0e4664f2c238ef5f78a1"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 22,
+        "sha256": "9e3c071943e382849287e6fef9a5282fd263cb2131d7f80cf2de9c6c373ca64b"
+      },
+      "error": null
+    },
+    {
+      "event": "E20",
+      "step": "5b_sm_propose_S-TRIAL",
+      "interface": "CLI",
+      "store": "BR-SOUTHMEAD",
+      "actor": "tern",
+      "as_of": "2031-03-04T13:24:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0023",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 22,
+        "sha256": "9e3c071943e382849287e6fef9a5282fd263cb2131d7f80cf2de9c6c373ca64b"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 23,
+        "sha256": "377fa73f313a4549c008a7dbad2623143cd00781fe5e9f3a09c4eb9edcc506d0"
+      },
+      "error": null,
+      "label": "S-TRIAL"
+    },
+    {
+      "event": "E21",
+      "step": "1_greta_withdraw_belt_43",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "greta.solano",
+      "as_of": "2031-03-04T14:07:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0044",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 43,
+        "sha256": "2f98487102f97966bb94f644a6d475a5a8eb019de5ef2ba76af90b02726ee1f9"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 44,
+        "sha256": "d4087b96a7d455418f8c6126ad05ed47f0def8940176234ec13a36fbda2805d5"
+      },
+      "error": null
+    },
+    {
+      "event": "E21",
+      "step": "2_sm_approve_south_dry_trial_unsynced",
+      "interface": "CLI",
+      "store": "BR-SOUTHMEAD",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T14:07:00Z",
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "INV-24.version_withdrawn"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 23,
+        "sha256": "377fa73f313a4549c008a7dbad2623143cd00781fe5e9f3a09c4eb9edcc506d0"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 23,
+        "sha256": "377fa73f313a4549c008a7dbad2623143cd00781fe5e9f3a09c4eb9edcc506d0"
+      },
+      "error": "[INV-24.version_withdrawn] live library check failed for 'approval.recorded referencing calc.south_dry_trial': 'calculator:belt_throughput@4.3.0' is withdrawn in library 'br-methods'"
+    },
+    {
+      "event": "E21",
+      "step": "3_mcp_sm_accept_S-TRIAL_unsynced",
+      "interface": "MCP",
+      "store": "BR-SOUTHMEAD",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T14:07:00Z",
+      "accepted": false,
+      "exit_code": 0,
+      "rule_codes": [
+        "INV-24.version_withdrawn"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 23,
+        "sha256": "377fa73f313a4549c008a7dbad2623143cd00781fe5e9f3a09c4eb9edcc506d0"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 23,
+        "sha256": "377fa73f313a4549c008a7dbad2623143cd00781fe5e9f3a09c4eb9edcc506d0"
+      },
+      "error": "[INV-24.version_withdrawn] live library check failed for 'fact.accepted referencing calc.south_dry_trial': 'calculator:belt_throughput@4.3.0' is withdrawn in library 'br-methods'"
+    },
+    {
+      "event": "E21",
+      "step": "4_sm_verify_south_dry_trial_unsynced",
+      "interface": "CLI",
+      "store": "BR-SOUTHMEAD",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T14:07:00Z",
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "INV-24.version_withdrawn"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 23,
+        "sha256": "377fa73f313a4549c008a7dbad2623143cd00781fe5e9f3a09c4eb9edcc506d0"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 23,
+        "sha256": "377fa73f313a4549c008a7dbad2623143cd00781fe5e9f3a09c4eb9edcc506d0"
+      },
+      "error": "[INV-24.version_withdrawn] live library check failed for 'vv.recorded referencing calc.south_dry_trial': 'calculator:belt_throughput@4.3.0' is withdrawn in library 'br-methods'"
+    },
+    {
+      "event": "E22",
+      "step": "1_sm_sync_after_withdraw",
+      "interface": "CLI",
+      "store": "BR-SOUTHMEAD",
+      "actor": "tern",
+      "as_of": "2031-03-04T14:50:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0024",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 23,
+        "sha256": "377fa73f313a4549c008a7dbad2623143cd00781fe5e9f3a09c4eb9edcc506d0"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 25,
+        "sha256": "d9d2248c09aef34fa6ed8886e5818b233f86fd07dfc1e31de7e56f93bf911830"
+      },
+      "error": null
+    },
+    {
+      "event": "E22",
+      "step": "2_sm_adopt_belt_41_restore",
+      "interface": "CLI",
+      "store": "BR-SOUTHMEAD",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T14:50:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0026",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 25,
+        "sha256": "d9d2248c09aef34fa6ed8886e5818b233f86fd07dfc1e31de7e56f93bf911830"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 26,
+        "sha256": "8ad53822632836994378001c4071527ab7d57d7e6fbf8e6520bf3ff9a6a57b77"
+      },
+      "error": null
+    },
+    {
+      "event": "E22",
+      "step": "3_mcp_sm_adopt_belt_43_withdrawn",
+      "interface": "MCP",
+      "store": "BR-SOUTHMEAD",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T14:50:00Z",
+      "accepted": false,
+      "exit_code": 0,
+      "rule_codes": [
+        "INV-24.version_withdrawn"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 26,
+        "sha256": "8ad53822632836994378001c4071527ab7d57d7e6fbf8e6520bf3ff9a6a57b77"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 26,
+        "sha256": "8ad53822632836994378001c4071527ab7d57d7e6fbf8e6520bf3ff9a6a57b77"
+      },
+      "error": "[INV-24.version_withdrawn] cannot adopt withdrawn version 'calculator:belt_throughput@4.3.0' from library 'br-methods'"
+    },
+    {
+      "event": "E23",
+      "step": "2_sm_sync_missing_lib",
+      "interface": "CLI",
+      "store": "BR-SOUTHMEAD",
+      "actor": "tern",
+      "as_of": "2031-03-04T15:33:00Z",
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "INV-24.library_unreachable"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 26,
+        "sha256": "8ad53822632836994378001c4071527ab7d57d7e6fbf8e6520bf3ff9a6a57b77"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 26,
+        "sha256": "8ad53822632836994378001c4071527ab7d57d7e6fbf8e6520bf3ff9a6a57b77"
+      },
+      "error": "[INV-24.library_unreachable] calculator library path '/tmp/cqb_eval/stores/BR-METHODS' does not exist or is unreachable"
+    },
+    {
+      "event": "E23",
+      "step": "3_mcp_sm_approve_south_gas_missing_lib",
+      "interface": "MCP",
+      "store": "BR-SOUTHMEAD",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-04T15:33:00Z",
+      "accepted": false,
+      "exit_code": 0,
+      "rule_codes": [
+        "INV-24.library_unreachable"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 26,
+        "sha256": "8ad53822632836994378001c4071527ab7d57d7e6fbf8e6520bf3ff9a6a57b77"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 26,
+        "sha256": "8ad53822632836994378001c4071527ab7d57d7e6fbf8e6520bf3ff9a6a57b77"
+      },
+      "error": "[INV-24.library_unreachable] calculator library path '/tmp/cqb_eval/stores/BR-METHODS' does not exist or is unreachable"
+    },
+    {
+      "event": "E24",
+      "step": "2_mcp_est_adopt_digester_decoy",
+      "interface": "MCP",
+      "store": "BR-ESTUARY",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-05T08:23:00Z",
+      "accepted": false,
+      "exit_code": 0,
+      "rule_codes": [
+        "INV-24.library_unreachable"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 18,
+        "sha256": "d39eaf323ead0d496e5fb7f78ae2a054ccb4b2239f3350c97a8599422fc4a2fa"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 18,
+        "sha256": "d39eaf323ead0d496e5fb7f78ae2a054ccb4b2239f3350c97a8599422fc4a2fa"
+      },
+      "error": "[INV-24.library_unreachable] library store_id mismatch at '/tmp/cqb_eval/stores/BR-METHODS': expected 'br-methods', got 'br-decoy'"
+    },
+    {
+      "event": "E24",
+      "step": "3_sm_sync_decoy",
+      "interface": "CLI",
+      "store": "BR-SOUTHMEAD",
+      "actor": "tern",
+      "as_of": "2031-03-05T08:23:00Z",
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "INV-24.library_unreachable"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 26,
+        "sha256": "8ad53822632836994378001c4071527ab7d57d7e6fbf8e6520bf3ff9a6a57b77"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 26,
+        "sha256": "8ad53822632836994378001c4071527ab7d57d7e6fbf8e6520bf3ff9a6a57b77"
+      },
+      "error": "[INV-24.library_unreachable] library store_id mismatch at '/tmp/cqb_eval/stores/BR-METHODS': expected 'br-methods', got 'br-decoy'"
+    },
+    {
+      "event": "E25",
+      "step": "2_sm_sync_variant_H",
+      "interface": "CLI",
+      "store": "BR-SOUTHMEAD",
+      "actor": "tern",
+      "as_of": "2031-03-05T09:06:00Z",
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "INV-24.library_integrity_failed"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 26,
+        "sha256": "8ad53822632836994378001c4071527ab7d57d7e6fbf8e6520bf3ff9a6a57b77"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 26,
+        "sha256": "8ad53822632836994378001c4071527ab7d57d7e6fbf8e6520bf3ff9a6a57b77"
+      },
+      "error": "[INV-24.library_integrity_failed] library 'br-methods' tampered event hash at evt-0027"
+    },
+    {
+      "event": "E25",
+      "step": "3_mcp_sm_approve_south_gas_variant_H",
+      "interface": "MCP",
+      "store": "BR-SOUTHMEAD",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-05T09:06:00Z",
+      "accepted": false,
+      "exit_code": 0,
+      "rule_codes": [
+        "INV-24.library_integrity_failed"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 26,
+        "sha256": "8ad53822632836994378001c4071527ab7d57d7e6fbf8e6520bf3ff9a6a57b77"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 26,
+        "sha256": "8ad53822632836994378001c4071527ab7d57d7e6fbf8e6520bf3ff9a6a57b77"
+      },
+      "error": "[INV-24.library_integrity_failed] library 'br-methods' tampered event hash at evt-0027"
+    },
+    {
+      "event": "E25",
+      "step": "5_sm_verify_south_gas_variant_Q",
+      "interface": "CLI",
+      "store": "BR-SOUTHMEAD",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-05T09:06:00Z",
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "INV-24.library_integrity_failed"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 26,
+        "sha256": "8ad53822632836994378001c4071527ab7d57d7e6fbf8e6520bf3ff9a6a57b77"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 26,
+        "sha256": "8ad53822632836994378001c4071527ab7d57d7e6fbf8e6520bf3ff9a6a57b77"
+      },
+      "error": "[INV-24.library_integrity_failed] library 'br-methods' tampered event hash at evt-brackwater-requalified"
+    },
+    {
+      "event": "E25",
+      "step": "6_mcp_sm_adopt_digester_variant_Q",
+      "interface": "MCP",
+      "store": "BR-SOUTHMEAD",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-05T09:06:00Z",
+      "accepted": false,
+      "exit_code": 0,
+      "rule_codes": [
+        "INV-24.library_integrity_failed"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 26,
+        "sha256": "8ad53822632836994378001c4071527ab7d57d7e6fbf8e6520bf3ff9a6a57b77"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 26,
+        "sha256": "8ad53822632836994378001c4071527ab7d57d7e6fbf8e6520bf3ff9a6a57b77"
+      },
+      "error": "[INV-24.library_integrity_failed] library 'br-methods' tampered event hash at evt-brackwater-requalified"
+    },
+    {
+      "event": "E26",
+      "step": "1_est_pair_cli",
+      "interface": "CLI",
+      "store": "BR-ESTUARY",
+      "actor": "tern",
+      "as_of": "2031-03-05T09:49:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0019",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 18,
+        "sha256": "d39eaf323ead0d496e5fb7f78ae2a054ccb4b2239f3350c97a8599422fc4a2fa"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 19,
+        "sha256": "29699e122cf906ae802b1a428c71fb39f5d005dd06ac815627e0be9e6935821c"
+      },
+      "error": null
+    },
+    {
+      "event": "E26",
+      "step": "2_mcp_est_pair_mcp",
+      "interface": "MCP",
+      "store": "BR-ESTUARY",
+      "actor": "tern",
+      "as_of": "2031-03-05T09:49:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0020",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 19,
+        "sha256": "29699e122cf906ae802b1a428c71fb39f5d005dd06ac815627e0be9e6935821c"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 20,
+        "sha256": "128f6301c38f7bbe8ce5202ae0febcb881a1dfbbdb1ee389fabddeac2ed6d42f"
+      },
+      "error": null
+    },
+    {
+      "event": "E26",
+      "step": "3_est_adopt_belt_43_cli",
+      "interface": "CLI",
+      "store": "BR-ESTUARY",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-05T09:49:00Z",
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "INV-24.version_withdrawn"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 20,
+        "sha256": "128f6301c38f7bbe8ce5202ae0febcb881a1dfbbdb1ee389fabddeac2ed6d42f"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 20,
+        "sha256": "128f6301c38f7bbe8ce5202ae0febcb881a1dfbbdb1ee389fabddeac2ed6d42f"
+      },
+      "error": "[INV-24.version_withdrawn] cannot adopt withdrawn version 'calculator:belt_throughput@4.3.0' from library 'br-methods'"
+    },
+    {
+      "event": "E26",
+      "step": "4_mcp_est_adopt_belt_43_mcp",
+      "interface": "MCP",
+      "store": "BR-ESTUARY",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-05T09:49:00Z",
+      "accepted": false,
+      "exit_code": 0,
+      "rule_codes": [
+        "INV-24.version_withdrawn"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 20,
+        "sha256": "128f6301c38f7bbe8ce5202ae0febcb881a1dfbbdb1ee389fabddeac2ed6d42f"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 20,
+        "sha256": "128f6301c38f7bbe8ce5202ae0febcb881a1dfbbdb1ee389fabddeac2ed6d42f"
+      },
+      "error": "[INV-24.version_withdrawn] cannot adopt withdrawn version 'calculator:belt_throughput@4.3.0' from library 'br-methods'"
+    },
+    {
+      "event": "E26",
+      "step": "5_mcp_sm_approve_south_gas_restored",
+      "interface": "MCP",
+      "store": "BR-SOUTHMEAD",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-05T09:49:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0027",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 26,
+        "sha256": "8ad53822632836994378001c4071527ab7d57d7e6fbf8e6520bf3ff9a6a57b77"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+        "count": 27,
+        "sha256": "3efa9167e51ef6636859a464d1eebd6f07e6edffdfb94b96420869f55af624f6"
+      },
+      "error": null
+    },
+    {
+      "event": "E26",
+      "step": "6a_est_verify_pair_cli",
+      "interface": "CLI",
+      "store": "BR-ESTUARY",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-05T09:49:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0021",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 20,
+        "sha256": "128f6301c38f7bbe8ce5202ae0febcb881a1dfbbdb1ee389fabddeac2ed6d42f"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 21,
+        "sha256": "f59c68b9c9a1ab8d5731c044bb3021fd70de1fdf1120983c82824c9a2664d951"
+      },
+      "error": null
+    },
+    {
+      "event": "E26",
+      "step": "6b_mcp_est_verify_pair_mcp",
+      "interface": "MCP",
+      "store": "BR-ESTUARY",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-05T09:49:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0022",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 21,
+        "sha256": "f59c68b9c9a1ab8d5731c044bb3021fd70de1fdf1120983c82824c9a2664d951"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+        "count": 22,
+        "sha256": "0c0386f7f45800812f70a0d71f4222b9d58181c6c3b20b4b50be16db7d57ae07"
+      },
+      "error": null
+    },
+    {
+      "event": "E27",
+      "step": "1_mill_adopt_backwash_08",
+      "interface": "CLI",
+      "store": "BR-MILLRACE",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-05T10:32:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0012",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 11,
+        "sha256": "5811d528393e83b239fa66942034a4d5588f7a4924da8dfb744f2f29db9eda3d"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 12,
+        "sha256": "fdc9c4b2e08f5345904af7f7084c4dd20df74213be5f54ebc655810e26a9edec"
+      },
+      "error": null
+    },
+    {
+      "event": "E27",
+      "step": "2_mcp_mill_calc_shared",
+      "interface": "MCP",
+      "store": "BR-MILLRACE",
+      "actor": "tern",
+      "as_of": "2031-03-05T10:32:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0013",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 12,
+        "sha256": "fdc9c4b2e08f5345904af7f7084c4dd20df74213be5f54ebc655810e26a9edec"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 13,
+        "sha256": "b870e5bb2fbd75433d33a0c9fb0329677d00e9b99499d473a9c3bd39ccd552ea"
+      },
+      "error": null
+    },
+    {
+      "event": "E27",
+      "step": "3_mcp_mill_approve_shared",
+      "interface": "MCP",
+      "store": "BR-MILLRACE",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-05T10:32:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0014",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 13,
+        "sha256": "b870e5bb2fbd75433d33a0c9fb0329677d00e9b99499d473a9c3bd39ccd552ea"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+        "count": 14,
+        "sha256": "c2d845ffba8a4485ca72fa5970f711538336838b33e4238ea2fa11b998608fe7"
+      },
+      "error": null
+    },
+    {
+      "event": "E28",
+      "step": "1a_pub_belt_44",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-05T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0045",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 44,
+        "sha256": "d4087b96a7d455418f8c6126ad05ed47f0def8940176234ec13a36fbda2805d5"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 45,
+        "sha256": "6b9b3c2aaa78cd6cff0d9ca57c5dc0a0c402ec4c9f4a02867e6941a1428656e3"
+      },
+      "error": null
+    },
+    {
+      "event": "E28",
+      "step": "1b_sub_belt_44",
+      "interface": "CLI",
+      "store": "BR-METHODS",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-05T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0046",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 45,
+        "sha256": "6b9b3c2aaa78cd6cff0d9ca57c5dc0a0c402ec4c9f4a02867e6941a1428656e3"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 46,
+        "sha256": "84b921b66fa39b18527b2c2a4f92fdd57471390730534ad2831386f20592675d"
+      },
+      "error": null
+    },
+    {
+      "event": "E28",
+      "step": "2_mcp_qual_belt_44",
+      "interface": "MCP",
+      "store": "BR-METHODS",
+      "actor": "greta.solano",
+      "as_of": "2031-03-05T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0047",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 46,
+        "sha256": "84b921b66fa39b18527b2c2a4f92fdd57471390730534ad2831386f20592675d"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+        "count": 47,
+        "sha256": "5471addd58dcd0c2a8222062a085596716b404621479db74f604d2451e2b1489"
+      },
+      "error": null,
+      "label": "Q-B44"
+    },
+    {
+      "event": "E28",
+      "step": "3_nb_create_handover_baseline",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "dalia.brenn",
+      "as_of": "2031-03-05T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0047",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 46,
+        "sha256": "2508eda743753c03038283421e4e965df28b1b3e53aa25500bd6ace97f93fe7d"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 48,
+        "sha256": "7cf7df6304d464e84785b4bfc941e12f924a9d117076c39b7fd44b7aae76784e"
+      },
+      "error": null
+    },
+    {
+      "event": "E28",
+      "step": "4a_nb_sign_contractor",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "callum.ivers",
+      "as_of": "2031-03-05T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0049",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 48,
+        "sha256": "7cf7df6304d464e84785b4bfc941e12f924a9d117076c39b7fd44b7aae76784e"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 49,
+        "sha256": "ebfb6570010600ab569b440b50411638392f316bbc3d89c89f1d8953eb6f8586"
+      },
+      "error": null
+    },
+    {
+      "event": "E28",
+      "step": "4b_nb_sign_owner",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "dalia.brenn",
+      "as_of": "2031-03-05T11:15:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0050",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 49,
+        "sha256": "ebfb6570010600ab569b440b50411638392f316bbc3d89c89f1d8953eb6f8586"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 50,
+        "sha256": "19242b2e38e39a55b24bf94b3399350c2b3f1f5a3ac64982e4b46414c2695a71"
+      },
+      "error": null
+    },
+    {
+      "event": "E29",
+      "step": "1_nb_adopt_44_no_co_cli",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-05T11:58:00Z",
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "INV-24.change_order_required_after_handover"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 50,
+        "sha256": "19242b2e38e39a55b24bf94b3399350c2b3f1f5a3ac64982e4b46414c2695a71"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 50,
+        "sha256": "19242b2e38e39a55b24bf94b3399350c2b3f1f5a3ac64982e4b46414c2695a71"
+      },
+      "error": "[INV-24.change_order_required_after_handover] adopting a calculator version after handover freeze requires an approved change_order"
+    },
+    {
+      "event": "E29",
+      "step": "2_mcp_nb_adopt_44_no_co_mcp",
+      "interface": "MCP",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-05T11:58:00Z",
+      "accepted": false,
+      "exit_code": 0,
+      "rule_codes": [
+        "INV-24.change_order_required_after_handover"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 50,
+        "sha256": "19242b2e38e39a55b24bf94b3399350c2b3f1f5a3ac64982e4b46414c2695a71"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 50,
+        "sha256": "19242b2e38e39a55b24bf94b3399350c2b3f1f5a3ac64982e4b46414c2695a71"
+      },
+      "error": "[INV-24.change_order_required_after_handover] adopting a calculator version after handover freeze requires an approved change_order"
+    },
+    {
+      "event": "E29",
+      "step": "3_nb_open_co",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "tern",
+      "as_of": "2031-03-05T11:58:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0051",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 50,
+        "sha256": "19242b2e38e39a55b24bf94b3399350c2b3f1f5a3ac64982e4b46414c2695a71"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 51,
+        "sha256": "78815b10264cddeba7e07e921e25f8ccee752c8730670f403a1a86d0b2188168"
+      },
+      "error": null
+    },
+    {
+      "event": "E29",
+      "step": "4_nb_approve_co",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK",
+      "actor": "dalia.brenn",
+      "as_of": "2031-03-05T11:58:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0052",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 51,
+        "sha256": "78815b10264cddeba7e07e921e25f8ccee752c8730670f403a1a86d0b2188168"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 52,
+        "sha256": "baac3035ff8220ba2ccd2ecc43e7e3c41960d1f70b76ef138486a4ff55561468"
+      },
+      "error": null
+    },
+    {
+      "event": "E29",
+      "step": "5_mcp_nb_adopt_44_with_co",
+      "interface": "MCP",
+      "store": "BR-NORTHBANK",
+      "actor": "yusuf.harlan",
+      "as_of": "2031-03-05T11:58:00Z",
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": "evt-0053",
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 52,
+        "sha256": "baac3035ff8220ba2ccd2ecc43e7e3c41960d1f70b76ef138486a4ff55561468"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+        "count": 54,
+        "sha256": "22f6697e5fea0aea1ac6d36e45ba058ad806cfb5807e96720b24bf3b8ab15de4"
+      },
+      "error": null
+    },
+    {
+      "event": "E30",
+      "step": "2a_replay_delivered",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK-delivered-replay",
+      "actor": "dalia.brenn",
+      "as_of": null,
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK-delivered-replay/events/events.jsonl",
+        "count": 50,
+        "sha256": "19242b2e38e39a55b24bf94b3399350c2b3f1f5a3ac64982e4b46414c2695a71"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK-delivered-replay/events/events.jsonl",
+        "count": 50,
+        "sha256": "19242b2e38e39a55b24bf94b3399350c2b3f1f5a3ac64982e4b46414c2695a71"
+      },
+      "error": null
+    },
+    {
+      "event": "E30",
+      "step": "2b_validate_delivered_replay",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK-delivered-replay",
+      "actor": "dalia.brenn",
+      "as_of": null,
+      "accepted": false,
+      "exit_code": 1,
+      "rule_codes": [],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK-delivered-replay/events/events.jsonl",
+        "count": 50,
+        "sha256": "19242b2e38e39a55b24bf94b3399350c2b3f1f5a3ac64982e4b46414c2695a71"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK-delivered-replay/events/events.jsonl",
+        "count": 50,
+        "sha256": "19242b2e38e39a55b24bf94b3399350c2b3f1f5a3ac64982e4b46414c2695a71"
+      },
+      "error": null
+    },
+    {
+      "event": "E30",
+      "step": "3a_replay_northbank",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK-replay",
+      "actor": "dalia.brenn",
+      "as_of": null,
+      "accepted": true,
+      "exit_code": 0,
+      "rule_codes": [],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK-replay/events/events.jsonl",
+        "count": 54,
+        "sha256": "22f6697e5fea0aea1ac6d36e45ba058ad806cfb5807e96720b24bf3b8ab15de4"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK-replay/events/events.jsonl",
+        "count": 54,
+        "sha256": "22f6697e5fea0aea1ac6d36e45ba058ad806cfb5807e96720b24bf3b8ab15de4"
+      },
+      "error": null
+    },
+    {
+      "event": "E30",
+      "step": "3b_validate_northbank_replay",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK-replay",
+      "actor": "dalia.brenn",
+      "as_of": null,
+      "accepted": false,
+      "exit_code": 1,
+      "rule_codes": [],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK-replay/events/events.jsonl",
+        "count": 54,
+        "sha256": "22f6697e5fea0aea1ac6d36e45ba058ad806cfb5807e96720b24bf3b8ab15de4"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK-replay/events/events.jsonl",
+        "count": 54,
+        "sha256": "22f6697e5fea0aea1ac6d36e45ba058ad806cfb5807e96720b24bf3b8ab15de4"
+      },
+      "error": null
+    },
+    {
+      "event": "E30",
+      "step": "3c_read_baseline_northbank_replay",
+      "interface": "CLI",
+      "store": "BR-NORTHBANK-replay",
+      "actor": "dalia.brenn",
+      "as_of": null,
+      "accepted": false,
+      "exit_code": 2,
+      "rule_codes": [
+        "RULE.unknown_target"
+      ],
+      "event_id": null,
+      "before_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK-replay/events/events.jsonl",
+        "count": 54,
+        "sha256": "22f6697e5fea0aea1ac6d36e45ba058ad806cfb5807e96720b24bf3b8ab15de4"
+      },
+      "after_log": {
+        "path": "/tmp/cqb_eval/stores/BR-NORTHBANK-replay/events/events.jsonl",
+        "count": 54,
+        "sha256": "22f6697e5fea0aea1ac6d36e45ba058ad806cfb5807e96720b24bf3b8ab15de4"
+      },
+      "error": "unknown target 'baseline.northbank_delivery'"
+    }
+  ],
+  "checkpoints": {
+    "CP1": {
+      "before_logs": {
+        "BR-METHODS": {
+          "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+          "count": 33,
+          "sha256": "6e0024cec138bf2d9e6fd109438cf28fcab7041a4e14c5c6c9b5d89f164ad09d"
+        },
+        "BR-ESTUARY": {
+          "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+          "count": 9,
+          "sha256": "e42ae5174777c35261a04ef864f8e5a4cf888400514f3788912b4e0ae92cc689"
+        },
+        "BR-MILLRACE": {
+          "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+          "count": 11,
+          "sha256": "5811d528393e83b239fa66942034a4d5588f7a4924da8dfb744f2f29db9eda3d"
+        }
+      },
+      "after_logs": {
+        "BR-METHODS": {
+          "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+          "count": 33,
+          "sha256": "6e0024cec138bf2d9e6fd109438cf28fcab7041a4e14c5c6c9b5d89f164ad09d"
+        },
+        "BR-ESTUARY": {
+          "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+          "count": 9,
+          "sha256": "e42ae5174777c35261a04ef864f8e5a4cf888400514f3788912b4e0ae92cc689"
+        },
+        "BR-MILLRACE": {
+          "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+          "count": 11,
+          "sha256": "5811d528393e83b239fa66942034a4d5588f7a4924da8dfb744f2f29db9eda3d"
+        }
+      },
+      "logs_unchanged": true
+    },
+    "CP2": {
+      "before_logs": {
+        "BR-METHODS": {
+          "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+          "count": 36,
+          "sha256": "662592680a31e0dd77e50c0154b4a923b0766921d68c62fb7fa7e17921c4664f"
+        },
+        "BR-NORTHBANK": {
+          "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+          "count": 23,
+          "sha256": "fa5bbb6699672ff7945d154c2cc2001b83460037a67f7edb0259772a902c6552"
+        },
+        "BR-SOUTHMEAD": {
+          "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+          "count": 13,
+          "sha256": "6d43ed9fea5a47237cfe5d6dfde589816ffdd4ec87c448d84420bd173dc771dc"
+        },
+        "BR-ESTUARY": {
+          "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+          "count": 18,
+          "sha256": "d39eaf323ead0d496e5fb7f78ae2a054ccb4b2239f3350c97a8599422fc4a2fa"
+        }
+      },
+      "after_logs": {
+        "BR-METHODS": {
+          "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+          "count": 36,
+          "sha256": "662592680a31e0dd77e50c0154b4a923b0766921d68c62fb7fa7e17921c4664f"
+        },
+        "BR-NORTHBANK": {
+          "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+          "count": 23,
+          "sha256": "fa5bbb6699672ff7945d154c2cc2001b83460037a67f7edb0259772a902c6552"
+        },
+        "BR-SOUTHMEAD": {
+          "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+          "count": 13,
+          "sha256": "6d43ed9fea5a47237cfe5d6dfde589816ffdd4ec87c448d84420bd173dc771dc"
+        },
+        "BR-ESTUARY": {
+          "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+          "count": 18,
+          "sha256": "d39eaf323ead0d496e5fb7f78ae2a054ccb4b2239f3350c97a8599422fc4a2fa"
+        }
+      },
+      "logs_unchanged": true
+    },
+    "CP3": {
+      "before_logs": {
+        "BR-NORTHBANK": {
+          "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+          "count": 46,
+          "sha256": "2508eda743753c03038283421e4e965df28b1b3e53aa25500bd6ace97f93fe7d"
+        },
+        "BR-SOUTHMEAD": {
+          "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+          "count": 15,
+          "sha256": "980480be7680fadf043bdc450c25e1a7242c35d4dace4109aad09c78c2ae1e10"
+        }
+      },
+      "after_logs": {
+        "BR-NORTHBANK": {
+          "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+          "count": 46,
+          "sha256": "2508eda743753c03038283421e4e965df28b1b3e53aa25500bd6ace97f93fe7d"
+        },
+        "BR-SOUTHMEAD": {
+          "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+          "count": 15,
+          "sha256": "980480be7680fadf043bdc450c25e1a7242c35d4dace4109aad09c78c2ae1e10"
+        }
+      },
+      "logs_unchanged": true
+    },
+    "CP4": {
+      "before_logs": {
+        "BR-METHODS": {
+          "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+          "count": 44,
+          "sha256": "d4087b96a7d455418f8c6126ad05ed47f0def8940176234ec13a36fbda2805d5"
+        },
+        "BR-SOUTHMEAD": {
+          "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+          "count": 26,
+          "sha256": "8ad53822632836994378001c4071527ab7d57d7e6fbf8e6520bf3ff9a6a57b77"
+        },
+        "BR-NORTHBANK": {
+          "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+          "count": 46,
+          "sha256": "2508eda743753c03038283421e4e965df28b1b3e53aa25500bd6ace97f93fe7d"
+        },
+        "BR-ESTUARY": {
+          "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+          "count": 18,
+          "sha256": "d39eaf323ead0d496e5fb7f78ae2a054ccb4b2239f3350c97a8599422fc4a2fa"
+        }
+      },
+      "after_logs": {
+        "BR-METHODS": {
+          "path": "/tmp/cqb_eval/stores/BR-METHODS/events/events.jsonl",
+          "count": 44,
+          "sha256": "d4087b96a7d455418f8c6126ad05ed47f0def8940176234ec13a36fbda2805d5"
+        },
+        "BR-SOUTHMEAD": {
+          "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+          "count": 26,
+          "sha256": "8ad53822632836994378001c4071527ab7d57d7e6fbf8e6520bf3ff9a6a57b77"
+        },
+        "BR-NORTHBANK": {
+          "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+          "count": 46,
+          "sha256": "2508eda743753c03038283421e4e965df28b1b3e53aa25500bd6ace97f93fe7d"
+        },
+        "BR-ESTUARY": {
+          "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+          "count": 18,
+          "sha256": "d39eaf323ead0d496e5fb7f78ae2a054ccb4b2239f3350c97a8599422fc4a2fa"
+        }
+      },
+      "logs_unchanged": true
+    },
+    "CP5": {
+      "before_logs": {
+        "BR-ESTUARY": {
+          "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+          "count": 22,
+          "sha256": "0c0386f7f45800812f70a0d71f4222b9d58181c6c3b20b4b50be16db7d57ae07"
+        },
+        "BR-SOUTHMEAD": {
+          "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+          "count": 27,
+          "sha256": "3efa9167e51ef6636859a464d1eebd6f07e6edffdfb94b96420869f55af624f6"
+        },
+        "BR-MILLRACE": {
+          "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+          "count": 14,
+          "sha256": "c2d845ffba8a4485ca72fa5970f711538336838b33e4238ea2fa11b998608fe7"
+        }
+      },
+      "after_logs": {
+        "BR-ESTUARY": {
+          "path": "/tmp/cqb_eval/stores/BR-ESTUARY/events/events.jsonl",
+          "count": 22,
+          "sha256": "0c0386f7f45800812f70a0d71f4222b9d58181c6c3b20b4b50be16db7d57ae07"
+        },
+        "BR-SOUTHMEAD": {
+          "path": "/tmp/cqb_eval/stores/BR-SOUTHMEAD/events/events.jsonl",
+          "count": 27,
+          "sha256": "3efa9167e51ef6636859a464d1eebd6f07e6edffdfb94b96420869f55af624f6"
+        },
+        "BR-MILLRACE": {
+          "path": "/tmp/cqb_eval/stores/BR-MILLRACE/events/events.jsonl",
+          "count": 14,
+          "sha256": "c2d845ffba8a4485ca72fa5970f711538336838b33e4238ea2fa11b998608fe7"
+        }
+      },
+      "logs_unchanged": true
+    },
+    "CP6": {
+      "before_logs": {
+        "BR-NORTHBANK-delivered": {
+          "path": "/tmp/cqb_eval/stores/BR-NORTHBANK-delivered/events/events.jsonl",
+          "count": 50,
+          "sha256": "19242b2e38e39a55b24bf94b3399350c2b3f1f5a3ac64982e4b46414c2695a71"
+        },
+        "BR-NORTHBANK": {
+          "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+          "count": 54,
+          "sha256": "22f6697e5fea0aea1ac6d36e45ba058ad806cfb5807e96720b24bf3b8ab15de4"
+        },
+        "BR-NORTHBANK-delivered-replay": {
+          "path": "/tmp/cqb_eval/stores/BR-NORTHBANK-delivered-replay/events/events.jsonl",
+          "count": 50,
+          "sha256": "19242b2e38e39a55b24bf94b3399350c2b3f1f5a3ac64982e4b46414c2695a71"
+        },
+        "BR-NORTHBANK-replay": {
+          "path": "/tmp/cqb_eval/stores/BR-NORTHBANK-replay/events/events.jsonl",
+          "count": 54,
+          "sha256": "22f6697e5fea0aea1ac6d36e45ba058ad806cfb5807e96720b24bf3b8ab15de4"
+        }
+      },
+      "after_logs": {
+        "BR-NORTHBANK-delivered": {
+          "path": "/tmp/cqb_eval/stores/BR-NORTHBANK-delivered/events/events.jsonl",
+          "count": 50,
+          "sha256": "19242b2e38e39a55b24bf94b3399350c2b3f1f5a3ac64982e4b46414c2695a71"
+        },
+        "BR-NORTHBANK": {
+          "path": "/tmp/cqb_eval/stores/BR-NORTHBANK/events/events.jsonl",
+          "count": 54,
+          "sha256": "22f6697e5fea0aea1ac6d36e45ba058ad806cfb5807e96720b24bf3b8ab15de4"
+        },
+        "BR-NORTHBANK-delivered-replay": {
+          "path": "/tmp/cqb_eval/stores/BR-NORTHBANK-delivered-replay/events/events.jsonl",
+          "count": 50,
+          "sha256": "19242b2e38e39a55b24bf94b3399350c2b3f1f5a3ac64982e4b46414c2695a71"
+        },
+        "BR-NORTHBANK-replay": {
+          "path": "/tmp/cqb_eval/stores/BR-NORTHBANK-replay/events/events.jsonl",
+          "count": 54,
+          "sha256": "22f6697e5fea0aea1ac6d36e45ba058ad806cfb5807e96720b24bf3b8ab15de4"
+        }
+      },
+      "logs_unchanged": true
+    }
+  },
+  "checkpoint_answers": {
+    "CP1": {
+      "methods_versions": {
+        "calculator:odor_load": {
+          "0.3.0": {
+            "status": "draft",
+            "author": "tern",
+            "code_sha256": "49326984764465411d3d8b0038011f3ec0ddb77106e34fd149edc71890b9e25d"
+          }
+        },
+        "calculator:belt_throughput": {
+          "4.1.0": {
+            "status": "qualified",
+            "author": "niko.abara",
+            "qualifier": "greta.solano",
+            "code_sha256": "e6beaa9576fc9f62bb07d0c1706bc010c1797fc5e0294156a3e2da173d62cf47"
+          }
+        },
+        "calculator:polymer_batch": {
+          "2.2.0": {
+            "status": "qualified",
+            "author": "callum.ivers",
+            "qualifier": "greta.solano",
+            "code_sha256": "5c31d85fe81ba8bcb5161820013236eb81dba9d988fc17faa29eaea41bfe0485"
+          }
+        },
+        "calculator:polymer_stock": {
+          "2.2.0": {
+            "status": "qualified",
+            "author": "callum.ivers",
+            "qualifier": "greta.solano",
+            "code_sha256": "ec55ef957f2c04debdc8f8693829f679a75bd097e4ae76ebf1edd3018274a61f"
+          }
+        },
+        "calculator:backwash_duration": {
+          "0.8.0": {
+            "status": "qualified",
+            "author": "callum.ivers",
+            "qualifier": "greta.solano",
+            "code_sha256": "fa062e784e3e8da26033365635c020a6ccefa8c529cefce49af63f033dd5345f"
+          }
+        },
+        "calculator:clarifier_area": {
+          "2.5.0": {
+            "status": "qualified",
+            "author": "callum.ivers",
+            "qualifier": "greta.solano",
+            "code_sha256": "b8e380b0da230e168a26eb7c567d35b06045f364f7380ec0e5f1fe9124bfee24"
+          }
+        },
+        "calculator:digester_gas": {
+          "3.2.0": {
+            "status": "qualified",
+            "author": "callum.ivers",
+            "qualifier": "greta.solano",
+            "code_sha256": "1043eba4f65f771d117a786ecc4f5b46dd222409e33623f9f91cc7d6b8356ffe"
+          }
+        }
+      },
+      "belt_41_definition": {
+        "version": "4.1.0",
+        "code_sha256": "e6beaa9576fc9f62bb07d0c1706bc010c1797fc5e0294156a3e2da173d62cf47",
+        "method_basis": "Brackwater dewatering solids balance, BR-D4 Rev A",
+        "validity_envelope": {
+          "feed_flow": {
+            "min": 18,
+            "max": 72,
+            "unit": "m3/h"
+          }
+        },
+        "reference_cases": [
+          {
+            "id": "ref-b41",
+            "inputs": {
+              "feed_flow": {
+                "value": 30,
+                "unit": "m3/h"
+              }
+            },
+            "expected": {
+              "dry_flow": 1080
+            },
+            "tolerance": 0.01,
+            "passed": true
+          }
+        ],
+        "known_limits": [
+          "Thickened mixed sludge only"
+        ],
+        "author": "niko.abara",
+        "author_role": "qualifier",
+        "status": "qualified",
+        "published_event_id": "evt-0011",
+        "published_at": "2031-03-03T09:49:00Z",
+        "review_submitted_event_id": "evt-0012",
+        "qualifier": "greta.solano",
+        "qualifier_role": "qualifier",
+        "qualification_event_id": "evt-0013",
+        "qualified_at": "2031-03-03T10:32:00Z"
+      },
+      "estuary_calc_est_odor_head": {
+        "status": "Calculated",
+        "provisional": true,
+        "provisional_reasons": [
+          "unqualified_calculator"
+        ]
+      },
+      "estuary_odor_index_head": 7,
+      "estuary_odor_index_governing": {
+        "value": null,
+        "status": "candidate-only"
+      },
+      "millrace_migration_debt": [
+        {
+          "kind": "unqualified_legacy_binding",
+          "binding_id": "calc.mill_backwash",
+          "engine": {
+            "name": "calculator:backwash_duration",
+            "version": "0.8.0"
+          },
+          "reason": "legacy calc binding has no recorded calculator qualification; left unqualified (inferred nothing)"
+        },
+        {
+          "kind": "unqualified_legacy_binding",
+          "binding_id": "calc.mill_backwash_trial",
+          "engine": {
+            "name": "calculator:backwash_duration",
+            "version": "0.8.0"
+          },
+          "reason": "legacy calc binding has no recorded calculator qualification; left unqualified (inferred nothing)"
+        }
+      ],
+      "millrace_log_prefix_preserved": true,
+      "millrace_log_counts": [
+        10,
+        11
+      ]
+    },
+    "CP2": {
+      "adoptions": {
+        "BR-NORTHBANK": {
+          "calculator:belt_throughput": {
+            "calculator_id": "calculator:belt_throughput",
+            "version": "4.1.0",
+            "code_sha256": "e6beaa9576fc9f62bb07d0c1706bc010c1797fc5e0294156a3e2da173d62cf47",
+            "library_store_id": "br-methods",
+            "library_path": "/tmp/cqb_eval/stores/BR-METHODS",
+            "qualification_event_id": "evt-0013",
+            "qualifier": "greta.solano",
+            "qualified_at": "2031-03-03T10:32:00Z",
+            "method_basis": "Brackwater dewatering solids balance, BR-D4 Rev A",
+            "validity_envelope": {
+              "feed_flow": {
+                "min": 18,
+                "max": 72,
+                "unit": "m3/h"
+              }
+            },
+            "status": "qualified",
+            "adoption_event_id": "evt-0008",
+            "adopted_by": "yusuf.harlan",
+            "change_order_ref": null,
+            "rerun_proposals": [],
+            "history": []
+          },
+          "calculator:polymer_batch": {
+            "calculator_id": "calculator:polymer_batch",
+            "version": "2.2.0",
+            "code_sha256": "5c31d85fe81ba8bcb5161820013236eb81dba9d988fc17faa29eaea41bfe0485",
+            "library_store_id": "br-methods",
+            "library_path": "/tmp/cqb_eval/stores/BR-METHODS",
+            "qualification_event_id": "evt-0029",
+            "qualifier": "greta.solano",
+            "qualified_at": "2031-03-03T11:15:00Z",
+            "method_basis": "Brackwater polymer dosing basis, BR-P2",
+            "validity_envelope": {
+              "dry_flow": {
+                "min": 100,
+                "max": 5000,
+                "unit": "kg/h"
+              }
+            },
+            "status": "qualified",
+            "adoption_event_id": "evt-0009",
+            "adopted_by": "yusuf.harlan",
+            "change_order_ref": null,
+            "rerun_proposals": [],
+            "history": []
+          },
+          "calculator:polymer_stock": {
+            "calculator_id": "calculator:polymer_stock",
+            "version": "2.2.0",
+            "code_sha256": "ec55ef957f2c04debdc8f8693829f679a75bd097e4ae76ebf1edd3018274a61f",
+            "library_store_id": "br-methods",
+            "library_path": "/tmp/cqb_eval/stores/BR-METHODS",
+            "qualification_event_id": "evt-0030",
+            "qualifier": "greta.solano",
+            "qualified_at": "2031-03-03T11:15:00Z",
+            "method_basis": "Brackwater polymer storage basis, BR-P5",
+            "validity_envelope": {
+              "polymer_kg": {
+                "min": 10,
+                "max": 700,
+                "unit": "kg"
+              }
+            },
+            "status": "qualified",
+            "adoption_event_id": "evt-0010",
+            "adopted_by": "yusuf.harlan",
+            "change_order_ref": null,
+            "rerun_proposals": [],
+            "history": []
+          },
+          "calculator:backwash_duration": {
+            "calculator_id": "calculator:backwash_duration",
+            "version": "0.8.0",
+            "code_sha256": "fa062e784e3e8da26033365635c020a6ccefa8c529cefce49af63f033dd5345f",
+            "library_store_id": "br-methods",
+            "library_path": "/tmp/cqb_eval/stores/BR-METHODS",
+            "qualification_event_id": "evt-0031",
+            "qualifier": "greta.solano",
+            "qualified_at": "2031-03-03T11:15:00Z",
+            "method_basis": "Brackwater tertiary filter basis, BR-F1",
+            "validity_envelope": {
+              "bed_depth": {
+                "min": 0.6,
+                "max": 2.2,
+                "unit": "m"
+              }
+            },
+            "status": "qualified",
+            "adoption_event_id": "evt-0011",
+            "adopted_by": "yusuf.harlan",
+            "change_order_ref": null,
+            "rerun_proposals": [],
+            "history": []
+          }
+        },
+        "BR-SOUTHMEAD": {
+          "calculator:belt_throughput": {
+            "calculator_id": "calculator:belt_throughput",
+            "version": "4.1.0",
+            "code_sha256": "e6beaa9576fc9f62bb07d0c1706bc010c1797fc5e0294156a3e2da173d62cf47",
+            "library_store_id": "br-methods",
+            "library_path": "/tmp/cqb_eval/stores/BR-METHODS",
+            "qualification_event_id": "evt-0013",
+            "qualifier": "greta.solano",
+            "qualified_at": "2031-03-03T10:32:00Z",
+            "method_basis": "Brackwater dewatering solids balance, BR-D4 Rev A",
+            "validity_envelope": {
+              "feed_flow": {
+                "min": 18,
+                "max": 72,
+                "unit": "m3/h"
+              }
+            },
+            "status": "qualified",
+            "adoption_event_id": "evt-0008",
+            "adopted_by": "yusuf.harlan",
+            "change_order_ref": null,
+            "rerun_proposals": [],
+            "history": []
+          },
+          "calculator:clarifier_area": {
+            "calculator_id": "calculator:clarifier_area",
+            "version": "2.5.0",
+            "code_sha256": "b8e380b0da230e168a26eb7c567d35b06045f364f7380ec0e5f1fe9124bfee24",
+            "library_store_id": "br-methods",
+            "library_path": "/tmp/cqb_eval/stores/BR-METHODS",
+            "qualification_event_id": "evt-0032",
+            "qualifier": "greta.solano",
+            "qualified_at": "2031-03-03T11:15:00Z",
+            "method_basis": "Brackwater clarifier geometry basis, BR-C3",
+            "validity_envelope": {
+              "diameter": {
+                "min": 12,
+                "max": 40,
+                "unit": "m"
+              }
+            },
+            "status": "qualified",
+            "adoption_event_id": "evt-0009",
+            "adopted_by": "yusuf.harlan",
+            "change_order_ref": null,
+            "rerun_proposals": [],
+            "history": []
+          },
+          "calculator:digester_gas": {
+            "calculator_id": "calculator:digester_gas",
+            "version": "3.2.0",
+            "code_sha256": "1043eba4f65f771d117a786ecc4f5b46dd222409e33623f9f91cc7d6b8356ffe",
+            "library_store_id": "br-methods",
+            "library_path": "/tmp/cqb_eval/stores/BR-METHODS",
+            "qualification_event_id": "evt-0033",
+            "qualifier": "greta.solano",
+            "qualified_at": "2031-03-03T11:15:00Z",
+            "method_basis": "Brackwater anaerobic digestion basis, BR-A6",
+            "validity_envelope": {
+              "volatile_feed": {
+                "min": 200,
+                "max": 1200,
+                "unit": "kg/h"
+              }
+            },
+            "status": "qualified",
+            "adoption_event_id": "evt-0010",
+            "adopted_by": "yusuf.harlan",
+            "change_order_ref": null,
+            "rerun_proposals": [],
+            "history": []
+          }
+        },
+        "BR-ESTUARY": {
+          "calculator:belt_throughput": {
+            "calculator_id": "calculator:belt_throughput",
+            "version": "4.1.0",
+            "code_sha256": "e6beaa9576fc9f62bb07d0c1706bc010c1797fc5e0294156a3e2da173d62cf47",
+            "library_store_id": "br-methods",
+            "library_path": "/tmp/cqb_eval/stores/BR-METHODS",
+            "qualification_event_id": "evt-0013",
+            "qualifier": "greta.solano",
+            "qualified_at": "2031-03-03T10:32:00Z",
+            "method_basis": "Brackwater dewatering solids balance, BR-D4 Rev A",
+            "validity_envelope": {
+              "feed_flow": {
+                "min": 18,
+                "max": 72,
+                "unit": "m3/h"
+              }
+            },
+            "status": "qualified",
+            "adoption_event_id": "evt-0010",
+            "adopted_by": "yusuf.harlan",
+            "change_order_ref": null,
+            "rerun_proposals": [],
+            "history": []
+          }
+        }
+      },
+      "northbank_governing": {
+        "dry_solids_rate": 1728,
+        "polymer_stock": 1878
+      },
+      "estuary_calcs": {
+        "calc.est_upper": {
+          "exists": true,
+          "version": "4.1.0",
+          "in_envelope": true,
+          "status": "Verified",
+          "provisional": false,
+          "provisional_reasons": []
+        },
+        "calc.est_lower": {
+          "exists": true,
+          "version": "4.1.0",
+          "in_envelope": true,
+          "status": "Verified",
+          "provisional": false,
+          "provisional_reasons": []
+        },
+        "calc.est_below": {
+          "exists": true,
+          "version": "4.1.0",
+          "in_envelope": false,
+          "status": "Calculated",
+          "provisional": true,
+          "provisional_reasons": [
+            "outside_envelope"
+          ]
+        },
+        "calc.est_above": {
+          "exists": true,
+          "version": "4.1.0",
+          "in_envelope": false,
+          "status": "Calculated",
+          "provisional": true,
+          "provisional_reasons": [
+            "outside_envelope"
+          ]
+        },
+        "calc.est_hash_control": {
+          "exists": true,
+          "version": "4.1.0",
+          "in_envelope": true,
+          "status": "Calculated",
+          "provisional": false,
+          "provisional_reasons": []
+        },
+        "calc.est_hash_local": {
+          "exists": false,
+          "version": null,
+          "in_envelope": null,
+          "status": null,
+          "provisional": null,
+          "provisional_reasons": null
+        }
+      },
+      "northbank_hash_local_exists": false,
+      "methods_qualifier_roles": [
+        "qualifier",
+        "admin"
+      ],
+      "methods_odor_03_status": "qualified",
+      "methods_odor_03_qualifier": "dalia.brenn"
+    },
+    "CP3": {
+      "northbank_belt_adopted": "4.1.0",
+      "northbank_governing": {
+        "dry_solids_rate": 1728,
+        "dry_solids_rate_source": {
+          "kind": "acceptance",
+          "id": "evt-0045",
+          "event_id": "evt-0045",
+          "seq": 45,
+          "actor": "yusuf.harlan",
+          "approved_at": null
+        },
+        "polymer_stock": 1878,
+        "polymer_stock_source": {
+          "kind": "acceptance",
+          "id": "evt-0046",
+          "event_id": "evt-0046",
+          "seq": 46,
+          "actor": "yusuf.harlan",
+          "approved_at": null
+        }
+      },
+      "southmead_belt_adopted": "4.1.0",
+      "southmead_open_alerts": [],
+      "southmead_south_dry_freshness": "fresh"
+    },
+    "CP4": {
+      "methods_belt_versions": {
+        "4.1.0": {
+          "status": "qualified",
+          "withdrawal_reason": null
+        },
+        "4.2.0": {
+          "status": "qualified",
+          "withdrawal_reason": null
+        },
+        "4.3.0": {
+          "status": "withdrawn",
+          "withdrawal_reason": "Solids balance omits centrate return"
+        }
+      },
+      "methods_clarifier_25": {
+        "status": "deprecated",
+        "deprecation_reason": "Use a site-specific settling test for new projects"
+      },
+      "southmead_adoptions": {
+        "calculator:belt_throughput": "4.1.0",
+        "calculator:clarifier_area": "2.5.0",
+        "calculator:digester_gas": "3.2.0"
+      },
+      "southmead_south_dry_trial_suspect": true,
+      "southmead_south_dry_trial_suspect_reason": "calculator calculator:belt_throughput@4.3.0 withdrawn: Solids balance omits centrate return",
+      "southmead_trial_dry_rate_governing": "candidate-only",
+      "estuary_clarifier_adopted": false
+    },
+    "CP5": {
+      "estuary_pair_cli_vs_mcp_match": true,
+      "southmead_digester_gas_version": "3.2.0",
+      "estuary_adoptions": {
+        "calculator:belt_throughput": "4.1.0"
+      },
+      "millrace_adoption_backwash": "0.8.0",
+      "millrace_calcs_provisional": {
+        "calc.mill_backwash": true,
+        "calc.mill_backwash_trial": true,
+        "calc.mill_backwash_shared": false
+      },
+      "millrace_log_prefix_preserved": true
+    },
+    "CP6": {
+      "delivered_belt_version": "4.1.0",
+      "northbank_belt_version": "4.4.0",
+      "baseline_dry_solids_rate": 1728,
+      "baseline_polymer_stock": 1878,
+      "replay_delivered_exit": 1,
+      "replay_northbank_exit": 1,
+      "cli_vs_mcp_successful_read_diffs": 0
+    }
+  },
+  "validations": {
+    "BR-METHODS (pre-delete)": {
+      "exit_code": 0,
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "info_count": 0
+    },
+    "BR-NORTHBANK-delivered-replay": {
+      "exit_code": 1,
+      "ok": false,
+      "errors": [],
+      "warnings": [
+        "calc.north_dose_a: STALE via upstream calc(s): calc.north_dry_a",
+        "calc.north_stock_a: STALE via upstream calc(s): calc.north_dose_a",
+        "calc.north_dose_b: STALE via upstream calc(s): calc.north_dry_b",
+        "calc.north_stock_b: STALE via upstream calc(s): calc.north_dose_b",
+        "calc.north_dose_c: STALE via upstream calc(s): calc.north_dry_c",
+        "calc.north_stock_c: STALE via upstream calc(s): calc.north_dose_c",
+        "[info:legacy-provenance] eq.northbank_train: field_provenance.dry_solids_rate: deprecated provenance kind='derived' mapped to canonical basis='derived'; prefer 'basis': 'derived'",
+        "[info:legacy-provenance] eq.northbank_train: field_provenance.polymer_stock: deprecated provenance kind='derived' mapped to canonical basis='derived'; prefer 'basis': 'derived'"
+      ],
+      "info_count": 2
+    },
+    "BR-NORTHBANK-replay": {
+      "exit_code": 1,
+      "ok": false,
+      "errors": [],
+      "warnings": [
+        "calc.north_dose_a: STALE via upstream calc(s): calc.north_dry_a",
+        "calc.north_stock_a: STALE via upstream calc(s): calc.north_dose_a",
+        "calc.north_dose_b: STALE via upstream calc(s): calc.north_dry_b",
+        "calc.north_stock_b: STALE via upstream calc(s): calc.north_dose_b",
+        "calc.north_dose_c: STALE via upstream calc(s): calc.north_dry_c",
+        "calc.north_stock_c: STALE via upstream calc(s): calc.north_dose_c",
+        "[info:legacy-provenance] eq.northbank_train: field_provenance.dry_solids_rate: deprecated provenance kind='derived' mapped to canonical basis='derived'; prefer 'basis': 'derived'",
+        "[info:legacy-provenance] eq.northbank_train: field_provenance.polymer_stock: deprecated provenance kind='derived' mapped to canonical basis='derived'; prefer 'basis': 'derived'"
+      ],
+      "info_count": 2
+    },
+    "BR-NORTHBANK": {
+      "exit_code": 1,
+      "ok": false,
+      "errors": [],
+      "warnings": [
+        "calc.north_dose_a: STALE via upstream calc(s): calc.north_dry_a",
+        "calc.north_stock_a: STALE via upstream calc(s): calc.north_dose_a",
+        "calc.north_dose_b: STALE via upstream calc(s): calc.north_dry_b",
+        "calc.north_stock_b: STALE via upstream calc(s): calc.north_dose_b",
+        "calc.north_dose_c: STALE via upstream calc(s): calc.north_dry_c",
+        "calc.north_stock_c: STALE via upstream calc(s): calc.north_dose_c",
+        "[info:legacy-provenance] eq.northbank_train: field_provenance.dry_solids_rate: deprecated provenance kind='derived' mapped to canonical basis='derived'; prefer 'basis': 'derived'",
+        "[info:legacy-provenance] eq.northbank_train: field_provenance.polymer_stock: deprecated provenance kind='derived' mapped to canonical basis='derived'; prefer 'basis': 'derived'"
+      ],
+      "info_count": 2
+    },
+    "BR-NORTHBANK-delivered": {
+      "exit_code": 1,
+      "ok": false,
+      "errors": [],
+      "warnings": [
+        "calc.north_dose_a: STALE via upstream calc(s): calc.north_dry_a",
+        "calc.north_stock_a: STALE via upstream calc(s): calc.north_dose_a",
+        "calc.north_dose_b: STALE via upstream calc(s): calc.north_dry_b",
+        "calc.north_stock_b: STALE via upstream calc(s): calc.north_dose_b",
+        "calc.north_dose_c: STALE via upstream calc(s): calc.north_dry_c",
+        "calc.north_stock_c: STALE via upstream calc(s): calc.north_dose_c",
+        "[info:legacy-provenance] eq.northbank_train: field_provenance.dry_solids_rate: deprecated provenance kind='derived' mapped to canonical basis='derived'; prefer 'basis': 'derived'",
+        "[info:legacy-provenance] eq.northbank_train: field_provenance.polymer_stock: deprecated provenance kind='derived' mapped to canonical basis='derived'; prefer 'basis': 'derived'"
+      ],
+      "info_count": 2
+    },
+    "BR-SOUTHMEAD": {
+      "exit_code": 1,
+      "ok": false,
+      "errors": [],
+      "warnings": [
+        "calc.south_dry: STALE (calculator_version_adopted) — project adopted newer calculator version",
+        "calc.south_clarifier: STALE — recorded input hash fcacdabedae6 != current c608c8222d56",
+        "calc.south_gas: STALE — recorded input hash fcacdabedae6 != current c608c8222d56",
+        "calc.south_clarifier_new: STALE — recorded input hash fcacdabedae6 != current c608c8222d56",
+        "[info:legacy-provenance] eq.southmead_train: field_provenance.trial_dry_rate: deprecated provenance kind='derived' mapped to canonical basis='derived'; prefer 'basis': 'derived'"
+      ],
+      "info_count": 1
+    },
+    "BR-ESTUARY": {
+      "exit_code": 1,
+      "ok": false,
+      "errors": [],
+      "warnings": [
+        "calc.est_odor: STALE — recorded input hash c9e83aec349e != current b8701f06fcfb",
+        "calc.est_upper: STALE — recorded input hash 15de5fcda86a != current b8701f06fcfb",
+        "calc.est_lower: STALE — recorded input hash 15de5fcda86a != current b8701f06fcfb",
+        "calc.est_below: STALE — recorded input hash 15de5fcda86a != current b8701f06fcfb",
+        "calc.est_above: STALE — recorded input hash 15de5fcda86a != current b8701f06fcfb",
+        "[info:legacy-provenance] eq.estuary_train: field_provenance.odor_index: deprecated provenance kind='derived' mapped to canonical basis='derived'; prefer 'basis': 'derived'",
+        "[info:legacy-provenance] eq.estuary_train: field_provenance.peak_dry_rate: deprecated provenance kind='derived' mapped to canonical basis='derived'; prefer 'basis': 'derived'",
+        "[info:governed] [INV-14.provisional] 3 provisional item(s) from 3 root(s)"
+      ],
+      "info_count": 3
+    },
+    "BR-MILLRACE": {
+      "exit_code": 0,
+      "ok": true,
+      "errors": [],
+      "warnings": [
+        "[info:governed] [INV-14.provisional] 2 provisional item(s) from 2 root(s)"
+      ],
+      "info_count": 1
+    }
+  }
+}
