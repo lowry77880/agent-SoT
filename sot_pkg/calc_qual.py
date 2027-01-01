@@ -455,7 +455,7 @@ def _refs_to_binding_ids(val, bindings):
             if tok in bindings:
                 out.add(tok)
     elif isinstance(val, dict):
-        for k in ("binding_id", "calc_binding", "calc_id", "source_binding", "derived_from", "source", "ref"):
+        for k in ("binding_id", "calc_binding", "calc_id", "source_binding", "derived_from", "source", "sources", "ref", "document"):
             if val.get(k):
                 out.update(_refs_to_binding_ids(val[k], bindings))
     elif isinstance(val, (list, tuple)):
@@ -469,10 +469,14 @@ def binding_own_output_fields(st, binding_id):
     if not isinstance(st, dict) or not binding_id:
         return {}
     bindings = st.get("bindings") or {}
-    if binding_id not in bindings:
-        return {}
-    # Find transitive downstream bindings of binding_id
+    # Include binding_id plus any active sibling binding using the same calculator_id (so re-running a calc chain onto the same output fields never self-invalidates)
     owned = {binding_id}
+    _b0 = bindings.get(binding_id) if isinstance(bindings.get(binding_id), dict) else None
+    _cid0 = (_b0.get("calculator_id") if _b0 else None) or st.get("_pending_bind_cid")
+    if _cid0:
+        for _sbid, _sb in bindings.items():
+            if isinstance(_sb, dict) and not _sb.get("retired") and _sb.get("calculator_id") == _cid0:
+                owned.add(_sbid)
     changed = True
     while changed:
         changed = False
@@ -502,7 +506,8 @@ def binding_own_output_fields(st, binding_id):
                 _mark(eid, fld)
     # 2. From events (entity.created / entity.revised / fact.accepted)
     ev_by_id = {}
-    for ev in (st.get("events") or []):
+    from .core import ensure_events
+    for ev in (ensure_events(st) or []):
         if ev.get("event_id"):
             ev_by_id[ev["event_id"]] = ev
         t = ev.get("type")
@@ -543,7 +548,8 @@ def field_calc_provenance_status(st, entity_id, field, target_event_id=None):
     if fp is not None:
         bids.update(_refs_to_binding_ids(fp, bindings))
     if target_event_id:
-        for ev in (st.get("events") or []):
+        from .core import ensure_events
+        for ev in (ensure_events(st) or []):
             if ev.get("event_id") == target_event_id:
                 p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
                 ev_fp = (p.get("field_provenance") or {}).get(field)

@@ -1212,7 +1212,7 @@ class TestCalcQualContract(unittest.TestCase):
                         "propose", "--type", "entity.revised", "--subject", "eq.line_101",
                         "--role", "contributor", "--actor", "alex.author", "--rationale", "propose field_b",
                         "--evidence", "calc_run:calc.field_b_ooe",
-                        "--field-provenance", json.dumps({"field_b": {"kind": "derived", "binding_id": "calc.field_b_ooe"}}),
+                        "--field-provenance", json.dumps({"field_b": {"kind": "derived", "sources": [{"document": "calc.field_b_ooe", "ref": "calc.field_b_ooe"}]}}),
                         "--data", json.dumps({"field_b": 2}))
             peid_b = ev_b["event"]["event_id"]
 

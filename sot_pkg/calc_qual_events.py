@@ -132,7 +132,7 @@ def _find_referenced_bindings(st, ev):
         _add(ref.get("ref") if isinstance(ref, dict) else str(ref))
     if ev.get("type") == "fact.accepted":
         fld = p.get("field")
-        peid = p.get("proposal_event_id") or p.get("source_event_id") or p.get("event_id")
+        peid = p.get("target_event_id") or p.get("proposal_event_id") or p.get("source_event_id") or p.get("event_id")
         # Trace referenced proposal event or pending proposals for (sid, fld)
         gr = st.get("v3_governed_reads") or {}
         cand_eids = [peid] if peid else []
@@ -141,10 +141,11 @@ def _find_referenced_bindings(st, ev):
                 if isinstance(pr, dict) and pr.get("event_id"):
                     cand_eids.append(pr["event_id"])
         # Fix 1: scope strictly to the target field's own proposal event(s) & field_provenance — never unrelated fields on the same entity
-        target_evs = [e for e in (st.get("events") or []) if e.get("event_id") in cand_eids]
+        from .core import ensure_events; _all_evs = ensure_events(st) or []
+        target_evs = [e for e in _all_evs if e.get("event_id") in cand_eids]
         if not target_evs and fld:
             # Fall back ONLY to the latest event that explicitly wrote this exact field
-            for old_ev in reversed(st.get("events") or []):
+            for old_ev in reversed(_all_evs):
                 if old_ev.get("subject") == sid and old_ev.get("type") in ("entity.created", "entity.revised"):
                     op = old_ev.get("payload") if isinstance(old_ev.get("payload"), dict) else {}
                     if isinstance(op.get("data"), dict) and fld in op["data"]:
@@ -154,21 +155,19 @@ def _find_referenced_bindings(st, ev):
             op = old_ev.get("payload") if isinstance(old_ev.get("payload"), dict) else {}
             fp_map = op.get("field_provenance") if isinstance(op.get("field_provenance"), dict) else {}
             fp = fp_map.get(fld) if fld else None
-            if isinstance(fp, dict):
-                for k in ("binding_id", "source", "ref", "derived_from", "source_binding"):
-                    _add(fp.get(k))
-            elif isinstance(fp, str):
-                _add(fp)
+            from .calc_qual import _refs_to_binding_ids
+            if fp is not None:
+                for _b in sorted(_refs_to_binding_ids(fp, bindings)):
+                    _add(_b)
             else:
-                for k in ("binding_id", "calc_binding", "calc_id", "derived_from", "source_binding"):
-                    _add(op.get(k))
-                for ref in (old_ev.get("evidence") or []):
-                    _add(ref.get("ref") if isinstance(ref, dict) else str(ref))
+                for _b in sorted(_refs_to_binding_ids(op, bindings) | _refs_to_binding_ids(old_ev.get("evidence"), bindings)):
+                    _add(_b)
         ent = (st.get("entities") or {}).get(sid) or {}
         fp_ent = (ent.get("field_provenance") or {}).get(fld) if fld else None
-        if isinstance(fp_ent, dict):
-            for k in ("binding_id", "source", "ref", "derived_from"):
-                _add(fp_ent.get(k))
+        if fp_ent is not None:
+            from .calc_qual import _refs_to_binding_ids
+            for _b in sorted(_refs_to_binding_ids(fp_ent, bindings)):
+                _add(_b)
     return out
 
 
@@ -598,7 +597,9 @@ def apply_calc_qual_event(st, ev):
         for bid, b in sorted((st.get("bindings") or {}).items()):
             if not isinstance(b, dict) or b.get("retired"):
                 continue
-            if b.get("calculator_id") == sid and str(b.get("calculator_version")) != ver:
+            if b.get("calculator_id") == sid and str(b.get("calculator_version")) == ver:
+                b["stale_on_adoption"] = False
+            elif b.get("calculator_id") == sid and str(b.get("calculator_version")) != ver:
                 b["stale_on_adoption"] = True
                 b["adopted_version"] = ver
                 if bid in rerun_map:

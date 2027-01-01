@@ -367,7 +367,7 @@ def cmd_bind_calc(a):
     in_contracts, out_contract = _jarg(getattr(a, "input_contracts", None)), _jarg(getattr(a, "output_contract", None))
     _rm = getattr(a, "read_mode", None); _ci = _jarg(getattr(a, "calc_inputs", None)); payload = {**({"read_mode": _rm, "provisional": _rm == "head"} if _rm else {}), **({"calculator_id": _cid, "calculator_version": _cver} if _cid else {}), **({"code_sha256": _csha} if _csha else {}), **({"calc_inputs": _ci} if _ci is not None else {}), "purpose": a.purpose or "", "engine": eng_obj,
                "inputs": selectors, "expects": a.expects if a.expects is not None else (st["bindings"][a.id].get("expects", []) if record_run and a.id in st["bindings"] else []), "input_set_hash": snap["input_set_hash"],
-               "input_hash": __import__("sot_pkg.calcs_dag", fromlist=["compute_binding_input_hash"]).compute_binding_input_hash(st, a.input_set, selectors, exclude_binding_id=a.id, read_mode=getattr(a, "read_mode", None), explicit=bool(a.inputs))[0],
+               "input_hash": __import__("sot_pkg.calcs_dag", fromlist=["compute_binding_input_hash"]).compute_binding_input_hash({**st, "_pending_bind_cid": _cid}, a.input_set, selectors, exclude_binding_id=a.id, read_mode=getattr(a, "read_mode", None), explicit=bool(a.inputs))[0],
                "run_state": "complete" if result is not None else "pending_run", "result": result}
     if in_contracts is not None:
         payload["input_contracts"] = in_contracts
