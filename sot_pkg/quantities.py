@@ -499,6 +499,7 @@ def _check_pressure_refs(udef_a, udef_b, q_a=None, q_b=None, atm_ref=None, mdoc=
 
 def convert_quantity(q, target_unit, unit_table=None, atm_ref=None, mdoc=None):
     """Convert quantity dict q to target_unit, preserving tol (converted), unc (scaled), and case."""
+    q = normalize_quantity_dict(q)
     src = resolve_unit(q["unit"], unit_table=unit_table)
     dst = resolve_unit(target_unit, unit_table=unit_table)
     if src["dimension"] != dst["dimension"]:

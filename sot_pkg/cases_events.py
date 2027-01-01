@@ -390,9 +390,13 @@ def validate_cases_events(base_st, sealed_list):
                         _cver = p.get("calculator_version") or (p.get("engine") or {}).get("version")
                         if _cid and _cver:
                             try:
-                                from .calc_qual import resolve_calculator_version
+                                from .calc_qual import resolve_calculator_version, resolve_library_store
                                 _vrec = resolve_calculator_version(sim_st, _cid, _cver)
                                 _refs = (_vrec.get("reference_cases") or []) if isinstance(_vrec, dict) else []
+                                if not _refs and isinstance(_vrec, dict) and _vrec.get("library_path"):
+                                    _lib_info = resolve_library_store(_vrec.get("library_path"), _vrec.get("library_store_id"))
+                                    _lib_v = resolve_calculator_version(_lib_info.get("state"), _cid, _cver)
+                                    _refs = (_lib_v.get("reference_cases") or []) if isinstance(_lib_v, dict) else []
                                 for _rc in _refs:
                                     _exp = (_rc.get("expected") or _rc.get("outputs") or {}) if isinstance(_rc, dict) else {}
                                     _ev_q = normalize_quantity_dict(_exp.get(fname)) if isinstance(_exp, dict) and fname in _exp else None

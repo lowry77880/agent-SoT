@@ -10,7 +10,7 @@ from .cases import (
     resolve_case_set_members,
 )
 from .cases_dag import execute_multicase_binding, is_multicase_binding, multicase_binding_state
-from .cases_migrate import plan_cases_migration
+from .cases_migrate import build_migration_events, plan_cases_migration
 from .commit_gate import commit_events_locked
 from .core import SotError, cached_state
 from .subject_registry import parse_evidence_items
@@ -192,16 +192,40 @@ def cmd_case_set_show(a):
 
 def cmd_cases_migrate(a):
     st = cached_state()
-    plan = plan_cases_migration(st)
+    case_map = _jparse(getattr(a, "case_map", None), "--case-map") if getattr(a, "case_map", None) else None
+    env_rules = _jparse(getattr(a, "envelope_rules", None), "--envelope-rules") if getattr(a, "envelope_rules", None) else None
+    plan = plan_cases_migration(
+        st,
+        case_map=case_map,
+        case_set_id=getattr(a, "case_set", None),
+        binding_id=getattr(a, "binding_id", None),
+        base_input_set=getattr(a, "base_input_set", None),
+    )
     if not getattr(a, "apply", False):
-        print(json.dumps({"ok": True, "preview": True, "plan": plan}, indent=2, ensure_ascii=False))
+        print(json.dumps({"ok": True, "preview": True, "plan": plan, "inferred_approvals": 0}, indent=2, ensure_ascii=False))
         return 0
-    return _case_commit("cases.migrated", st.get("project") or "store", {"mode": "opt_in", "plan_summary": {
-        "candidate_cases": len(plan["candidate_cases"]),
-        "candidate_multicase_bindings": len(plan["candidate_multicase_bindings"]),
-        "ambiguous": len(plan["ambiguous"]),
+    from .gov_principals import get_principal_context
+    pctx = get_principal_context()
+    has_tok = pctx.get("actor_assurance") == "token_bound"
+    role = getattr(a, "role", None) or (pctx.get("role") if has_tok else None) or "approver"
+    actor = getattr(a, "actor", None) or (pctx.get("actor") if has_tok else None) or f"{role}.agent"
+    rat = getattr(a, "rationale", None) or "Opt-in INV-25 multi-case migration"
+    ev_items = parse_evidence_items(getattr(a, "evidence", None))
+    evs = build_migration_events(st, plan, actor=actor, role=role, rationale=rat, evidence=ev_items, pctx=pctx, envelope_rules=env_rules)
+    co = getattr(a, "change_order", None)
+    if co:
+        for ev in evs:
+            ev.setdefault("payload", {})["change_order"] = co
+    sealed = commit_events_locked(evs, dry_run=bool(getattr(a, "dry_run", False)))
+    print(json.dumps({
+        "ok": True,
+        "event": sealed[0],
+        "events": sealed,
+        "plan": plan,
         "inferred_approvals": 0,
-    }}, a)
+        "materialized": len(sealed),
+    }, indent=2, ensure_ascii=False))
+    return 0
 
 
 def cmd_cases_envelope(a):

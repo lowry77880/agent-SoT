@@ -174,6 +174,11 @@ CASES_MCP_TOOLS = [
             "type": "object",
             "properties": {
                 "apply": {"type": "boolean"},
+                "case_map": {"type": "object"},
+                "case_set": {"type": "string"},
+                "binding_id": {"type": "string"},
+                "base_input_set": {"type": "string"},
+                "envelope_rules": {"type": "object"},
                 "role": _ROLE_PROP,
                 "actor": {"type": "string"},
                 "rationale": {"type": "string"},
@@ -258,5 +263,10 @@ def build_cases_mcp_argv(name, a, role=None, actor=None):
     if name == "cases_migrate":
         av = ["cases", "migrate"] + cf
         if a.get("apply"): av.append("--apply")
+        if a.get("case_map") is not None: av += ["--case-map", json.dumps(a["case_map"]) if isinstance(a["case_map"], dict) else str(a["case_map"])]
+        if a.get("case_set"): av += ["--case-set", str(a["case_set"])]
+        if a.get("binding_id"): av += ["--binding-id", str(a["binding_id"])]
+        if a.get("base_input_set"): av += ["--base-input-set", str(a["base_input_set"])]
+        if a.get("envelope_rules") is not None: av += ["--envelope-rules", json.dumps(a["envelope_rules"]) if isinstance(a["envelope_rules"], dict) else str(a["envelope_rules"])]
         return av
     raise ValueError(f"unknown cases MCP tool: {name}")

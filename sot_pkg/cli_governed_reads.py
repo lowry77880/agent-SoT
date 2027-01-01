@@ -192,7 +192,8 @@ def cmd_gr_resolve(a):
             compact=bool(getattr(a, "compact", False)),
         )
         if res is None and a.entity_id in (st.get("bindings") or {}):
-            from .calcs_dag import binding_state, hydrate_binding
+            from .calcs_dag import binding_state
+            from .core import hydrate_binding
             from .governed_reads_envelope import attach_calc_binding_envelope
             b = hydrate_binding(st, a.entity_id)
             res = attach_calc_binding_envelope(st, dict(b, state=binding_state(st, b)))

@@ -284,10 +284,19 @@ def execute_multicase_binding(st, b, only_cases=None, fallback_calcs=None):
     if only_cases:
         want_cases = {resolve_case_id(st, c) or c for c in only_cases}
 
-    # Resolve calculator validity envelope if qualified/registered
+    # Resolve calculator validity envelope if qualified/registered (including adopted library versions)
     cver_rec = None
     if b.get("calculator_id"):
         cver_rec = resolve_calculator_version(st, b["calculator_id"], b.get("calculator_version"))
+        if isinstance(cver_rec, dict) and not cver_rec.get("validity_envelope") and cver_rec.get("library_path"):
+            try:
+                from .calc_qual import resolve_library_store
+                _lib_info = resolve_library_store(cver_rec.get("library_path"), cver_rec.get("library_store_id"))
+                _lib_v = resolve_calculator_version(_lib_info.get("state"), b["calculator_id"], b.get("calculator_version") or cver_rec.get("version"))
+                if isinstance(_lib_v, dict):
+                    cver_rec = {**cver_rec, **_lib_v}
+            except Exception:
+                pass
 
     runs_out = []
     skipped_fresh = []
@@ -344,8 +353,8 @@ def _resolve_calculator_script(st, ename, calculator_id=None, calculator_version
                     sp = vrec.get(pk)
                     if isinstance(sp, str) and os.path.isfile(sp):
                         return sp
-            lib_path = resolve_library_store(st, cid)
-            if lib_path and os.path.isdir(lib_path):
+            lib_path = (vrec.get("library_path") if isinstance(vrec, dict) else None) or os.environ.get("SOT_CALC_LIBRARY_PATH")
+            if isinstance(lib_path, str) and lib_path and os.path.isdir(lib_path):
                 search_dirs.extend([
                     os.path.join(lib_path, "calcs"),
                     os.path.join(lib_path, "calculators"),
@@ -378,6 +387,15 @@ def evaluate_rule_envelope(st, binding, field_name, rule, participating, case_re
     from .calc_qual import resolve_calculator_version
     from .quantities import build_unit_table, convert_quantity, is_quantity, normalize_quantity_dict
     vrec = resolve_calculator_version(st, rule_calc_id, rule_ver)
+    if isinstance(vrec, dict) and str(vrec.get("status") or "").lower() != "qualified" and vrec.get("library_path"):
+        try:
+            from .calc_qual import resolve_library_store
+            _lib_info = resolve_library_store(vrec.get("library_path"), vrec.get("library_store_id"))
+            _lib_v = resolve_calculator_version(_lib_info.get("state"), rule_calc_id, rule_ver or vrec.get("version"))
+            if isinstance(_lib_v, dict):
+                vrec = {**vrec, **_lib_v}
+        except Exception:
+            pass
     if not isinstance(vrec, dict) or str(vrec.get("status") or "").lower() != "qualified":
         return None, None
     script = _resolve_calculator_script(st, str(rule_calc_id), calculator_id=str(rule_calc_id), calculator_version=rule_ver or vrec.get("version"))

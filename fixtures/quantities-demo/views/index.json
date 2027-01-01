@@ -34,7 +34,7 @@
   ],
   "historical_input_sets_count": 1,
   "bindings": [
-    "calc.heat_duty [heat_duty@1.0.0] complete/fresh, Calculated"
+    "calc.heat_duty [heat_duty@1.0.0] complete/stale, Calculated"
   ],
   "other_set_bindings_counts": {},
   "retired_bindings_count": 0,

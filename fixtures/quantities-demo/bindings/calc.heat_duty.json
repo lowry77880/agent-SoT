@@ -121,7 +121,7 @@
       "kind": "linear"
     }
   },
-  "freshness": "fresh",
+  "freshness": "stale",
   "depends_on": [],
   "stale_upstream": [],
   "missing_expected_inputs": [],

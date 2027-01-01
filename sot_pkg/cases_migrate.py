@@ -118,7 +118,7 @@ def build_migration_events(st, plan, actor, role, rationale, evidence=None, pctx
     pctx = pctx or {}
     has_tok = pctx.get("actor_assurance") == "token_bound"
 
-    def _mk(etype, subj, payload, rat=None):
+    def _mk(etype, subj, payload, rat=None, input_set=None):
         ev = {
             "type": etype,
             "subject": subj,
@@ -130,6 +130,8 @@ def build_migration_events(st, plan, actor, role, rationale, evidence=None, pctx
             "parents": [],
             "status": "Preliminary",
         }
+        if input_set:
+            ev["input_set"] = input_set
         if pctx.get("principal_type"):
             ev["principal_type"] = pctx["principal_type"]
         if has_tok and pctx.get("token_id"):
@@ -161,7 +163,7 @@ def build_migration_events(st, plan, actor, role, rationale, evidence=None, pctx
                 "scope": "*",
                 "overrides": dict(cc.get("overrides") or {}),
                 "description": f"Migrated from input_set '{cc.get('source_input_set')}'",
-                "activate": True,
+                "lifecycle_state": "active",
             }, rat=f"Migrate input_set '{cc.get('source_input_set')}' to operating_case '{cid}'"))
             created_case_ids.append(cid)
             existing_cases.add(cid)
@@ -175,6 +177,7 @@ def build_migration_events(st, plan, actor, role, rationale, evidence=None, pctx
             "case_set_id": cset_id,
             "mode": "explicit",
             "cases": list(created_case_ids),
+            "rationale": f"Materialize migrated case_set '{cset_id}'",
         }, rat=f"Materialize migrated case_set '{cset_id}'"))
         existing_csets.add(cset_id)
 
@@ -196,7 +199,7 @@ def build_migration_events(st, plan, actor, role, rationale, evidence=None, pctx
                 "purpose": tb.get("purpose") or f"Migrated multi-case binding for {tmpl['engine']}",
                 "case_set": cset_id,
                 "envelope_rules": dict(envelope_rules or {}),
-                "run_state": "unrun",
+                "run_state": "pending_run",
                 "inferred_approvals": 0,
             }
             if tb.get("calculator_id"):
@@ -205,7 +208,7 @@ def build_migration_events(st, plan, actor, role, rationale, evidence=None, pctx
                 bp["calculator_version"] = tb["calculator_version"]
             if tb.get("code_sha256"):
                 bp["code_sha256"] = tb["code_sha256"]
-            ev_list.append(_mk("calc.bound", bid, bp, rat=f"Materialize migrated multi-case binding '{bid}' (0 inferred approvals)"))
+            ev_list.append(_mk("calc.bound", bid, bp, rat=f"Materialize migrated multi-case binding '{bid}' (0 inferred approvals)", input_set=bp.get("input_set")))
             existing_bindings.add(bid)
     elif plan.get("target_binding_id") and cset_id and plan["target_binding_id"] not in existing_bindings:
         bid = plan["target_binding_id"]
@@ -218,7 +221,7 @@ def build_migration_events(st, plan, actor, role, rationale, evidence=None, pctx
             "purpose": f"Migrated multi-case binding '{bid}'",
             "case_set": cset_id,
             "envelope_rules": dict(envelope_rules or {}),
-            "run_state": "unrun",
+            "run_state": "pending_run",
             "inferred_approvals": 0,
-        }, rat=f"Materialize migrated multi-case binding '{bid}' (0 inferred approvals)"))
+        }, rat=f"Materialize migrated multi-case binding '{bid}' (0 inferred approvals)", input_set=base_is))
     return ev_list

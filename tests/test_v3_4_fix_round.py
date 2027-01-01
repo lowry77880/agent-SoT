@@ -212,7 +212,7 @@ class TestV34FixRound(unittest.TestCase):
 
             # Fix 9b: bind-calc rejects envelope unit mismatch at bind time (bar vs kW output!)
             p_bad_env = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-lark",
-                                "bind-calc", "--id", "calc.bad_env", "--input-set", "default",
+                                "bind-calc", "--id", "calc.bad_env", "--input-set", "baseline-v1",
                                 "--tool", "calculator:loop_heat", "--tool-version", "1.0.0",
                                 "--calculator-id", "calculator:loop_heat", "--calculator-version", "1.0.0",
                                 "--code-sha256", sha_heat, "--input", "id:eq.loop",
@@ -223,7 +223,7 @@ class TestV34FixRound(unittest.TestCase):
 
             # Bind multi-case calc with BOTH max AND op:"rule" (Fix 4)
             self.assertEqual(run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-lark",
-                                     "bind-calc", "--id", "calc.loop_heat", "--input-set", "default",
+                                     "bind-calc", "--id", "calc.loop_heat", "--input-set", "baseline-v1",
                                      "--tool", "calculator:loop_heat", "--tool-version", "1.0.0",
                                      "--calculator-id", "calculator:loop_heat", "--calculator-version", "1.0.0",
                                      "--code-sha256", sha_heat, "--input", "id:eq.loop",
@@ -259,16 +259,16 @@ class TestV34FixRound(unittest.TestCase):
 
             # Fix 12b: Unqualified multi-case selector in bind-calc rejected with INV-25.ambiguous_selector
             p_amb = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-lark",
-                            "bind-calc", "--id", "calc.down_bad", "--input-set", "default",
+                            "bind-calc", "--id", "calc.down_bad", "--input-set", "baseline-v1",
                             "--tool", "dummy", "--tool-version", "1.0", "--input", "calc:calc.loop_heat",
                             "--role", "contributor", "--actor", "lark", "--rationale", "ambig")
             assert_rejected_result(self, p_amb, "INV-25.ambiguous_selector")
 
             # Fix 9a: Cross-input-set @envelope/@case selector passes validate --strict with ZERO warnings!
-            r_is = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-ivo",
+            r_is = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-maren",
                                      "propose", "--type", "input_set.defined", "--subject", "sizing-set",
-                                     "--role", "approver", "--actor", "ivo", "--rationale", "sizing set",
-                                     "--payload", json.dumps({"extends": "default", "members": "*"}))
+                                     "--role", "admin", "--actor", "maren", "--rationale", "sizing set",
+                                     "--payload", json.dumps({"extends": "baseline-v1", "members": "*"}))
             self.assertEqual(r_is.returncode, 0, r_is.stdout + r_is.stderr)
             self.assertEqual(run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-lark",
                                      "bind-calc", "--id", "calc.size_max", "--input-set", "sizing-set",
@@ -295,7 +295,7 @@ class TestV34FixRound(unittest.TestCase):
                 r_is2 = run_sot("--root", str(store), "--principals-file", pf, "--principal-token", "tok-ivo",
                                          "propose", "--type", "input_set.defined", "--subject", iset,
                                          "--role", "approver", "--actor", "ivo", "--rationale", iset,
-                                         "--payload", json.dumps({"extends": "default", "members": "*", "overrides": {"eq.hx": {"flow": {"v": fv, "unit": "m3/h"}}}}))
+                                         "--payload", json.dumps({"extends": "baseline-v1", "members": "*", "overrides": {"eq.hx": {"flow": {"v": fv, "unit": "m3/h"}}}}))
                 self.assertEqual(r_is2.returncode, 0, r_is2.stdout + r_is2.stderr)
                 self.assertEqual(run_sot("--root", str(store), "--principals-file", pf, "--principal-token", "tok-lark",
                                          "bind-calc", "--id", f"calc.hx_{iset}", "--input-set", iset,

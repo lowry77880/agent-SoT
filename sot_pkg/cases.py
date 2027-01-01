@@ -52,17 +52,18 @@ def is_cases_active(st):
 
 
 def allowed_case_categories(st):
-    """Return the extensible policy-backed tuple of allowed operating_case categories."""
+    """Return optional project vocabulary tuple of allowed operating_case categories, or None when open."""
     pol = (st.get("policy") or {}) if isinstance(st, dict) else {}
-    extra = pol.get("operating_case_categories") or pol.get("case_categories")
+    oc = pol.get("operating_cases") if isinstance(pol.get("operating_cases"), dict) else {}
+    extra = oc.get("category_vocabulary") or pol.get("operating_case_categories") or pol.get("case_categories")
     if isinstance(extra, list) and extra:
-        out = list(DEFAULT_CASE_CATEGORIES)
+        out = []
         for item in extra:
             s = str(item).strip()
             if s and s not in out:
                 out.append(s)
         return tuple(out)
-    return DEFAULT_CASE_CATEGORIES
+    return None
 
 
 def policy_locked_case_fields(st):
