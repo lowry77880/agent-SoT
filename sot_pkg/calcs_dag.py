@@ -127,6 +127,25 @@ def _expected_present(snap, dotted):
     return e is not None and (not path or _get_path(e["data"], path) is not None)
 
 
+def compute_binding_input_hash(st, input_set, selectors, exclude_binding_id=None, read_mode=None, explicit=False):
+    """Single canonical input-hash function shared by bind-calc, record-run, recompute, binding_state, check-stale, and validate."""
+    from .governed_reads import is_governed_reads_active, resolve_store_state_for_mode
+    eff_st = st
+    if is_governed_reads_active(st):
+        b_rm = read_mode or "governing"
+        if st.get("_read_mode") != b_rm:
+            cache = st.setdefault("_gr_mode_cache", {})
+            if b_rm not in cache:
+                cache[b_rm] = resolve_store_state_for_mode(st, read_mode=b_rm)
+            eff_st = cache[b_rm]
+    snap = resolve(eff_st, input_set)
+    picked_snap = checked_select_inputs(snap, selectors, st=eff_st, exclude_binding_id=exclude_binding_id, explicit=explicit) if explicit else select_inputs(snap, selectors, st=eff_st, exclude_binding_id=exclude_binding_id)
+    live_snap = resolve_head(eff_st)
+    picked_live = select_inputs(live_snap, selectors, st=eff_st, exclude_binding_id=exclude_binding_id)
+    cur_in = sha(picked_snap) if picked_snap or not picked_live else sha(picked_live)
+    return cur_in, sha(picked_live), snap, eff_st
+
+
 def binding_state(st, b, _seen=None):
     seen = set() if _seen is None else set(_seen)
     if b["id"] in seen:
@@ -144,22 +163,9 @@ def binding_state(st, b, _seen=None):
             "recorded_input_set_hash": b.get("input_set_hash"), "current_input_set_hash": b.get("input_set_hash"),
             "missing_expected_inputs": [],
         }
-    from .governed_reads import is_governed_reads_active, resolve_store_state_for_mode
+    from .governed_reads import is_governed_reads_active
     gr_active = is_governed_reads_active(st)
-    eff_st = st
-    if gr_active:
-        b_rm = b.get("read_mode") or "governing"
-        if st.get("_read_mode") != b_rm:
-            cache = st.setdefault("_gr_mode_cache", {})
-            if b_rm not in cache:
-                cache[b_rm] = resolve_store_state_for_mode(st, read_mode=b_rm)
-            eff_st = cache[b_rm]
-    snap = resolve(eff_st, b["input_set"])
-    picked_snap = select_inputs(snap, b["inputs"], st=eff_st, exclude_binding_id=b["id"])
-    live_snap = resolve_head(eff_st)
-    picked_live = select_inputs(live_snap, b["inputs"], st=eff_st, exclude_binding_id=b["id"])
-    cur_in = sha(picked_snap) if picked_snap or not picked_live else sha(picked_live)
-    live_in = sha(picked_live)
+    cur_in, live_in, snap, eff_st = compute_binding_input_hash(st, b["input_set"], b["inputs"], exclude_binding_id=b["id"], read_mode=b.get("read_mode"))
     missing = [x for x in b.get("expects", []) if not _expected_present(snap, x)]
     dep_ids, unresolved = calc_dependencies(st, b)
     stale_upstream = []
@@ -212,7 +218,7 @@ def binding_state(st, b, _seen=None):
             "recorded_input_hash": b.get("input_hash"), "current_input_hash": cur_in,
             "live_input_hash": live_in,
             "recorded_input_set_hash": b.get("input_set_hash"), "current_input_set_hash": snap["input_set_hash"],
-            "missing_expected_inputs": missing, "suspect": bool(b.get("suspect")), "suspect_reason": b.get("suspect_reason")}
+            "missing_expected_inputs": missing, "stale_on_adoption": bool(_cqs.get("stale_on_adoption")) if not b.get("retired") else False, "suspect": bool(b.get("suspect")), "suspect_reason": b.get("suspect_reason")}
     if has_set_q:
         is_set_stale = (freshness == "stale" and not stale_upstream)
         out["stale_set_membership"] = is_set_stale

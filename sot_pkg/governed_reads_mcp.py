@@ -32,7 +32,7 @@ GOVERNED_READS_MCP_TOOLS = [
                 "unit": {"type": "string"},
                 "stage": {"type": "string"},
                 "operating_case": {"type": "string"},
-                "as_working_basis": {"type": "boolean"},
+                "as_working_basis": {"type": "boolean"}, "working_basis": {"type": "boolean"},
                 "change_order": {"type": "string"},
                 "change_order_ref": {"type": "string"},
                 "supersedes": {"type": "string", "description": "prior governing acceptance event_id being superseded"},
@@ -178,7 +178,7 @@ def build_governed_reads_mcp_argv(name, a, role=None, actor=None):
             argv += ["--base-version", str(a["base_version"])]
         if "value" in a and a["value"] is not None:
             argv += ["--value", json.dumps(a["value"])]
-        if a.get("as_working_basis"):
+        if a.get("as_working_basis") or a.get("working_basis"):
             argv.append("--as-working-basis")
         if role:
             argv += ["--role", str(role)]

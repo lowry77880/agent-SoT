@@ -221,7 +221,8 @@ def init_store(
         "calcs_dir": calcs_dir,
     }
     if v3:
-        man_doc["schema_version"] = "3.2"
+        from .schema_registry import CURRENT_V3_SCHEMA_VERSION
+        man_doc["schema_version"] = CURRENT_V3_SCHEMA_VERSION
         man_doc["v3_enabled"] = True
     else:
         man_doc["schema_version"] = "2.0"
@@ -293,7 +294,7 @@ def init_store(
             "status": "Preliminary",
             "payload": {
                 "mode": "init",
-                "schema_version": "3.2",
+                "schema_version": CURRENT_V3_SCHEMA_VERSION,
                 "inferred_acceptances": [],
                 "migration_debt": [],
             },
@@ -308,7 +309,7 @@ def init_store(
             "status": "Preliminary",
             "payload": {
                 "mode": "init",
-                "schema_version": "3.3",
+                "schema_version": CURRENT_V3_SCHEMA_VERSION,
                 "legacy_unregistered_bindings": [],
                 "inferred_count": 0,
             },

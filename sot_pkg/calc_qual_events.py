@@ -78,8 +78,11 @@ def _check_live_library_not_withdrawn(st, b, label):
         )
 
 
-def _check_binding_verifiable(st, b, label):
-    """Gate rule: a calc result can be verified/approved only if version is qualified, not withdrawn, and in-envelope."""
+def _check_binding_verifiable(st, b, label, allow_working_basis=False):
+    """Gate rule: verify/approve/accept enforces live library check, qualification, and envelope.
+    Withdrawn is ALWAYS rejected (even with working_basis). Unqualified/unadopted/out-of-envelope
+    are rejected unless allow_working_basis=True (fact.accepted --working-basis).
+    """
     cqs = binding_calc_qual_state(st, b)
     if not cqs:
         return
@@ -88,36 +91,71 @@ def _check_binding_verifiable(st, b, label):
             f"[INV-24.version_withdrawn] cannot verify/approve {label}: "
             f"calculator {cqs['calculator_id']}@{cqs['calculator_version']} has been withdrawn"
         )
-    if cqs.get("qualification_status") not in ("qualified", "deprecated"):
-        raise SotError(
-            f"[INV-24.unqualified_calculator] cannot verify/approve {label}: "
-            f"calculator {cqs['calculator_id']}@{cqs['calculator_version']} has status '{cqs['qualification_status']}' (must be qualified)"
-        )
-    if not cqs.get("in_envelope", True):
-        viols = "; ".join(v.get("reason", str(v)) for v in (cqs.get("envelope_violations") or []))
-        raise SotError(
-            f"[INV-24.outside_validity_envelope] cannot verify/approve {label}: "
-            f"inputs outside validity envelope ({viols})"
-        )
     _check_live_library_not_withdrawn(st, b, label)
+    if not allow_working_basis:
+        if cqs.get("qualification_status") == "unadopted":
+            raise SotError(
+                f"[INV-24.unadopted_calculator] cannot verify/approve {label}: "
+                f"calculator {cqs['calculator_id']}@{cqs['calculator_version']} is not adopted in this project"
+            )
+        if cqs.get("qualification_status") not in ("qualified", "deprecated"):
+            raise SotError(
+                f"[INV-24.unqualified_calculator] cannot verify/approve {label}: "
+                f"calculator {cqs['calculator_id']}@{cqs['calculator_version']} has status '{cqs['qualification_status']}' (must be qualified)"
+            )
+        if not cqs.get("in_envelope", True):
+            viols = "; ".join(v.get("reason", str(v)) for v in (cqs.get("envelope_violations") or []))
+            raise SotError(
+                f"[INV-24.outside_validity_envelope] cannot verify/approve {label}: "
+                f"inputs outside validity envelope ({viols})"
+            )
 
 
 def _find_referenced_bindings(st, ev):
-    """Find calc bindings referenced by a vv.recorded, approval.recorded, or fact.accepted event."""
+    """Find calc bindings referenced directly or via proposal/field provenance on vv.recorded, approval.recorded, or fact.accepted."""
     sid = ev.get("subject")
     p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
     bindings = st.get("bindings") or {}
+    seen = set()
     out = []
-    if sid in bindings:
-        out.append((sid, bindings[sid]))
-    for key in ("binding_id", "calc_binding", "calc_id"):
-        bid = p.get(key)
-        if bid and bid in bindings and bid != sid:
-            out.append((bid, bindings[bid]))
+    def _add(cand):
+        if not isinstance(cand, str) or not cand.strip():
+            return
+        for tok in (cand.strip(), cand.strip().split(":")[-1], cand.strip().split("@")[0]):
+            if tok in bindings and tok not in seen:
+                seen.add(tok)
+                out.append((tok, bindings[tok]))
+    _add(sid)
+    for key in ("binding_id", "calc_binding", "calc_id", "derived_from", "source_binding"):
+        _add(p.get(key))
     for ref in (ev.get("evidence") or []):
-        rstr = ref.get("ref") if isinstance(ref, dict) else str(ref)
-        if rstr in bindings and all(x[0] != rstr for x in out):
-            out.append((rstr, bindings[rstr]))
+        _add(ref.get("ref") if isinstance(ref, dict) else str(ref))
+    if ev.get("type") == "fact.accepted":
+        fld = p.get("field")
+        peid = p.get("proposal_event_id") or p.get("source_event_id") or p.get("event_id")
+        # Trace referenced proposal event or pending proposals for (sid, fld)
+        gr = st.get("v3_governed_reads") or {}
+        cand_eids = [peid] if peid else []
+        if fld and sid:
+            for pr in (gr.get("proposals") or {}).get(f"{sid}.{fld}", []):
+                if isinstance(pr, dict) and pr.get("event_id"):
+                    cand_eids.append(pr["event_id"])
+        for old_ev in (st.get("events") or []):
+            if old_ev.get("event_id") in cand_eids or (not cand_eids and old_ev.get("subject") == sid and old_ev.get("type") in ("entity.created", "entity.revised")):
+                op = old_ev.get("payload") if isinstance(old_ev.get("payload"), dict) else {}
+                for k in ("binding_id", "calc_binding", "calc_id", "derived_from", "source_binding"):
+                    _add(op.get(k))
+                for ref in (old_ev.get("evidence") or []):
+                    _add(ref.get("ref") if isinstance(ref, dict) else str(ref))
+                fp = (op.get("field_provenance") or {}).get(fld) if fld else None
+                if isinstance(fp, dict):
+                    for k in ("binding_id", "source", "ref", "derived_from"):
+                        _add(fp.get(k))
+        ent = (st.get("entities") or {}).get(sid) or {}
+        fp_ent = (ent.get("field_provenance") or {}).get(fld) if fld else None
+        if isinstance(fp_ent, dict):
+            for k in ("binding_id", "source", "ref", "derived_from"):
+                _add(fp_ent.get(k))
     return out
 
 
@@ -212,16 +250,20 @@ def validate_calc_qual_events(base_st, sealed_list):
         elif t == "calculator.deprecated":
             if str(ev.get("principal_type") or "").strip().lower() == "agent":
                 raise SotError(f"[FR-22.human_principal_required] {t} requires a token-bound human principal, got agent '{actor}'")
-            qroles = qualifier_roles(sim_st)
-            if role not in qroles:
+            allowed_dep = list(dict.fromkeys(list(qualifier_roles(sim_st)) + ["admin"]))
+            if role not in allowed_dep:
                 raise SotError(
-                    f"[INV-24.qualifier_authority_required] calculator.deprecated requires role in {qroles}, got '{role}'"
+                    f"[INV-24.qualifier_authority_required] calculator.deprecated requires role in {allowed_dep}, got '{role}'"
                 )
             c = cq["calculators"].get(sid) or {}
             ver = str(p.get("version") or "").strip()
             vrec = (c.get("versions") or {}).get(ver)
             if not isinstance(vrec, dict):
                 raise SotError(f"[INV-24.unknown_version] unknown calculator version '{sid}@{ver}'")
+            if vrec.get("author") and actor and str(vrec["author"]).strip() == actor.strip():
+                raise SotError(
+                    f"[INV-24.self_deprecation_forbidden] author '{actor}' may withdraw but may not deprecate '{sid}@{ver}'"
+                )
             if vrec.get("status") != "qualified":
                 raise SotError(
                     f"[INV-24.invalid_lifecycle_transition] can only deprecate a qualified version (got '{vrec.get('status')}')"
@@ -230,10 +272,10 @@ def validate_calc_qual_events(base_st, sealed_list):
         elif t == "calculator.withdrawn":
             if str(ev.get("principal_type") or "").strip().lower() == "agent":
                 raise SotError(f"[FR-22.human_principal_required] {t} requires a token-bound human principal, got agent '{actor}'")
-            qroles = qualifier_roles(sim_st)
-            if role not in qroles:
+            allowed_wd = list(dict.fromkeys(list(qualifier_roles(sim_st)) + ["admin"]))
+            if role not in allowed_wd:
                 raise SotError(
-                    f"[INV-24.qualifier_authority_required] calculator.withdrawn requires role in {qroles}, got '{role}'"
+                    f"[INV-24.qualifier_authority_required] calculator.withdrawn requires role in {allowed_wd}, got '{role}'"
                 )
             if not str(p.get("reason") or "").strip():
                 raise SotError("[INV-24.withdrawal_reason_required] withdrawing a calculator version requires a reason")
@@ -309,8 +351,9 @@ def validate_calc_qual_events(base_st, sealed_list):
                     or (t == "approval.recorded" and str(p.get("decision") or "").lower() == "approved")
                 )
                 if is_approving:
+                    allow_wb = (t == "fact.accepted" and bool(p.get("as_working_basis")))
                     for bid, b in _find_referenced_bindings(sim_st, ev):
-                        _check_binding_verifiable(sim_st, b, f"{t} referencing {bid}")
+                        _check_binding_verifiable(sim_st, b, f"{t} referencing {bid}", allow_working_basis=allow_wb)
 
         if t in CALC_QUAL_EVENT_TYPES or t in ("calc.bound", "calc.run_recorded"):
             apply_calc_qual_event(sim_st, ev)
@@ -499,8 +542,20 @@ def apply_calc_qual_event(st, ev):
         prev = cq["adoptions"].get(sid)
         hist = list(prev.get("history") or []) if isinstance(prev, dict) else []
         if isinstance(prev, dict) and str(prev.get("version")) != ver:
+            was_rollback = any(str(h.get("version")) == ver for h in hist)
             prev_copy = {k: v for k, v in prev.items() if k != "history"}
             hist.append(prev_copy)
+            if was_rollback:
+                pver = str(prev.get("version"))
+                cq["adoption_reviews"][f"{sid}@{pver}"] = {
+                    "calculator_id": sid,
+                    "version": pver,
+                    "library_store_id": prev.get("library_store_id"),
+                    "status": "adopted_then_rolled_back",
+                    "label": "adopted then rolled back",
+                    "superseded_by_version": ver,
+                    "resolved_event_id": ev.get("event_id"),
+                }
         ad_rec = {
             "calculator_id": sid,
             "version": ver,

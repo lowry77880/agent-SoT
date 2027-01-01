@@ -90,6 +90,17 @@ def resolve_library_store(library_path, expected_store_id=None):
                     events.append(json.loads(s))
     except Exception as exc:
         raise SotError(f"[INV-24.library_unreachable] failed to read library log at '{lpath}': {exc}") from exc
+    # Clarification 9: verify library hash-chain integrity BEFORE any pin check
+    expected_prev = None
+    for idx, lev in enumerate(events, 1):
+        if lev.get("seq") != idx:
+            raise SotError(f"[INV-24.library_integrity_failed] library '{actual_id}' seq mismatch at index {idx}: got {lev.get('seq')}")
+        if lev.get("prev_hash") != expected_prev:
+            raise SotError(f"[INV-24.library_integrity_failed] library '{actual_id}' broken prev_hash chain at {lev.get('event_id')}")
+        calc_h = core.sha({k: v for k, v in lev.items() if k != "hash"})
+        if lev.get("hash") != calc_h:
+            raise SotError(f"[INV-24.library_integrity_failed] library '{actual_id}' tampered event hash at {lev.get('event_id')}")
+        expected_prev = calc_h
     prev_root = core.ROOT
     try:
         core.set_root(lpath)
@@ -232,7 +243,15 @@ def binding_calc_qual_state(st, b):
     cq = ensure_cq_state(st)
     rec = resolve_calculator_version(st, cid, cver)
     ad = (cq.get("adoptions") or {}).get(cid)
-    status_now = (rec or {}).get("status") or b.get("qualification_status_at_run") or "unqualified"
+    # Clarification 3: result status is derived from current registry/adoption state, never stuck on run-time flag
+    is_calc_entity = str(cid).startswith("calculator:")
+    rec_sha = str((rec or {}).get("code_sha256") or "")
+    b_sha = str(b.get("code_sha256") or "")
+    sha_matches = (not b_sha) or (not rec_sha) or (b_sha == rec_sha)
+    if rec is None:
+        status_now = "unadopted" if is_calc_entity else "unqualified"
+    else:
+        status_now = (rec.get("status") or "unqualified") if sha_matches else "unqualified"
     adopted_changed = bool(
         isinstance(ad, dict)
         and ad.get("version")
@@ -243,9 +262,12 @@ def binding_calc_qual_state(st, b):
     withdrawn = (status_now == "withdrawn") or bool(b.get("calculator_withdrawn"))
     env_chk = b.get("envelope_check") if isinstance(b.get("envelope_check"), dict) else {"in_envelope": True, "violations": []}
     out_of_env = env_chk.get("in_envelope") is False
-    unqualified = status_now not in ("qualified", "deprecated")
+    unadopted = (status_now == "unadopted")
+    unqualified = status_now not in ("qualified", "deprecated", "unadopted")
     provisional_reasons = []
-    if unqualified and not withdrawn:
+    if unadopted and not withdrawn:
+        provisional_reasons.append("unadopted_calculator")
+    elif unqualified and not withdrawn:
         provisional_reasons.append("unqualified_calculator")
     if out_of_env:
         provisional_reasons.append("outside_envelope")
@@ -265,6 +287,69 @@ def binding_calc_qual_state(st, b):
         "withdrawn": withdrawn,
         "withdrawal_reason": (rec or {}).get("withdrawal_reason") or b.get("withdrawal_reason"),
     }
+
+
+def compute_governing_closure(st):
+    """Return {governing_ids: set[str], exploratory_bindings: list[str]} for handover freeze scope (§3.13)."""
+    bindings = st.get("bindings") or {}
+    ents = st.get("entities") or {}
+    gr = st.get("v3_governed_reads") or {}
+    gov = set()
+    # 1. Accepted facts & their referenced bindings/entities
+    for key, rec in (gr.get("accepted") or {}).items():
+        if isinstance(key, str) and "." in key:
+            gov.add(key.rsplit(".", 1)[0])
+        if isinstance(rec, dict):
+            for f in ("subject", "entity", "binding_id", "source_binding"):
+                if rec.get(f):
+                    gov.add(str(rec[f]))
+            for evr in (rec.get("evidence") or []):
+                r = evr.get("ref") if isinstance(evr, dict) else str(evr)
+                if r:
+                    gov.add(r)
+                    if ":" in r:
+                        gov.add(r.split(":")[-1])
+    # 2. Issued views
+    for _vid, revs in (gr.get("issued_views") or {}).items():
+        if isinstance(revs, list):
+            for rev in revs:
+                for _ck, pin in ((rev.get("pinned_items") or {}) if isinstance(rev, dict) else {}).items():
+                    if isinstance(pin, dict):
+                        for f in ("entity", "binding", "subject"):
+                            if pin.get(f):
+                                gov.add(str(pin[f]))
+    # 3. Verified/Approved entities & bindings
+    for eid, ent in ents.items():
+        if isinstance(ent, dict) and ent.get("status") in ("Verified", "Approved"):
+            gov.add(eid)
+    for bid, b in bindings.items():
+        if isinstance(b, dict) and not b.get("retired") and (b.get("verified") or b.get("status") in ("Verified", "Approved")):
+            gov.add(bid)
+    # 4. Transitive upstream closure across calc inputs & entity refs
+    changed = True
+    while changed:
+        changed = False
+        for item in list(gov):
+            b = bindings.get(item)
+            if isinstance(b, dict):
+                for inp in (b.get("inputs") or []):
+                    s = inp.get("selector") or inp.get("id") if isinstance(inp, dict) else str(inp)
+                    if isinstance(s, str):
+                        for tok in (s, s.split(":")[-1]):
+                            if tok and tok not in gov and (tok in ents or tok in bindings):
+                                gov.add(tok)
+                                changed = True
+            e = ents.get(item)
+            if isinstance(e, dict):
+                for r in (e.get("refs") or []):
+                    if r not in gov:
+                        gov.add(r)
+                        changed = True
+    exploratory = sorted(
+        bid for bid, b in bindings.items()
+        if isinstance(b, dict) and not b.get("retired") and bid not in gov
+    )
+    return {"governing_ids": gov, "exploratory_bindings": exploratory}
 
 
 def capture_handover_qualification_evidence(st):
@@ -306,6 +391,31 @@ def capture_handover_qualification_evidence(st):
                     "calculator_id": cid,
                     "version": ver,
                     "code_sha256": vrec.get("code_sha256"),
+                    "qualification_event_id": vrec.get("qualification_event_id"),
+                    "qualifier": vrec.get("qualifier"),
+                    "qualified_at": vrec.get("qualified_at"),
+                    "status": vrec.get("status"),
+                    "validity_envelope": copy.deepcopy(vrec.get("validity_envelope") or {}),
+                    "method_basis": vrec.get("method_basis"),
+                })
+    # Clarification 10: include any historical calculator version still referenced by a governing binding
+    closure = compute_governing_closure(st)
+    for bid in sorted(closure["governing_ids"]):
+        b = (st.get("bindings") or {}).get(bid)
+        if not isinstance(b, dict) or b.get("retired"):
+            continue
+        cid = b.get("calculator_id")
+        cver = b.get("calculator_version")
+        if cid and cver and (cid, cver) not in seen:
+            vrec = resolve_calculator_version(st, cid, cver)
+            if isinstance(vrec, dict):
+                seen.add((cid, cver))
+                evidence.append({
+                    "source": vrec.get("source") or "historical_governing",
+                    "calculator_id": cid,
+                    "version": cver,
+                    "code_sha256": vrec.get("code_sha256"),
+                    "library_store_id": vrec.get("library_store_id"),
                     "qualification_event_id": vrec.get("qualification_event_id"),
                     "qualifier": vrec.get("qualifier"),
                     "qualified_at": vrec.get("qualified_at"),

@@ -516,9 +516,14 @@ def check_baseline_readiness(ev, base_st, mdoc=None):
 
     if freeze_kind == "handover_freeze":
         from .provisional import compute_provisional_status
+        from .calc_qual import compute_governing_closure, is_calc_qual_active
         prov = compute_provisional_status(base_st)
-        if prov.get("provisional_items"):
+        pitems = dict(prov.get("provisional_items") or {})
+        if is_calc_qual_active(base_st) and pitems:
+            expl = set(compute_governing_closure(base_st)["exploratory_bindings"])
+            pitems = {k: v for k, v in pitems.items() if k not in expl}
+        if pitems:
             raise SotError(
                 f"[INV-14.provisional_blocks_handover] cannot freeze handover baseline '{sid}' while "
-                f"{len(prov['provisional_items'])} provisional item(s) remain"
+                f"{len(pitems)} provisional item(s) remain"
             )

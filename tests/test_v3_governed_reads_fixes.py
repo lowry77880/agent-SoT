@@ -83,7 +83,7 @@ class TestGovernedReadsFixRound(unittest.TestCase):
         # New init --v3 store must NOT carry a per-store event.schema.json copy
         self.assertFalse((self.root / "schemas" / "event.schema.json").exists())
         man = json.loads((self.root / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(man.get("schema_version"), "3.2")
+        self.assertEqual(man.get("schema_version"), __import__("sot_pkg.schema_registry", fromlist=["CURRENT_V3_SCHEMA_VERSION"]).CURRENT_V3_SCHEMA_VERSION)
         self.assertNotIn("schemas/event.schema.json", man.get("schemas") or [])
 
         # Create a real legacy store using git worktree at tag v3.1.0

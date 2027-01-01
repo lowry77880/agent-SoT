@@ -53,7 +53,7 @@ def _cq_commit(ev_type, subject, payload, a):
         "role": role,
         "rationale": rationale,
         "payload": payload,
-        "evidence": [{"kind": "note", "ref": str(e)} for e in (getattr(a, "evidence", None) or [])],
+        "evidence": __import__("sot_pkg.subject_registry", fromlist=["parse_evidence_items"]).parse_evidence_items(getattr(a, "evidence", None)),
         "parents": list(getattr(a, "parents", None) or []),
         "status": "Verified" if ev_type in ("calculator.qualified", "calculator_qualification.migrated") else "Preliminary",
     }
@@ -122,6 +122,39 @@ def cmd_cq_adopt(a):
         payload["change_order_ref"] = a.change_order
     if getattr(a, "rerun_proposals", None):
         payload["rerun_proposals"] = _jparse(a.rerun_proposals, "--rerun-proposals")
+    from .calc_qual_events import _has_frozen_handover
+    st_now = cached_state()
+    if _has_frozen_handover(st_now):
+        from .gov_principals import get_principal_context
+        pctx = get_principal_context()
+        ev1 = {
+            "type": "calculator.adopted", "subject": a.calculator_id,
+            "actor": getattr(a, "actor", None) or pctx.get("actor") or a.role, "role": a.role,
+            "rationale": getattr(a, "rationale", None) or f"calculator.adopted {a.calculator_id}",
+            "payload": payload, "evidence": __import__("sot_pkg.subject_registry", fromlist=["parse_evidence_items"]).parse_evidence_items(getattr(a, "evidence", None)),
+            "parents": list(getattr(a, "parents", None) or []), "status": "Preliminary",
+        }
+        for k in ("principal_type", "party", "actor_assurance"):
+            if pctx.get(k): ev1[k] = pctx[k]
+        ev2 = {
+            "type": "calculator.qualification_evidence_captured", "subject": a.calculator_id,
+            "actor": ev1["actor"], "role": ev1["role"],
+            "rationale": f"Capture post-handover qualification evidence for adopted {a.calculator_id}@{a.version}",
+            "payload": {"baseline_id": "post_handover_adoption", "records": [{
+                "source": "post_handover_adoption", "calculator_id": a.calculator_id, "version": a.version,
+                "code_sha256": payload["code_sha256"], "library_store_id": payload["library_store_id"],
+                "qualification_event_id": payload.get("qualification_event_id"), "qualifier": payload.get("qualifier"),
+                "qualified_at": payload.get("qualified_at"), "method_basis": payload.get("method_basis"),
+                "validity_envelope": payload.get("validity_envelope") or {},
+            }]},
+            "evidence": [{"kind": "note", "ref": f"post_handover_adopt:{a.calculator_id}@{a.version}"}],
+            "parents": [], "status": "Preliminary",
+        }
+        for k in ("principal_type", "party", "actor_assurance"):
+            if pctx.get(k): ev2[k] = pctx[k]
+        sealed = commit_events_locked([ev1, ev2], dry_run=bool(getattr(a, "dry_run", False)))
+        print(json.dumps({"ok": True, "dry_run": bool(getattr(a, "dry_run", False)), "committed": len(sealed), "events": sealed}, indent=2, ensure_ascii=False))
+        return 0
     return _cq_commit("calculator.adopted", a.calculator_id, payload, a)
 
 
@@ -193,7 +226,7 @@ def cmd_cq_sync_library(a):
                 continue
             rkey = f"{cid}@{ver}"
             existing_rev = (cq.get("adoption_reviews") or {}).get(rkey)
-            if isinstance(existing_rev, dict) and existing_rev.get("status") in ("open", "adopted", "declined"):
+            if isinstance(existing_rev, dict) and existing_rev.get("status") in ("open", "adopted", "declined", "adopted_then_rolled_back"):
                 continue
             evs.append({
                 "type": "calculator.adoption_review_opened",

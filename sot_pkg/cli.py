@@ -377,7 +377,7 @@ def main(argv=None):
                       help="allowlist a non-loopback browser Origin (repeatable); others get HTTP 403")
     mcpp.add_argument("--session-ttl", type=float, default=1800.0, help="expire HTTP sessions idle this many seconds with no SSE stream")
     mcpp.add_argument("--max-body", type=int, default=1 << 20, help="reject HTTP request bodies above this many bytes (413)")
-    mcpp.add_argument("--principals-file", help="server-side JSON file mapping bearer tokens to {actor, role} principals (default: $SOT_MCP_PRINCIPALS_FILE)")
+    mcpp.add_argument("--principals-file", default=argparse.SUPPRESS, help="server-side JSON file mapping bearer tokens to {actor, role} principals (default: $SOT_MCP_PRINCIPALS_FILE)")
     mcpp.add_argument("--audit-log", help="optional JSONL file path for HTTP read/write access audit logging (default: $SOT_MCP_AUDIT_LOG)")
     ini = sp.add_parser("init", help="scaffold a clean zero-domain event-sourced store in <dir>")
     ini.add_argument("dir", help="target directory for the new store")

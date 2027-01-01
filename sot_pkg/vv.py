@@ -15,11 +15,19 @@ def check_claim(st, ev, independent=True):
     """Validate a vv.recorded claim against state before applying it. Returns errors."""
     rid = ev.get("subject")
     p = ev.get("payload")
-    req = (st.get("entities") or {}).get(rid)
-    if not req or req.get("kind") != "requirement":
-        return [f"vv.recorded subject '{rid}' must be an existing requirement"]
+    from .subject_registry import subject_allows
+    ok_sub, sub_rec, sub_err = subject_allows(st, rid, "verify")
+    if not ok_sub:
+        return [sub_err or f"vv.recorded subject '{rid}' must be an existing requirement or calc binding"]
     if not isinstance(p, dict):
         return ["vv.recorded payload must be an object"]
+    if sub_rec["category"] == "binding":
+        errs = []
+        allowed_b = {"purpose", "plan_id", "method", "result", "outcome", "evidence", "targets", "cases", "data", "binding_id"}
+        if set(p) - allowed_b:
+            errs.append("vv.recorded contains unsupported payload fields; verifier and version pins are recorded by the store")
+        return errs
+    req = sub_rec["record"]
     errs = []
     if set(p) - {"purpose", "plan_id", "method", "result", "evidence", "targets", "cases", "data"}:
         errs.append("vv.recorded contains unsupported payload fields; verifier and version pins are recorded by the store")
@@ -304,11 +312,27 @@ def fingerprint(st, rid, evidence):
 
 def apply_vv_event(st, ev):
     rid = ev.get("subject")
-    req = (st.get("entities") or {}).get(rid)
+    from .subject_registry import subject_allows
+    ok_sub, sub_rec, sub_err = subject_allows(st, rid, "verify")
     p = ev.get("payload") or {}
-    if not req or req.get("kind") != "requirement" or not isinstance(p, dict):
-        st["errors"].append(f"{ev.get('event_id')}: vv.recorded subject '{rid}' must be an existing requirement")
+    if not ok_sub or not isinstance(p, dict):
+        st["errors"].append(f"{ev.get('event_id')}: {sub_err or 'invalid vv.recorded subject'}")
         return st
+    if sub_rec["category"] == "binding":
+        bnd = sub_rec["record"]
+        rec = {
+            "event_id": ev.get("event_id"), "subject": rid, "actor": ev.get("actor"), "role": ev.get("role"),
+            "timestamp": ev.get("timestamp"), "method": p.get("method"), "result": p.get("result") or p.get("outcome") or "pass",
+            "purpose": p.get("purpose"), "rationale": ev.get("rationale"), "evidence": list(ev.get("evidence") or []),
+        }
+        bnd.setdefault("verifications", []).append(rec)
+        if str(rec["result"]).lower() in ("pass", "passed", "verified", "ok"):
+            bnd["verified"] = True
+            bnd["verified_event_id"] = ev.get("event_id")
+            bnd["status"] = "Verified"
+        st.setdefault("vv_records", []).append(rec)
+        return st
+    req = sub_rec["record"]
     plans = declared_plans(req.get("data") or {})
     pid = p.get("plan_id")
     if pid is None and isinstance(plans, list) and len(plans) == 1 and isinstance(plans[0], dict):

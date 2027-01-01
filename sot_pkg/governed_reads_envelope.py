@@ -208,9 +208,13 @@ def attach_calc_binding_envelope(st, b_out):
             "calculator_id": cqs["calculator_id"],
             "version": cqs["calculator_version"],
             "reason": (
-                f"calculator {cqs['calculator_id']}@{cqs['calculator_version']} status is '{cqs.get('qualification_status')}'"
-                if pr == "unqualified_calculator"
-                else "; ".join(v.get("reason", str(v)) for v in (cqs.get("envelope_violations") or []))
+                f"calculator {cqs['calculator_id']}@{cqs['calculator_version']} is not adopted in this project"
+                if pr == "unadopted_calculator"
+                else (
+                    f"calculator {cqs['calculator_id']}@{cqs['calculator_version']} status is '{cqs.get('qualification_status')}'"
+                    if pr == "unqualified_calculator"
+                    else "; ".join(v.get("reason", str(v)) for v in (cqs.get("envelope_violations") or []))
+                )
             ),
         })
     if cqs.get("deprecated") and not cqs.get("withdrawn"):
@@ -227,5 +231,7 @@ def attach_calc_binding_envelope(st, b_out):
     out["provisional"] = bool(out.get("provisional") or cqs.get("provisional"))
     out["inline_status"] = statuses[0] if statuses else "none"
     out["inline_statuses"] = statuses
+    if cqs.get("stale_on_adoption") and b_out.get("rerun_proposals"):
+        out["pending_rerun_proposals"] = b_out.get("rerun_proposals")
     out["root_causes"] = root_causes
     return out

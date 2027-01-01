@@ -90,7 +90,7 @@ def _tool_args_to_argv(name, args):
         _add_opt(argv, "--payload", a.get("payload"))
         _add_opt(argv, "--field-provenance", a.get("field_provenance"))
         _add_opt(argv, "--unset", a.get("unset"))
-        _add_rep(argv, "--evidence", a.get("evidence"))
+        _add_rep(argv, "--evidence", [json.dumps(e) if isinstance(e, dict) else e for e in (a.get("evidence") or [])])
         _add_rep(argv, "--parent", a.get("parents"))
         _add_opt(argv, "--inherit-bindings", bool(a.get("inherit_bindings", False)))
         _add_opt(argv, "--expected-head", a.get("expected_head"))
@@ -115,7 +115,7 @@ def _tool_args_to_argv(name, args):
         for f, k in (("--input-contracts", "input_contracts"), ("--output-contract", "output_contract")):
             if a.get(k) is not None: _add_opt(argv, f, json.dumps(a[k]) if isinstance(a[k], dict) else a[k])
         _add_opt(argv, "--status", a.get("status"))
-        _add_rep(argv, "--evidence", a.get("evidence"))
+        _add_rep(argv, "--evidence", [json.dumps(e) if isinstance(e, dict) else e for e in (a.get("evidence") or [])])
         _add_opt(argv, "--expected-head", a.get("expected_head"))
         if a.get("expected_subject_version") is not None:
             _add_opt(argv, "--expected-subject-version", int(a["expected_subject_version"]))

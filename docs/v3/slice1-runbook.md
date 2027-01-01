@@ -717,6 +717,10 @@ python3 sot.py --root <projB> --principals-file <p> --principal-token <tok-app> 
   calc-qual decline calculator:pipe_dp --version 2.0.0 --library-store-id <lib-id> \
   --reason "mid-IFC freeze; keep v1 until Rev B" --role approver --actor lead-app
 
+# Unified --evidence syntax across CLI propose, bind-calc, governed-reads accept, calc-qual, and MCP:
+#   accepts "kind:ref", plain string, JSON '{"kind":"...","ref":"..."}', JSON array '[{"kind":"...","ref":"..."}]', or object list in MCP.
+# Rollback: re-adopt an older still-qualified version normally (marks superseded version 'adopted_then_rolled_back'; sync does not reopen decided versions).
+
 # 5. Library withdraws v1 -> syncing Project B flips v1-dependent results suspect
 python3 sot.py --root <lib> --principals-file <p> --principal-token <tok-qual> \
   calc-qual withdraw calculator:pipe_dp --version 1.0.0 --reason "friction factor bug at Re<4000" --role qualifier --actor chief-qual

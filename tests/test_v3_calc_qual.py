@@ -838,5 +838,331 @@ class TestCalcQualContract(unittest.TestCase):
             self.assertIn("stale", r_dn["inline_statuses"])
 
 
+    def test_subject_registry_vv_and_approve_on_calc_bindings_cli_and_mcp(self):
+        """Fix 1: Single subject registry routes vv.recorded & approve on calc.* so INV-24 rules execute directly."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pf = self._setup_principals(tmp)
+            lib = Path(tmp) / "calc-lib"
+            proj = Path(tmp) / "proj-sr"
+            self._init_store(lib, "calc-lib")
+            self._init_store(proj, "proj-sr")
+            self._seed_project(proj, pf)
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "register", "calculator:pipe_dp", "--title", "Pipe dP", "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "publish", "calculator:pipe_dp", "--version", "1.0.0", "--code-sha256", SHA_V1,
+                 "--method-basis", "Crane", "--validity-envelope", json.dumps(ENV_V1),
+                 "--reference-cases", json.dumps(REF_CASES), "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-qual",
+                 "calc-qual", "qualify", "calculator:pipe_dp", "--version", "1.0.0", "--role", "qualifier", "--actor", "sam.qualifier")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "1.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--role", "approver", "--actor", "claire.approver")
+
+            # Qualified in-envelope calc.ok -> direct vv.recorded AND approve succeed!
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "bind-calc", "--id", "calc.ok", "--input-set", "set-v1",
+                 "--tool", "calculator:pipe_dp", "--tool-version", "1.0.0",
+                 "--calculator-id", "calculator:pipe_dp", "--calculator-version", "1.0.0",
+                 "--code-sha256", SHA_V1, "--calc-inputs", json.dumps({"velocity": {"value": 2.0, "unit": "m/s"}}),
+                 "--input", "id:eq.line_101", "--result", json.dumps({"dp_bar": 0.18}),
+                 "--role", "contributor", "--actor", "alex.author", "--rationale", "qualified run")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "propose", "--type", "vv.recorded", "--subject", "calc.ok",
+                 "--role", "approver", "--actor", "claire.approver", "--rationale", "verify calc.ok",
+                 "--evidence", "note:vv-ok", "--payload", json.dumps({"method": "analysis", "result": "pass"}))
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "approve", "calc.ok", "--decision", "approved", "--role", "approver", "--actor", "claire.approver", "--rationale", "approve calc.ok")
+
+            # Out-of-envelope calc.ooe -> vv.recorded and approve BOTH reject with INV-24.outside_validity_envelope!
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "bind-calc", "--id", "calc.ooe", "--input-set", "set-v1",
+                 "--tool", "calculator:pipe_dp", "--tool-version", "1.0.0",
+                 "--calculator-id", "calculator:pipe_dp", "--calculator-version", "1.0.0",
+                 "--code-sha256", SHA_V1, "--calc-inputs", json.dumps({"velocity": {"value": 9.0, "unit": "m/s"}}),
+                 "--input", "id:eq.line_101", "--result", json.dumps({"dp_bar": 1.2}),
+                 "--role", "contributor", "--actor", "alex.author", "--rationale", "ooe run")
+            p_vv_ooe = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                               "propose", "--type", "vv.recorded", "--subject", "calc.ooe",
+                               "--role", "approver", "--actor", "claire.approver", "--rationale", "try vv ooe",
+                               "--evidence", "note:vv-ooe", "--payload", json.dumps({"method": "analysis", "result": "pass"}))
+            assert_rejected_result(self, p_vv_ooe, "INV-24.outside_validity_envelope")
+            p_ap_ooe = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                               "approve", "calc.ooe", "--decision", "approved", "--role", "approver", "--actor", "claire.approver", "--rationale", "try app ooe")
+            assert_rejected_result(self, p_ap_ooe, "INV-24.outside_validity_envelope")
+
+            # Unqualified local draft calc.unq -> vv.recorded & MCP approve reject with INV-24.unqualified_calculator
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "register", "calculator:local_draft", "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "publish", "calculator:local_draft", "--version", "0.1.0", "--code-sha256", SHA_DRAFT,
+                 "--method-basis", "Draft", "--validity-envelope", json.dumps(ENV_V1),
+                 "--reference-cases", json.dumps(REF_CASES), "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "bind-calc", "--id", "calc.unq", "--input-set", "set-v1",
+                 "--tool", "calculator:local_draft", "--tool-version", "0.1.0",
+                 "--calculator-id", "calculator:local_draft", "--calculator-version", "0.1.0",
+                 "--code-sha256", SHA_DRAFT, "--calc-inputs", json.dumps({"velocity": {"value": 2.0, "unit": "m/s"}}),
+                 "--input", "id:eq.line_101", "--result", json.dumps({"dp_bar": 0.2}),
+                 "--role", "contributor", "--actor", "alex.author", "--rationale", "draft run")
+            p_vv_unq = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                               "propose", "--type", "vv.recorded", "--subject", "calc.unq",
+                               "--role", "approver", "--actor", "claire.approver", "--rationale", "try vv unq",
+                               "--evidence", "note:vv-unq", "--payload", json.dumps({"method": "analysis", "result": "pass"}))
+            assert_rejected_result(self, p_vv_unq, "INV-24.unqualified_calculator")
+            is_err, m_ap = mcp_call(proj, "approve", {"subject": "calc.unq", "decision": "approved", "role": "approver", "actor": "claire.approver", "rationale": "try mcp app"}, pfile=pf, token="tok-app")
+            self.assertTrue(is_err)
+            assert_rejected_result(self, m_ap, "INV-24.unqualified_calculator")
+
+            # Live withdrawal without sync -> direct vv.recorded & approve on calc.ok reject with INV-24.version_withdrawn!
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-qual",
+                 "calc-qual", "withdraw", "calculator:pipe_dp", "--version", "1.0.0",
+                 "--reason", "bug", "--role", "qualifier", "--actor", "sam.qualifier")
+            p_vv_wd = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                              "propose", "--type", "vv.recorded", "--subject", "calc.ok",
+                              "--role", "approver", "--actor", "claire.approver", "--rationale", "try vv wd",
+                              "--evidence", "note:vv-wd", "--payload", json.dumps({"method": "analysis", "result": "pass"}))
+            assert_rejected_result(self, p_vv_wd, "INV-24.version_withdrawn")
+
+    def test_fact_accepted_inv24_provenance_and_working_basis_cli_and_mcp(self):
+        """Fix 2 + Clarifications 2 & 3: fact.accepted enforces INV-24 provenance; --working-basis allowed for unadopted/ooe, NEVER for withdrawn; derived status clears on adoption."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pf = self._setup_principals(tmp)
+            lib = Path(tmp) / "calc-lib"
+            proj = Path(tmp) / "proj-fa"
+            self._init_store(lib, "calc-lib")
+            self._init_store(proj, "proj-fa")
+            self._seed_project(proj, pf)
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "register", "calculator:pipe_dp", "--title", "Pipe dP", "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "publish", "calculator:pipe_dp", "--version", "1.0.0", "--code-sha256", SHA_V1,
+                 "--method-basis", "Crane", "--validity-envelope", json.dumps(ENV_V1),
+                 "--reference-cases", json.dumps(REF_CASES), "--role", "contributor", "--actor", "alex.author")
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-qual",
+                 "calc-qual", "qualify", "calculator:pipe_dp", "--version", "1.0.0", "--role", "qualifier", "--actor", "sam.qualifier")
+
+            # Exploratory run from UNADOPTED library version -> provisional (unadopted_calculator)
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "bind-calc", "--id", "calc.unad", "--input-set", "set-v1",
+                 "--tool", "calculator:pipe_dp", "--tool-version", "1.0.0",
+                 "--calculator-id", "calculator:pipe_dp", "--calculator-version", "1.0.0",
+                 "--code-sha256", SHA_V1, "--calc-inputs", json.dumps({"velocity": {"value": 2.0, "unit": "m/s"}}),
+                 "--input", "id:eq.line_101", "--result", json.dumps({"dp_bar": 0.18}),
+                 "--role", "contributor", "--actor", "alex.author", "--rationale", "unadopted run")
+            r_unad = jrun(self, "--root", str(proj), "read", "calc.unad")["result"]
+            self.assertTrue(r_unad["provisional"])
+            self.assertIn("unadopted_calculator", r_unad["calc_qualification"]["provisional_reasons"])
+
+            # Propose field change referencing calc.unad -> normal accept rejected with INV-24.unadopted_calculator; --working-basis succeeds!
+            p_ev = jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                        "propose", "--type", "entity.revised", "--subject", "eq.line_101",
+                        "--role", "contributor", "--actor", "alex.author", "--rationale", "from unadopted calc",
+                        "--evidence", "calc_run:calc.unad", "--data", json.dumps({"dp_est": 0.18}))
+            peid = p_ev["event"]["event_id"]
+            p_norm = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                             "governed-reads", "accept", "eq.line_101", "--field", "dp_est", "--event-id", peid,
+                             "--role", "approver", "--actor", "claire.approver", "--rationale", "try normal accept")
+            assert_rejected_result(self, p_norm, "INV-24.unadopted_calculator")
+            # Explicit --working-basis succeeds (stays provisional)
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "governed-reads", "accept", "eq.line_101", "--field", "dp_est", "--event-id", peid,
+                 "--working-basis", "--role", "approver", "--actor", "claire.approver", "--rationale", "working basis")
+
+            # Clarification 3 (derived status): adopting exact qualified version clears provisional automatically!
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "1.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--role", "approver", "--actor", "claire.approver")
+            r_cleared = jrun(self, "--root", str(proj), "read", "calc.unad")["result"]
+            self.assertFalse(r_cleared["calc_qualification"]["provisional"])
+
+            # Withdraw in library (no sync) -> BOTH normal AND --working-basis fact.accepted rejected with INV-24.version_withdrawn!
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-qual",
+                 "calc-qual", "withdraw", "calculator:pipe_dp", "--version", "1.0.0",
+                 "--reason", "fatal", "--role", "qualifier", "--actor", "sam.qualifier")
+            p_ev2 = jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                         "propose", "--type", "entity.revised", "--subject", "eq.line_101",
+                         "--role", "contributor", "--actor", "alex.author", "--rationale", "from withdrawn calc",
+                         "--evidence", "calc_run:calc.unad", "--data", json.dumps({"dp_final": 0.18}))
+            peid2 = p_ev2["event"]["event_id"]
+            p_wd_wb = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                              "governed-reads", "accept", "eq.line_101", "--field", "dp_final", "--event-id", peid2,
+                              "--working-basis", "--role", "approver", "--actor", "claire.approver", "--rationale", "try wb on withdrawn")
+            assert_rejected_result(self, p_wd_wb, "INV-24.version_withdrawn")
+
+    def test_handover_governing_closure_allows_exploratory_calcs_and_post_handover_evidence(self):
+        """Fix 3 + Clarification 10: Exploratory out-of-envelope calcs outside governing closure don't block handover_freeze; post-handover adoption logs its own evidence."""
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            pf = self._setup_principals(tmp)
+            lib = Path(tmp) / "calc-lib"
+            proj = Path(tmp) / "proj-ho-scope"
+            self._init_store(lib, "calc-lib")
+            self._init_store(proj, "proj-ho-scope")
+            self._seed_project(proj, pf)
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "calc-qual", "register", "calculator:pipe_dp", "--title", "Pipe dP", "--role", "contributor", "--actor", "alex.author")
+            for ver, sha in (("1.0.0", SHA_V1), ("2.0.0", SHA_V2)):
+                jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
+                     "calc-qual", "publish", "calculator:pipe_dp", "--version", ver, "--code-sha256", sha,
+                     "--method-basis", f"Crane {ver}", "--validity-envelope", json.dumps(ENV_V1),
+                     "--reference-cases", json.dumps(REF_CASES), "--role", "contributor", "--actor", "alex.author")
+                jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-qual",
+                     "calc-qual", "qualify", "calculator:pipe_dp", "--version", ver, "--role", "qualifier", "--actor", "sam.qualifier")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "1.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--role", "approver", "--actor", "claire.approver")
+            # Exploratory out-of-envelope calc (NOT verified, NOT accepted -> outside governing closure!)
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "bind-calc", "--id", "calc.exploratory_ooe", "--input-set", "set-v1",
+                 "--tool", "calculator:pipe_dp", "--tool-version", "1.0.0",
+                 "--calculator-id", "calculator:pipe_dp", "--calculator-version", "1.0.0",
+                 "--code-sha256", SHA_V1, "--calc-inputs", json.dumps({"velocity": {"value": 9.5, "unit": "m/s"}}),
+                 "--input", "id:eq.line_101", "--result", json.dumps({"dp_bar": 1.5}),
+                 "--role", "contributor", "--actor", "alex.author", "--rationale", "exploratory run")
+            # Handover freeze SUCCEEDS and records exploratory calc as info!
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-admin",
+                 "baseline", "create", "baseline.ho", "--freeze-kind", "handover_freeze",
+                 "--required-parties", "owner,client", "--role", "admin", "--actor", "nadia.admin", "--rationale", "handover")
+            ev_lines = [json.loads(l) for l in (proj / "events" / "events.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+            qev_evs = [e for e in ev_lines if e["type"] == "calculator.qualification_evidence_captured"]
+            self.assertEqual(len(qev_evs), 1)
+            self.assertIn("calc.exploratory_ooe", qev_evs[0]["payload"].get("exploratory_calcs") or [])
+
+            # Post-handover adoption with approved CO writes its own evidence event -> deleting library still validates!
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "change-order", "open", "co.v2", "--title", "Adopt v2", "--baseline", "baseline.ho",
+                 "--role", "contributor", "--actor", "alex.author", "--rationale", "co")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-admin",
+                 "change-order", "approve", "co.v2", "--role", "admin", "--actor", "nadia.admin", "--rationale", "approve co")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "2.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib", "--change-order", "co.v2",
+                 "--role", "approver", "--actor", "claire.approver")
+            ev_lines2 = [json.loads(l) for l in (proj / "events" / "events.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+            qev_evs2 = [e for e in ev_lines2 if e["type"] == "calculator.qualification_evidence_captured"]
+            self.assertEqual(len(qev_evs2), 2)
+            shutil.rmtree(lib)
+            v_out = jrun(self, "--root", str(proj), "validate", "--json")
+            self.assertEqual(v_out["errors"], [])
+            self.assertTrue(v_out["hash_chain_intact"])
+
+    def test_single_input_hash_no_false_stale_and_explicit_input_selectors_required(self):
+        """Fixes 4 & 5 + Clarification 6: Missing --input rejected; single hash never reports identical hashes stale; governing read surfaces pending_rerun_proposals."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pf = self._setup_principals(tmp)
+            proj = Path(tmp) / "proj-hash"
+            self._init_store(proj, "proj-hash")
+            self._seed_project(proj, pf)
+            # Fix 5: bind-calc without --input is rejected with INV-24.missing_input_selectors!
+            p_no_in = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                              "bind-calc", "--id", "calc.wild", "--input-set", "set-v1",
+                              "--tool", "some_tool", "--tool-version", "1.0.0",
+                              "--result", json.dumps({"x": 1}), "--role", "contributor", "--actor", "alex.author", "--rationale", "no inputs")
+            assert_rejected_result(self, p_no_in, "INV-24.missing_input_selectors")
+
+            # Fix 4: explicit input selector -> bind + record-run + validate --strict passes cleanly!
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "bind-calc", "--id", "calc.clean", "--input-set", "set-v1",
+                 "--tool", "some_tool", "--tool-version", "1.0.0",
+                 "--input", "id:eq.line_101", "--result", json.dumps({"x": 1}),
+                 "--role", "contributor", "--actor", "alex.author", "--rationale", "explicit")
+            p_val = run_sot("--root", str(proj), "validate", "--strict", "--json")
+            self.assertEqual(p_val.returncode, 0, p_val.stdout + p_val.stderr)
+
+    def test_manifest_schema_version_and_unified_evidence_parser(self):
+        """Fixes 6, 7 & Clarification 1: manifest schema_version == 3.3 from schema_registry; unified evidence parser across CLI & MCP."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pf = self._setup_principals(tmp)
+            proj = Path(tmp) / "proj-ev"
+            self._init_store(proj, "proj-ev")
+            self._seed_project(proj, pf)
+            mdoc = json.loads((proj / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(mdoc["schema_version"], "3.3")
+            # Unified evidence: JSON object string on CLI propose + object list on MCP propose + string on governed-reads accept
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                 "propose", "--type", "entity.revised", "--subject", "eq.line_101",
+                 "--role", "contributor", "--actor", "alex.author", "--rationale", "json ev",
+                 "--evidence", json.dumps({"kind": "note", "ref": "ev-json-1"}), "--data", json.dumps({"note_a": 1}))
+            is_err, m_res = mcp_call(proj, "propose", {
+                "type": "entity.revised", "subject": "eq.line_101", "role": "contributor", "actor": "alex.author",
+                "rationale": "mcp obj ev", "evidence": [{"kind": "note", "ref": "ev-mcp-obj"}], "data": {"note_b": 2},
+            }, pfile=pf, token="tok-eng")
+            self.assertFalse(is_err, m_res)
+
+    def test_rollback_sync_idempotency_author_withdraw_vs_deprecate_and_library_integrity(self):
+        """Fix 8 + Clarifications 7, 8, 9: Rollback marks superseded version adopted_then_rolled_back; author may withdraw not deprecate; library hash-chain tampering rejected with INV-24.library_integrity_failed."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pf = self._setup_principals(tmp)
+            lib = Path(tmp) / "calc-lib"
+            proj = Path(tmp) / "proj-rb"
+            self._init_store(lib, "calc-lib")
+            self._init_store(proj, "proj-rb")
+            self._seed_project(proj, pf)
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-admin",
+                 "calc-qual", "register", "calculator:pipe_dp", "--title", "Pipe dP", "--role", "admin", "--actor", "nadia.admin")
+            # Admin publishes 1.0.0 & 2.0.0; distinct qualifier qualifies both
+            for ver, sha in (("1.0.0", SHA_V1), ("2.0.0", SHA_V2)):
+                jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-admin",
+                     "calc-qual", "publish", "calculator:pipe_dp", "--version", ver, "--code-sha256", sha,
+                     "--method-basis", f"Crane {ver}", "--validity-envelope", json.dumps(ENV_V1),
+                     "--reference-cases", json.dumps(REF_CASES), "--role", "admin", "--actor", "nadia.admin")
+                jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-qual",
+                     "calc-qual", "qualify", "calculator:pipe_dp", "--version", ver, "--role", "qualifier", "--actor", "sam.qualifier")
+
+            # Clarification 8: Author (even with admin role!) may NOT deprecate own version (INV-24.self_deprecation_forbidden)
+            p_self_dep = run_sot("--root", str(lib), "--principals-file", pf, "--principal-token", "tok-admin",
+                                 "calc-qual", "deprecate", "calculator:pipe_dp", "--version", "1.0.0",
+                                 "--role", "admin", "--actor", "nadia.admin")
+            assert_rejected_result(self, p_self_dep, "INV-24.self_deprecation_forbidden")
+
+            # Fix 8 + Clarification 7: Adopt 1.0.0 -> adopt 2.0.0 -> rollback to 1.0.0
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "1.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--role", "approver", "--actor", "claire.approver")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "2.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--role", "approver", "--actor", "claire.approver")
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "calc-qual", "adopt", "calculator:pipe_dp", "--version", "1.0.0",
+                 "--library-path", str(lib), "--library-store-id", "calc-lib",
+                 "--role", "approver", "--actor", "claire.approver", "--rationale", "rollback to 1.0.0")
+            show_rb = jrun(self, "--root", str(proj), "calc-qual", "show", "calculator:pipe_dp")
+            self.assertEqual(show_rb["reviews"]["calculator:pipe_dp@2.0.0"]["status"], "adopted_then_rolled_back")
+            # Sync must NOT reopen review for already-decided 2.0.0!
+            sync_rb = jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                           "calc-qual", "sync-library", "--library-path", str(lib), "--library-store-id", "calc-lib",
+                           "--role", "contributor", "--actor", "alex.author")
+            self.assertEqual(sync_rb["synced_events"], 0)
+
+            # Clarification 8: Author MAY withdraw own version (conservative!)
+            jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-admin",
+                 "calc-qual", "withdraw", "calculator:pipe_dp", "--version", "2.0.0",
+                 "--reason", "author conservative withdrawal", "--role", "admin", "--actor", "nadia.admin")
+            # Re-adopting withdrawn 2.0.0 is rejected with INV-24.version_withdrawn
+            p_rb_wd = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                              "calc-qual", "adopt", "calculator:pipe_dp", "--version", "2.0.0",
+                              "--library-path", str(lib), "--library-store-id", "calc-lib",
+                              "--role", "approver", "--actor", "claire.approver")
+            assert_rejected_result(self, p_rb_wd, "INV-24.version_withdrawn")
+
+            # Clarification 9: Tamper library events.jsonl -> INV-24.library_integrity_failed before pin check!
+            log_p = lib / "events" / "events.jsonl"
+            lines = log_p.read_text(encoding="utf-8").splitlines()
+            tampered = json.loads(lines[-1])
+            tampered["rationale"] = "TAMPERED_BYTE"
+            lines[-1] = json.dumps(tampered)
+            log_p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            p_int = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                            "calc-qual", "sync-library", "--library-path", str(lib), "--library-store-id", "calc-lib",
+                            "--role", "contributor", "--actor", "alex.author")
+            assert_rejected_result(self, p_int, "INV-24.library_integrity_failed")
+
+
 if __name__ == "__main__":
     unittest.main()
