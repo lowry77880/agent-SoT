@@ -513,7 +513,8 @@ def check_cr_governance_events(base_st, events, log_bypasses=False):
             evaluate_authority_table(st, ev, before=before, after=None, record_err=record_err)
 
         if t == "approval.recorded" and p.get("decision", "approved") != "rejected":
-            if before is None and sid != "policy.authority": record_err("FR-08.approval_target_must_exist", f"[FR-08.approval_target_must_exist] cannot record approval for non-existent subject '{sid}'", ev)
+            from .subject_registry import subject_allows as _sa
+            if before is None and not _sa(st, sid, "approve")[0]: record_err("FR-08.approval_target_must_exist", f"[FR-08.approval_target_must_exist] cannot record approval for non-existent subject '{sid}'", ev)
             for hid, hent in blocking_hold_items(st, sid):
                 hd = hent.get("data") or {}
                 record_err("FR-25.hold_blocks_approval",

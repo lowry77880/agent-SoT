@@ -72,6 +72,10 @@ EVENT_POLICY_ACTIONS = {
     "consumer.classified": "assert",
     "view.issued": "approve",
     "governed_reads.migrated": "approve",
+    "calculator.registered": "assert", "calculator.version_published": "assert", "calculator.submitted_for_review": "assert",
+    "calculator.qualified": "approve", "calculator.deprecated": "approve", "calculator.withdrawn": "approve",
+    "calculator.adopted": "approve", "calculator.adoption_declined": "approve", "calculator.adoption_review_opened": "assert",
+    "calculator.withdrawal_propagated": "assert", "calculator.qualification_evidence_captured": "assert", "calculator_qualification.migrated": "approve",
     "milestone.labeled": "baseline",
 
     # Sources, requirements, facts, and baselines
@@ -183,6 +187,13 @@ ANY_PRINCIPAL_REASONS = {
     "consumer.classified": "Classifies a consumer as display_only or judgement (INV-23).",
     "view.issued": "Issues a pinned revision of a view or deliverable and resets changed-since-last-issue.",
     "governed_reads.migrated": "Opts a v3 store into governed reads using only real version-pinned approvals/baselines.",
+    "calculator.registered": "Registers a calculator entity (INV-24).", "calculator.version_published": "Publishes an immutable calculator version.",
+    "calculator.submitted_for_review": "Submits a draft calculator version for qualification review.", "calculator.qualified": "Qualifies a calculator version by an independent human qualifier.",
+    "calculator.deprecated": "Deprecates a qualified calculator version without marking results suspect.", "calculator.withdrawn": "Withdraws a calculator version and propagates suspect status.",
+    "calculator.adopted": "Adopts a qualified calculator version pointer and hash into a project.", "calculator.adoption_declined": "Declines adopting a newer calculator version with a recorded reason.",
+    "calculator.adoption_review_opened": "Opens a project adoption review item for a newly published library version.", "calculator.withdrawal_propagated": "Propagates a library calculator withdrawal to dependent project bindings.",
+    "calculator.qualification_evidence_captured": "Captures adopted calculator qualification records in the project log at handover freeze (INV-24).",
+    "calculator_qualification.migrated": "Opt-in calculator qualification migration record (INV-24).",
 }
 
 _KIND_DEFAULTS = {
@@ -238,6 +249,10 @@ _KIND_DEFAULTS = {
     "consumer.classified": "store",
     "view.issued": "store",
     "governed_reads.migrated": "store",
+    "calculator.registered": "store", "calculator.version_published": "store", "calculator.submitted_for_review": "store",
+    "calculator.qualified": "store", "calculator.deprecated": "store", "calculator.withdrawn": "store",
+    "calculator.adopted": "store", "calculator.adoption_declined": "store", "calculator.adoption_review_opened": "store",
+    "calculator.withdrawal_propagated": "store", "calculator.qualification_evidence_captured": "store", "calculator_qualification.migrated": "store",
 }
 
 _PID_KINDS = frozenset({"equipment", "line_spec", "process_line", "valve", "instrument", "control_loop"})

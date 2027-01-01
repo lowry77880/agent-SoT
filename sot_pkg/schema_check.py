@@ -549,9 +549,10 @@ def validate(st, ignore_req_violations=None, new_events=None, base_head_seq=None
         try:
             s = binding_state(st, b)
             if s["freshness"] == "stale":
-                if s.get("stale_upstream"): warnings.append(f"{bid}: STALE via upstream calc(s): {', '.join(s['stale_upstream'])}")
+                if s.get("stale_on_adoption"): warnings.append(f"{bid}: STALE (calculator_version_adopted) — project adopted newer calculator version")
+                elif s.get("stale_upstream"): warnings.append(f"{bid}: STALE via upstream calc(s): {', '.join(s['stale_upstream'])}")
                 elif s.get("stale_set_membership"): warnings.append(f"{bid}: STALE (stale_set_membership) — set members changed ({short(b['input_hash'])} != {short(s['current_input_hash'])})")
-                else: warnings.append(f"{bid}: STALE — recorded input hash {short(b['input_hash'])} != current {short(s['current_input_hash'])}")
+                elif b.get("input_hash") != s.get("current_input_hash"): warnings.append(f"{bid}: STALE — recorded input hash {short(b['input_hash'])} != current {short(s['current_input_hash'])}")
             if s["missing_expected_inputs"]:
                 warnings.append(f"{bid}: missing expected inputs: {', '.join(s['missing_expected_inputs'])}")
         except SotError as ex:

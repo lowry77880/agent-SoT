@@ -109,7 +109,19 @@
         "fact.proposal_disposed",
         "consumer.classified",
         "view.issued",
-        "governed_reads.migrated"
+        "governed_reads.migrated",
+        "calculator.registered",
+        "calculator.version_published",
+        "calculator.submitted_for_review",
+        "calculator.qualified",
+        "calculator.deprecated",
+        "calculator.withdrawn",
+        "calculator.adopted",
+        "calculator.adoption_declined",
+        "calculator.adoption_review_opened",
+        "calculator.withdrawal_propagated",
+        "calculator.qualification_evidence_captured",
+        "calculator_qualification.migrated"
       ]
     },
     "subject": {

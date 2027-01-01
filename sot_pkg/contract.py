@@ -177,7 +177,7 @@ def build_mcp_tools():
                     "id": {"type": "string", "minLength": 1},
                     "input_set": {"type": "string", "minLength": 1},
                     "tool": {"type": "string", "minLength": 1},
-                    "tool_version": {"type": "string", "minLength": 1},
+                    "tool_version": {"type": "string", "minLength": 1}, "calculator_id": {"type": "string"}, "calculator_version": {"type": "string"}, "code_sha256": {"type": "string"}, "calc_inputs": {"type": "object"},
                     "role": role_prop,
                     "actor": {"type": "string"},
                     "purpose": {"type": "string"},

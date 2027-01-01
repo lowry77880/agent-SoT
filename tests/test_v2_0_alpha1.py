@@ -455,7 +455,7 @@ class TestQuantitiesStoreIntegration(unittest.TestCase):
         # validate --strict MUST still pass (v1.8.1 F-23 parity: [info:unitless] is non-blocking info)
         v_before = json.loads(run_cli(store, "validate", "--strict", "--json", check=True).stdout)
         self.assertTrue(v_before["ok"])
-        self.assertTrue(any("unitless" in w for w in v_before["warnings"]))
+        self.assertTrue(any("unitless" in w for w in v_before["info"]))
         self.assertEqual(v_before["blocking_warnings_count"], 0)
 
         # Dry-run migrate-units previews without writing

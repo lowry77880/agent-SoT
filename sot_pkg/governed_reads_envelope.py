@@ -173,3 +173,65 @@ def absent_from_baseline_record(entity_id, baseline_id, bmeta=None, *, field=Non
         "pending_proposals": {},
         "reason": reason,
     }
+
+
+def attach_calc_binding_envelope(st, b_out):
+    """Attach governed-reads inline status and root_causes for calculator qualification on a calc binding read."""
+    from .calc_qual import binding_calc_qual_state
+    cqs = binding_calc_qual_state(st, b_out)
+    if not cqs:
+        return b_out
+    statuses = []
+    root_causes = []
+    if cqs.get("withdrawn"):
+        statuses.append("suspect")
+        root_causes.append({
+            "kind": "version_withdrawn",
+            "calculator_id": cqs["calculator_id"],
+            "version": cqs["calculator_version"],
+            "reason": cqs.get("withdrawal_reason") or "calculator version withdrawn",
+        })
+    if cqs.get("stale_on_adoption"):
+        statuses.append("stale")
+        root_causes.append({
+            "kind": "calculator_version_adopted",
+            "calculator_id": cqs["calculator_id"],
+            "pinned_version": cqs["calculator_version"],
+            "adopted_version": cqs.get("adopted_version"),
+            "reason": f"project adopted {cqs['calculator_id']}@{cqs.get('adopted_version')}",
+        })
+    for pr in (cqs.get("provisional_reasons") or []):
+        if "provisional" not in statuses:
+            statuses.append("provisional")
+        root_causes.append({
+            "kind": pr,
+            "calculator_id": cqs["calculator_id"],
+            "version": cqs["calculator_version"],
+            "reason": (
+                f"calculator {cqs['calculator_id']}@{cqs['calculator_version']} is not adopted in this project"
+                if pr == "unadopted_calculator"
+                else (
+                    f"calculator {cqs['calculator_id']}@{cqs['calculator_version']} status is '{cqs.get('qualification_status')}'"
+                    if pr == "unqualified_calculator"
+                    else "; ".join(v.get("reason", str(v)) for v in (cqs.get("envelope_violations") or []))
+                )
+            ),
+        })
+    if cqs.get("deprecated") and not cqs.get("withdrawn"):
+        statuses.append("deprecated")
+        root_causes.append({
+            "kind": "version_deprecated",
+            "severity": "info",
+            "calculator_id": cqs["calculator_id"],
+            "version": cqs["calculator_version"],
+            "reason": f"calculator {cqs['calculator_id']}@{cqs['calculator_version']} is deprecated (existing adoptions remain valid, no suspect flag)",
+        })
+    out = dict(b_out)
+    out["calc_qualification"] = cqs
+    out["provisional"] = bool(out.get("provisional") or cqs.get("provisional"))
+    out["inline_status"] = statuses[0] if statuses else "none"
+    out["inline_statuses"] = statuses
+    if cqs.get("stale_on_adoption") and b_out.get("rerun_proposals"):
+        out["pending_rerun_proposals"] = b_out.get("rerun_proposals")
+    out["root_causes"] = root_causes
+    return out

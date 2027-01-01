@@ -50,7 +50,7 @@ def _gr_commit(ev_type, subject, payload, a):
         "role": role,
         "rationale": rationale,
         "payload": payload,
-        "evidence": [{"kind": "note", "ref": str(e)} for e in (getattr(a, "evidence", None) or [])],
+        "evidence": __import__("sot_pkg.subject_registry", fromlist=["parse_evidence_items"]).parse_evidence_items(getattr(a, "evidence", None)),
         "parents": list(getattr(a, "parents", None) or []),
         "status": "Verified" if ev_type in ("fact.accepted", "view.issued", "governed_reads.migrated") else "Preliminary",
     }
@@ -213,7 +213,7 @@ def _attach_gr_args(sub, ap):
         ap.add_argument("--unit")
         ap.add_argument("--stage", default="design")
         ap.add_argument("--operating-case", dest="operating_case", default="normal")
-        ap.add_argument("--as-working-basis", dest="as_working_basis", action="store_true")
+        ap.add_argument("--as-working-basis", "--working-basis", dest="as_working_basis", action="store_true")
         ap.add_argument("--change-order", dest="change_order")
         ap.add_argument("--supersedes", help="prior governing acceptance event_id being superseded")
         ap.add_argument("--supersedes-ids", dest="supersedes_ids", help="comma-separated acceptance event_ids when resolving a conflict")

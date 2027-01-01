@@ -22,7 +22,7 @@ from .governance import (
     render_changes_data,
     render_waivers_data,
 )
-from .schema_check import append_event
+from .schema_check import append_event, append_events_batch
 
 
 def _csv_list(val):
@@ -105,7 +105,27 @@ def cmd_baseline(a):
             "status": "Verified" if "verify" in getattr(a, "_perms", set()) else "Preliminary",
             "payload": payload,
         }
-        sealed = append_event(ev, dry_run=getattr(a, "dry_run", False), expected_head=getattr(a, "expected_head", None))
+        from .calc_qual import capture_handover_qualification_evidence, compute_governing_closure, is_calc_qual_active
+        if payload.get("freeze_kind") == "handover_freeze" and is_calc_qual_active(st):
+            qev_recs = capture_handover_qualification_evidence(st)
+            expl_calcs = compute_governing_closure(st)["exploratory_bindings"]
+            qev_ev = {
+                "type": "calculator.qualification_evidence_captured",
+                "subject": bid,
+                "actor": actor,
+                "role": a.role,
+                "timestamp": now_iso(),
+                "rationale": f"Capture calculator qualification evidence at handover freeze '{bid}'.",
+                "evidence": [{"kind": "baseline", "ref": bid}],
+                "parents": [head_id] if head_id else [],
+                "input_set": payload["input_set"],
+                "status": ev["status"],
+                "payload": {"baseline_id": bid, "records": qev_recs, "exploratory_calcs": expl_calcs},
+            }
+            sealed_batch = append_events_batch([ev, qev_ev], dry_run=getattr(a, "dry_run", False), expected_head=getattr(a, "expected_head", None))
+            sealed = sealed_batch[0]
+        else:
+            sealed = append_event(ev, dry_run=getattr(a, "dry_run", False), expected_head=getattr(a, "expected_head", None))
         print(json.dumps({"appended": not getattr(a, "dry_run", False), "baseline_id": bid, "event": sealed}, indent=2, ensure_ascii=False))
         return 0
     if action == "drift":
@@ -250,11 +270,13 @@ def cmd_approve(a):
     check_role(a.role, "propose")
     st = cached_state()
     sid = a.subject
-    ent = st.get("entities", {}).get(sid)
-    bl = (st.get("baselines") or {}).get(sid)
-    is_pol = isinstance(sid, str) and sid.startswith("policy.")
-    if not ent and not bl and not is_pol:
-        raise SotError(f"unknown subject '{sid}' for approval")
+    from .subject_registry import subject_allows
+    ok_sub, sub_rec, sub_err = subject_allows(st, sid, "approve")
+    if not ok_sub:
+        raise SotError(sub_err or f"unknown subject '{sid}' for approval")
+    ent = sub_rec["record"] if sub_rec["category"] == "entity" else None
+    bl = sub_rec["record"] if sub_rec["category"] == "baseline" else None
+    is_pol = sub_rec["category"] == "policy"
     decision = str(a.decision).lower()
     if decision not in APPROVAL_DECISIONS:
         raise SotError(f"invalid approval decision '{decision}'. Valid: {', '.join(APPROVAL_DECISIONS)}")

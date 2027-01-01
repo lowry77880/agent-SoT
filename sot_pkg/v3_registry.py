@@ -42,7 +42,7 @@ V3_EVENT_TYPES = (
     "spatial.route_confirmed",
     "spatial.zone_defined",
     "spatial.check_recorded",
-    "spatial.migrated", "fact.accepted", "fact.proposal_disposed", "consumer.classified", "view.issued", "governed_reads.migrated",
+    "spatial.migrated", "fact.accepted", "fact.proposal_disposed", "consumer.classified", "view.issued", "governed_reads.migrated", "calculator.registered", "calculator.version_published", "calculator.submitted_for_review", "calculator.qualified", "calculator.deprecated", "calculator.withdrawn", "calculator.adopted", "calculator.adoption_declined", "calculator.adoption_review_opened", "calculator.withdrawal_propagated", "calculator.qualification_evidence_captured", "calculator_qualification.migrated",
 )
 
 V3_ENTITY_KINDS = (
@@ -58,7 +58,7 @@ V3_ENTITY_KINDS = (
     "finding",
     "approval",
     "change_order",
-    "external_model",
+    "external_model", "calculator",
     "import_debt",
     "plot_object",
     "coord_frame",
@@ -104,7 +104,7 @@ V3_STORE_SCOPED_EVENTS = frozenset({
     "spatial.route_confirmed",
     "spatial.zone_defined",
     "spatial.check_recorded",
-    "spatial.migrated", "fact.accepted", "fact.proposal_disposed", "consumer.classified", "view.issued", "governed_reads.migrated",
+    "spatial.migrated", "fact.accepted", "fact.proposal_disposed", "consumer.classified", "view.issued", "governed_reads.migrated", "calculator.registered", "calculator.version_published", "calculator.submitted_for_review", "calculator.qualified", "calculator.deprecated", "calculator.withdrawn", "calculator.adopted", "calculator.adoption_declined", "calculator.adoption_review_opened", "calculator.withdrawal_propagated", "calculator.qualification_evidence_captured", "calculator_qualification.migrated",
 })
 
 V3_DEFAULT_LAYERS = [
@@ -181,6 +181,10 @@ def extend_v3_authority_table(tbl, make_rule, all_scopes):
     tbl[("consumer.classified", "store")] = make_rule(principal="any")
     tbl[("view.issued", "store")] = make_rule(principal="token_bound_human")
     tbl[("governed_reads.migrated", "store")] = make_rule(principal="any")
+    for _ct in ("calculator.registered", "calculator.version_published", "calculator.submitted_for_review", "calculator.adoption_review_opened", "calculator.withdrawal_propagated", "calculator.qualification_evidence_captured", "calculator_qualification.migrated"):
+        tbl[(_ct, "store")] = make_rule(principal="any")
+    for _ct in ("calculator.qualified", "calculator.deprecated", "calculator.withdrawn", "calculator.adopted", "calculator.adoption_declined"):
+        tbl[(_ct, "store")] = make_rule(principal="token_bound_human")
     for kind in all_scopes:
         tbl[("requirement.agreed", kind)] = make_rule(principal="token_bound_human")
         tbl[("requirement.deleted", kind)] = make_rule(principal="token_bound_human")
@@ -597,7 +601,7 @@ def apply_v3_event(st, ev):
     if t and t.startswith("spatial."):
         from .spatial_v3 import apply_spatial_event
         return apply_spatial_event(st, ev)
-    if t in ("fact.accepted", "fact.proposal_disposed", "consumer.classified", "view.issued", "governed_reads.migrated"):
+    if t in ("fact.accepted", "fact.proposal_disposed", "consumer.classified", "view.issued", "governed_reads.migrated", "calculator.registered", "calculator.version_published", "calculator.submitted_for_review", "calculator.qualified", "calculator.deprecated", "calculator.withdrawn", "calculator.adopted", "calculator.adoption_declined", "calculator.adoption_review_opened", "calculator.withdrawal_propagated", "calculator.qualification_evidence_captured", "calculator_qualification.migrated"):
         return True
     return False
 

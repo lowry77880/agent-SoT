@@ -199,6 +199,7 @@ def init_store(
                 schema_files.append(f"schemas/{fname}")
 
     man_doc = {
+        "store_id": raw_name,
         "name": raw_name,
         "version": "0.1.0",
         "title": store_title,
@@ -220,7 +221,8 @@ def init_store(
         "calcs_dir": calcs_dir,
     }
     if v3:
-        man_doc["schema_version"] = "3.2"
+        from .schema_registry import CURRENT_V3_SCHEMA_VERSION
+        man_doc["schema_version"] = CURRENT_V3_SCHEMA_VERSION
         man_doc["v3_enabled"] = True
     else:
         man_doc["schema_version"] = "2.0"
@@ -292,9 +294,24 @@ def init_store(
             "status": "Preliminary",
             "payload": {
                 "mode": "init",
-                "schema_version": "3.2",
+                "schema_version": CURRENT_V3_SCHEMA_VERSION,
                 "inferred_acceptances": [],
                 "migration_debt": [],
+            },
+        })
+        genesis_events.append({
+            "type": "calculator_qualification.migrated",
+            "subject": proj_id,
+            "actor": act,
+            "role": role if role in ("admin", "approver", "system") else "system",
+            "rationale": f"Enable calculator qualification by default on new v3 store '{raw_name}'.",
+            "evidence": [{"kind": "note", "ref": "sot.py init --v3"}],
+            "status": "Preliminary",
+            "payload": {
+                "mode": "init",
+                "schema_version": CURRENT_V3_SCHEMA_VERSION,
+                "legacy_unregistered_bindings": [],
+                "inferred_count": 0,
             },
         })
 

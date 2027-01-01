@@ -403,6 +403,10 @@ def _finalize_resolved_raw(st, entity_id, field, ent, raw, mode, fact_ver, gov_s
     else:
         val, unit = _extract_val_unit(raw)
 
+    from .calc_qual import field_calc_provenance_status
+    _c_st, _c_causes, _c_reruns = field_calc_provenance_status(st, entity_id, field, target_event_id=(fact_ver or {}).get("event_id"))
+    extra_statuses.extend(_c_st)
+    extra_causes.extend(_c_causes)
     primary, ordered, causes = _collect_inline_causes(st, entity_id, field, ent, extra_statuses, extra_causes)
     res = {
         "entity_id": entity_id,
@@ -418,6 +422,8 @@ def _finalize_resolved_raw(st, entity_id, field, ent, raw, mode, fact_ver, gov_s
         "root_causes": causes,
         "pending_proposals": pending,
     }
+    if _c_reruns:
+        res["pending_rerun_proposals"] = _c_reruns
     return _compact_field_result(res) if compact else res
 
 
@@ -465,11 +471,10 @@ def resolve_entity_read(st, entity_id, read_mode=None, stage=None, operating_cas
     ent_out["data"] = resolved_data
     vers = ent_out.get("versions")
     if isinstance(vers, dict):
-        cv = ent_out.get("version")
-        if cv in vers and isinstance(vers[cv], dict):
-            vers[cv] = dict(vers[cv], data=copy.deepcopy(resolved_data))
-        elif str(cv) in vers and isinstance(vers[str(cv)], dict):
-            vers[str(cv)] = dict(vers[str(cv)], data=copy.deepcopy(resolved_data))
+        for vk, vrec in list(vers.items()):
+            if isinstance(vrec, dict):
+                vdata = vrec.get("data") if isinstance(vrec.get("data"), dict) else {}
+                vers[vk] = dict(vrec, data={k: copy.deepcopy(resolved_data[k]) for k in vdata if k in resolved_data})
     ent_out["read_mode"] = mode
     ent_out["governed_fields"] = gov_fields
     ent_out["inline_status"] = ordered[0] if ordered else "none"

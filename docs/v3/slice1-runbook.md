@@ -673,3 +673,61 @@ Notes:
 - Mixed views: unclassified items default to `judgement`. A live `judgement` item never auto-follows; it shows the value from its last approved computation/issue with `status: "suspect"` until revised. `issue-view` pins all listed items (both `display_only` and `judgement`); `show-issued` returns all of them.
 - `$fact_ref` to a `candidate-only` target resolves as `status: "candidate-only"` with `value: null` and `governing_source: null`, propagating `candidate-only` to the referrer.
 - MCP `read` and `query` accept `read_mode` and return the same governed envelope as CLI `read`, `query`, `batch-get`, and `context-pack`.
+---
+
+## 13. Calculator Qualification & Shared Calculator Versions (`§3.13`, `INV-24`)
+
+Registering, qualifying, and adopting shared physical engineering calculators through the CLI (with full MCP parity via `calc_register`, `calc_publish_version`, `calc_submit_review`, `calc_qualify`, `calc_deprecate`, `calc_withdraw`, `calc_adopt`, `calc_decline_adoption`, `calc_sync_library`, `calc_alerts`, `calc_qual_migrate`):
+
+```bash
+# 1. Library store: register calculator, publish immutable v1, submit & qualify (distinct human qualifier)
+python3 sot.py --root <lib> calc-qual register calculator:pipe_dp --title "Darcy-Weisbach Pipe dP" --role contributor --actor eng-1
+python3 sot.py --root <lib> calc-qual publish calculator:pipe_dp --version 1.0.0 --code-sha256 <sha1> \
+  --method-basis "Crane TP-410" \
+  --validity-envelope '{"velocity":{"min":0.5,"max":5.0,"unit":"m/s"}}' \
+  --reference-cases '[{"id":"ref-1","inputs":{"velocity":{"value":2.0,"unit":"m/s"}},"expected":{"dp_bar":0.12},"passed":true}]' \
+  --known-limits '["single-phase Newtonian only"]' --role contributor --actor eng-1
+python3 sot.py --root <lib> calc-qual submit-review calculator:pipe_dp --version 1.0.0 --role contributor --actor eng-1
+python3 sot.py --root <lib> --principals-file <p> --principal-token <tok-qual> \
+  calc-qual qualify calculator:pipe_dp --version 1.0.0 --role qualifier --actor chief-qual --rationale "ref cases verified"
+
+# 2. Project store: adopt v1 by pointer+hash (never a copy), bind & run calc, verify result
+python3 sot.py --root <proj> --principals-file <p> --principal-token <tok-app> \
+  calc-qual adopt calculator:pipe_dp --version 1.0.0 --library-path <lib> --library-store-id <lib-id> \
+  --role approver --actor lead-app --rationale "adopt qualified v1"
+python3 sot.py --root <proj> bind-calc --id calc.header_dp --input-set set-v1 --tool calculator:pipe_dp --tool-version 1.0.0 \
+  --calculator-id calculator:pipe_dp --calculator-version 1.0.0 --code-sha256 <sha1> \
+  --calc-inputs '{"velocity":{"value":2.5,"unit":"m/s"}}' --result '{"dp_bar":0.18}' --role contributor --actor eng-1
+
+# 3. Library publishes qualified v2 -> project sync opens review alert (no results changed yet)
+python3 sot.py --root <proj> calc-qual sync-library --library-path <lib> --library-store-id <lib-id> --role contributor --actor eng-1
+python3 sot.py --root <proj> calc-qual alerts
+
+# Note: default qualifier_roles is ["qualifier"] only (admin/approver cannot qualify unless added via policy.updated).
+# Library resolution requires exact manifest.store_id match (no manifest.name fallback) and verifies (code_sha256, qualification_event_id) pins on adopt and sync.
+# Live withdrawal check runs at verify/approve/adopt time even without syncing; sync-library pulls review alerts and propagates suspect for reads.
+# Handover freeze writes calculator.qualification_evidence_captured into the project log so frozen stores replay/validate after library deletion.
+
+# 4. Project A adopts v2 (marks dependent bindings stale; records rerun diff as a computed read projection).
+#    A rerun becomes governing only when committed via bind-calc and approved/accepted through the commit gate.
+python3 sot.py --root <projA> --principals-file <p> --principal-token <tok-app> \
+  calc-qual adopt calculator:pipe_dp --version 2.0.0 --library-path <lib> --library-store-id <lib-id> \
+  --rerun-proposals '[{"binding_id":"calc.header_dp","new_result":{"dp_bar":0.19}}]' --role approver --actor lead-app --rationale "adopt v2"
+python3 sot.py --root <projB> --principals-file <p> --principal-token <tok-app> \
+  calc-qual decline calculator:pipe_dp --version 2.0.0 --library-store-id <lib-id> \
+  --reason "mid-IFC freeze; keep v1 until Rev B" --role approver --actor lead-app
+
+# Unified --evidence syntax across CLI propose, bind-calc, governed-reads accept, calc-qual, and MCP:
+#   accepts "kind:ref", plain string, JSON '{"kind":"...","ref":"..."}', JSON array '[{"kind":"...","ref":"..."}]', or object list in MCP.
+# Rollback: re-adopt an older still-qualified version normally (marks superseded version 'adopted_then_rolled_back'; sync does not reopen decided versions).
+
+# 5. Library withdraws v1 -> syncing Project B flips v1-dependent results suspect
+python3 sot.py --root <lib> --principals-file <p> --principal-token <tok-qual> \
+  calc-qual withdraw calculator:pipe_dp --version 1.0.0 --reason "friction factor bug at Re<4000" --role qualifier --actor chief-qual
+python3 sot.py --root <projB> calc-qual sync-library --library-path <lib> --library-store-id <lib-id> --role contributor --actor eng-1
+
+# 6. Existing v3.2.0 stores migrate opt-in (preview then apply; infers nothing unrecorded)
+python3 sot.py --root <legacy> calc-qual migrate
+python3 sot.py --root <legacy> --principals-file <p> --principal-token <tok-admin> \
+  calc-qual migrate --apply --role admin --actor lead-admin --rationale "opt in to calculator qualification"
+```

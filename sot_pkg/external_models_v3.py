@@ -233,7 +233,7 @@ def apply_external_model_event(st, ev):
             prev["output_map"] = copy.deepcopy(p["output_map"])
             prev["deliverable_class"] = p.get("deliverable_class")
             prev["metadata"] = copy.deepcopy(p.get("metadata") or {})
-            if hash_changed:
+            if hash_changed and not p.get('published_only'):
                 prev["suspect"] = True
                 prev["suspect_reason"] = f"model file re-registered with new hash ({prev_sha[:12]} -> {new_sha[:12]})"
                 for _ok, ospec in (prev.get("output_map") or {}).items():
