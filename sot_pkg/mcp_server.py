@@ -104,7 +104,7 @@ def _tool_args_to_argv(name, args):
         _add_opt(argv, "--id", a.get("id"))
         _add_opt(argv, "--input-set", a.get("input_set"))
         _add_opt(argv, "--tool", a.get("tool"))
-        _add_opt(argv, "--tool-version", a.get("tool_version")); _add_opt(argv, "--calculator-id", a.get("calculator_id")); _add_opt(argv, "--calculator-version", a.get("calculator_version")); _add_opt(argv, "--code-sha256", a.get("code_sha256")); _add_opt(argv, "--calc-inputs", json.dumps(a["calc_inputs"]) if isinstance(a.get("calc_inputs"), dict) else a.get("calc_inputs"))
+        _add_opt(argv, "--tool-version", a.get("tool_version")); _add_opt(argv, "--calculator-id", a.get("calculator_id")); _add_opt(argv, "--calculator-version", a.get("calculator_version")); _add_opt(argv, "--code-sha256", a.get("code_sha256")); _add_opt(argv, "--calc-inputs", json.dumps(a["calc_inputs"]) if isinstance(a.get("calc_inputs"), dict) else a.get("calc_inputs")); _add_opt(argv, "--case-set", a.get("case_set")); _add_opt(argv, "--envelope-rules", json.dumps(a["envelope_rules"]) if isinstance(a.get("envelope_rules"), dict) else a.get("envelope_rules"))
         _add_opt(argv, "--role", a.get("role"))
         _add_opt(argv, "--actor", a.get("actor"))
         _add_opt(argv, "--purpose", a.get("purpose"))

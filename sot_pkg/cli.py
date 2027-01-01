@@ -187,7 +187,7 @@ def main(argv=None):
     b.add_argument("--id", required=True)
     b.add_argument("--input-set", "-s", required=True)
     b.add_argument("--tool", required=True); b.add_argument("--read-mode", default=None, help="governed read mode pinned on binding: governing | head | baseline:<id>")
-    b.add_argument("--tool-version", required=True); b.add_argument("--calculator-id", dest="calculator_id"); b.add_argument("--calculator-version", dest="calculator_version"); b.add_argument("--code-sha256", dest="code_sha256"); b.add_argument("--calc-inputs", dest="calc_inputs")
+    b.add_argument("--tool-version", required=True); b.add_argument("--calculator-id", dest="calculator_id"); b.add_argument("--calculator-version", dest="calculator_version"); b.add_argument("--code-sha256", dest="code_sha256"); b.add_argument("--calc-inputs", dest="calc_inputs"); b.add_argument("--case-set", dest="case_set"); b.add_argument("--envelope-rules", dest="envelope_rules")
     b.add_argument("--purpose")
     b.add_argument("--input", dest="inputs", action="append", default=[], help="input selector: '*', 'id:<entity_id>', 'kind:<kind>', 'tag:<tag>', 'requirements', 'calc:<binding_id>', or JSON")
     b.add_argument("--expect", dest="expects", action="append", default=[], help="expected input key 'entity_id:field' checked in bound input set (input keys, not output names)")
@@ -388,7 +388,7 @@ def main(argv=None):
     ini.add_argument("--input-set", default="baseline-v1", help="initial default input set id (default: baseline-v1)")
     ini.add_argument("--role", default="admin", help="acting role for genesis events (default: admin)")
     ini.add_argument("--actor", help="actor id for genesis events")
-    ini.add_argument("--force", action="store_true", help="overwrite existing store files if present"); ini.add_argument("--v3", action="store_true", help="enable v3 schema_version 3.0 and v3 governance")
+    ini.add_argument("--force", action="store_true", help="overwrite existing store files if present"); ini.add_argument("--v3", action="store_true", help="enable v3 schema_version 3.0 and v3 governance"); ini.add_argument("--test-mode", dest="test_mode", action="store_true", help="irreversibly declare store-level test mode at genesis (INV-26)")
     ini.add_argument("--json", action="store_true", help="emit JSON metadata")
 
     iss = sp.add_parser("issues", help="list and filter store issues")

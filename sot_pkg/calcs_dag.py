@@ -41,6 +41,12 @@ from .core import (
 )
 
 def _match_calc_bindings(st, set_id, target, exclude_id=None):
+    cross = "/" in target and "@" not in target
+    if cross:
+        req_set, _, req_target = target.partition("/")
+        if req_set not in (st.get("input_sets") or {}):
+            raise SotError(f"[INV-25.unknown_input_set] cross-input-set selector 'calc:{target}' references unknown input_set '{req_set}'")
+        set_id, target = req_set, req_target
     norm = target.replace("-", "_")
     matches = []
     for bid, ob in st["bindings"].items():
@@ -50,6 +56,11 @@ def _match_calc_bindings(st, set_id, target, exclude_id=None):
         if bid == target or ename == target or ename.replace("-", "_") == norm:
             matches.append(ob)
     matches.sort(key=lambda x: x["id"])
+    if cross:
+        if not matches:
+            raise SotError(f"[INV-25.unknown_calc_binding] cross-input-set selector 'calc:{set_id}/{target}' matched no active binding")
+        if len(matches) > 1:
+            raise SotError(f"[INV-25.ambiguous_selector] cross-input-set selector 'calc:{set_id}/{target}' is ambiguous: {[m['id'] for m in matches]}")
     return matches
 
 
@@ -59,7 +70,9 @@ def calc_dependencies(st, b):
         s = sel.get("selector", "")
         if not s.startswith("calc:"):
             continue
-        target = s[5:]
+        from .cases import parse_calc_selector
+        _ps = parse_calc_selector(s)
+        target = _ps["target"] if _ps else s[5:]
         matches = _match_calc_bindings(st, b["input_set"], target, exclude_id=b["id"])
         if not matches:
             unresolved.append(target)
@@ -70,7 +83,7 @@ def calc_dependencies(st, b):
     return dep_ids, unresolved
 
 
-def select_inputs(snap, selectors, st=None, exclude_binding_id=None):
+def select_inputs(snap, selectors, st=None, exclude_binding_id=None, current_case_id=None):
     from .set_bindings import evaluate_set_aggregate, is_set_query_selector, resolve_set_members
     ents = snap["entities"]
     picked = {}
@@ -95,6 +108,11 @@ def select_inputs(snap, selectors, st=None, exclude_binding_id=None):
         fields = sel.get("fields")
         if s.startswith("calc:") or (st is not None and s in (st.get("bindings") or {})):
             if st is not None:
+                from .cases_dag import select_multicase_calc_input
+                _mc_hit = select_multicase_calc_input(st, snap, sel, exclude_binding_id=exclude_binding_id, current_case_id=current_case_id)
+                if _mc_hit is not None:
+                    picked[_mc_hit[0]] = _mc_hit[1]
+                    continue
                 target = s[5:] if s.startswith("calc:") else s
                 for mb in _match_calc_bindings(st, snap["input_set"], target, exclude_id=exclude_binding_id):
                     res = mb.get("result")
@@ -163,6 +181,9 @@ def binding_state(st, b, _seen=None):
     if b["id"] in seen:
         raise SotError(f"calc dependency cycle involving {b['id']}")
     seen.add(b["id"])
+    from .cases_dag import is_multicase_binding, multicase_binding_state
+    if not b.get("retired") and is_multicase_binding(b):
+        return multicase_binding_state(st, b, _seen=seen)
     if b.get("retired"):
         return {
             "binding": b["id"], "input_set": b["input_set"], "engine": b["engine"],

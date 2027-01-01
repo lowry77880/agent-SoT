@@ -731,3 +731,29 @@ python3 sot.py --root <legacy> calc-qual migrate
 python3 sot.py --root <legacy> --principals-file <p> --principal-token <tok-admin> \
   calc-qual migrate --apply --role admin --actor lead-admin --rationale "opt in to calculator qualification"
 ```
+
+
+## 14. Multi-Case Operating Envelopes (`INV-25`) & Store-Level Test Mode (`INV-26`)
+
+```bash
+# 1. Define & activate sparse operating cases (base facts remain stored once)
+python3 sot.py --root <store> case define case.feed-lean --category feedstock --overrides '{"stream.feed-01":{"reactant_wt_pct":37.0}}' --role contributor --rationale "Lean feed"
+python3 sot.py --root <store> --principals-file <pf> --principal-token <approver_tok> case activate case.feed-lean --reason "Approved feedstock basis"
+
+# 2. Define a dynamic case set (auto-tracks newly activated matching cases)
+python3 sot.py --root <store> case-set define cset.feedstock --mode dynamic --categories feedstock --role contributor --rationale "All active feedstock cases"
+
+# 3. Bind ONE multi-case calculation and execute only stale/missing cases
+python3 sot.py --root <store> bind-calc --id b-reactor -s baseline-v1 --tool reactor_hmb --tool-version 1.0 --input id:stream.feed-01 --case-set cset.feedstock --envelope-rules '{"heat_duty":{"op":"max","unit":"kW"}}' --role admin --rationale "Multi-case reactor balance"
+python3 sot.py --root <store> cases run b-reactor --role contributor
+python3 sot.py --root <store> cases envelope b-reactor
+
+# 4. Downstream sizing reads derived envelope without hard-coding cases (works across input sets)
+python3 sot.py --root <store> bind-calc --id b-hx -s alt-set --tool hx_sizing --tool-version 1.0 --input calc:b-reactor@envelope:heat_duty --role admin --rationale "Size HX from peak duty"
+# Legacy cross-input-set binding read (fail-closed on unknown/ambiguous targets):
+python3 sot.py --root <store> bind-calc --id b-down -s alt-set --tool down --tool-version 1.0 --input calc:baseline-v1/b-leg --role admin --rationale "Cross-set read"
+
+# 5. Irreversible store-level test mode (INV-26) and human-only external view export
+python3 sot.py --root <store> --principals-file <pf> --principal-token <human_admin_tok> store declare-test-mode --rationale "Autonomous study sandbox"
+python3 sot.py --root <store> --principals-file <pf> --principal-token <human_admin_tok> view export view.agent_brief --external --output /tmp/external_brief.md
+```

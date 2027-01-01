@@ -273,6 +273,9 @@ def prepare_and_gate_events(base_st, event_list, *, expected_head=None, expected
             s = checked_ev
             gs = gov_ev
         else:
+            from .test_mode import is_test_mode, stamp_test_mode_on_event
+            if is_test_mode(base_st) or checked_ev.get("type") == "store.test_mode_declared":
+                stamp_test_mode_on_event({"test_mode": True}, checked_ev)
             s = seal(checked_ev, prev)
             gs = s
         try:

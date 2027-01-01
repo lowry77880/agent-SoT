@@ -16,6 +16,15 @@ def resolve_subject(st, subject_id):
     bl = (st.get("baselines") or {}).get(sid)
     if isinstance(bl, dict):
         return {"id": sid, "category": "baseline", "kind": "baseline", "record": bl}
+    cs = st.get("v3_cases") or {}
+    if sid in (cs.get("cases") or {}):
+        return {"id": sid, "category": "operating_case", "kind": "operating_case", "record": cs["cases"][sid]}
+    if sid in (cs.get("aliases") or {}):
+        cid = cs["aliases"][sid]
+        if cid in (cs.get("cases") or {}):
+            return {"id": cid, "category": "operating_case", "kind": "operating_case", "record": cs["cases"][cid]}
+    if sid in (cs.get("case_sets") or {}):
+        return {"id": sid, "category": "case_set", "kind": "case_set", "record": cs["case_sets"][sid]}
     if sid.startswith("policy."):
         return {"id": sid, "category": "policy", "kind": "policy", "record": (st.get("policy") or {})}
     return None
@@ -33,11 +42,11 @@ def subject_allows(st, subject_id, operation):
             return True, rec, None
         return False, rec, f"vv.recorded subject '{subject_id}' must be an existing requirement or calc binding (got {kind})"
     if operation == "approve":
-        if cat in ("entity", "binding", "baseline", "policy"):
+        if cat in ("entity", "binding", "baseline", "policy", "operating_case", "case_set"):
             return True, rec, None
         return False, rec, f"unknown subject '{subject_id}' for approval"
     if operation == "accept":
-        if cat in ("entity", "binding"):
+        if cat in ("entity", "binding", "operating_case", "case_set"):
             return True, rec, None
         return False, rec, f"cannot accept fact for unsupported subject '{subject_id}' ({kind})"
     if operation == "propose":

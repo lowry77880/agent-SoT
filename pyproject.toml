@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-sot"
-version = "3.3.1"
+version = "3.4.0"
 description = "Zero-dependency, event-sourced physical engineering Source of Truth"
 requires-python = ">=3.10"
 dependencies = []

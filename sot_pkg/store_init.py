@@ -146,7 +146,7 @@ def init_store(
     role="admin",
     actor=None,
     force=False,
-    v3=False,
+    v3=False, test_mode=False,
 ):
     """Scaffold a clean, zero-domain event-sourced SoT store that passes validate --strict immediately."""
     if role not in PERMISSIONS:
@@ -314,6 +314,27 @@ def init_store(
                 "inferred_count": 0,
             },
         })
+        genesis_events.append({
+            "type": "cases.migrated",
+            "subject": proj_id,
+            "actor": act,
+            "role": role if role in ("admin", "approver", "system") else "system",
+            "rationale": f"Enable multi-case operating envelopes by default on new v3 store '{raw_name}'.",
+            "evidence": [{"kind": "note", "ref": "sot.py init --v3"}],
+            "status": "Preliminary",
+            "payload": {"mode": "init", "schema_version": CURRENT_V3_SCHEMA_VERSION, "inferred_approvals": 0},
+        })
+    if test_mode:
+        genesis_events.append({
+            "type": "store.test_mode_declared",
+            "subject": proj_id,
+            "actor": act,
+            "role": role if role in ("admin", "system") else "admin",
+            "rationale": f"Irreversibly declare store-level test mode at init for '{raw_name}'.",
+            "evidence": [{"kind": "note", "ref": "sot.py init --test-mode"}],
+            "status": "Verified",
+            "payload": {"mode": "init", "enabled": True},
+        })
 
     orig_root = core.ROOT
     try:
@@ -350,7 +371,7 @@ def cmd_init(a):
         role=a.role,
         actor=a.actor,
         force=bool(a.force),
-        v3=bool(getattr(a, "v3", False)),
+        v3=bool(getattr(a, "v3", False)), test_mode=bool(getattr(a, "test_mode", False)),
     )
     if getattr(a, "json", False):
         print(json.dumps(info, indent=2, ensure_ascii=False))

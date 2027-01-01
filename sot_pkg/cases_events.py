@@ -1,0 +1,515 @@
+"""Commit-gate validation and deterministic replay for Multi-Case Operating Envelopes (§3.14, INV-25). Stdlib-only."""
+import copy
+
+from .calc_qual import check_validity_envelope, resolve_calculator_version
+from .calc_qual_events import _co_is_approved, _has_frozen_handover
+from .cases import (
+    BUILTIN_NORMAL_CASE_ID,
+    ENVELOPE_OPS,
+    allowed_case_categories,
+    compute_binding_envelope,
+    ensure_cases_state,
+    forbidden_override_fields,
+    is_cases_active,
+    parse_calc_selector,
+    resolve_case_chain,
+    resolve_case_id,
+    resolve_case_set_members,
+)
+from .core import SotError
+from .governed_reads import active_acceptances_for, is_governed_reads_active
+from .governed_reads_envelope import get_acceptor_roles as acceptor_roles
+def _is_human_principal(ev):
+    pt = str(ev.get("principal_type") or "").lower()
+    if pt == "human":
+        return True
+    if pt in ("agent", "service", "bot"):
+        return False
+    actor = str(ev.get("actor") or "").lower()
+    return not (actor.endswith(".agent") or "agent" in actor.split(".") or actor.startswith("bot:"))
+from .perf_cache import lazy_copy as _lazy_copy
+
+CASE_EVENT_TYPES = (
+    "cases.migrated",
+    "case.defined",
+    "case.override_updated",
+    "case.activated",
+    "case.retired",
+    "case.reactivated",
+    "case_set.defined",
+    "case_set.updated",
+    "case.not_applicable_declared",
+    "calc.case_run_recorded",
+)
+
+_HUMAN_ONLY_CASE_EVENTS = (
+    "cases.migrated",
+    "case.activated",
+    "case.retired",
+    "case.reactivated",
+    "case.not_applicable_declared",
+)
+
+_POST_FREEZE_GUARDED_EVENTS = (
+    "case.defined",
+    "case.override_updated",
+    "case.activated",
+    "case.retired",
+    "case.reactivated",
+    "case_set.defined",
+    "case_set.updated",
+    "case.not_applicable_declared",
+)
+
+
+def _check_human_and_authority(ev, st, ev_type):
+    role = str(ev.get("role") or "")
+    p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+    # Genesis init events on sot.py init --v3 run as system with mode == "init"
+    if ev_type == "cases.migrated" and p.get("mode") == "init":
+        return
+    from .test_mode import is_test_mode
+    if not _is_human_principal(ev) and not is_test_mode(st):
+        raise SotError(
+            f"[INV-25.case_governance_requires_human] '{ev_type}' requires a human principal (got role={role!r})"
+        )
+    allowed = acceptor_roles(st)
+    if role not in allowed:
+        raise SotError(
+            f"[INV-25.case_change_requires_authority] '{ev_type}' requires one of {allowed}, got role={role!r}"
+        )
+
+
+def _validate_overrides(st, overrides):
+    if overrides is None:
+        return
+    if not isinstance(overrides, dict):
+        raise SotError("[INV-25.override_target_missing] overrides must be a JSON object mapping entity_id -> {field: value}")
+    ents = st.get("entities") or {}
+    forb = forbidden_override_fields(st)
+    for eid, patch in overrides.items():
+        if eid not in ents:
+            raise SotError(f"[INV-25.override_target_missing] override targets unknown entity '{eid}'")
+        if not isinstance(patch, dict):
+            raise SotError(f"[INV-25.override_target_missing] override for '{eid}' must be a JSON object")
+        for fpath in patch.keys():
+            top = str(fpath).split(".", 1)[0]
+            if fpath in forb or top in forb:
+                raise SotError(
+                    f"[INV-25.override_forbidden_field] field '{fpath}' on '{eid}' is declared case-invariant by store policy"
+                )
+
+
+def _validate_calc_selectors_for_multicase(st, b_inputs, b_case_set):
+    bindings = st.get("bindings") or {}
+    for sel in b_inputs or []:
+        s = sel if isinstance(sel, str) else (sel.get("selector") if isinstance(sel, dict) else None)
+        if not isinstance(s, str) or not s.startswith("calc:"):
+            continue
+        parsed = parse_calc_selector(s)
+        if not parsed:
+            continue
+        target = parsed["target"]
+        mode = parsed["mode"]
+        case_ref = parsed["case_id"]
+        tb = bindings.get(target)
+        if not isinstance(tb, dict):
+            # Also match by engine name
+            for ob in bindings.values():
+                if not ob.get("retired") and (ob.get("engine") or {}).get("name") == target:
+                    tb = ob
+                    break
+        is_mc_target = isinstance(tb, dict) and bool(tb.get("case_set"))
+        if mode is not None and not is_cases_active(st):
+            raise SotError(f"[INV-25.not_migrated] multi-case selector '{s}' requires cases.migrated first")
+        if is_mc_target and mode is None:
+            raise SotError(
+                f"[INV-25.ambiguous_selector] selector '{s}' targets multi-case binding '{tb['id']}' "
+                "without specifying @envelope, @case:<id>, @cases, or @current"
+            )
+        if mode == "case":
+            cid = resolve_case_id(st, case_ref)
+            if cid is None:
+                raise SotError(f"[INV-25.unknown_case] selector '{s}' references unknown operating_case '{case_ref}'")
+            if b_case_set and isinstance(sel, dict) and not str(sel.get("rationale") or "").strip():
+                raise SotError(
+                    f"[INV-25.mixed_case_undeclared] multi-case binding pins explicit case '{cid}' in selector '{s}' "
+                    "without a declared rationale"
+                )
+
+
+def _validate_envelope_acceptance(st, ev):
+    p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+    field = str(p.get("field") or "")
+    oc = str(p.get("operating_case") or "")
+    if field != "envelope" and oc != "@envelope":
+        return
+    if not is_cases_active(st):
+        raise SotError("[INV-25.not_migrated] envelope acceptance requires cases.migrated first")
+    bid = ev.get("subject")
+    b = (st.get("bindings") or {}).get(bid)
+    if not isinstance(b, dict) or not b.get("case_set"):
+        raise SotError(f"[INV-25.envelope_incomplete] subject '{bid}' is not a multi-case calc binding")
+    from .cases_dag import multicase_binding_state
+    mst = multicase_binding_state(st, b)
+    env = mst.get("envelope") or {}
+    if not env.get("complete") or env.get("status") != "complete":
+        raise SotError(
+            f"[INV-25.envelope_incomplete] cannot accept envelope for '{bid}': status={env.get('status')!r}, "
+            f"missing={env.get('missing_cases')}, stale={env.get('stale_cases')}, provisional={env.get('provisional_cases')}"
+        )
+    # Require each participating case to have an active governing acceptance when governed reads are active
+    if is_governed_reads_active(st):
+        gr = st.get("v3_governed_reads") or {}
+        stage = p.get("stage")
+        unaccepted = []
+        for cid in env.get("participating_cases") or []:
+            accs = active_acceptances_for(gr, bid, "result", stage=stage, op_case=cid)
+            if not accs:
+                unaccepted.append(cid)
+        if unaccepted:
+            raise SotError(
+                f"[INV-25.envelope_incomplete] cannot accept envelope for '{bid}': participating case(s) "
+                f"{unaccepted} have no accepted per-case result"
+            )
+
+
+def validate_cases_events(base_st, sealed_list):
+    """Fail-closed commit-gate validator for all INV-25 multi-case events and cross-feature hooks."""
+    sim_st = _lazy_copy(base_st)
+    for ev in sealed_list:
+        t = ev.get("type")
+        sid = ev.get("subject")
+        p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+
+        if t == "cases.migrated":
+            _check_human_and_authority(ev, sim_st, t)
+            apply_cases_event(sim_st, ev)
+            continue
+
+        if t in CASE_EVENT_TYPES and not is_cases_active(sim_st):
+            raise SotError(f"[INV-25.not_migrated] '{t}' requires cases.migrated to be recorded first")
+
+        if t in _HUMAN_ONLY_CASE_EVENTS:
+            _check_human_and_authority(ev, sim_st, t)
+
+        if t in _POST_FREEZE_GUARDED_EVENTS and _has_frozen_handover(sim_st):
+            co_id = p.get("change_order_id") or p.get("change_order") or ev.get("change_order_id")
+            if not _co_is_approved(sim_st, co_id):
+                raise SotError(
+                    f"[INV-25.post_freeze_requires_change_order] '{t}' after handover freeze requires an approved change_order"
+                )
+
+        cs = ensure_cases_state(sim_st)
+
+        if t == "case.defined":
+            if sid in cs["cases"]:
+                raise SotError(f"[INV-25.unknown_case] operating_case '{sid}' already exists")
+            cat = str(p.get("category") or "normal").strip()
+            allowed_cats = allowed_case_categories(sim_st)
+            if cat not in allowed_cats:
+                raise SotError(f"[INV-25.unknown_case] unknown operating_case category '{cat}' (allowed: {allowed_cats})")
+            ext = p.get("extends")
+            if ext is not None:
+                ext_id = resolve_case_id(sim_st, ext)
+                if ext_id is None:
+                    raise SotError(f"[INV-25.unknown_case] operating_case '{sid}' extends unknown case '{ext}'")
+                if cs["cases"][ext_id].get("lifecycle_state") == "retired":
+                    raise SotError(f"[INV-25.case_retired] operating_case '{sid}' cannot extend retired case '{ext_id}'")
+            init_state = str(p.get("lifecycle_state") or "draft")
+            if init_state == "active":
+                _check_human_and_authority(ev, sim_st, "case.activated")
+            elif init_state != "draft":
+                raise SotError(f"[INV-25.unknown_case] invalid initial lifecycle_state '{init_state}'")
+            _validate_overrides(sim_st, p.get("overrides"))
+
+        elif t == "case.override_updated":
+            cid = resolve_case_id(sim_st, sid)
+            if cid is None:
+                raise SotError(f"[INV-25.unknown_case] cannot update overrides on unknown operating_case '{sid}'")
+            if cs["cases"][cid].get("lifecycle_state") == "retired":
+                raise SotError(f"[INV-25.case_retired] cannot update overrides on retired operating_case '{cid}'")
+            _validate_overrides(sim_st, p.get("overrides"))
+
+        elif t == "case.activated":
+            cid = resolve_case_id(sim_st, sid)
+            if cid is None:
+                raise SotError(f"[INV-25.unknown_case] cannot activate unknown operating_case '{sid}'")
+            if cs["cases"][cid].get("lifecycle_state") == "retired":
+                raise SotError(f"[INV-25.case_retired] operating_case '{cid}' is retired; use case.reactivated")
+
+        elif t == "case.retired":
+            cid = resolve_case_id(sim_st, sid)
+            if cid is None:
+                raise SotError(f"[INV-25.unknown_case] cannot retire unknown operating_case '{sid}'")
+            if not str(p.get("reason") or ev.get("rationale") or "").strip():
+                raise SotError(f"[INV-25.case_retired] retiring operating_case '{cid}' requires a reason")
+
+        elif t == "case.reactivated":
+            cid = resolve_case_id(sim_st, sid)
+            if cid is None:
+                raise SotError(f"[INV-25.unknown_case] cannot reactivate unknown operating_case '{sid}'")
+            if cs["cases"][cid].get("lifecycle_state") != "retired":
+                raise SotError(f"[INV-25.unknown_case] operating_case '{cid}' is not retired")
+
+        elif t in ("case_set.defined", "case_set.updated"):
+            if t == "case_set.updated":
+                _check_human_and_authority(ev, sim_st, t)
+                if sid not in cs["case_sets"]:
+                    raise SotError(f"[INV-25.unknown_case] unknown case_set '{sid}'")
+            elif sid in cs["case_sets"]:
+                raise SotError(f"[INV-25.unknown_case] case_set '{sid}' already exists")
+            mode = p.get("mode") or (cs["case_sets"][sid]["mode"] if t == "case_set.updated" else "dynamic")
+            if mode not in ("dynamic", "explicit"):
+                raise SotError(f"[INV-25.unknown_case] invalid case_set mode '{mode}'")
+            if mode == "explicit":
+                rat = str(p.get("rationale") or "").strip()
+                if not rat:
+                    raise SotError(f"[INV-25.explicit_case_set_requires_rationale] explicit case_set '{sid}' requires a rationale")
+                cids = p.get("case_ids") if "case_ids" in p else (cs["case_sets"][sid].get("case_ids") if t == "case_set.updated" else [])
+                for cref in cids or []:
+                    cid = resolve_case_id(sim_st, cref)
+                    if cid is None:
+                        raise SotError(f"[INV-25.unknown_case] case_set '{sid}' references unknown case '{cref}'")
+                    if cs["cases"][cid].get("lifecycle_state") == "retired":
+                        raise SotError(f"[INV-25.case_retired] case_set '{sid}' cannot include retired case '{cid}'")
+
+        elif t == "case.not_applicable_declared":
+            bid = sid
+            if bid not in (sim_st.get("bindings") or {}):
+                raise SotError(f"[INV-25.unknown_case] unknown calc binding '{bid}' for case.not_applicable_declared")
+            cid = resolve_case_id(sim_st, p.get("case_id"))
+            if cid is None:
+                raise SotError(f"[INV-25.unknown_case] unknown operating_case '{p.get('case_id')}'")
+            if not str(p.get("reason") or ev.get("rationale") or "").strip():
+                raise SotError("[INV-25.case_change_requires_authority] case.not_applicable_declared requires a reason")
+
+        elif t == "calc.case_run_recorded":
+            b = (sim_st.get("bindings") or {}).get(sid)
+            if not isinstance(b, dict) or not b.get("case_set"):
+                raise SotError(f"[INV-25.unknown_case] '{sid}' is not a multi-case calc binding")
+            runs = p.get("runs") if isinstance(p.get("runs"), list) else [p]
+            for r in runs:
+                cid = resolve_case_id(sim_st, r.get("case_id"))
+                if cid is None:
+                    raise SotError(f"[INV-25.unknown_case] unknown operating_case '{r.get('case_id')}'")
+                if cs["cases"][cid].get("lifecycle_state") == "retired":
+                    raise SotError(f"[INV-25.case_retired] cannot record calc run for retired operating_case '{cid}'")
+            # Preview envelope derivation to fail closed on unit/pressure-ref mismatches
+            b_preview = copy.deepcopy(b)
+            cr_prev = b_preview.setdefault("case_results", {})
+            for r in runs:
+                cid = resolve_case_id(sim_st, r.get("case_id"))
+                cr_prev[cid] = {
+                    "case_id": cid,
+                    "result": r.get("result"),
+                    "case_input_hash": r.get("case_input_hash"),
+                    "read_mode": r.get("read_mode") or b.get("read_mode") or "governing",
+                    "validity_envelope_check": r.get("validity_envelope_check"),
+                    "provisional": bool(r.get("provisional")),
+                }
+            compute_binding_envelope(sim_st, b_preview)
+
+        elif t == "calc.bound":
+            cset_id = p.get("case_set")
+            if cset_id is not None:
+                if not is_cases_active(sim_st):
+                    raise SotError("[INV-25.not_migrated] binding a case_set requires cases.migrated first")
+                if cset_id not in cs["case_sets"]:
+                    raise SotError(f"[INV-25.unknown_case] calc.bound references unknown case_set '{cset_id}'")
+                erules = p.get("envelope_rules") or {}
+                if not isinstance(erules, dict):
+                    raise SotError("[INV-25.incompatible_envelope_units] envelope_rules must be a JSON object")
+                for fname, rule in erules.items():
+                    op = (rule.get("op") if isinstance(rule, dict) else str(rule)) or "max"
+                    if op not in ENVELOPE_OPS:
+                        raise SotError(f"[INV-25.incompatible_envelope_units] unsupported envelope op '{op}' on '{fname}'")
+            _validate_calc_selectors_for_multicase(sim_st, p.get("inputs"), cset_id)
+
+        elif t == "fact.accepted":
+            _validate_envelope_acceptance(sim_st, ev)
+
+        apply_cases_event(sim_st, ev)
+
+
+def apply_cases_event(st, ev):
+    """Deterministic replay fold for INV-25 events into st['v3_cases'] and st['bindings']."""
+    t = ev.get("type")
+    if t not in CASE_EVENT_TYPES and t != "calc.bound":
+        return False
+    cs = ensure_cases_state(st)
+    sid = ev.get("subject")
+    p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+
+    if t == "cases.migrated":
+        cs["migrated"] = True
+        cs["migrated_event_id"] = ev.get("event_id")
+        if BUILTIN_NORMAL_CASE_ID not in cs["cases"]:
+            cs["cases"][BUILTIN_NORMAL_CASE_ID] = {
+                "id": BUILTIN_NORMAL_CASE_ID,
+                "label": "Normal",
+                "aliases": ["normal"],
+                "category": "normal",
+                "extends": None,
+                "scope": "*",
+                "tags": [],
+                "overrides": {},
+                "lifecycle_state": "active",
+                "description": "Built-in normal operating case.",
+                "event_id": ev.get("event_id"),
+            }
+            cs["aliases"]["normal"] = BUILTIN_NORMAL_CASE_ID
+        return True
+
+    if t == "case.defined":
+        ext = p.get("extends")
+        ext_id = resolve_case_id(st, ext) if ext else None
+        aliases = [str(a).strip() for a in (p.get("aliases") or []) if str(a).strip()]
+        rec = {
+            "id": sid,
+            "label": str(p.get("label") or sid),
+            "aliases": aliases,
+            "category": str(p.get("category") or "normal").strip(),
+            "extends": ext_id,
+            "scope": p.get("scope", "*"),
+            "tags": list(p.get("tags") or []),
+            "overrides": copy.deepcopy(p.get("overrides") or {}),
+            "lifecycle_state": str(p.get("lifecycle_state") or "draft"),
+            "description": str(p.get("description") or ""),
+            "event_id": ev.get("event_id"),
+        }
+        cs["cases"][sid] = rec
+        for al in aliases:
+            cs["aliases"][al] = sid
+        # Check cycle safety on replay
+        resolve_case_chain(st, sid)
+        return True
+
+    if t == "case.override_updated":
+        cid = resolve_case_id(st, sid)
+        if cid and cid in cs["cases"]:
+            ov = cs["cases"][cid].setdefault("overrides", {})
+            for eid, patch in (p.get("overrides") or {}).items():
+                if not isinstance(patch, dict):
+                    continue
+                em = ov.setdefault(eid, {})
+                for fpath, val in patch.items():
+                    if val is None:
+                        em.pop(fpath, None)
+                    else:
+                        em[fpath] = copy.deepcopy(val)
+                if not em:
+                    ov.pop(eid, None)
+        return True
+
+    if t == "case.activated":
+        cid = resolve_case_id(st, sid)
+        if cid and cid in cs["cases"]:
+            cs["cases"][cid]["lifecycle_state"] = "active"
+            cs["cases"][cid]["activated_event_id"] = ev.get("event_id")
+        return True
+
+    if t == "case.retired":
+        cid = resolve_case_id(st, sid)
+        if cid and cid in cs["cases"]:
+            cs["cases"][cid]["lifecycle_state"] = "retired"
+            cs["cases"][cid]["retirement_reason"] = str(p.get("reason") or ev.get("rationale") or "")
+            cs["cases"][cid]["retired_event_id"] = ev.get("event_id")
+        return True
+
+    if t == "case.reactivated":
+        cid = resolve_case_id(st, sid)
+        if cid and cid in cs["cases"]:
+            cs["cases"][cid]["lifecycle_state"] = "active"
+            cs["cases"][cid]["reactivated_event_id"] = ev.get("event_id")
+        return True
+
+    if t == "case_set.defined":
+        mode = p.get("mode") or "dynamic"
+        cids = [resolve_case_id(st, c) or c for c in (p.get("case_ids") or [])]
+        cs["case_sets"][sid] = {
+            "id": sid,
+            "mode": mode,
+            "query": copy.deepcopy(p.get("query") or {}),
+            "case_ids": sorted(set(cids)),
+            "rationale": str(p.get("rationale") or ev.get("rationale") or ""),
+            "lifecycle_state": "active",
+            "event_id": ev.get("event_id"),
+        }
+        return True
+
+    if t == "case_set.updated":
+        cset = cs["case_sets"].get(sid)
+        if isinstance(cset, dict):
+            if "mode" in p:
+                cset["mode"] = p["mode"]
+            if "query" in p:
+                cset["query"] = copy.deepcopy(p["query"] or {})
+            if "case_ids" in p:
+                cids = [resolve_case_id(st, c) or c for c in (p.get("case_ids") or [])]
+                cset["case_ids"] = sorted(set(cids))
+            if "rationale" in p:
+                cset["rationale"] = str(p["rationale"])
+            cset["updated_event_id"] = ev.get("event_id")
+        return True
+
+    if t == "case.not_applicable_declared":
+        cid = resolve_case_id(st, p.get("case_id")) or p.get("case_id")
+        entry = {
+            "case_id": cid,
+            "reason": str(p.get("reason") or ev.get("rationale") or ""),
+            "approved_by": ev.get("actor"),
+            "role": ev.get("role"),
+            "event_id": ev.get("event_id"),
+        }
+        cs["na_dispositions"].setdefault(sid, {})[cid] = entry
+        b = (st.get("bindings") or {}).get(sid)
+        if isinstance(b, dict):
+            b.setdefault("na_cases", {})[cid] = entry
+            if b.get("case_set"):
+                b["envelope"] = compute_binding_envelope(st, b)
+        return True
+
+    if t == "calc.bound":
+        b = (st.get("bindings") or {}).get(sid)
+        if isinstance(b, dict) and p.get("case_set"):
+            b["case_set"] = p["case_set"]
+            b["envelope_rules"] = copy.deepcopy(p.get("envelope_rules") or {})
+            b.setdefault("case_results", {})
+            b.setdefault("na_cases", {})
+            if is_cases_active(st) and p["case_set"] in cs["case_sets"]:
+                b["envelope"] = compute_binding_envelope(st, b)
+        return True
+
+    if t == "calc.case_run_recorded":
+        b = (st.get("bindings") or {}).get(sid)
+        if isinstance(b, dict):
+            runs = p.get("runs") if isinstance(p.get("runs"), list) else [p]
+            cr = b.setdefault("case_results", {})
+            for r in runs:
+                cid = resolve_case_id(st, r.get("case_id")) or r.get("case_id")
+                venv = r.get("validity_envelope_check")
+                if venv is None and b.get("calculator_id"):
+                    cver = resolve_calculator_version(st, b["calculator_id"], b.get("calculator_version"))
+                    if isinstance(cver, dict) and cver.get("validity_envelope") and isinstance(r.get("calc_inputs"), dict):
+                        venv = check_validity_envelope(cver["validity_envelope"], r["calc_inputs"], st=st)
+                cr[cid] = {
+                    "case_id": cid,
+                    "result": copy.deepcopy(r.get("result")),
+                    "case_input_hash": r.get("case_input_hash"),
+                    "run_state": r.get("run_state") or "fresh",
+                    "read_mode": r.get("read_mode") or b.get("read_mode") or "governing",
+                    "calculator_version_hash": r.get("calculator_version_hash") or b.get("code_sha256"),
+                    "validity_envelope_check": copy.deepcopy(venv) if venv is not None else {"in_envelope": True, "violations": []},
+                    "provisional": bool(r.get("provisional") or (isinstance(venv, dict) and not venv.get("in_envelope", True)) or (r.get("read_mode") == "head")),
+                    "event_id": ev.get("event_id"),
+                    "actor": ev.get("actor"),
+                    "role": ev.get("role"),
+                }
+            if b.get("case_set"):
+                b["envelope"] = compute_binding_envelope(st, b)
+                b["run_state"] = "fresh" if b["envelope"].get("complete") else "partial"
+                b["last_seq"] = ev.get("seq") or b.get("last_seq") or 0
+        return True
+
+    return False

@@ -4,6 +4,16 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [3.4.0] - 2027-01-01
+
+Multi-Case Operating Envelopes (`INV-25`), cross-input-set calculation selectors, irreversible store-level test mode (`INV-26`), and human-only external view export.
+
+### Added
+- **Multi-Case Operating Envelopes (`INV-25`, §3.14):** Registered `operating_case` entities with sparse acyclic overrides (built-in `case.normal`), dynamic/explicit `case_set` membership with deterministic `membership_hash`, single multi-case `calc_binding` execution (`cases run`, `cases envelope`), unit-checked `min`/`max`/`range`/`rule` envelope derivation with sorted tie reporting, per-case field-scoped staleness, per-case `INV-24` validity-envelope checks, per-case and per-envelope `INV-23` acceptance gating, post-freeze `change_order` checks, opt-in `cases migrate`, `propose --batch` support for case events, and full CLI/MCP parity.
+- **Cross-Input-Set Calculation Selectors:** Multi-case `@envelope`/`@case:`/`@cases`/`@current` selectors resolve regardless of consumer `input_set`; added explicit `calc:<input_set>/<binding>` syntax for legacy cross-input-set bindings (fail-closed on unknown or ambiguous targets).
+- **Store-Level Test Mode (`INV-26`, FR-22) & External Release Path:** Irreversible `store.test_mode_declared` (token-bound human admin or `init --v3 --test-mode`) allowing agent sign-offs stamped with `principal_type: "agent"` and `test_mode: true` while preserving separation of duties, visible `TEST MODE` watermarks/flags on views, stamps, baselines, and `validate` (handover freezes marked `test_only: true`), and human-only `view export --external` / MCP `view_export_external` logging `view.exported_external` with clean body and audit manifest.
+- **CLI Help Polish:** `calc-qual publish --help` documents JSON or `@file` inputs for `--validity-envelope`, `--reference-cases`, and `--known-limits`; `calc-qual register --help` documents the required `calculator:` prefix.
+
 ## [3.3.1] - 2026-12-31
 
 Patch release for packaging, CLI fixes, performance, and atomic batch writes. All 509 automated tests pass on stdlib-only Python.

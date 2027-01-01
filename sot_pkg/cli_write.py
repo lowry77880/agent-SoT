@@ -363,7 +363,7 @@ def cmd_bind_calc(a):
         eng_obj["path"] = tool_path
     def _jarg(v): return load_json_arg(v) if v else None
     in_contracts, out_contract = _jarg(getattr(a, "input_contracts", None)), _jarg(getattr(a, "output_contract", None))
-    _rm = getattr(a, "read_mode", None); _ci = _jarg(getattr(a, "calc_inputs", None)); payload = {**({"read_mode": _rm, "provisional": _rm == "head"} if _rm else {}), **({"calculator_id": _cid, "calculator_version": _cver} if _cid else {}), **({"code_sha256": _csha} if _csha else {}), **({"calc_inputs": _ci} if _ci is not None else {}), "purpose": a.purpose or "", "engine": eng_obj,
+    _rm = getattr(a, "read_mode", None); _ci = _jarg(getattr(a, "calc_inputs", None)); _cs = getattr(a, "case_set", None); _er = _jarg(getattr(a, "envelope_rules", None)); payload = {**({"case_set": _cs, "envelope_rules": _er or {}} if _cs else {}), **({"read_mode": _rm, "provisional": _rm == "head"} if _rm else {}), **({"calculator_id": _cid, "calculator_version": _cver} if _cid else {}), **({"code_sha256": _csha} if _csha else {}), **({"calc_inputs": _ci} if _ci is not None else {}), "purpose": a.purpose or "", "engine": eng_obj,
                "inputs": selectors, "expects": a.expects if a.expects is not None else (st["bindings"][a.id].get("expects", []) if record_run and a.id in st["bindings"] else []), "input_set_hash": snap["input_set_hash"],
                "input_hash": __import__("sot_pkg.calcs_dag", fromlist=["compute_binding_input_hash"]).compute_binding_input_hash({**st, "_pending_bind_cid": _cid}, a.input_set, selectors, exclude_binding_id=a.id, read_mode=getattr(a, "read_mode", None), explicit=bool(a.inputs))[0],
                "run_state": "complete" if result is not None else "pending_run", "result": result}
@@ -417,7 +417,7 @@ def cmd_validate(a):
                "views": len(st["views"]), "issues_open": len(open_issues(st)), "issues_resolved": len(resolved_issues(st)),
                "errors": errors, "warnings": blocking_warnings, "info": info_notices,
                "blocking_warnings_count": len(blocking_warnings), "legacy_warnings_count": len(legacy_warnings),
-               "hash_chain_intact": not any("hash" in e or "prev_hash" in e for e in errors), "materialized": materialized}
+               "hash_chain_intact": not any("hash" in e or "prev_hash" in e for e in errors), "materialized": materialized, "test_mode": bool(st.get("test_mode"))}
         if getattr(a, "as_of", None): out["as_of"] = a.as_of
         if getattr(a, "effective_at", None): out["effective_at"] = a.effective_at
         print(json.dumps(out, indent=2, ensure_ascii=False))

@@ -1,0 +1,331 @@
+"""Multi-case binding hashing, freshness, selector resolution, and selective execution (§3.14, INV-25). Stdlib-only."""
+import copy
+import json
+import os
+import subprocess
+import sys
+
+from .calc_qual import binding_calc_qual_state, check_validity_envelope, resolve_calculator_version
+from .cases import (
+    apply_case_overlay,
+    compute_binding_envelope,
+    ensure_cases_state,
+    is_cases_active,
+    parse_calc_selector,
+    resolve_case_id,
+    resolve_case_set_members,
+)
+from .core import SotError, _get_path, resolve, resolve_head, sha
+from .governed_reads import is_governed_reads_active, resolve_store_state_for_mode
+from .plugins import get_calcs_dir
+
+
+def is_multicase_binding(b):
+    return isinstance(b, dict) and bool(b.get("case_set"))
+
+
+def _resolve_base_snap_for_binding(st, b):
+    eff_st = st
+    b_rm = b.get("read_mode") or "governing"
+    if is_governed_reads_active(st):
+        if st.get("_read_mode") != b_rm:
+            cache = st.setdefault("_gr_mode_cache", {})
+            if b_rm not in cache:
+                cache[b_rm] = resolve_store_state_for_mode(st, read_mode=b_rm)
+            eff_st = cache[b_rm]
+    snap = resolve(eff_st, b["input_set"])
+    live = resolve_head(eff_st)
+    merged_ents = {**live["entities"], **snap["entities"]}
+    merged_snap = {**snap, "entities": merged_ents}
+    return eff_st, merged_snap
+
+
+def _case_snap(st, base_snap, case_id):
+    ents = apply_case_overlay(st, base_snap["entities"], case_id)
+    if ents is base_snap["entities"]:
+        return {**base_snap, "operating_case": resolve_case_id(st, case_id)}
+    return {
+        "input_set": base_snap["input_set"],
+        "entities": ents,
+        "requirements": base_snap.get("requirements") or {},
+        "operating_case": resolve_case_id(st, case_id),
+    }
+
+
+def compute_case_input_hash(st, b, case_id, base_eff_st=None, base_snap=None):
+    """Compute field-scoped deterministic input hash for (binding, case_id) reusing select_inputs and sha()."""
+    from .calcs_dag import select_inputs
+    if base_eff_st is None or base_snap is None:
+        base_eff_st, base_snap = _resolve_base_snap_for_binding(st, b)
+    cid = resolve_case_id(st, case_id) or case_id
+    csnap = _case_snap(base_eff_st, base_snap, cid)
+    picked = select_inputs(
+        csnap,
+        b.get("inputs"),
+        st=base_eff_st,
+        exclude_binding_id=b["id"],
+        current_case_id=cid,
+    )
+    payload = {
+        "case_id": cid,
+        "inputs": picked,
+        "code_sha256": b.get("code_sha256") or (b.get("engine") or {}).get("code_sha256"),
+    }
+    return sha(payload), picked, csnap
+
+
+def select_multicase_calc_input(st, snap, sel, exclude_binding_id=None, current_case_id=None):
+    """Resolve a multi-case calc: selector (@envelope, @case:<id>, @cases, @current) into (key, payload) or None."""
+    s = sel if isinstance(sel, str) else (sel.get("selector") or sel.get("id") or sel.get("entity") or "")
+    parsed = parse_calc_selector(s)
+    if not parsed or parsed["mode"] is None:
+        return None
+    target = parsed["target"]
+    mode = parsed["mode"]
+    field = parsed["field"]
+    fields = sel.get("fields") if isinstance(sel, dict) else None
+    from .calcs_dag import _match_calc_bindings
+    matches = _match_calc_bindings(st, snap["input_set"], target, exclude_id=exclude_binding_id)
+    if not matches:
+        # Multi-case @envelope/@case/@cases/@current resolve regardless of consumer input_set
+        ob = (st.get("bindings") or {}).get(target)
+        if isinstance(ob, dict) and not ob.get("retired") and ob["id"] != exclude_binding_id:
+            matches = [ob]
+        else:
+            norm = target.replace("-", "_")
+            matches = sorted(
+                [b for bid, b in (st.get("bindings") or {}).items()
+                 if bid != exclude_binding_id and not b.get("retired") and b.get("case_set")
+                 and (((b.get("engine") or {}).get("name") or "").replace("-", "_") == norm)],
+                key=lambda x: x["id"],
+            )
+    if len(matches) > 1:
+        raise SotError(f"[INV-25.ambiguous_selector] multi-case selector '{s}' matches multiple bindings: {[m['id'] for m in matches]}")
+    if not matches:
+        raise SotError(f"[INV-25.unknown_case] multi-case selector '{s}' matches no active binding '{target}'")
+    mb = matches[0]
+    mst = multicase_binding_state(st, mb) if is_multicase_binding(mb) else None
+    env = (mst or {}).get("envelope") or compute_binding_envelope(st, mb)
+
+    if mode == "envelope":
+        if field:
+            fentry = (env.get("outputs") or {}).get(field)
+            fhash = (env.get("field_hashes") or {}).get(field)
+            return f"calc:{mb['id']}@envelope:{field}", {
+                "binding_id": mb["id"],
+                "selector_mode": "envelope",
+                "field": field,
+                "field_hash": fhash,
+                "complete": bool(fentry.get("complete")) if isinstance(fentry, dict) else False,
+                "value": fentry.get("value") if isinstance(fentry, dict) else None,
+                "unit": fentry.get("unit") if isinstance(fentry, dict) else None,
+                "governing_cases": fentry.get("governing_cases") if isinstance(fentry, dict) else [],
+                "tie": bool(fentry.get("tie")) if isinstance(fentry, dict) else False,
+            }
+        outs = env.get("outputs") or {}
+        if fields:
+            outs = {f: outs.get(f) for f in fields}
+        return f"calc:{mb['id']}@envelope", {
+            "binding_id": mb["id"],
+            "selector_mode": "envelope",
+            "envelope_hash": env.get("envelope_hash"),
+            "membership_hash": env.get("membership_hash"),
+            "status": env.get("status"),
+            "complete": env.get("complete"),
+            "outputs": outs,
+        }
+
+    if mode == "cases":
+        cr = mb.get("case_results") or {}
+        members = (env or {}).get("members") or sorted(cr.keys())
+        data = {}
+        for cid in members:
+            crun = cr.get(cid)
+            if isinstance(crun, dict):
+                res = crun.get("result")
+                if fields and isinstance(res, dict):
+                    res = {f: _get_path(res, f) for f in fields}
+                data[cid] = {"case_input_hash": crun.get("case_input_hash"), "result": res}
+        return f"calc:{mb['id']}@cases", {
+            "binding_id": mb["id"],
+            "selector_mode": "cases",
+            "membership_hash": (env or {}).get("membership_hash"),
+            "cases": data,
+        }
+
+    # mode == "case" or mode == "current"
+    cid = resolve_case_id(st, parsed["case_id"]) if mode == "case" else (resolve_case_id(st, current_case_id) if current_case_id else None)
+    crun = (mb.get("case_results") or {}).get(cid) if cid else None
+    res = crun.get("result") if isinstance(crun, dict) else None
+    if field and isinstance(res, dict):
+        res_out = _get_path(res, field)
+    elif fields and isinstance(res, dict):
+        res_out = {f: _get_path(res, f) for f in fields}
+    else:
+        res_out = res
+    key = f"calc:{mb['id']}@case:{cid}" + (f":{field}" if field else "")
+    return key, {
+        "binding_id": mb["id"],
+        "selector_mode": mode,
+        "case_id": cid,
+        "case_input_hash": crun.get("case_input_hash") if isinstance(crun, dict) else None,
+        "result": res_out,
+    }
+
+
+def multicase_binding_state(st, b, _seen=None):
+    """Compute per-case freshness, per-case calc_qual validity, and derived envelope for a multi-case binding."""
+    mem_info = resolve_case_set_members(st, b["case_set"])
+    members = mem_info["members"]
+    base_eff_st, base_snap = _resolve_base_snap_for_binding(st, b)
+    cqs = binding_calc_qual_state(st, b)
+    withdrawn = cqs.get("status") == "withdrawn"
+    case_results = b.get("case_results") or {}
+    cs = ensure_cases_state(st)
+    na_map = {**((cs.get("na_dispositions") or {}).get(b["id"]) or {}), **(b.get("na_cases") or {})}
+
+    case_freshness = {}
+    case_details = {}
+    for cid in members:
+        if cid in na_map:
+            case_freshness[cid] = "na"
+            case_details[cid] = {"freshness": "na", "na": na_map[cid]}
+            continue
+        cur_h, _, _ = compute_case_input_hash(st, b, cid, base_eff_st=base_eff_st, base_snap=base_snap)
+        crun = case_results.get(cid)
+        if not isinstance(crun, dict) or crun.get("result") is None:
+            case_freshness[cid] = "missing"
+            case_details[cid] = {"freshness": "missing", "current_input_hash": cur_h}
+            continue
+        if withdrawn:
+            fstate = "suspect"
+        elif crun.get("case_input_hash") != cur_h:
+            fstate = "stale"
+        else:
+            fstate = "fresh"
+        case_freshness[cid] = fstate
+        case_details[cid] = {
+            "freshness": fstate,
+            "recorded_input_hash": crun.get("case_input_hash"),
+            "current_input_hash": cur_h,
+            "validity_envelope_check": crun.get("validity_envelope_check"),
+            "provisional": bool(crun.get("provisional")),
+            "read_mode": crun.get("read_mode"),
+            "event_id": crun.get("event_id"),
+        }
+
+    env = compute_binding_envelope(st, b, case_freshness=case_freshness)
+    any_stale = any(v == "stale" for v in case_freshness.values())
+    any_missing = any(v == "missing" for v in case_freshness.values())
+    if withdrawn:
+        overall = "suspect"
+    elif any_stale or any_missing:
+        overall = "stale"
+    else:
+        overall = "fresh"
+
+    return {
+        "binding": b["id"],
+        "input_set": b["input_set"],
+        "case_set": b["case_set"],
+        "engine": b["engine"],
+        "run_state": b.get("run_state"),
+        "status": b["status"],
+        "freshness": overall,
+        "pinned_freshness": overall,
+        "live_freshness": overall,
+        "recorded_input_hash": b.get("input_hash"),
+        "current_input_hash": env.get("envelope_hash"),
+        "live_input_hash": env.get("envelope_hash"),
+        "retired": bool(b.get("retired")),
+        "superseded_by": b.get("superseded_by"),
+        "depends_on": [],
+        "stale_upstream": [],
+        "live_stale_upstream": [],
+        "recorded_input_set_hash": b.get("input_set_hash"),
+        "current_input_set_hash": base_snap.get("input_set_hash"),
+        "missing_expected_inputs": [],
+        "stale_on_adoption": bool(cqs.get("stale_on_adoption")) if cqs else False,
+        "suspect": bool(b.get("suspect")) or withdrawn,
+        "suspect_reason": b.get("suspect_reason"),
+        "provisional": bool((cqs or {}).get("provisional")) or bool(env.get("provisional_cases")),
+        "provisional_reasons": list((cqs or {}).get("provisional_reasons") or []),
+        "calc_qualification": cqs,
+        "cases": case_details,
+        "envelope": env,
+    }
+
+
+def _extract_flat_calc_inputs(picked):
+    """Flatten picked entity data dicts into a single param dict for validity_envelope checking."""
+    flat = {}
+    for _, val in sorted((picked or {}).items()):
+        if isinstance(val, dict):
+            data = val.get("data") if isinstance(val.get("data"), dict) else val
+            for k, v in data.items():
+                if k not in flat:
+                    flat[k] = v
+    return flat
+
+
+def execute_multicase_binding(st, b, only_cases=None, fallback_calcs=None):
+    """Execute only stale/missing cases (or requested only_cases) for a multi-case binding.
+
+    Returns list of run dicts suitable for a single atomic calc.case_run_recorded event payload.
+    """
+    mst = multicase_binding_state(st, b)
+    base_eff_st, base_snap = _resolve_base_snap_for_binding(st, b)
+    ename = (b.get("engine") or {}).get("name") or ""
+    calcs_dir, _ = get_calcs_dir()
+    script = os.path.join(calcs_dir, f"{ename}.py")
+    if not os.path.isfile(script):
+        alt = os.path.join(calcs_dir, f"{ename.replace('-', '_')}.py")
+        if os.path.isfile(alt):
+            script = alt
+        else:
+            raise SotError(f"calc script not found for multi-case binding '{b['id']}': {script}")
+
+    want_cases = None
+    if only_cases:
+        want_cases = {resolve_case_id(st, c) or c for c in only_cases}
+
+    # Resolve calculator validity envelope if qualified/registered
+    cver_rec = None
+    if b.get("calculator_id"):
+        cver_rec = resolve_calculator_version(st, b["calculator_id"], b.get("calculator_version"))
+
+    runs_out = []
+    skipped_fresh = []
+    for cid, cinfo in sorted((mst.get("cases") or {}).items()):
+        if cinfo.get("freshness") == "na":
+            continue
+        if want_cases is not None and cid not in want_cases:
+            continue
+        if want_cases is None and cinfo.get("freshness") == "fresh":
+            skipped_fresh.append(cid)
+            continue
+        cur_h, picked, _ = compute_case_input_hash(st, b, cid, base_eff_st=base_eff_st, base_snap=base_snap)
+        proc_in = json.dumps({"binding_id": b["id"], "case_id": cid, "inputs": picked})
+        p = subprocess.run([sys.executable, script], input=proc_in, text=True, capture_output=True)
+        if p.returncode != 0:
+            raise SotError(f"calc '{ename}' failed for case '{cid}': {p.stderr.strip() or p.stdout.strip()}")
+        try:
+            res = json.loads(p.stdout)
+        except json.JSONDecodeError as exc:
+            raise SotError(f"calc '{ename}' returned invalid JSON for case '{cid}': {exc}") from exc
+        venv = {"in_envelope": True, "violations": []}
+        flat_in = _extract_flat_calc_inputs(picked)
+        if isinstance(cver_rec, dict) and cver_rec.get("validity_envelope"):
+            venv = check_validity_envelope(cver_rec["validity_envelope"], flat_in, st=base_eff_st)
+        rm = b.get("read_mode") or "governing"
+        runs_out.append({
+            "case_id": cid,
+            "result": res,
+            "case_input_hash": cur_h,
+            "read_mode": rm,
+            "calculator_version_hash": b.get("code_sha256") or (b.get("engine") or {}).get("code_sha256"),
+            "validity_envelope_check": venv,
+            "provisional": bool((not venv.get("in_envelope", True)) or rm == "head"),
+            "run_state": "fresh",
+        })
+    return runs_out, skipped_fresh

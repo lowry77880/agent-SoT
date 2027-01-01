@@ -395,7 +395,7 @@ def check_human_principal(ev, subject, action_desc, trigger=None):
     assurance = ev.get("actor_assurance") or core.get_actor_assurance()
     rationale = (ev.get("rationale") or (ev.get("payload") or {}).get("rationale") or "").strip()
     trig_s = f" (triggered by {trigger})" if trigger else ""
-    if ptype != "human":
+    if ptype != "human" and not (bool(ev.get("test_mode")) and ev.get("type") not in ("store.test_mode_declared", "view.exported_external")):
         errs.append((
             "FR-22.human_principal_required",
             f"[FR-22.human_principal_required] {action_desc} for '{subject}'{trig_s} requires principal_type='human', got {ptype!r}",

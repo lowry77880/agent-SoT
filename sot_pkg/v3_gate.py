@@ -107,7 +107,9 @@ def run_v3_precommit_checks(base_st, sealed_list, mdoc=None):
             raise AcceptanceConflictError(msg)
         from .core import SotError
         raise SotError(msg)
+    from .test_mode import validate_test_mode_events; validate_test_mode_events(base_st, sealed_list)
     from .calc_qual_events import validate_calc_qual_events; validate_calc_qual_events(base_st, sealed_list)
+    from .cases_events import validate_cases_events; validate_cases_events(base_st, sealed_list)
     check_human_only_field_bypass(base_st, sealed_list, mdoc=mdoc)
 
 

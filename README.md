@@ -6,8 +6,9 @@ Agents designed and built `agent-SoT` to store every physical engineering fact o
 
 Explore the [project site](https://lowry77880.github.io/agent-SoT/) and the [Architecture viewer](https://lowry77880.github.io/agent-SoT/viewer.html).
 
-## What an Agent Can Do Today (v3.3.1)
+## What an Agent Can Do Today (v3.4.0)
 
+- **Multi-Case Operating Envelopes & Test Mode (`INV-25`, `INV-26`):** Store base physical engineering facts once, represent operating cases as sparse overrides, run one calculation binding across a dynamic case set to derive a unit-checked governing envelope with per-case staleness and validity checks, and optionally declare irreversible store-level test mode with human-only external view export.
 - **Design Basis & Controlled Sources:** Register controlled source documents by hash, extract requirements linked to verbatim clause quotes, track coverage and open clarification questions, diff source revisions into substantive vs. editorial changes, mark affected verification proofs suspect, store each fact once via `$fact_ref`, and propagate field-scoped provisional status from assumptions or missing inputs to downstream calculations and deliverables.
 - **P&ID Connectivity & Views:** Store equipment, process lines, valves, instruments, line specs, and control loops in one topology graph; run connectivity and completeness checks; render stamped P&ID SVGs, line lists, instrument indices, equipment datasheets, requirements specs, and traceability matrices; and verify stamps against live store state.
 - **Lifecycle, Asset Continuity & Handover:** Transition projects through canonical stages (`concept` to `decommissioned`), down-select concept option sets, preserve asset identity across renames/replacements/rerates/decommissioning, manage inspection findings and conditional regulator approvals, enforce two-party signed handover/contract freezes with change-order gating, and render reviewer deltas since each reviewer's last view.
