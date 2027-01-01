@@ -242,8 +242,15 @@ def check_approval_events(base_st, sealed_list, mdoc=None):
                     "requires a token-bound human principal"
                 )
             ent = sim_ents.get(sid)
-            if not ent or ent.get("kind") != "approval":
-                raise SotError(f"[INV-09.unknown_approval] approval.dispositioned targets unknown approval '{sid}'")
+            is_reg_approval = bool(ent and ent.get("kind") == "approval")
+            if not is_reg_approval:
+                from .core import ensure_events
+                legacy_hit = any(
+                    e.get("type") == "approval.recorded" and (e.get("event_id") == sid or e.get("subject") == sid)
+                    for e in (ensure_events(base_st) or [])
+                )
+                if not legacy_hit:
+                    raise SotError(f"[INV-09.unknown_approval] approval.dispositioned targets unknown approval '{sid}'")
             disp = str(p.get("disposition") or "").strip()
             if disp not in VALID_DISPOSITIONS:
                 raise SotError(
@@ -348,8 +355,13 @@ def apply_approval_event(st, ev):
     sid = ev.get("subject")
     p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
     ent = (st.get("entities") or {}).get(sid)
-    if not ent:
-        st.setdefault("errors", []).append(f"{ev.get('event_id')}: approval.dispositioned for unknown '{sid}'")
+    if not ent or ent.get("kind") != "approval":
+        disp = str(p.get("disposition") or "").strip()
+        rat = str(p.get("rationale") or ev.get("rationale") or "").strip()
+        st.setdefault("legacy_approval_dispositions", {}).setdefault(sid, []).append({
+            "event_id": ev.get("event_id"), "timestamp": ev.get("timestamp"),
+            "actor": ev.get("actor"), "role": ev.get("role"), "disposition": disp, "rationale": rat,
+        })
         return True
     d = copy.deepcopy(ent.get("data") or {})
     ent["data"] = d

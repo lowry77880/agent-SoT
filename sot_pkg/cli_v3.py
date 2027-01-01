@@ -579,6 +579,7 @@ def maybe_dispatch_v3(argv):
                 party=info.get("party"),
                 actor=info["actor"],
                 role=info["role"],
+                roles=info.get("roles"),
                 token_id=info.get("token_id"),
                 known_parties=info.get("known_parties"),
                 known_actors=info.get("known_actors"),

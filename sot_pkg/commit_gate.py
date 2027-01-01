@@ -140,11 +140,12 @@ def enforce_principal_identity(ev, base_st, *, is_import=False):
                 f"[FR-22.identity_binding] event actor '{ev_out['actor']}' does not match "
                 f"token-bound principal '{bound_actor}' (fail-closed)",
             )
-        if ev_out.get("role") is not None and str(ev_out["role"]) != bound_role:
+        bound_roles = tuple(ctx.get("roles") or (bound_role,))
+        if ev_out.get("role") is not None and str(ev_out["role"]) not in bound_roles:
             _deny(
                 "FR-22.identity_binding", ev_out,
                 f"[FR-22.identity_binding] event role '{ev_out['role']}' does not match "
-                f"token-bound principal role '{bound_role}' (fail-closed)",
+                f"token-bound principal role(s) {list(bound_roles)} (fail-closed)",
             )
         if ev_out.get("principal_type") is not None and str(ev_out["principal_type"]) != bound_ptype:
             _deny(

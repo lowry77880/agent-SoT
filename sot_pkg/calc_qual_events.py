@@ -78,7 +78,7 @@ def _check_live_library_not_withdrawn(st, b, label):
         )
 
 
-def _check_binding_verifiable(st, b, label, allow_working_basis=False):
+def _check_binding_verifiable(st, b, label, allow_working_basis=False, operating_case=None):
     """Gate rule: verify/approve/accept enforces live library check, qualification, and envelope.
     Withdrawn is ALWAYS rejected (even with working_basis). Unqualified/unadopted/out-of-envelope
     are rejected unless allow_working_basis=True (fact.accepted --working-basis).
@@ -109,6 +109,9 @@ def _check_binding_verifiable(st, b, label, allow_working_basis=False):
                 f"[INV-24.outside_validity_envelope] cannot verify/approve {label}: "
                 f"inputs outside validity envelope ({viols})"
             )
+        if b.get("case_set"):
+            from .cases_events import check_multicase_validity_envelope
+            check_multicase_validity_envelope(st, b, operating_case=operating_case, allow_working_basis=allow_working_basis, label=label)
 
 
 def _find_referenced_bindings(st, ev):
@@ -365,8 +368,9 @@ def validate_calc_qual_events(base_st, sealed_list):
                 )
                 if is_approving:
                     allow_wb = (t == "fact.accepted" and bool(p.get("as_working_basis")))
+                    _oc = p.get("operating_case") or p.get("case_id")
                     for bid, b in _find_referenced_bindings(sim_st, ev):
-                        _check_binding_verifiable(sim_st, b, f"{t} referencing {bid}", allow_working_basis=allow_wb)
+                        _check_binding_verifiable(sim_st, b, f"{t} referencing {bid}", allow_working_basis=allow_wb, operating_case=_oc)
 
         if t in CALC_QUAL_EVENT_TYPES or t in ("calc.bound", "calc.run_recorded"):
             apply_calc_qual_event(sim_st, ev)

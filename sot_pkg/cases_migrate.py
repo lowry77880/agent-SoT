@@ -176,7 +176,7 @@ def build_migration_events(st, plan, actor, role, rationale, evidence=None, pctx
         ev_list.append(_mk("case_set.defined", cset_id, {
             "case_set_id": cset_id,
             "mode": "explicit",
-            "cases": list(created_case_ids),
+            "case_ids": list(created_case_ids),
             "rationale": f"Materialize migrated case_set '{cset_id}'",
         }, rat=f"Materialize migrated case_set '{cset_id}'"))
         existing_csets.add(cset_id)

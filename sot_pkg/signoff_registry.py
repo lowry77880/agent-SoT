@@ -235,13 +235,39 @@ def enforce_signoff_authorization(st, ev, scope, ptype, assurance, gov_store, ch
     store_tm = bool(isinstance(st, dict) and st.get("test_mode"))
     require_human = (cls == "human_only") or (not store_tm)
     # Require token-bound human principal on governed/v3 sign-offs (except agent-allowed test_mode)
+    _HUMAN_DOMAIN_CODES = {
+        "store.test_mode_declared": "INV-26.test_mode_requires_human_admin",
+        "view.exported_external": "INV-26.external_export_requires_human",
+        "case.defined": "INV-25.case_governance_requires_human",
+        "case.activated": "INV-25.case_governance_requires_human",
+        "case.retired": "INV-25.case_governance_requires_human",
+        "case.override_updated": "INV-25.case_governance_requires_human",
+        "case_set.defined": "INV-25.case_governance_requires_human",
+        "case_set.updated": "INV-25.case_governance_requires_human",
+        "case_set.retired": "INV-25.case_governance_requires_human",
+        "cases.migrated": "INV-25.case_governance_requires_human",
+    }
     if require_human and (ptype != "human" or assurance != "token_bound"):
         for code, msg in check_human_fn(ev, sid, f"{t} ({scope})", trigger=f"signoff_registry:{t}"):
             emit_fn(code, msg)
+        dom_code = _HUMAN_DOMAIN_CODES.get(t)
+        if dom_code:
+            emit_fn(dom_code, f"[{dom_code}] {t} requires a token-bound human principal")
 
+    _ROLE_DOMAIN_CODES = {
+        "store.test_mode_declared": "INV-26.test_mode_requires_human_admin",
+        "case.defined": "INV-25.case_change_requires_authority",
+        "case.activated": "INV-25.case_change_requires_authority",
+        "case.retired": "INV-25.case_change_requires_authority",
+        "case.override_updated": "INV-25.case_change_requires_authority",
+        "case_set.defined": "INV-25.case_change_requires_authority",
+        "case_set.updated": "INV-25.case_change_requires_authority",
+        "case_set.retired": "INV-25.case_change_requires_authority",
+        "cases.migrated": "INV-25.case_change_requires_authority",
+    }
     allowed_roles = _roles_for_signoff_gate(entry.get("gate"), st)
     if allowed_roles is not None and role not in allowed_roles:
-        rc = entry.get("role_code") or "FR-22.authority_role_denied"
+        rc = entry.get("role_code") or _ROLE_DOMAIN_CODES.get(t) or "FR-22.authority_role_denied"
         emit_fn(
             rc,
             f"[{rc}] [FR-22.authority_role_denied] role '{role}' cannot perform '{t}' on '{sid}' ({scope}); allowed={sorted(allowed_roles)}",

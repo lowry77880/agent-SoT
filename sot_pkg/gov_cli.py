@@ -63,6 +63,7 @@ def bind_cli_principal_from_args(a):
         party=info.get("party"),
         actor=info["actor"],
         role=info["role"],
+        roles=info.get("roles"),
         known_parties=info.get("known_parties"),
         known_actors=info.get("known_actors"),
         external_system=info.get("external_system"),

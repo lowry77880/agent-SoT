@@ -55,7 +55,7 @@ def allowed_case_categories(st):
     """Return optional project vocabulary tuple of allowed operating_case categories, or None when open."""
     pol = (st.get("policy") or {}) if isinstance(st, dict) else {}
     oc = pol.get("operating_cases") if isinstance(pol.get("operating_cases"), dict) else {}
-    extra = oc.get("category_vocabulary") or pol.get("operating_case_categories") or pol.get("case_categories")
+    extra = oc.get("allowed_categories") or oc.get("category_vocabulary") or pol.get("operating_case_categories") or pol.get("case_categories")
     if isinstance(extra, list) and extra:
         out = []
         for item in extra:

@@ -64,10 +64,19 @@ def _match_calc_bindings(st, set_id, target, exclude_id=None):
     return matches
 
 
+def normalize_input_selector(sel):
+    """Single canonical extractor for a binding input selector (string or dict)."""
+    if isinstance(sel, str):
+        return sel
+    if isinstance(sel, dict):
+        return str(sel.get("selector") or sel.get("id") or sel.get("entity") or "")
+    return ""
+
+
 def calc_dependencies(st, b):
     dep_ids, unresolved = [], []
     for sel in b.get("inputs") or []:
-        s = sel.get("selector", "")
+        s = normalize_input_selector(sel)
         if not s.startswith("calc:"):
             continue
         from .cases import parse_calc_selector

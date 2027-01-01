@@ -130,8 +130,9 @@ def _validate_overrides(st, overrides):
 
 def _validate_calc_selectors_for_multicase(st, b_inputs, b_case_set):
     bindings = st.get("bindings") or {}
+    from .calcs_dag import normalize_input_selector
     for sel in b_inputs or []:
-        s = sel if isinstance(sel, str) else (sel.get("selector") if isinstance(sel, dict) else None)
+        s = normalize_input_selector(sel)
         if not isinstance(s, str) or not s.startswith("calc:"):
             continue
         parsed = parse_calc_selector(s)
@@ -159,11 +160,41 @@ def _validate_calc_selectors_for_multicase(st, b_inputs, b_case_set):
             cid = resolve_case_id(st, case_ref)
             if cid is None:
                 raise SotError(f"[INV-25.unknown_case] selector '{s}' references unknown operating_case '{case_ref}'")
+            if is_mc_target:
+                members = (resolve_case_set_members(st, tb["case_set"]) or {}).get("members") or []
+                if cid not in members:
+                    raise SotError(
+                        f"[INV-25.unknown_case] selector '{s}' references operating_case '{cid}' which is not a member of "
+                        f"target binding '{tb['id']}' case_set '{tb['case_set']}' (members={members})"
+                    )
             if b_case_set and isinstance(sel, dict) and not str(sel.get("rationale") or "").strip():
                 raise SotError(
                     f"[INV-25.mixed_case_undeclared] multi-case binding pins explicit case '{cid}' in selector '{s}' "
                     "without a declared rationale"
                 )
+
+
+def check_multicase_validity_envelope(st, b, operating_case=None, *, allow_working_basis=False, label="acceptance"):
+    """Single shared INV-24 per-case validity-envelope check for fact.accepted, vv.recorded, and approval.recorded."""
+    if not isinstance(b, dict) or not b.get("case_set") or allow_working_basis:
+        return
+    bid = b.get("id") or "binding"
+    cresults = b.get("case_results") or {}
+    if operating_case and str(operating_case) != "@envelope":
+        cid = resolve_case_id(st, operating_case) or str(operating_case)
+        targets = [cid] if cid in cresults else []
+    else:
+        na_set = set(((st.get("v3_cases") or {}).get("na_dispositions") or {}).get(bid) or {})
+        targets = [cid for cid in sorted(cresults.keys()) if cid not in na_set]
+    for cid in targets:
+        crun = cresults.get(cid)
+        venv = crun.get("validity_envelope_check") if isinstance(crun, dict) else None
+        if isinstance(venv, dict) and venv.get("in_envelope") is False:
+            viols = "; ".join(v.get("reason", str(v)) for v in (venv.get("violations") or []))
+            raise SotError(
+                f"[INV-24.outside_validity_envelope] {label} of out-of-validity-envelope case '{cid}' "
+                f"on '{bid}' is forbidden ({viols}); use --as-working-basis"
+            )
 
 
 def _validate_envelope_acceptance(st, ev):
@@ -174,16 +205,8 @@ def _validate_envelope_acceptance(st, ev):
     b = (st.get("bindings") or {}).get(bid)
     if field != "envelope" and oc != "@envelope":
         if isinstance(b, dict) and b.get("case_set") and oc:
-            crun = (b.get("case_results") or {}).get(oc)
-            venv = crun.get("validity_envelope_check") if isinstance(crun, dict) else None
-            if isinstance(venv, dict) and venv.get("in_envelope") is False:
-                is_wb = bool(p.get("as_working_basis")) or str(p.get("acceptance_kind") or "").lower() == "working_basis"
-                if not is_wb:
-                    viols = "; ".join(v.get("reason", str(v)) for v in (venv.get("violations") or []))
-                    raise SotError(
-                        f"[INV-24.outside_validity_envelope] normal acceptance of out-of-validity-envelope case '{oc}' "
-                        f"on '{bid}' is forbidden ({viols}); use --as-working-basis"
-                    )
+            is_wb = bool(p.get("as_working_basis")) or str(p.get("acceptance_kind") or "").lower() == "working_basis"
+            check_multicase_validity_envelope(st, b, operating_case=oc, allow_working_basis=is_wb, label="normal acceptance")
         return
     if not is_cases_active(st):
         raise SotError("[INV-25.not_migrated] envelope acceptance requires cases.migrated first")
@@ -203,10 +226,26 @@ def _validate_envelope_acceptance(st, ev):
     if is_governed_reads_active(st):
         gr = st.get("v3_governed_reads") or {}
         stage = p.get("stage")
+        from .core import ensure_events
+        ev_order = {e.get("event_id"): i for i, e in enumerate(ensure_events(st) or [])}
+        cresults = b.get("case_results") or {}
         unaccepted = []
         for cid in env.get("participating_cases") or []:
             accs = active_acceptances_for(gr, bid, "result", stage=stage, op_case=cid)
-            if not accs:
+            crun_eid = (cresults.get(cid) or {}).get("event_id")
+            crun_idx = ev_order.get(crun_eid, -1)
+            covered = False
+            for acc in accs:
+                teid = acc.get("target_event_id")
+                if teid:
+                    if teid == crun_eid:
+                        covered = True
+                        break
+                else:
+                    if crun_idx < 0 or ev_order.get(acc.get("event_id"), -1) > crun_idx:
+                        covered = True
+                        break
+            if not covered:
                 unaccepted.append(cid)
         if unaccepted:
             raise SotError(
@@ -272,6 +311,18 @@ def validate_cases_events(base_st, sealed_list):
                 raise SotError(f"[INV-25.unknown_case] cannot update overrides on unknown operating_case '{sid}'")
             if cs["cases"][cid].get("lifecycle_state") == "retired":
                 raise SotError(f"[INV-25.case_retired] cannot update overrides on retired operating_case '{cid}'")
+            if "extends" in p and p.get("extends") is not None:
+                ext_id = resolve_case_id(sim_st, p["extends"])
+                if ext_id is None:
+                    raise SotError(f"[INV-25.unknown_case] operating_case '{cid}' extends unknown case '{p['extends']}'")
+                if cs["cases"][ext_id].get("lifecycle_state") == "retired":
+                    raise SotError(f"[INV-25.case_retired] operating_case '{cid}' cannot extend retired case '{ext_id}'")
+                old_ext = cs["cases"][cid].get("extends")
+                cs["cases"][cid]["extends"] = ext_id
+                try:
+                    resolve_case_chain(sim_st, cid)
+                finally:
+                    cs["cases"][cid]["extends"] = old_ext
             _validate_overrides(sim_st, p.get("overrides"))
 
         elif t == "case.activated":
@@ -476,6 +527,9 @@ def apply_cases_event(st, ev):
     if t == "case.override_updated":
         cid = resolve_case_id(st, sid)
         if cid and cid in cs["cases"]:
+            if "extends" in p:
+                cs["cases"][cid]["extends"] = resolve_case_id(st, p["extends"]) if p.get("extends") else None
+                resolve_case_chain(st, cid)
             ov = cs["cases"][cid].setdefault("overrides", {})
             for eid, patch in (p.get("overrides") or {}).items():
                 if not isinstance(patch, dict):
@@ -514,7 +568,7 @@ def apply_cases_event(st, ev):
 
     if t == "case_set.defined":
         mode = p.get("mode") or "dynamic"
-        cids = [resolve_case_id(st, c) or c for c in (p.get("case_ids") or [])]
+        cids = [resolve_case_id(st, c) or c for c in (p.get("case_ids") or p.get("cases") or [])]
         cs["case_sets"][sid] = {
             "id": sid,
             "mode": mode,
