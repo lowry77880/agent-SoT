@@ -442,3 +442,13 @@ def evaluate_rule_envelope(st, binding, field_name, rule, participating, case_re
             return None, None
     _RULE_ENV_CACHE[ckey] = (val, gov)
     return val, gov
+
+
+def resolve_multicase_selector_read(st, selector, input_set=None):
+    """Single canonical read-side resolver for calc:<id>@case:... / @envelope:... targets."""
+    snap = {"input_set": input_set or st.get("default_input_set")}
+    hit = select_multicase_calc_input(st, snap, selector)
+    if not hit:
+        raise SotError(f"[INV-25.unknown_case] selector '{selector}' did not match a multi-case binding")
+    key, payload = hit
+    return {"selector": selector, "key": key, "value": payload}

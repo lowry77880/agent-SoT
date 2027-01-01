@@ -251,11 +251,23 @@ class TestV34FixRound(unittest.TestCase):
                                 "--operating-case", "case.upset", "--role", "approver", "--actor", "ivo", "--rationale", "normal accept ooe")
             assert_rejected_result(self, p_acc_ooe, "INV-24.outside_validity_envelope")
 
-            # Fix 10a: MCP read resolves calc:calc.loop_heat@envelope:heat_duty & @case:case.day:heat_duty; governed-reads resolve accepts binding ID
+            # Fix 3b: Acceptance of out-of-envelope case.upset WITH --as-working-basis IS allowed
+            r_acc_wb = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-ivo",
+                               "governed-reads", "accept", "calc.loop_heat", "--field", "result",
+                               "--operating-case", "case.upset", "--as-working-basis",
+                               "--role", "approver", "--actor", "ivo", "--rationale", "working basis ooe")
+            self.assertEqual(r_acc_wb.returncode, 0, r_acc_wb.stdout + r_acc_wb.stderr)
+
+            # Fix 10a: MCP read resolves calc:calc.loop_heat@envelope:heat_duty & @case:case.day:heat_duty; governed-reads resolve accepts binding ID & @envelope/@case
             m_rd = run_mcp(proj, pf, "tok-lark", "read", {"target": "calc:calc.loop_heat@case:case.day:heat_duty", "role": "contributor"})
             self.assertNotIn("error", m_rd)
+            self.assertFalse(m_rd.get("result", {}).get("isError"), f"MCP read @case failed: {m_rd}")
+            m_rd_env = run_mcp(proj, pf, "tok-lark", "read", {"target": "calc:calc.loop_heat@envelope:heat_duty", "role": "contributor"})
+            self.assertFalse(m_rd_env.get("result", {}).get("isError"), f"MCP read @envelope failed: {m_rd_env}")
             r_gr = run_sot("--root", str(proj), "governed-reads", "resolve", "calc.loop_heat")
             self.assertEqual(r_gr.returncode, 0, r_gr.stdout + r_gr.stderr)
+            r_gr_env = run_sot("--root", str(proj), "governed-reads", "resolve", "calc:calc.loop_heat@envelope:heat_duty")
+            self.assertEqual(r_gr_env.returncode, 0, r_gr_env.stdout + r_gr_env.stderr)
 
             # Fix 12b: Unqualified multi-case selector in bind-calc rejected with INV-25.ambiguous_selector
             p_amb = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-lark",

@@ -99,7 +99,8 @@
                   "confidence": "secondary_source"
                 }
               ]
-            }
+            },
+            "event_id": "evt-0003"
           },
           {
             "layer": "state_local",
@@ -148,7 +149,8 @@
                 }
               ],
               "open": "No Washington County or Brenham amendment to wall R-value or vapor retarder rules was identified; not verified."
-            }
+            },
+            "event_id": "evt-0003"
           },
           {
             "layer": "owner",
@@ -196,7 +198,8 @@
                   "note": "Numeric targets are placeholders pending owner confirmation."
                 }
               ]
-            }
+            },
+            "event_id": "evt-0003"
           },
           {
             "layer": "builder",
@@ -234,7 +237,8 @@
                   "ref": "builder practice proposal (case study placeholder)"
                 }
               ]
-            }
+            },
+            "event_id": "evt-0003"
           }
         ]
       },
