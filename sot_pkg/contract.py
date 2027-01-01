@@ -2,12 +2,11 @@
 
 Split out of sot_pkg/schema_check.py in Cycle 36; re-exported by sot_pkg.schema_check and sot.py.
 """
-import os
+import os; from .mcp_parity import building_tools as _building_tools
 
 from . import core
 from .core import EVENT_TYPES, STATUSES, SotError, manifest, read_json, store_code_layers, store_layers, store_roles
-from .plugins import available_entity_kinds, available_renderers, get_calcs_dir, plugin_info
-from .provenance import CANONICAL_FIELD_PROVENANCE_SCHEMA
+from .plugins import available_entity_kinds, available_renderers, get_calcs_dir, plugin_info; from .provenance import CANONICAL_FIELD_PROVENANCE_SCHEMA
 from .schema_check import _resolve_ref, _schema_dir
 
 __all__ = [
@@ -50,6 +49,7 @@ def build_event_payload_schemas():
     return out
 
 
+@_building_tools
 def build_mcp_tools():
     """Return MCP-compatible tool descriptors for all agent contract operations."""
     role_prop = {"type": "string", "minLength": 1, "description": "Acting role (validated against the store role registry and policy in the gate)."}

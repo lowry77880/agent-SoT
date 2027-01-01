@@ -543,7 +543,7 @@ def main(argv=None):
 
     from .cli_claims import attach_claims_args, register_claims_subcommands; from .cli_artifacts import attach_alpha4_args, register_artifact_subcommands; from .gov_cli import register_gov_cli, run_with_principal; from .cli_cr_reads import attach_cr_read_args, register_cr_read_subcommands; from .source_index import register_source_subcommand; from .cli_refs import register_ref_subcommands
     attach_temporal_and_stage_args(read_p=r, view_ps=_view_ps, val_p=vl, prop_p=p); register_lifecycle_subparsers(sp); attach_claims_args(read_p=r, query_p=q, delta_p=dl, cmp_p=cm, mcp_p=mcpp); register_claims_subcommands(sp); attach_alpha4_args(prop_p=p, val_p=vl); register_artifact_subcommands(sp); register_gov_cli(sp, ap); register_source_subcommand(sp); register_ref_subcommands(sp); from .cli_review import register_review_subparsers; register_review_subparsers(sp); register_cr_read_subcommands(sp); attach_cr_read_args(sp, read_p=r, query_p=q)
-    a = ap.parse_args(argv)
+    from .mcp_parity import parse_cli; a = parse_cli(ap, argv)
     from .batch_propose import validate_cli_args as _validate_batch_args; _validate_batch_args(a, ap)
     if getattr(a, "global_as_of", None): os.environ["SOT_AS_OF"] = a.global_as_of
     if a.root:

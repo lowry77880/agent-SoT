@@ -562,7 +562,7 @@ def maybe_dispatch_v3(argv):
         fn = cmd_baseline_sign
 
     try:
-        args = ap.parse_args(rest[2:])
+        from .mcp_parity import parse_cli; args = parse_cli(ap, rest[2:])
         if root_dir:
             set_root(root_dir)
         if ptoken:

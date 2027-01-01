@@ -51,12 +51,18 @@ def bind_cli_principal_from_args(a):
         return None
     if not pfile:
         raise SotError("[FR-22.principals_file_required] --principal-token requires --principals-file or SOT_PRINCIPALS_FILE")
-    info = resolve_token_principal(
-        pfile,
-        tok,
-        claimed_actor=getattr(a, "actor", None),
-        claimed_role=getattr(a, "role", None),
-    )
+    try:
+        info = resolve_token_principal(
+            pfile,
+            tok,
+            claimed_actor=getattr(a, "actor", None),
+            claimed_role=getattr(a, "role", None),
+        )
+    except SotError as exc:
+        if str(exc).startswith("[FR-22.identity_binding]"):
+            from .identity_errors import raise_cli_agent_error
+            raise_cli_agent_error(a, pfile, tok)
+        raise
     set_principal_context(
         principal_type=info.get("principal_type", "agent"),
         assurance="token_bound",

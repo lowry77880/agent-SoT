@@ -238,12 +238,6 @@ def _validate_envelope_acceptance(st, ev):
     cur_mhash = env.get("membership_hash") or effective_binding_membership_hash(st, b)
     rec_mhash = b.get("last_run_membership_hash")
     mhash_mismatch = bool(env.get("membership_stale") or mst.get("membership_stale") or (rec_mhash and cur_mhash and rec_mhash != cur_mhash))
-    if not mhash_mismatch and cur_mhash:
-        for _cid in env.get("participating_cases") or []:
-            _cmh = ((b.get("case_results") or {}).get(_cid) or {}).get("membership_hash")
-            if _cmh and _cmh != cur_mhash:
-                mhash_mismatch = True
-                break
     if (mhash_mismatch or not env.get("complete") or env.get("status") != "complete"
             or env.get("stale_cases") or env.get("missing_cases")
             or mst.get("stale_cases") or mst.get("missing_cases")):
@@ -661,7 +655,7 @@ def apply_cases_event(st, ev):
         if isinstance(b, dict):
             runs = p.get("runs") if isinstance(p.get("runs"), list) else [p]
             cr = b.setdefault("case_results", {})
-            run_mhash = p.get("membership_hash")
+            run_mhash = p.get("membership_hash") or next((r.get("membership_hash") for r in runs if r.get("membership_hash")), None)
             if not run_mhash and b.get("case_set") and b["case_set"] in cs["case_sets"]:
                 from .cases import effective_binding_membership_hash
                 run_mhash = effective_binding_membership_hash(st, b)
@@ -681,7 +675,6 @@ def apply_cases_event(st, ev):
                     "calculator_version_hash": r.get("calculator_version_hash") or b.get("code_sha256"),
                     "validity_envelope_check": copy.deepcopy(venv) if venv is not None else {"in_envelope": True, "violations": []},
                     "provisional": bool(r.get("provisional") or (isinstance(venv, dict) and not venv.get("in_envelope", True)) or (r.get("read_mode") == "head")),
-                    "membership_hash": r.get("membership_hash") or run_mhash,
                     "event_id": ev.get("event_id"),
                     "actor": ev.get("actor"),
                     "role": ev.get("role"),

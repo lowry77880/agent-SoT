@@ -329,9 +329,7 @@ def compute_binding_envelope(st, binding, case_freshness=None):
         if not isinstance(crun, dict) or crun.get("result") is None:
             missing_cases.append(cid)
             continue
-        crun_mhash = crun.get("membership_hash")
-        crun_mhash_stale = bool(crun_mhash and crun_mhash != eff_mhash) or membership_stale
-        if (case_freshness and case_freshness.get(cid) in ("stale", "suspect")) or crun_mhash_stale:
+        if case_freshness and case_freshness.get(cid) in ("stale", "suspect"):
             stale_cases.append(cid)
         venv = crun.get("validity_envelope_check")
         in_env = True if not isinstance(venv, dict) else bool(venv.get("in_envelope", True))

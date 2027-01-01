@@ -4,6 +4,7 @@ import json
 
 from .cases import (
     compute_binding_envelope,
+    effective_binding_membership_hash,
     ensure_cases_state,
     is_cases_active,
     resolve_case_id,
@@ -256,8 +257,9 @@ def cmd_cases_run(a):
         raise SotError(f"[INV-25.unknown_case] '{a.binding_id}' is not a multi-case calc binding")
     only = [a.case_id] if getattr(a, "case_id", None) else None
     runs, skipped = execute_multicase_binding(st, b, only_cases=only)
-    if not runs:
-        mst = multicase_binding_state(st, b)
+    mst = multicase_binding_state(st, b)
+    refresh_envelope = bool((mst.get("envelope") or {}).get("membership_stale") or mst.get("membership_stale"))
+    if not runs and not refresh_envelope:
         print(json.dumps({"ok": True, "binding": a.binding_id, "executed": [], "skipped_fresh": skipped, "envelope": mst["envelope"]}, indent=2, ensure_ascii=False))
         return 0
     from .gov_principals import get_principal_context
@@ -271,7 +273,7 @@ def cmd_cases_run(a):
         "actor": actor,
         "role": role,
         "rationale": getattr(a, "rationale", None) or f"Execute multi-case calc '{a.binding_id}' ({len(runs)} case(s))",
-        "payload": {"runs": runs},
+        "payload": {"runs": runs, "membership_hash": effective_binding_membership_hash(st, b)},
         "evidence": parse_evidence_items(getattr(a, "evidence", None)),
         "parents": [],
         "status": "Preliminary",

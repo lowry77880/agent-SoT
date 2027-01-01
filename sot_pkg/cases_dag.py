@@ -201,11 +201,13 @@ def multicase_binding_state(st, b, _seen=None):
             case_freshness[cid] = "missing"
             case_details[cid] = {"freshness": "missing", "current_input_hash": cur_h}
             continue
-        crun_mhash = crun.get("membership_hash")
-        crun_mhash_stale = bool(crun_mhash and crun_mhash != cur_mhash) or membership_stale
+        pinned_calc = b.get("code_sha256") or (b.get("engine") or {}).get("code_sha256")
+        recorded_calc = crun.get("calculator_version_hash")
         if withdrawn:
             fstate = "suspect"
-        elif crun.get("case_input_hash") != cur_h or crun_mhash_stale:
+        elif (crun.get("case_input_hash") != cur_h
+              or (pinned_calc and recorded_calc and recorded_calc != pinned_calc)
+              or (crun.get("read_mode") or "governing") != (b.get("read_mode") or "governing")):
             fstate = "stale"
         else:
             fstate = "fresh"
@@ -214,8 +216,6 @@ def multicase_binding_state(st, b, _seen=None):
             "freshness": fstate,
             "recorded_input_hash": crun.get("case_input_hash"),
             "current_input_hash": cur_h,
-            "recorded_membership_hash": crun_mhash,
-            "current_membership_hash": cur_mhash,
             "validity_envelope_check": crun.get("validity_envelope_check"),
             "provisional": bool(crun.get("provisional")),
             "read_mode": crun.get("read_mode"),
@@ -284,9 +284,7 @@ def execute_multicase_binding(st, b, only_cases=None, fallback_calcs=None):
 
     Returns list of run dicts suitable for a single atomic calc.case_run_recorded event payload.
     """
-    from .cases import effective_binding_membership_hash
     mst = multicase_binding_state(st, b)
-    mem_info = resolve_case_set_members(st, b["case_set"])
     base_eff_st, base_snap = _resolve_base_snap_for_binding(st, b)
     ename = (b.get("engine") or {}).get("name") or ""
     script = _resolve_calculator_script(st, ename, calculator_id=b.get("calculator_id"), calculator_version=b.get("calculator_version"))
@@ -344,8 +342,6 @@ def execute_multicase_binding(st, b, only_cases=None, fallback_calcs=None):
             "validity_envelope_check": venv,
             "provisional": bool((not venv.get("in_envelope", True)) or rm == "head"),
             "run_state": "fresh",
-            "membership_hash": effective_binding_membership_hash(st, b),
-            "case_set_members": list(mem_info["members"]),
         })
     return runs_out, skipped_fresh
 

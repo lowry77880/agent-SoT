@@ -133,42 +133,52 @@ def enforce_principal_identity(ev, base_st, *, is_import=False):
         bound_role = ctx["role"]
         bound_ptype = ctx.get("principal_type", "agent")
         bound_party = ctx.get("party")
+        def _deny_identity_base(rule, ev, msg, actor_mismatch=False):
+            from .identity_errors import specific_agent_error
+            specific = specific_agent_error(base_st, ev, bound_actor, bound_ptype, actor_mismatch=actor_mismatch)
+            if specific:
+                _deny(specific[0], ev, specific[1])
+            _deny(rule, ev, msg)
+
+        _deny_identity = _deny_identity_base
+        _deny_actor_identity = lambda rule, ev, msg: _deny_identity_base(rule, ev, msg, actor_mismatch=True)
+
 
         if ev_out.get("actor") is not None and str(ev_out["actor"]) != bound_actor:
-            _deny(
+            _deny_actor_identity(
                 "FR-22.identity_binding", ev_out,
                 f"[FR-22.identity_binding] event actor '{ev_out['actor']}' does not match "
                 f"token-bound principal '{bound_actor}' (fail-closed)",
             )
         bound_roles = tuple(ctx.get("roles") or (bound_role,))
         if ev_out.get("role") is not None and str(ev_out["role"]) not in bound_roles:
-            _deny(
+            _deny_identity(
                 "FR-22.identity_binding", ev_out,
                 f"[FR-22.identity_binding] event role '{ev_out['role']}' does not match "
                 f"token-bound principal role(s) {list(bound_roles)} (fail-closed)",
             )
         if ev_out.get("principal_type") is not None and str(ev_out["principal_type"]) != bound_ptype:
-            _deny(
+            _deny_identity(
                 "FR-22.identity_binding", ev_out,
                 f"[FR-22.identity_binding] event principal_type '{ev_out['principal_type']}' does not match "
                 f"token-bound principal_type '{bound_ptype}' (fail-closed)",
             )
         if ev_out.get("actor_assurance") is not None and str(ev_out["actor_assurance"]) != "token_bound":
-            _deny(
+            _deny_identity(
                 "FR-22.identity_binding", ev_out,
                 f"[FR-22.identity_binding] event actor_assurance '{ev_out['actor_assurance']}' does not match 'token_bound'",
             )
         ev_party = ev_out.get("party") or payload.get("party")
         if bound_party:
             if ev_party is not None and str(ev_party) != bound_party:
-                _deny(
+                _deny_identity(
                     "FR-22.identity_binding", ev_out,
                     f"[FR-22.identity_binding] event party '{ev_party}' does not match "
                     f"token-bound principal party '{bound_party}' (fail-closed)",
                 )
             ev_out["party"] = bound_party
         elif ev_party and bound_ptype == "agent":
-            _deny(
+            _deny_identity(
                 "FR-22.identity_binding", ev_out,
                 f"[FR-22.identity_binding] agent principal '{bound_actor}' without bound party cannot forge party '{ev_party}'",
             )

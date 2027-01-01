@@ -4,10 +4,8 @@ Exposes the exact tool contract returned by `sot.py schema --json` over stdio MC
 Usage:
     python3 sot.py [--root <dir>] mcp
 """
-import contextlib
-import io
-import json
-import os
+import contextlib; import io; from .mcp_parity import translating as _translating
+import json; import os
 import sys
 import threading
 import urllib.parse
@@ -37,6 +35,7 @@ def _add_rep(argv, flag, vals):
     for v in vals:
         argv.extend([flag, str(v)])
 
+@_translating
 def _tool_args_to_argv(name, args):
     """Translate an MCP tool call (name, arguments) into sot_pkg.cli.main argv."""
     from .pid_mcp import pid_tool_args_to_argv; from .phase3_mcp import phase3_tool_args_to_argv
