@@ -235,3 +235,137 @@ def attach_calc_binding_envelope(st, b_out):
         out["pending_rerun_proposals"] = b_out.get("rerun_proposals")
     out["root_causes"] = root_causes
     return out
+
+
+def resolve_calc_binding_read(st, binding_id, *, read_mode=None, compact=False):
+    """Resolve a calc binding read honoring baseline:<id>, governing, and head read modes."""
+    from .core import hydrate_binding
+    from .calcs_dag import binding_state
+    from .governed_reads import (
+        _get_baseline_state,
+        active_acceptances_for,
+        ensure_gr_state,
+        is_governed_reads_active,
+        parse_read_mode,
+    )
+
+    gr_active = is_governed_reads_active(st)
+    rm_raw = str(read_mode or "").strip()
+    if rm_raw.startswith("baseline:"):
+        bid = rm_raw[len("baseline:"):].strip()
+        bst, bmeta = _get_baseline_state(st, bid)
+        if binding_id not in (bst.get("bindings") or {}):
+            return absent_from_baseline_record(binding_id, bid, bmeta, compact=compact)
+        b = hydrate_binding(bst, binding_id)
+        out = attach_calc_binding_envelope(bst, dict(b, state=binding_state(bst, b)))
+        out["read_mode"] = f"baseline:{bid}"
+        out["baseline_id"] = bid
+        out["governing_source"] = {
+            "kind": "baseline",
+            "id": bid,
+            "event_id": (bmeta or {}).get("event_id"),
+            "seq": (bmeta or {}).get("event_seq"),
+            "state_hash": (bmeta or {}).get("state_hash"),
+        }
+        return out
+
+    if binding_id not in (st.get("bindings") or {}):
+        return None
+    b = hydrate_binding(st, binding_id)
+    out = attach_calc_binding_envelope(st, dict(b, state=binding_state(st, b)))
+    if not gr_active:
+        return out
+
+    mode = parse_read_mode(read_mode, st=st)
+    out["read_mode"] = mode
+    gr = ensure_gr_state(st)
+    accs = active_acceptances_for(gr, binding_id, "result")
+    runs = out.get("runs") or []
+    latest_run = runs[-1] if runs else {}
+    latest_ev_id = latest_run.get("event_id")
+
+    explicit_governing = str(read_mode or "").strip().lower() == "governing"
+    has_any_binding_acc = bool((gr.get("acceptances") or {}).get(binding_id))
+    if mode == "governing" and (explicit_governing or has_any_binding_acc):
+        if not accs:
+            orig_res = copy.deepcopy(out.get("result"))
+            out["result"] = None
+            statuses = list(out.get("inline_statuses") or [])
+            if "candidate-only" not in statuses:
+                if statuses:
+                    statuses.append("candidate-only")
+                else:
+                    statuses.insert(0, "candidate-only")
+            out["inline_status"] = statuses[0]
+            out["inline_statuses"] = statuses
+            causes = list(out.get("root_causes") or [])
+            causes.insert(0, {
+                "kind": "candidate_only",
+                "id": f"{binding_id}.result",
+                "field": "result",
+                "reason": "no accepted calculation result yet",
+            })
+            out["root_causes"] = causes
+            pending = []
+            if orig_res is not None:
+                pending.append({
+                    "event_id": latest_ev_id,
+                    "value": orig_res,
+                    "status": out.get("status"),
+                })
+            out["pending_proposals"] = {"result": pending} if pending else {}
+            out["pending_proposals_count"] = len(pending)
+            return out
+        gov = accs[-1]
+        out["governing_source"] = {
+            "kind": gov.get("kind") or "acceptance",
+            "id": gov.get("event_id"),
+            "event_id": gov.get("event_id"),
+            "seq": gov.get("seq"),
+            "actor": gov.get("actor"),
+        }
+        return out
+
+    if mode == "head":
+        acc_targets = {a.get("target_event_id") for a in accs if a.get("target_event_id")}
+        is_accepted = bool(accs) and (not latest_ev_id or latest_ev_id in acc_targets)
+        if not is_accepted:
+            out["provisional"] = True
+            statuses = list(out.get("inline_statuses") or [])
+            if "provisional" not in statuses:
+                statuses.insert(0, "provisional")
+            out["inline_status"] = statuses[0]
+            out["inline_statuses"] = statuses
+            causes = list(out.get("root_causes") or [])
+            causes.append({
+                "kind": "unaccepted_head",
+                "id": f"{binding_id}.result",
+                "field": "result",
+                "reason": "head calculation result has not been accepted as governing",
+            })
+            out["root_causes"] = causes
+        return out
+
+    return out
+
+
+def head_provisional_status(gr, entity_id, field, latest, *, stage=None, operating_case=None):
+    """Return (statuses, causes) marking an unaccepted head value provisional."""
+    from .governed_reads import active_acceptances_for
+    active_accs = active_acceptances_for(gr, entity_id, field, stage=stage, op_case=operating_case)
+    if active_accs:
+        if latest is None:
+            return [], []
+        acc_targets = {a.get("target_event_id") for a in active_accs if a.get("target_event_id")}
+        max_acc_seq = max((a.get("seq") or 0) for a in active_accs)
+        if latest.get("event_id") in acc_targets or (latest.get("seq") or 0) <= max_acc_seq:
+            return [], []
+    return (
+        ["provisional"],
+        [{
+            "kind": "unaccepted_head",
+            "id": f"{entity_id}.{field}",
+            "field": field,
+            "reason": "head value has not been accepted as governing",
+        }],
+    )

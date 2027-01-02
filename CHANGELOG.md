@@ -4,6 +4,13 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [3.3.5] - 2027-01-01
+
+### Fixed
+- **Frozen baseline reads on calculation bindings (E19.6):** `read <binding> --read-mode baseline:<id>` now replays the immutable baseline state via `resolve_calc_binding_read` instead of returning current head values (CLI and MCP).
+- **Governing reads on calculation bindings (E08.5):** `read <binding> --read-mode governing` on governed-reads stores now suppresses unaccepted calculation results (`result: null`, `inline_status: "candidate-only"`, unaccepted value moved to `pending_proposals`) until accepted.
+- **Head reads on unaccepted fields & bindings (E08.2):** `read <target> --read-mode head` now marks unaccepted head values `provisional` (`status: "provisional"`, `inline_statuses` includes `"provisional"`).
+
 ## [3.3.4] - 2027-01-01
 
 ### Security
