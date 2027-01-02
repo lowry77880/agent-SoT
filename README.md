@@ -73,6 +73,7 @@ The event-log write lock waits up to 30 seconds by default. Set `SOT_LOCK_TIMEOU
 
 ## Documentation
 
+- [Requirements Specification](docs/requirements-specification.md) — implementation-neutral requirements, traceability to tests and known gaps, and blind conformance scoring.
 - [v3 Architecture Specification](docs/v3/spec.md) — invariants, data model, role taxonomy, and governance boundaries.
 - [v3 Runbook](docs/v3/slice1-runbook.md) — verified CLI and MCP walkthroughs for Slices 1–2 and Phases 3–5.
 - [Evaluation Summary](docs/v3/evaluation-summary.md) — factual blind evaluation scores, defects found, hardening fixes, and remaining limits across v3.
