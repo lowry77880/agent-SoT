@@ -61,6 +61,17 @@ POST_HANDOVER_EXEMPT_EVENTS = frozenset({
 })
 
 
+def is_handover_baseline_signed(bl):
+    """Return True when a handover baseline has collected all required party signatures."""
+    if not isinstance(bl, dict):
+        return False
+    sigs = bl.get("signatures") if isinstance(bl.get("signatures"), dict) else {}
+    req = [str(x).strip() for x in (bl.get("required_parties") or []) if str(x).strip()]
+    if req:
+        return all(rp in sigs for rp in req)
+    return bool(sigs)
+
+
 def has_enforced_handover_freeze(st):
     """Return True if the store has an active enforce-mode handover/contract freeze baseline."""
     if not isinstance(st, dict):
@@ -74,12 +85,18 @@ def has_enforced_handover_freeze(st):
         fk = str(b.get("freeze_kind") or "").lower()
         _cc = b.get("change_control")
         cc = str(_cc.get("mode") if isinstance(_cc, dict) else (_cc or "")).lower()
+        cc_defaulted = bool(isinstance(_cc, dict) and _cc.get("defaulted"))
         if fk == "handover_freeze":
+            if cc == "off":
+                continue
             return True
         if fk == "contract_freeze" and bool(b.get("signatures")):
             return True
-        if fk == "handover" and cc == "enforce":
-            return True
+        if fk == "handover":
+            if cc == "off":
+                continue
+            if (cc == "enforce" and not cc_defaulted) or is_handover_baseline_signed(b):
+                return True
     return False
 
 

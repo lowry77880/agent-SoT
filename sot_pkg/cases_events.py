@@ -100,7 +100,7 @@ def _validate_overrides(st, overrides):
                     )
 
 
-def _validate_calc_selectors_for_multicase(st, b_inputs, b_case_set):
+def _validate_calc_selectors_for_multicase(st, b_inputs, b_case_set, rationale=None):
     bindings = st.get("bindings") or {}
     from .calcs_dag import normalize_input_selector
     for sel in b_inputs or []:
@@ -139,7 +139,9 @@ def _validate_calc_selectors_for_multicase(st, b_inputs, b_case_set):
                         f"[INV-25.unknown_case] selector '{s}' references operating_case '{cid}' which is not a member of "
                         f"target binding '{tb['id']}' case_set '{tb['case_set']}' (members={members})"
                     )
-            if b_case_set and isinstance(sel, dict) and not str(sel.get("rationale") or "").strip():
+            sel_rat = str((sel.get("rationale") if isinstance(sel, dict) else "") or "").strip()
+            bind_rat = str(rationale or "").strip()
+            if b_case_set and not (sel_rat or bind_rat):
                 raise SotError(
                     f"[INV-25.mixed_case_undeclared] multi-case binding pins explicit case '{cid}' in selector '{s}' "
                     "without a declared rationale"
@@ -480,7 +482,7 @@ def validate_cases_events(base_st, sealed_list):
                                 raise
                             except Exception:
                                 pass
-            _validate_calc_selectors_for_multicase(sim_st, p.get("inputs"), cset_id)
+            _validate_calc_selectors_for_multicase(sim_st, p.get("inputs"), cset_id, rationale=ev.get("rationale") or p.get("rationale"))
 
         elif t == "fact.accepted":
             _validate_envelope_acceptance(sim_st, ev)

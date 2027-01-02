@@ -189,4 +189,16 @@ def validate_v3_state(st, mdoc=None):
         )
     from .cases_envelope_rules import envelope_rule_warnings
     warnings.extend(envelope_rule_warnings(st))
+    for bid, bl in sorted((st.get("baselines") or {}).items()):
+        if not isinstance(bl, dict):
+            continue
+        fk = str(bl.get("freeze_kind") or "").lower()
+        _cc = bl.get("change_control")
+        _cc_mode = str(_cc.get("mode") if isinstance(_cc, dict) else (_cc or "")).lower()
+        if fk in ("handover", "handover_freeze") and _cc_mode == "off":
+            _rat = str((_cc.get("off_rationale") if isinstance(_cc, dict) else "") or "").strip()
+            warnings.append(
+                f"[INV-06.handover_change_control_off] handover baseline '{bid}' explicitly sets change_control='off'"
+                + (f" (rationale: {_rat})" if _rat else "")
+            )
     return errors, warnings

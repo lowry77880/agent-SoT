@@ -108,8 +108,40 @@ def _stage4_separation_of_duties(base_st, gov_eval_list):
 
     # Track review packages/assumptions and calculator authors across the batch.
     revs = copy.deepcopy(base_st.get("reviews") or {}) if isinstance(base_st, dict) else {}
+    rstate = copy.deepcopy(base_st.get("review_state") or {}) if isinstance(base_st, dict) else {}
     assumps = copy.deepcopy(base_st.get("review_assumptions") or {}) if isinstance(base_st, dict) else {}
     cq = copy.deepcopy((base_st.get("calc_qual") or {"calculators": {}})) if isinstance(base_st, dict) else {"calculators": {}}
+    from .review import get_deliverable_originators
+
+    def _review_originators(subject_id):
+        origs = set()
+        rec = revs.get(subject_id)
+        if isinstance(rec, dict) and rec.get("originator"):
+            origs.add(str(rec["originator"]).strip())
+        rs = rstate.get(subject_id)
+        if isinstance(rs, dict) and isinstance(rs.get("originators_since_approved"), (list, tuple, set)):
+            origs.update(str(x).strip() for x in rs["originators_since_approved"] if str(x).strip())
+        if isinstance(base_st, dict):
+            try:
+                origs.update(str(x).strip() for x in (get_deliverable_originators(base_st, subject_id) or []) if str(x).strip())
+            except Exception:
+                pass
+        return origs
+
+    def _review_checkers(subject_id):
+        chks = set()
+        rec = revs.get(subject_id)
+        if isinstance(rec, dict) and rec.get("checker"):
+            chks.add(str(rec["checker"]).strip())
+        rs = rstate.get(subject_id)
+        if isinstance(rs, dict):
+            chk_app = rs.get("checker_approval")
+            if isinstance(chk_app, dict) and chk_app.get("actor"):
+                chks.add(str(chk_app["actor"]).strip())
+            chk = rs.get("check")
+            if isinstance(chk, dict) and chk.get("result") == "pass" and chk.get("actor"):
+                chks.add(str(chk["actor"]).strip())
+        return chks
 
     for ev in gov_eval_list:
         t = ev.get("type")
@@ -125,41 +157,39 @@ def _stage4_separation_of_duties(base_st, gov_eval_list):
                     assumps[a["assumption_id"]] = {"originator": orig, "review_id": sid}
 
         elif t == "review.checked":
-            rec = revs.get(sid)
-            if isinstance(rec, dict):
-                orig = str(rec.get("originator") or "").strip()
-                if orig and actor == orig:
-                    raise SotError(
-                        f"[FR-29.self_check_denied] actor '{actor}' is the originator of review '{sid}' "
-                        "and cannot check their own work"
-                    )
-                rec["checker"] = actor
+            origs = _review_originators(sid)
+            if actor and actor in origs:
+                raise SotError(
+                    f"[FR-29.self_check_denied] actor '{actor}' is an originator of review '{sid}' "
+                    "and cannot check their own work"
+                )
+            revs.setdefault(sid, {"originator": next(iter(origs), None), "checker": None})["checker"] = actor
 
         elif t == "review.approved":
-            rec = revs.get(sid)
-            if isinstance(rec, dict):
-                orig = str(rec.get("originator") or "").strip()
-                chk = str(rec.get("checker") or "").strip()
-                if orig and actor == orig:
-                    raise SotError(
-                        f"[FR-29.originator_approval_denied] actor '{actor}' is the originator of review '{sid}' "
-                        "and cannot approve their own work"
-                    )
-                if chk and actor == chk:
-                    raise SotError(
-                        f"[FR-29.same_checker_and_approver] actor '{actor}' checked review '{sid}' "
-                        "and cannot also approve it (checker and approver must be distinct)"
-                    )
+            origs = _review_originators(sid)
+            chks = _review_checkers(sid)
+            stage = str(p.get("stage") or "approver").strip().lower()
+            if actor and actor in origs:
+                raise SotError(
+                    f"[FR-29.originator_approval_denied] actor '{actor}' is an originator of review '{sid}' "
+                    "and cannot approve their own work"
+                )
+            if stage != "checker" and actor and actor in chks:
+                raise SotError(
+                    f"[FR-29.same_checker_and_approver] actor '{actor}' checked review '{sid}' "
+                    "and cannot also approve it (checker and approver must be distinct)"
+                )
 
         elif t == "review.assumption_dispositioned":
+            origs = _review_originators(sid)
             arec = assumps.get(sid)
-            if isinstance(arec, dict):
-                orig = str(arec.get("originator") or "").strip()
-                if orig and actor == orig:
-                    raise SotError(
-                        f"[FR-29.originator_assumption_denied] actor '{actor}' is the originator of assumption '{sid}' "
-                        "and cannot disposition their own assumption"
-                    )
+            if isinstance(arec, dict) and arec.get("originator"):
+                origs.add(str(arec["originator"]).strip())
+            if actor and actor in origs:
+                raise SotError(
+                    f"[FR-29.originator_assumption_denied] actor '{actor}' is an originator of assumption '{sid}' "
+                    "and cannot disposition their own assumption"
+                )
 
         elif t == "calculator.registered":
             c = cq["calculators"].setdefault(sid, {"authors": [], "versions": {}})

@@ -430,7 +430,7 @@ def evaluate_rule_envelope(st, binding, field_name, rule, participating, case_re
                     break
             except Exception:
                 continue
-    if not isinstance(vrec, dict) or str(vrec.get("status") or "").lower() != "qualified":
+    if not isinstance(vrec, dict) or str(vrec.get("status") or "").lower() not in ("qualified", "deprecated"):
         return None, None
     script = _resolve_calculator_script(st, str(rule_calc_id), calculator_id=str(rule_calc_id), calculator_version=rule_ver or vrec.get("version"))
     if not script and resolved_lib_path:
@@ -447,13 +447,37 @@ def evaluate_rule_envelope(st, binding, field_name, rule, participating, case_re
         return None, None
     case_payload = {cid: (case_results.get(cid) or {}).get("result") for cid in participating}
     case_inputs = {cid: (case_results.get(cid) or {}).get("calc_inputs") or {} for cid in participating}
+    target_unit = rule.get("unit")
+    ut = build_unit_table(st) if isinstance(st, dict) else None
+    per_case_vals = {}
+    values_list = []
+    for cid in participating:
+        raw_res = case_payload.get(cid)
+        fv = _get_path(raw_res, field_name) if isinstance(raw_res, dict) else None
+        if fv is None:
+            continue
+        fv_norm = normalize_quantity_dict(fv)
+        if target_unit and is_quantity(fv_norm) and fv_norm.get("unit") != target_unit:
+            try:
+                fv_norm = convert_quantity(fv_norm, target_unit, unit_table=ut)
+            except Exception:
+                pass
+        per_case_vals[cid] = fv_norm
+        values_list.append(fv_norm)
     req_obj = {
         "binding_id": binding.get("id"),
         "field": field_name,
         "rule": rule,
+        "values": values_list,
+        "per_case_values": per_case_vals,
         "cases": case_payload,
         "case_results": case_payload,
-        "inputs": {"cases": case_payload, "case_inputs": case_inputs},
+        "inputs": {
+            "values": values_list,
+            "per_case_values": per_case_vals,
+            "cases": case_payload,
+            "case_inputs": case_inputs,
+        },
         "case_inputs": case_inputs,
         "participating_cases": list(participating),
     }
@@ -478,8 +502,11 @@ def evaluate_rule_envelope(st, binding, field_name, rule, participating, case_re
             val = raw_out["value"]
         elif "result" in raw_out and "unit" not in raw_out:
             val = raw_out["result"]
+        elif not is_quantity(normalize_quantity_dict(raw_out)):
+            data_keys = [k for k in raw_out if k not in ("governing_cases", "unit", "tie", "complete")]
+            if len(data_keys) == 1:
+                val = raw_out[data_keys[0]]
     val = normalize_quantity_dict(val)
-    target_unit = rule.get("unit")
     if isinstance(val, (int, float)) and not isinstance(val, bool) and target_unit:
         val = {"v": float(val), "unit": target_unit}
     if target_unit and is_quantity(val) and val.get("unit") != target_unit:

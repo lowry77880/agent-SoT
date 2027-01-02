@@ -118,15 +118,22 @@ def _is_as_operated_only_revision(ev, sim_ents):
 
 
 def active_frozen_baselines(st):
-    """Return list of frozen handover_freeze / contract_freeze baseline dicts."""
+    """Return list of active frozen handover / contract_freeze baseline dicts."""
+    from .post_handover import is_handover_baseline_signed
     out = []
     for bid, bl in sorted((st.get("baselines") or {}).items()):
         if not isinstance(bl, dict):
             continue
-        fk = bl.get("freeze_kind")
+        fk = str(bl.get("freeze_kind") or "").lower()
+        _cc = bl.get("change_control")
+        _cc_mode = str(_cc.get("mode") if isinstance(_cc, dict) else (_cc or "")).lower()
+        if _cc_mode == "off":
+            continue
         if bl.get("freeze_state") == "frozen" and (
             fk == "handover_freeze" or (fk == "contract_freeze" and bool(bl.get("signatures")))
         ):
+            out.append({"baseline_id": bid, **bl})
+        elif fk == "handover" and (_cc_mode == "enforce" or is_handover_baseline_signed(bl)):
             out.append({"baseline_id": bid, **bl})
     return out
 
@@ -193,6 +200,16 @@ def check_handover_and_co_events(base_st, sealed_list, mdoc=None):
 
         if t == "baseline.created":
             fk = str(p.get("freeze_kind") or "").strip().lower()
+            if fk in ("handover", "handover_freeze"):
+                _bcc = p.get("change_control")
+                _bcc_mode = str(_bcc.get("mode") if isinstance(_bcc, dict) else (_bcc or "")).strip().lower()
+                if _bcc_mode == "off":
+                    _off_rat = str((_bcc.get("off_rationale") if isinstance(_bcc, dict) else "") or ev.get("rationale") or "").strip()
+                    if not _off_rat:
+                        raise SotError(
+                            f"[INV-06.handover_change_control_off_requires_rationale] "
+                            f"handover baseline '{sid}' with change_control='off' requires a non-empty rationale"
+                        )
             if fk in FREEZE_LOCK_KINDS:
                 from .spatial_migrate import _parse_clash_finding_meta
                 of = [
