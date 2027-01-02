@@ -485,6 +485,14 @@ def validate_cases_events(base_st, sealed_list):
             _validate_calc_selectors_for_multicase(sim_st, p.get("inputs"), cset_id, rationale=ev.get("rationale") or p.get("rationale"))
 
         elif t == "fact.accepted":
+            _fa_bid = str(sid or "").strip()
+            _fa_fld = str(p.get("field") or "").strip()
+            if _fa_bid in (sim_st.get("bindings") or {}) and _fa_fld.startswith("case:"):
+                _cid_hint = _fa_fld.split(":", 1)[1].strip() or "<case_id>"
+                raise SotError(
+                    f"[INV-25.invalid_acceptance_field] field '{_fa_fld}' on calc binding '{_fa_bid}' is ineffective; "
+                    f"use --field result --operating-case {_cid_hint}"
+                )
             _validate_envelope_acceptance(sim_st, ev)
 
         apply_cases_event(sim_st, ev)

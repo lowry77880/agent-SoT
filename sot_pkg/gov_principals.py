@@ -267,7 +267,7 @@ def resolve_token_principal(principals_file, token, claimed_actor=None, claimed_
     principals = load_principals(principals_file)
     info = principals.get(token)
     if not info:
-        raise SotError("[FR-22.invalid_principal_token] token not found in principals file (fail-closed)")
+        raise SotError("[FR-22.invalid_principal_token] [FR-22.auth_required] token not found in principals file (fail-closed)")
     rev_rec = is_principal_revoked(token=token, actor=info.get("actor"), root=root)
     if info.get("revoked") is True or rev_rec is not None:
         reason = (rev_rec.get("reason") if isinstance(rev_rec, dict) else None) or "marked revoked in principals file"
@@ -283,8 +283,9 @@ def resolve_token_principal(principals_file, token, claimed_actor=None, claimed_
         raise SotError(msg)
     allowed_roles = tuple(info.get("roles") or (info["role"],))
     if claimed_role is not None and str(claimed_role) not in allowed_roles:
+        _sec = " [FR-22.human_principal_required]" if (info.get("principal_type") != "human" and str(claimed_role) in ("approver", "qualifier", "admin")) else " [FR-22.authority_role_denied]"
         raise SotError(
-            f"[FR-22.identity_binding] claimed role '{claimed_role}' does not match "
+            f"[FR-22.identity_binding]{_sec} claimed role '{claimed_role}' does not match "
             f"token-bound principal role(s) {list(allowed_roles)}"
         )
     if claimed_actor is not None and str(claimed_actor) != info["actor"]:

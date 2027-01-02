@@ -215,9 +215,11 @@ def cmd_propose(a):
         payload.setdefault("summary", a.rationale)
     elif a.type == "calc.retired":
         if a.subject not in st["bindings"]: raise SotError(f"cannot retire unknown binding {a.subject}")
-    elif a.type == "view.updated":
-        if a.subject not in st["views"]:
-            raise SotError(f"cannot update unknown view {a.subject}")
+    elif a.type in ("view.defined", "view.updated"):
+        if a.type == "view.updated" and a.subject not in st["views"]: raise SotError(f"cannot update unknown view {a.subject}")
+        if not a.input_set and isinstance(payload, dict) and payload.get("input_set"): a.input_set = str(payload["input_set"])
+        _rend = payload.get("renderer") if isinstance(payload, dict) else None
+        if _rend is not None and _rend not in available_renderers(): raise SotError(f"[GATE.invalid_renderer] unknown renderer {_rend!r} for {a.type}; valid renderers: {', '.join(sorted(available_renderers()))}")
     elif a.type == "input_set.defined":
         if a.subject in st["input_sets"]:
             raise SotError(f"input set {a.subject} already exists (input sets are immutable)")
@@ -267,13 +269,7 @@ def cmd_propose(a):
         )
         esv = {a.subject: a.expected_subject_version} if getattr(a, "expected_subject_version", None) is not None else None
         sealed_batch = append_events_batch([ev] + inh_evs, dry_run=a.dry_run, expected_head=getattr(a, "expected_head", None), expected_subject_versions=esv)
-        print(json.dumps({
-            "dry_run": a.dry_run,
-            "appended": not a.dry_run,
-            "event": sealed_batch[0],
-            "inherited_bindings": [s["subject"] for s in sealed_batch[1:]],
-            "inherited_map": id_map,
-        }, indent=2, ensure_ascii=False))
+        print(json.dumps({"dry_run": a.dry_run, "appended": not a.dry_run, "event": sealed_batch[0], "inherited_bindings": [s["subject"] for s in sealed_batch[1:]], "inherited_map": id_map}, indent=2, ensure_ascii=False))
         return 0
     req_warnings = []
     if a.type in ("entity.created", "entity.revised"):
@@ -294,6 +290,7 @@ def cmd_propose(a):
     esv = {a.subject: a.expected_subject_version} if getattr(a, "expected_subject_version", None) is not None else None
     sealed = append_event(ev, dry_run=a.dry_run, expected_head=getattr(a, "expected_head", None), expected_subject_versions=esv)
     out = {"dry_run": a.dry_run, "appended": not a.dry_run, "event": sealed}
+    if not evidence and a.type in ("entity.created", "entity.revised", "requirement.defined", "decision.recorded", "calc.bound", "fact.accepted", "case.defined", "case.activated", "baseline.created"): out["warnings"] = [f"[WARN.missing_evidence] {a.type} on '{a.subject}' has no --evidence (validate --strict will flag it)"]
     if req_warnings: out["requirement_warnings"] = req_warnings
     if prov_warnings: out["provenance_warnings"] = prov_warnings
     cr_ref_id = (not a.dry_run and a.type == "entity.revised" and isinstance(payload, dict) and payload.get("change_request_ref")) or None

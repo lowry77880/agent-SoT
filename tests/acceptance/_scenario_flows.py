@@ -1,4 +1,6 @@
-"""Parameterized end-to-end acceptance flow for burned multi-case scenarios (A-G).
+"""Note: Older burned scenarios (multicase through multicaseg) are condensed here; Run 8 (multicaseh) is encoded in full in test_multicaseh.py. See tests/acceptance/README.md.
+
+Parameterized end-to-end acceptance flow for burned multi-case scenarios (A-G).
 
 Each scenario file (test_multicase.py .. test_multicaseg.py) supplies its own
 domain stores, principals, calculators, entities, operating cases, expected

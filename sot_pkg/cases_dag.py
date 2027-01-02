@@ -321,7 +321,28 @@ def execute_multicase_binding(st, b, only_cases=None, fallback_calcs=None):
             skipped_fresh.append(cid)
             continue
         cur_h, picked, _ = compute_case_input_hash(st, b, cid, base_eff_st=base_eff_st, base_snap=base_snap)
-        proc_in = json.dumps({"binding_id": b["id"], "case_id": cid, "inputs": picked})
+        if b.get("inputs") and not picked:
+            raise SotError(
+                f"[INV-25.missing_declared_inputs] multi-case binding '{b['id']}' case '{cid}' "
+                f"resolved 0 declared inputs for selectors {[s.get('selector') for s in (b.get('inputs') or [])]}"
+            )
+        for _sel in (b.get("inputs") or []):
+            _sstr = _sel.get("selector") if isinstance(_sel, dict) else str(_sel)
+            if _sstr and _sstr.startswith("calc:") and _sstr.endswith("@cases"):
+                _bid_ref = _sstr[len("calc:"):].split("@", 1)[0]
+                _val = picked.get(_sstr) or picked.get(_bid_ref)
+                if isinstance(_val, dict) and (not _val or ("cases" in _val and not _val.get("cases"))):
+                    raise SotError(
+                        f"[INV-25.missing_declared_inputs] multi-case binding '{b['id']}' case '{cid}' "
+                        f"selector '{_sstr}' resolved 0 cases"
+                    )
+        proc_in = json.dumps({
+            "binding_id": b["id"],
+            "case_id": cid,
+            "inputs": picked,
+            "selected_inputs": picked,
+            "_deprecated_aliases": {"selected_inputs": "inputs"},
+        })
         p = subprocess.run([sys.executable, script], input=proc_in, text=True, capture_output=True)
         if p.returncode != 0:
             raise SotError(f"calc '{ename}' failed for case '{cid}': {p.stderr.strip() or p.stdout.strip()}")
@@ -519,14 +540,95 @@ def evaluate_rule_envelope(st, binding, field_name, rule, participating, case_re
     return val, gov
 
 
-def resolve_multicase_selector_read(st, selector, input_set=None):
-    """Single canonical read-side resolver for calc:<id>@case:... / @envelope:... targets."""
+def resolve_multicase_selector_read(st, selector, input_set=None, *, read_mode=None):
+    """Single canonical read-side resolver for calc:<id>@case:... / @envelope:... targets honoring baseline:/governing/head."""
+    from .governed_reads import (
+        _get_baseline_state,
+        active_acceptances_for,
+        ensure_gr_state,
+        is_governed_reads_active,
+        parse_read_mode,
+    )
+    from .cases import parse_calc_selector, resolve_case_id
+
+    rm_raw = str(read_mode or "").strip()
+    eff_st = st
+    bmeta = None
+    if rm_raw.startswith("baseline:"):
+        bid = rm_raw[len("baseline:"):].strip()
+        eff_st, bmeta = _get_baseline_state(st, bid)
+        snap = {"input_set": input_set or eff_st.get("default_input_set")}
+        hit = select_multicase_calc_input(eff_st, snap, selector)
+        if not hit:
+            from .governed_reads_envelope import absent_from_baseline_record
+            return absent_from_baseline_record(selector, bid, bmeta)
+        key, payload = hit
+        return {
+            "selector": selector,
+            "key": key,
+            "value": payload,
+            "read_mode": f"baseline:{bid}",
+            "baseline_id": bid,
+            "governing_source": {
+                "kind": "baseline",
+                "id": bid,
+                "event_id": (bmeta or {}).get("event_id"),
+                "seq": (bmeta or {}).get("event_seq"),
+                "state_hash": (bmeta or {}).get("state_hash"),
+            },
+        }
+
     snap = {"input_set": input_set or st.get("default_input_set")}
     hit = select_multicase_calc_input(st, snap, selector)
     if not hit:
         raise SotError(f"[INV-25.unknown_case] selector '{selector}' did not match a multi-case binding")
     key, payload = hit
-    return {"selector": selector, "key": key, "value": payload}
+    out = {"selector": selector, "key": key, "value": payload}
+    if not is_governed_reads_active(st):
+        return out
+
+    mode = parse_read_mode(read_mode, st=st)
+    out["read_mode"] = mode
+    parsed = parse_calc_selector(selector)
+    target_bid = parsed.get("target") if isinstance(parsed, dict) else None
+    sel_mode = parsed.get("mode") if isinstance(parsed, dict) else None
+    gr = ensure_gr_state(st)
+    is_accepted = False
+    if target_bid and sel_mode == "case":
+        cid = resolve_case_id(st, parsed.get("case_id")) or parsed.get("case_id")
+        is_accepted = bool(active_acceptances_for(gr, target_bid, "result", op_case=cid))
+    elif target_bid and sel_mode == "envelope":
+        is_accepted = bool(active_acceptances_for(gr, target_bid, "envelope", op_case="@envelope"))
+    else:
+        is_accepted = bool(active_acceptances_for(gr, target_bid, "envelope", op_case="@envelope")) if target_bid else True
+
+    if mode == "governing" and not is_accepted:
+        out["value"] = None
+        out["status"] = "candidate-only"
+        out["inline_status"] = "candidate-only"
+        out["inline_statuses"] = ["candidate-only"]
+        out["pending_proposals"] = [{"selector": selector, "value": payload}]
+        out["pending_proposals_count"] = 1
+        out["root_causes"] = [{
+            "kind": "candidate_only",
+            "id": selector,
+            "reason": f"no accepted governing value yet for '{selector}'",
+        }]
+        return out
+
+    if mode == "head" and not is_accepted:
+        out["provisional"] = True
+        out["status"] = "provisional"
+        out["inline_status"] = "provisional"
+        out["inline_statuses"] = ["provisional"]
+        out["root_causes"] = [{
+            "kind": "unaccepted_head",
+            "id": selector,
+            "reason": f"head value for '{selector}' has not been accepted as governing",
+        }]
+        return out
+
+    return out
 
 
 def binding_as_governed_entity(st, binding_id, operating_case=None):

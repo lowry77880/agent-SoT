@@ -253,8 +253,14 @@ def cmd_cases_envelope(a):
 def cmd_cases_run(a):
     st = cached_state()
     b = (st.get("bindings") or {}).get(a.binding_id)
-    if not isinstance(b, dict) or not is_multicase_binding(b):
-        raise SotError(f"[INV-25.unknown_case] '{a.binding_id}' is not a multi-case calc binding")
+    if not isinstance(b, dict):
+        raise SotError(f"[INV-25.unknown_case] '{a.binding_id}' is not a known calc binding")
+    if not is_multicase_binding(b):
+        iset = b.get("input_set") or "<input_set>"
+        raise SotError(
+            f"[INV-25.unknown_case] '{a.binding_id}' is a single-case calc binding (no case_set); "
+            f"run it with: sot.py recompute -s {iset} --binding {a.binding_id} --role contributor --rationale '...'"
+        )
     only = [a.case_id] if getattr(a, "case_id", None) else None
     runs, skipped = execute_multicase_binding(st, b, only_cases=only)
     mst = multicase_binding_state(st, b)
@@ -353,7 +359,7 @@ def _attach_case_args(group, sub, ap):
             ap.add_argument("case_id")
             ap.add_argument("--label")
             ap.add_argument("--category", default="normal")
-            ap.add_argument("--extends")
+            ap.add_argument("--extends", "--parent", dest="extends")
             ap.add_argument("--scope", default="*")
             ap.add_argument("--aliases")
             ap.add_argument("--tags")

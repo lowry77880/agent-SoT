@@ -783,3 +783,23 @@ python3 sot.py --root <store> bind-calc --id calc.old_multi -s baseline-v1 --too
 ```
 
 MCP `cases_migrate` accepts the same optional mapping as `envelope_rules` or `rules`. If migration creates a binding and no rules are given, it records an open issue `issue.envelope_rules.<binding-id>` and an `envelope_rule_gap` in the binding event. Rebinding with explicit `--envelope-rules` resolves that issue.
+
+## 15. Unified Calculator Input Contract, Review Decisions, and Read Modes (v3.4.1)
+
+### Unified Calculator Stdin Payload
+Both single-case (`recompute`) and multi-case (`cases run`) calculator invocations pass resolved selector inputs at top-level `"inputs"`. The legacy `"selected_inputs"` key is kept only as a deprecated alias pointing to the same object (`"_deprecated_aliases": {"selected_inputs": "inputs"}`).
+
+- **Declared-input guard:** If a binding declares `inputs` selectors and any declared input resolves empty (e.g. missing entity or `calc:<id>@cases` with 0 cases), execution is rejected with `INV-24.missing_declared_inputs` / `INV-25.missing_declared_inputs` rather than committing a zero/default result.
+- **Single-case downstream execution:** Use `sot.py recompute -s <input_set> --binding <id> --role contributor --rationale "..."` (not `cases run`, which is for multi-case bindings with a `case_set`).
+
+### Review Workflow & Assumption Disposition
+- `review.assumption_dispositioned` requires payload field `decision` with valid values `"accepted"` or `"returned"` (not `"accept"` or `disposition`), plus `assumption_key` (alias `assumption_id`) and non-empty `basis`.
+- Review transition sequence: `review.checked` (independent checker) -> `review.issued_for_review` -> `review.approved` (distinct approver) -> `review.issued`.
+
+### Read Modes & Per-Case Acceptance
+- `--read-mode baseline:<id>` replays the frozen baseline state for entities, calc bindings, and `calc:<id>@...` selectors.
+- `--read-mode governing` returns only accepted values (unaccepted fields, bindings, and case/envelope selectors return `null` with `candidate-only`).
+- `--read-mode head` returns head values and marks unaccepted values `provisional`.
+- Accept per-case results with `governed-reads accept <binding> --field result --operating-case <case_id>` (never `--field case:<case_id>`).
+- `case define` accepts `--parent` as an alias of `--extends`.
+- `view.defined` / `view.updated` validates `renderer` against the store's registered renderers (e.g. `agent_brief`, `assumptions`, `authority`, `baselines`, `changes`, `requirements`, `schedule`, `staleness`, `status_board`, `suspect`, `traceability`, `waivers`).

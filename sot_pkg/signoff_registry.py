@@ -396,6 +396,11 @@ def enforce_signoff_principal(st, ev, scope, ptype, assurance, gov_store, check_
     if ptype != "human" or assurance != "token_bound":
         for code, msg in check_human_fn(ev, sid, f"{eff_t} ({scope})", trigger=f"signoff_registry:{eff_t}"):
             emit_fn(code, msg)
+        if assurance != "token_bound":
+            emit_fn(
+                "FR-22.auth_required",
+                f"[FR-22.auth_required] '{eff_t}' requires an authenticated token-bound principal",
+            )
         dom_code = _HUMAN_DOMAIN_CODES.get(eff_t)
         if dom_code:
             emit_fn(dom_code, f"[{dom_code}] {eff_t} requires a token-bound human principal")

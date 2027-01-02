@@ -144,17 +144,23 @@ def enforce_principal_identity(ev, base_st, *, is_import=False):
         _deny_actor_identity = lambda rule, ev, msg: _deny_identity_base(rule, ev, msg, actor_mismatch=True)
 
 
+        from .signoff_registry import requires_human_principal
+        _needs_human = requires_human_principal(base_st, ev_out, gov_store=True)
+        _sec_tag = ""
+        if _needs_human and bound_ptype != "human":
+            _sec_tag = " [FR-22.human_principal_required]"
         if ev_out.get("actor") is not None and str(ev_out["actor"]) != bound_actor:
             _deny_actor_identity(
                 "FR-22.identity_binding", ev_out,
-                f"[FR-22.identity_binding] event actor '{ev_out['actor']}' does not match "
+                f"[FR-22.identity_binding]{_sec_tag} event actor '{ev_out['actor']}' does not match "
                 f"token-bound principal '{bound_actor}' (fail-closed)",
             )
         bound_roles = tuple(ctx.get("roles") or (bound_role,))
         if ev_out.get("role") is not None and str(ev_out["role"]) not in bound_roles:
+            _role_tag = _sec_tag or (" [FR-22.authority_role_denied]" if _needs_human else "")
             _deny_identity(
                 "FR-22.identity_binding", ev_out,
-                f"[FR-22.identity_binding] event role '{ev_out['role']}' does not match "
+                f"[FR-22.identity_binding]{_role_tag} event role '{ev_out['role']}' does not match "
                 f"token-bound principal role(s) {list(bound_roles)} (fail-closed)",
             )
         if ev_out.get("principal_type") is not None and str(ev_out["principal_type"]) != bound_ptype:

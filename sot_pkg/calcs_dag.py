@@ -529,7 +529,27 @@ def _execute_calc_script(st, snap, b, fallback_calcs=None):
         except Exception:
             mdoc = {}
     sel_inputs = checked_select_inputs(snap, b.get("inputs"), st=st, exclude_binding_id=b["id"])
-    snap_for_calc = dict(snap, calcs=calcs_ctx, selected_inputs=sel_inputs)
+    if b.get("inputs"):
+        if not sel_inputs:
+            return None, None, (
+                f"[INV-24.missing_declared_inputs] binding '{b['id']}' declared inputs "
+                f"{[s.get('selector') for s in (b.get('inputs') or [])]} but 0 inputs resolved"
+            )
+        for _sel in (b.get("inputs") or []):
+            _sstr = _sel.get("selector") if isinstance(_sel, dict) else str(_sel)
+            if _sstr and _sstr.startswith("calc:") and _sstr.endswith("@cases"):
+                _val = sel_inputs.get(_sstr) or sel_inputs.get(_sstr[len("calc:"):].split("@", 1)[0])
+                if isinstance(_val, dict) and (not _val or ("cases" in _val and not _val.get("cases"))):
+                    return None, None, (
+                        f"[INV-24.missing_declared_inputs] binding '{b['id']}' selector '{_sstr}' resolved 0 cases"
+                    )
+    snap_for_calc = dict(
+        snap,
+        calcs=calcs_ctx,
+        inputs=sel_inputs,
+        selected_inputs=sel_inputs,
+        _deprecated_aliases={"selected_inputs": "inputs"},
+    )
     if b.get("input_contracts"):
         try:
             snap_for_calc["typed_inputs"] = prepare_calc_inputs(

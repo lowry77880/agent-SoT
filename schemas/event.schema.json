@@ -2115,6 +2115,32 @@
           "type": "string"
         }
       }
+    },
+    "review_assumption_dispositioned_payload": {
+      "type": "object",
+      "required": [
+        "assumption_key",
+        "decision",
+        "basis"
+      ],
+      "properties": {
+        "assumption_key": {
+          "type": "string",
+          "description": "Key of the assumption being dispositioned (alias: assumption_id)"
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "accepted",
+            "returned"
+          ],
+          "description": "Valid disposition decisions: 'accepted' or 'returned'"
+        },
+        "basis": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     }
   },
   "allOf": [

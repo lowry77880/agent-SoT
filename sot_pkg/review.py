@@ -643,9 +643,14 @@ def check_review_events(base_st, sealed_list, mdoc=None):
                 )
             decision = p.get("decision")
             basis = p.get("basis")
-            akey = p.get("assumption_key")
+            akey = p.get("assumption_key") or p.get("assumption_id")
             if decision not in ASSUMPTION_DECISIONS:
-                _deny("FR-29.invalid_decision", ev, f"[FR-29.invalid_decision] decision must be 'accepted' or 'returned', got {decision!r}")
+                extra = " (use field 'decision', not 'disposition')" if ("disposition" in p and "decision" not in p) else ""
+                valid_s = ", ".join(repr(x) for x in sorted(ASSUMPTION_DECISIONS))
+                _deny(
+                    "FR-29.invalid_decision", ev,
+                    f"[FR-29.invalid_decision] invalid decision {decision!r}; valid values are {valid_s}{extra}",
+                )
             if not isinstance(basis, str) or not basis.strip():
                 _deny("FR-29.missing_basis", ev, "[FR-29.missing_basis] assumption disposition requires a non-empty basis")
             assumps = list_deliverable_assumptions(work_st, sid)
