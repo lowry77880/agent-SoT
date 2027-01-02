@@ -133,6 +133,7 @@
         "case.not_applicable_declared",
         "calc.case_run_recorded",
         "store.test_mode_declared",
+        "store.experimental_enabled",
         "view.exported_external"
       ]
     },

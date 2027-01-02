@@ -39,6 +39,8 @@ class TestV34Additions(unittest.TestCase):
         }), encoding="utf-8")
         p = self.cli("init", str(self.root), "--name", "add34", "--v3", "--role", "admin", "--actor", "alice.admin")
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.cli_json("store", "enable-experimental", "--feature", "multicase", "--rationale", "opt in", token_key="admin")
+        self.cli_json("cases", "migrate", "--apply", "--rationale", "enable cases", token_key="admin")
 
     def tearDown(self):
         self._tmp.cleanup()

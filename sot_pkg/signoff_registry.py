@@ -84,6 +84,10 @@ EVENT_FAMILY_OVERRIDES = {
         "class": "human_only", "gate": "admin", "init_exempt": True,
         "reason": "Irreversible test-mode declaration always requires a token-bound human admin.",
     },
+    "store.experimental_enabled": {
+        "class": "human_only", "gate": "admin",
+        "reason": "Enabling an experimental feature always requires a token-bound human admin.",
+    },
     "view.exported_external": {
         "class": "human_only", "gate": "any_authorized",
         "reason": "Releasing documents outside the store always requires a token-bound human even in test_mode.",
@@ -182,7 +186,7 @@ _ALL_REGISTERED_EVENTS = (
     "spatial.gravity_set", "spatial.migrated", "spatial.nozzle_placed",
     "spatial.route_confirmed", "spatial.route_defined", "spatial.zone_defined",
     "stage.transitioned", "status.changed",
-    "store.governance_enabled", "store.test_mode_declared",
+    "store.governance_enabled", "store.test_mode_declared", "store.experimental_enabled",
     "suspect.confirmed", "unit.defined",
     "view.defined", "view.exported_external", "view.issued", "view.updated",
     "vv.recorded",
@@ -210,6 +214,7 @@ SIGNOFF_EVENT_TYPES = frozenset(
 
 _HUMAN_DOMAIN_CODES = {
     "store.test_mode_declared": "INV-26.test_mode_requires_human_admin",
+    "store.experimental_enabled": "EXPERIMENTAL.requires_human_admin",
     "view.exported_external": "INV-26.external_export_requires_human",
     "case.activated": "INV-25.case_governance_requires_human",
     "case.retired": "INV-25.case_governance_requires_human",
@@ -220,6 +225,7 @@ _HUMAN_DOMAIN_CODES = {
 
 _ROLE_DOMAIN_CODES = {
     "store.test_mode_declared": "INV-26.test_mode_requires_human_admin",
+    "store.experimental_enabled": "EXPERIMENTAL.requires_human_admin",
     "case.activated": "INV-25.case_change_requires_authority",
     "case.retired": "INV-25.case_change_requires_authority",
     "case.reactivated": "INV-25.case_change_requires_authority",

@@ -77,6 +77,8 @@ def init_v3_store(tc, store_dir, pf, *, with_cases=True):
          "calc-qual", "migrate", "--apply", "--role", "admin", "--actor", "claire.admin", "--rationale", "enable cq")
     if with_cases:
         jrun(tc, "--root", str(store_dir), "--principals-file", pf, "--principal-token", "tok-admin",
+             "store", "enable-experimental", "--feature", "multicase", "--role", "admin", "--actor", "claire.admin", "--rationale", "opt in")
+        jrun(tc, "--root", str(store_dir), "--principals-file", pf, "--principal-token", "tok-admin",
              "cases", "migrate", "--apply", "--role", "admin", "--actor", "claire.admin", "--rationale", "enable cases")
 
 

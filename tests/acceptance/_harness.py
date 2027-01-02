@@ -220,6 +220,11 @@ class AcceptanceHarness:
             )
         if with_cases:
             self.cli_ok(
+                store, "store", "enable-experimental", "--feature", "multicase",
+                "--role", "admin", "--actor", admin_actor, "--rationale", "opt into experimental multi-case",
+                token=admin_token,
+            )
+            self.cli_ok(
                 store, "cases", "migrate", "--apply",
                 "--role", "admin", "--actor", admin_actor, "--rationale", "enable multi-case",
                 token=admin_token,

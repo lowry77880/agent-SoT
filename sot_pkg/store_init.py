@@ -314,16 +314,6 @@ def init_store(
                 "inferred_count": 0,
             },
         })
-        genesis_events.append({
-            "type": "cases.migrated",
-            "subject": proj_id,
-            "actor": act,
-            "role": role if role in ("admin", "approver", "system") else "system",
-            "rationale": f"Enable multi-case operating envelopes by default on new v3 store '{raw_name}'.",
-            "evidence": [{"kind": "note", "ref": "sot.py init --v3"}],
-            "status": "Preliminary",
-            "payload": {"mode": "init", "schema_version": CURRENT_V3_SCHEMA_VERSION, "inferred_approvals": 0},
-        })
     if test_mode:
         genesis_events.append({
             "type": "store.test_mode_declared",

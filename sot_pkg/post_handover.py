@@ -17,6 +17,7 @@ POST_HANDOVER_EXEMPT_EVENTS = frozenset({
     "view.updated",
     "view.issued",
     "store.test_mode_declared",
+    "store.experimental_enabled",
     "store.governance_enabled",
     "principal.revoked",
     # Reviews, approvals, verification, issues, findings, waivers, fact acceptances, calcs run

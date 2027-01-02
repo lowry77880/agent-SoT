@@ -110,6 +110,8 @@ class TestV34FixRound(unittest.TestCase):
             pf = make_principals(td)
             self.assertEqual(run_sot("init", str(lib), "--name", "calc-lib", "--v3").returncode, 0)
             self.assertEqual(run_sot("init", str(proj), "--name", "proj-mc", "--v3").returncode, 0)
+            self.assertEqual(run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-maren", "store", "enable-experimental", "--feature", "multicase", "--role", "admin", "--actor", "maren", "--rationale", "opt in").returncode, 0)
+            self.assertEqual(run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-maren", "cases", "migrate", "--apply", "--role", "admin", "--actor", "maren", "--rationale", "enable cases").returncode, 0)
 
             # Put calculator scripts ONLY in library store (NOT in project store! Tests Fix 11)
             lib_calcs = lib / "calcs"
@@ -299,6 +301,7 @@ class TestV34FixRound(unittest.TestCase):
             store = Path(td) / "legacy"
             pf = make_principals(td)
             self.assertEqual(run_sot("init", str(store), "--name", "leg-mc", "--v3").returncode, 0)
+            self.assertEqual(run_sot("--root", str(store), "--principals-file", pf, "--principal-token", "tok-maren", "store", "enable-experimental", "--feature", "multicase", "--role", "admin", "--actor", "maren", "--rationale", "opt in").returncode, 0)
             self.assertEqual(run_sot("--root", str(store), "--principals-file", pf, "--principal-token", "tok-lark",
                                      "propose", "--type", "entity.created", "--subject", "eq.hx",
                                      "--role", "contributor", "--actor", "lark", "--rationale", "hx",

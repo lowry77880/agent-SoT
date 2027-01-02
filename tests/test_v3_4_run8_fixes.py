@@ -78,6 +78,7 @@ class TestRun8ProductFixes(unittest.TestCase):
         for subcmd in [
             ("governed-reads", "migrate", "--apply", "--role", "admin", "--actor", "marta.kowalski", "--rationale", "enable gr"),
             ("calc-qual", "migrate", "--apply", "--role", "admin", "--actor", "marta.kowalski", "--rationale", "enable cq"),
+            ("store", "enable-experimental", "--feature", "multicase", "--role", "admin", "--actor", "marta.kowalski", "--rationale", "opt in"),
             ("cases", "migrate", "--apply", "--role", "admin", "--actor", "marta.kowalski", "--rationale", "migrate cases"),
         ]:
             self._ok(store, *subcmd, pfile=pfile, token="tok-admin")

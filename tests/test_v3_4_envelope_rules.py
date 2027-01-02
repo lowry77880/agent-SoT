@@ -224,6 +224,8 @@ class TestEnvelopeRuleMigration(_AdminBase):
         self.legacy = self.base / "legacy"
         p = self.cli("init", str(self.legacy), "--name", "legacy-rules", "--v3", "--role", "admin", "--actor", "alice.admin")
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.cli_json("store", "enable-experimental", "--feature", "multicase", "--rationale", "opt in", token_key="admin", root=self.legacy)
+        self.cli_json("cases", "migrate", "--apply", "--rationale", "enable cases", token_key="admin", root=self.legacy)
         calcs = self.legacy / "calcs"
         calcs.mkdir(exist_ok=True)
         (calcs / "flow_tool.py").write_text(

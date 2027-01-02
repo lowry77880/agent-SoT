@@ -545,6 +545,8 @@ class TestPartDModelBasedMulticase(unittest.TestCase):
         init_evs = [
             _mk_ev("governed_reads.migrated", subject="proj.mbt", actor="claire.admin", role="admin",
                    payload={"mode": "init"}),
+            _mk_ev("store.experimental_enabled", subject="proj.mbt", actor="claire.admin", role="admin",
+                   payload={"feature": "multicase", "enabled": True}),
             _mk_ev("cases.migrated", subject="proj.mbt", actor="claire.admin", role="admin",
                    payload={"mode": "init"}),
             _mk_ev("entity.created", subject="stream.feed", actor="claire.admin", role="admin",

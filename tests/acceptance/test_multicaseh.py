@@ -1075,6 +1075,10 @@ class TestAcceptanceMulticaseH(unittest.TestCase):
                 # E15 [CORE] — IW-LEGACY unruled migration
                 # ══════════════════════════════════════════════════════════════
                 h.cli_ok(
+                    iw_legacy, "store", "enable-experimental", "--feature", "multicase",
+                    "--role", "admin", "--actor", "marta.kowalski", "--rationale", "E15.5 opt into experimental multicase", token="tok-marta",
+                )
+                h.cli_ok(
                     iw_legacy, "cases", "migrate", "--apply", "--case-map", json.dumps({"stage-melt": "case.b2-melt", "stage-refine": "case.b2-refine", "stage-idle": "case.b2-idle"}), "--case-set", "cset.b2", "--binding-id", "calc.b2_baghouse",
                     "--role", "admin", "--actor", "marta.kowalski", "--rationale", "E15.5 migrate B-2", token="tok-marta",
                 )

@@ -155,6 +155,20 @@ CASES_MCP_TOOLS = [
         },
     },
     {
+        "name": "store_enable_experimental",
+        "description": "Enable an experimental feature on this store (human admin required).",
+        "inputSchema": {
+            "type": "object",
+            "required": ["feature"],
+            "properties": {
+                "feature": {"type": "string", "enum": ["multicase"]},
+                "role": _ROLE_PROP,
+                "actor": {"type": "string"},
+                "rationale": {"type": "string"},
+            },
+        },
+    },
+    {
         "name": "store_declare_test_mode",
         "description": "Irreversibly declare store-level test mode (requires token-bound human admin, INV-26).",
         "inputSchema": {"type": "object", "properties": {"role": _ROLE_PROP, "actor": {"type": "string"}, "rationale": {"type": "string"}}},
@@ -253,6 +267,8 @@ def build_cases_mcp_argv(name, a, role=None, actor=None):
         av = ["cases", "run", str(a["binding_id"])] + cf
         if a.get("case_id"): av += ["--case", str(a["case_id"])]
         return av
+    if name == "store_enable_experimental":
+        return ["store", "enable-experimental", "--feature", str(a["feature"])] + cf
     if name == "store_declare_test_mode":
         return ["store", "declare-test-mode"] + cf
     if name == "view_export_external":

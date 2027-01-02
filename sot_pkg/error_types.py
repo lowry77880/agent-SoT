@@ -9,7 +9,7 @@ import urllib.error
 import sys
 import time
 
-RULE_RE = re.compile(r"\b(?:INV-\d+|FR-\d+|GATE|RULE|Q[1-9])[.:][A-Za-z][A-Za-z0-9_-]*")
+RULE_RE = re.compile(r"\b(?:INV-\d+|FR-\d+|GATE|RULE|EXPERIMENTAL|Q[1-9])[.:][A-Za-z][A-Za-z0-9_-]*")
 
 INFRA_EXITS = {
     "io": 4,

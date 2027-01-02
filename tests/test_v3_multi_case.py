@@ -28,6 +28,8 @@ class _MCBase(unittest.TestCase):
         self._setup_principals()
         p = self.cli("init", str(self.root), "--name", "mc-test", "--v3", "--role", "admin", "--actor", "alice.admin")
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.cli_json("store", "enable-experimental", "--feature", "multicase", "--rationale", "opt in", token_key="admin")
+        self.cli_json("cases", "migrate", "--apply", "--rationale", "enable cases", token_key="admin")
         self.calcs_dir = self.root / "calcs"
         self.calcs_dir.mkdir(exist_ok=True)
         self._write_calculators()
@@ -374,6 +376,7 @@ class TestV3MultiCaseContract(_MCBase):
         legacy = self.base / "legacy"
         p = self.cli("init", str(legacy), "--name", "legacy-s", "--role", "admin", "--actor", "alice.admin")
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.cli_json("store", "enable-experimental", "--feature", "multicase", "--rationale", "opt in", token_key="admin", root=legacy)
         r_unmig = self.cli("case", "define", "case.x", "--category", "normal", "--role", "admin", "--rationale", "too early", root=legacy)
         assert_rejected_result(self, r_unmig, "INV-25.not_migrated")
         prev = self.cli_json("cases", "migrate", root=legacy)

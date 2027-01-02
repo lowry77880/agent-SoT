@@ -58,6 +58,8 @@ def setup_qualified_multicase_project(td, pf):
     md["store_id"] = "calc-lib"
     mp.write_text(json.dumps(md, indent=2), encoding="utf-8")
     assert run_sot("init", str(proj), "--name", "proj", "--v3").returncode == 0
+    assert run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-admin", "store", "enable-experimental", "--feature", "multicase", "--role", "admin", "--actor", "maren", "--rationale", "opt in").returncode == 0
+    assert run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-admin", "cases", "migrate", "--apply", "--role", "admin", "--actor", "maren", "--rationale", "enable cases").returncode == 0
     calcs_dir = lib / "calcs"
     calcs_dir.mkdir(exist_ok=True)
     script = calcs_dir / "loop_heat.py"
@@ -145,6 +147,8 @@ class TestV34Run2StructuralFixes(unittest.TestCase):
             store = Path(td) / "store"
             pf = write_principals(td)
             self.assertEqual(run_sot("init", str(store), "--name", "e015", "--v3").returncode, 0)
+            self.assertEqual(run_sot("--root", str(store), "--principals-file", pf, "--principal-token", "tok-admin", "store", "enable-experimental", "--feature", "multicase", "--role", "admin", "--actor", "maren", "--rationale", "opt in").returncode, 0)
+            self.assertEqual(run_sot("--root", str(store), "--principals-file", pf, "--principal-token", "tok-admin", "cases", "migrate", "--apply", "--role", "admin", "--actor", "maren", "--rationale", "enable cases").returncode, 0)
             self.assertEqual(run_sot("--root", str(store), "--principals-file", pf, "--principal-token", "tok-admin",
                                      "policy", "update", "--role", "admin", "--actor", "maren", "--rationale", "set cats",
                                      "--policy", json.dumps({"mode": "off", "operating_cases": {"allowed_categories": ["drying", "trial", "standby"]}})).returncode, 0)
@@ -168,6 +172,8 @@ class TestV34Run2StructuralFixes(unittest.TestCase):
             store = Path(td) / "store"
             pf = write_principals(td)
             self.assertEqual(run_sot("init", str(store), "--name", "e016", "--v3").returncode, 0)
+            self.assertEqual(run_sot("--root", str(store), "--principals-file", pf, "--principal-token", "tok-admin", "store", "enable-experimental", "--feature", "multicase", "--role", "admin", "--actor", "maren", "--rationale", "opt in").returncode, 0)
+            self.assertEqual(run_sot("--root", str(store), "--principals-file", pf, "--principal-token", "tok-admin", "cases", "migrate", "--apply", "--role", "admin", "--actor", "maren", "--rationale", "enable cases").returncode, 0)
             self.assertEqual(run_sot("--root", str(store), "--principals-file", pf, "--principal-token", "tok-approver",
                                      "case", "define", "case.spring", "--category", "drying", "--activate",
                                      "--role", "approver", "--actor", "ivo", "--rationale", "spring").returncode, 0)
@@ -359,6 +365,7 @@ class TestV34Run2StructuralFixes(unittest.TestCase):
             store = Path(td) / "old"
             pf = write_principals(td)
             self.assertEqual(run_sot("init", str(store), "--name", "old", "--v3").returncode, 0)
+            self.assertEqual(run_sot("--root", str(store), "--principals-file", pf, "--principal-token", "tok-admin", "store", "enable-experimental", "--feature", "multicase", "--role", "admin", "--actor", "maren", "--rationale", "opt in").returncode, 0)
             calcs = store / "calcs"
             calcs.mkdir(exist_ok=True)
             (calcs / "hx_tool.py").write_text(

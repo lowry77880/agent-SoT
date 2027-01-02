@@ -318,6 +318,7 @@ def resolve_calc_binding_read(st, binding_id, *, read_mode=None, compact=False):
         if b.get("case_set"):
             from .cases import compute_binding_envelope
             out["envelope"] = compute_binding_envelope(bst, b)
+            out["experimental"] = True
         out["read_mode"] = f"baseline:{bid}"
         out["baseline_id"] = bid
         out["governing_source"] = {
@@ -333,6 +334,8 @@ def resolve_calc_binding_read(st, binding_id, *, read_mode=None, compact=False):
         return None
     b = hydrate_binding(st, binding_id)
     out = attach_calc_binding_envelope(st, dict(b, state=binding_state(st, b)))
+    if b.get("case_set"):
+        out["experimental"] = True
     if not gr_active:
         return out
 
@@ -345,6 +348,7 @@ def resolve_calc_binding_read(st, binding_id, *, read_mode=None, compact=False):
         from .cases import compute_binding_envelope
         env = compute_binding_envelope(st, b)
         out["envelope"] = env
+        out["experimental"] = True
         env_accs = active_acceptances_for(gr, binding_id, "envelope", op_case="@envelope")
         if mode == "governing":
             if not env_accs:

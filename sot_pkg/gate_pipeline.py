@@ -99,6 +99,10 @@ def _stage3_event_family_authority(base_st, gov_eval_list):
         p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
         if t == "store.test_mode_declared" and p.get("enabled") is not False:
             sim_st["test_mode"] = True
+        elif t == "store.experimental_enabled" and p.get("enabled") is not False:
+            _ef = str(p.get("feature") or "").strip().lower()
+            if _ef:
+                sim_st.setdefault("experimental_features", {})[_ef] = True
         elif t == "store.governance_enabled" and p.get("governance_enabled") is True:
             sim_st["governance_enabled"] = True
 

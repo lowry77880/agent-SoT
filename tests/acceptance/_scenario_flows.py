@@ -487,6 +487,9 @@ def _execute(tc, h: AcceptanceHarness, spec: ScenarioSpec):
                  "--result", json.dumps({spec.subset_field: 10.0}),
                  "--role", "admin", "--actor", spec.admin_actor, "--rationale", f"legacy bind {iset}",
                  "--evidence", spec.evidence_ref, token="tok-admin", delta=1)
+    h.cli_ok(s_legacy, "store", "enable-experimental", "--feature", "multicase",
+             "--role", "admin", "--actor", spec.admin_actor, "--rationale", "opt into experimental multi-case",
+             token="tok-admin", delta=1)
     # Preview (read-only)
     prev = h.cli_ok(s_legacy, "cases", "migrate", "--case-map", json.dumps({"leg-a": "case.leg-a", "leg-b": "case.leg-b"}))
     tc.assertEqual(prev["inferred_approvals"], 0)

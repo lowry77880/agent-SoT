@@ -33,6 +33,7 @@ CASES_VERB_SUBS = (
     ("cases", "envelope"),
     ("cases", "run"),
     ("store", "declare-test-mode"),
+    ("store", "enable-experimental"),
     ("view", "export"),
 )
 
@@ -125,7 +126,7 @@ def cmd_case_list(a):
         if getattr(a, "state", None) and rec.get("lifecycle_state") != a.state:
             continue
         items.append(rec)
-    print(json.dumps({"ok": True, "migrated": is_cases_active(st), "cases": items}, indent=2, ensure_ascii=False))
+    print(json.dumps({"ok": True, "experimental": True, "migrated": is_cases_active(st), "cases": items}, indent=2, ensure_ascii=False))
     return 0
 
 
@@ -135,7 +136,7 @@ def cmd_case_show(a):
     cid = resolve_case_id(st, a.case_id)
     if cid is None:
         raise SotError(f"[INV-25.unknown_case] unknown operating_case '{a.case_id}'")
-    print(json.dumps({"ok": True, "case": cs["cases"][cid]}, indent=2, ensure_ascii=False))
+    print(json.dumps({"ok": True, "experimental": True, "case": cs["cases"][cid]}, indent=2, ensure_ascii=False))
     return 0
 
 
@@ -176,7 +177,7 @@ def cmd_case_set_list(a):
     for csid, rec in sorted(cs["case_sets"].items()):
         mem = resolve_case_set_members(st, csid)
         out.append({**rec, "resolved_members": mem["members"], "membership_hash": mem["membership_hash"]})
-    print(json.dumps({"ok": True, "case_sets": out}, indent=2, ensure_ascii=False))
+    print(json.dumps({"ok": True, "experimental": True, "case_sets": out}, indent=2, ensure_ascii=False))
     return 0
 
 
@@ -187,12 +188,14 @@ def cmd_case_set_show(a):
     if not isinstance(rec, dict):
         raise SotError(f"[INV-25.unknown_case] unknown case_set '{a.case_set_id}'")
     mem = resolve_case_set_members(st, a.case_set_id)
-    print(json.dumps({"ok": True, "case_set": {**rec, "resolved_members": mem["members"], "membership_hash": mem["membership_hash"]}}, indent=2, ensure_ascii=False))
+    print(json.dumps({"ok": True, "experimental": True, "case_set": {**rec, "resolved_members": mem["members"], "membership_hash": mem["membership_hash"]}}, indent=2, ensure_ascii=False))
     return 0
 
 
 def cmd_cases_migrate(a):
+    from .experimental import require_experimental_enabled
     st = cached_state()
+    require_experimental_enabled(st, "multicase")
     case_map = _jparse(getattr(a, "case_map", None), "--case-map") if getattr(a, "case_map", None) else None
     env_rules = _jparse(getattr(a, "envelope_rules", None), "--envelope-rules") if getattr(a, "envelope_rules", None) else None
     plan = plan_cases_migration(
@@ -246,12 +249,14 @@ def cmd_cases_envelope(a):
     if not isinstance(b, dict) or not is_multicase_binding(b):
         raise SotError(f"[INV-25.unknown_case] '{a.binding_id}' is not a multi-case calc binding")
     mst = multicase_binding_state(st, b)
-    print(json.dumps({"ok": True, "binding": a.binding_id, "freshness": mst["freshness"], "cases": mst["cases"], "envelope": mst["envelope"]}, indent=2, ensure_ascii=False))
+    print(json.dumps({"ok": True, "experimental": True, "binding": a.binding_id, "freshness": mst["freshness"], "cases": mst["cases"], "envelope": mst["envelope"]}, indent=2, ensure_ascii=False))
     return 0
 
 
 def cmd_cases_run(a):
+    from .experimental import require_experimental_enabled
     st = cached_state()
+    require_experimental_enabled(st, "multicase")
     b = (st.get("bindings") or {}).get(a.binding_id)
     if not isinstance(b, dict):
         raise SotError(f"[INV-25.unknown_case] '{a.binding_id}' is not a known calc binding")
@@ -305,6 +310,13 @@ def cmd_cases_run(a):
 def cmd_store_declare_test_mode(a):
     st = cached_state()
     return _case_commit("store.test_mode_declared", st.get("project") or "store", {"mode": "declared", "enabled": True}, a)
+
+
+def cmd_store_enable_experimental(a):
+    st = cached_state()
+    if not getattr(a, "evidence", None):
+        a.evidence = ["note:sot.py store enable-experimental"]
+    return _case_commit("store.experimental_enabled", st.get("project") or "store", {"feature": str(a.feature).strip().lower(), "enabled": True}, a)
 
 
 def cmd_view_export(a):
@@ -426,6 +438,10 @@ def _attach_case_args(group, sub, ap):
     if group == "store" and sub == "declare-test-mode":
         _add_common_write(ap)
         return cmd_store_declare_test_mode
+    if group == "store" and sub == "enable-experimental":
+        ap.add_argument("--feature", required=True)
+        _add_common_write(ap)
+        return cmd_store_enable_experimental
     if group == "view" and sub == "export":
         ap.add_argument("view_id")
         ap.add_argument("--external", action="store_true")

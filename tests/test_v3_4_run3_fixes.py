@@ -138,6 +138,8 @@ def setup_library_and_project(td, pf):
                        "--role", "qualifier", "--actor", "petra", "--rationale", "qual").returncode == 0
 
     assert run_sot("init", str(proj), "--name", "hd-plant", "--v3").returncode == 0
+    assert run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-admin", "store", "enable-experimental", "--feature", "multicase", "--role", "admin", "--actor", "maren", "--rationale", "opt in").returncode == 0
+    assert run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-admin", "cases", "migrate", "--apply", "--role", "admin", "--actor", "maren", "--rationale", "enable cases").returncode == 0
     for cid, cver in [
         ("calculator:ht_calc", "1.0.0"),
         ("calculator:pump_design", "3.0.0"),
@@ -285,6 +287,8 @@ class TestV34Run3StructuralFixes(unittest.TestCase):
             pf = write_principals(td)
             store = Path(td) / "store"
             self.assertEqual(run_sot("init", str(store), "--name", "ho", "--v3").returncode, 0)
+            self.assertEqual(run_sot("--root", str(store), "--principals-file", pf, "--principal-token", "tok-admin", "store", "enable-experimental", "--feature", "multicase", "--role", "admin", "--actor", "maren", "--rationale", "opt in").returncode, 0)
+            self.assertEqual(run_sot("--root", str(store), "--principals-file", pf, "--principal-token", "tok-admin", "cases", "migrate", "--apply", "--role", "admin", "--actor", "maren", "--rationale", "enable cases").returncode, 0)
             self.assertEqual(run_sot(
                 "--root", str(store), "--principals-file", pf, "--principal-token", "tok-agent-contrib",
                 "propose", "--type", "entity.created", "--subject", "eq.h1", "--kind", "equipment",
@@ -535,6 +539,7 @@ class TestV34Run3StructuralFixes(unittest.TestCase):
             pf = write_principals(td)
             store = Path(td) / "legacy"
             self.assertEqual(run_sot("init", str(store), "--name", "legacy").returncode, 0)
+            self.assertEqual(run_sot("--root", str(store), "--principals-file", pf, "--principal-token", "tok-admin", "store", "enable-experimental", "--feature", "multicase", "--role", "admin", "--actor", "maren", "--rationale", "opt in").returncode, 0)
             r_m = run_sot(
                 "--root", str(store), "--principals-file", pf, "--principal-token", "tok-admin",
                 "cases", "migrate", "--apply", "--role", "admin", "--actor", "maren", "--rationale", "migrate",
