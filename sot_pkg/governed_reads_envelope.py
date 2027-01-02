@@ -237,6 +237,41 @@ def attach_calc_binding_envelope(st, b_out):
     return out
 
 
+def _accepted_calc_result(binding_id, gov, runs):
+    """Resolve the accepted result snapshot for a calc binding from its governing acceptance."""
+    if gov.get("value") is not None:
+        return copy.deepcopy(gov["value"])
+    target_ev = gov.get("target_event_id")
+    gov_seq = gov.get("seq")
+    for r in reversed(runs or []):
+        if target_ev and r.get("event_id") == target_ev and r.get("result") is not None:
+            return copy.deepcopy(r["result"])
+    if gov_seq is not None:
+        from . import core
+        try:
+            evs = core.load_events()
+        except Exception:
+            evs = []
+        best = None
+        for ev in evs:
+            if ev.get("subject") != binding_id:
+                continue
+            ev_seq = ev.get("seq")
+            if ev_seq is not None and ev_seq > gov_seq:
+                break
+            if ev.get("type") in ("calc.bound", "calc.recomputed", "calc.run_recorded"):
+                res = (ev.get("payload") or {}).get("result")
+                if res is not None:
+                    best = res
+            if target_ev and ev.get("event_id") == target_ev:
+                res = (ev.get("payload") or {}).get("result")
+                if res is not None:
+                    return copy.deepcopy(res)
+        if best is not None:
+            return copy.deepcopy(best)
+    return None
+
+
 def resolve_calc_binding_read(st, binding_id, *, read_mode=None, compact=False):
     """Resolve a calc binding read honoring baseline:<id>, governing, and head read modes."""
     from .core import hydrate_binding
@@ -284,9 +319,8 @@ def resolve_calc_binding_read(st, binding_id, *, read_mode=None, compact=False):
     latest_run = runs[-1] if runs else {}
     latest_ev_id = latest_run.get("event_id")
 
-    explicit_governing = str(read_mode or "").strip().lower() == "governing"
-    has_any_binding_acc = bool((gr.get("acceptances") or {}).get(binding_id))
-    if mode == "governing" and (explicit_governing or has_any_binding_acc):
+    # Default read_mode on a governed-reads store is 'governing' and always enforces governing semantics.
+    if mode == "governing":
         if not accs:
             orig_res = copy.deepcopy(out.get("result"))
             out["result"] = None
@@ -299,7 +333,7 @@ def resolve_calc_binding_read(st, binding_id, *, read_mode=None, compact=False):
             out["inline_status"] = statuses[0]
             out["inline_statuses"] = statuses
             causes = list(out.get("root_causes") or [])
-            causes.insert(0, {
+            causes.append({
                 "kind": "candidate_only",
                 "id": f"{binding_id}.result",
                 "field": "result",
@@ -317,6 +351,14 @@ def resolve_calc_binding_read(st, binding_id, *, read_mode=None, compact=False):
             out["pending_proposals_count"] = len(pending)
             return out
         gov = accs[-1]
+        head_res = copy.deepcopy(out.get("result"))
+        acc_res = _accepted_calc_result(binding_id, gov, runs)
+        if acc_res is not None:
+            out["result"] = acc_res
+            if head_res is not None and head_res != acc_res:
+                pending = [{"event_id": latest_ev_id, "value": head_res, "status": out.get("status")}]
+                out["pending_proposals"] = {"result": pending}
+                out["pending_proposals_count"] = len(pending)
         out["governing_source"] = {
             "kind": gov.get("kind") or "acceptance",
             "id": gov.get("event_id"),

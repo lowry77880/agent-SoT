@@ -707,6 +707,9 @@ class TestCalcQualContract(unittest.TestCase):
                  "--code-sha256", SHA_V1, "--calc-inputs", json.dumps({"velocity": {"value": 2.5, "unit": "m/s"}}),
                  "--input", json.dumps({"id": "eq.line_101"}), "--result", json.dumps({"dp_bar": 0.18}),
                  "--role", "contributor", "--actor", "alex.author", "--rationale", "v1 run")
+            acc_v1 = jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                          "governed-reads", "accept", "calc.header_dp", "--field", "result",
+                          "--role", "approver", "--actor", "claire.approver", "--rationale", "accept v1")
 
             # Adopt v2.0.0 with rerun diff proposal -> binding is stale, governing result is STILL v1 (0.18), diff is computed read
             jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
@@ -732,6 +735,10 @@ class TestCalcQualContract(unittest.TestCase):
                  "propose", "--type", "approval.recorded", "--subject", "eq.line_101",
                  "--role", "approver", "--actor", "claire.approver", "--rationale", "accept v2 rerun",
                  "--evidence", "note:rerun-1", "--payload", json.dumps({"decision": "approved", "scope": "calc.header_dp", "binding_id": "calc.header_dp"}))
+            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
+                 "governed-reads", "accept", "calc.header_dp", "--field", "result",
+                 "--supersedes", acc_v1["events"][0]["event_id"],
+                 "--role", "approver", "--actor", "claire.approver", "--rationale", "accept v2")
             r_gov = jrun(self, "--root", str(proj), "read", "calc.header_dp")["result"]
             self.assertFalse(r_gov.get("stale_on_adoption"))
             self.assertEqual(r_gov["calculator_version"], "2.0.0")

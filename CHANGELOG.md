@@ -4,6 +4,12 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [3.3.6] - 2027-01-01
+
+### Fixed
+- **Default reads on calculation bindings:** On governed-reads stores, omitting `read_mode` now applies governing semantics. A never-accepted calculation result returns `result: null` with `candidate-only`, and its unaccepted value is listed in `pending_proposals` (CLI and MCP).
+- **Latest accepted calculation results:** Governing reads now return the latest accepted calculation result after a binding is rebound or recomputed without acceptance. Newer unaccepted values are listed in `pending_proposals` until they are accepted (CLI and MCP).
+
 ## [3.3.5] - 2027-01-01
 
 ### Fixed
