@@ -261,7 +261,7 @@ def resolve_field(st, entity_id, field, read_mode=None, stage=None, operating_ca
         hist_f = [h for h in hist_f if h.get("operating_case") == operating_case]
     active_hist = [h for h in hist_f if h.get("event_id") not in disps]
 
-    # Head mode: newest recorded non-disposed value
+    # Head mode: newest recorded non-disposed value (marked provisional if not accepted as governing)
     if mode == "head":
         latest = active_hist[-1] if active_hist else (hist[-1] if hist else None)
         raw = latest["raw"] if latest is not None else d.get(field)
@@ -273,7 +273,9 @@ def resolve_field(st, entity_id, field, read_mode=None, stage=None, operating_ca
             "operating_case": latest["operating_case"] if latest else (operating_case or "normal"),
         }
         gov_src = {"kind": "head", "id": latest["event_id"] if latest else entity_id, "event_id": latest["event_id"] if latest else None, "seq": latest["seq"] if latest else None}
-        return _finalize_resolved_raw(st, entity_id, field, ent, raw, mode, fact_ver, gov_src, [], [], [], compact, visited)
+        from .governed_reads_envelope import head_provisional_status
+        head_statuses, head_causes = head_provisional_status(gr, entity_id, field, latest, stage=stage, operating_case=operating_case)
+        return _finalize_resolved_raw(st, entity_id, field, ent, raw, mode, fact_ver, gov_src, head_statuses, head_causes, [], compact, visited)
 
     # Governing mode: active (un-superseded) acceptances from the store's own acceptance DAG
     active_accs = active_acceptances_for(gr, entity_id, field, stage=stage, op_case=operating_case)

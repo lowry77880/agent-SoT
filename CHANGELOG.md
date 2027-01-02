@@ -14,6 +14,13 @@ Multi-Case Operating Envelopes (`INV-25`), cross-input-set calculation selectors
 - **Store-Level Test Mode (`INV-26`, FR-22) & External Release Path:** Irreversible `store.test_mode_declared` (token-bound human admin or `init --v3 --test-mode`) allowing agent sign-offs stamped with `principal_type: "agent"` and `test_mode: true` while preserving separation of duties, visible `TEST MODE` watermarks/flags on views, stamps, baselines, and `validate` (handover freezes marked `test_only: true`), and human-only `view export --external` / MCP `view_export_external` logging `view.exported_external` with clean body and audit manifest.
 - **CLI Help Polish:** `calc-qual publish --help` documents JSON or `@file` inputs for `--validity-envelope`, `--reference-cases`, and `--known-limits`; `calc-qual register --help` documents the required `calculator:` prefix.
 
+## [3.3.5] - 2027-01-01
+
+### Fixed
+- **Frozen baseline reads on calculation bindings (E19.6):** `read <binding> --read-mode baseline:<id>` now replays the immutable baseline state via `resolve_calc_binding_read` instead of returning current head values (CLI and MCP).
+- **Governing reads on calculation bindings (E08.5):** `read <binding> --read-mode governing` on governed-reads stores now suppresses unaccepted calculation results (`result: null`, `inline_status: "candidate-only"`, unaccepted value moved to `pending_proposals`) until accepted.
+- **Head reads on unaccepted fields & bindings (E08.2):** `read <target> --read-mode head` now marks unaccepted head values `provisional` (`status: "provisional"`, `inline_statuses` includes `"provisional"`).
+
 ## [3.3.4] - 2027-01-01
 
 ### Security

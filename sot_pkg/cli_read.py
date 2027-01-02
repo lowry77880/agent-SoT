@@ -418,9 +418,12 @@ def _resolve_single_read(a, st, snap, set_id, target, suspect_items=None):
         from .cases_dag import resolve_multicase_selector_read
         return resolve_multicase_selector_read(st, target, input_set=set_id)
     if target in st["bindings"]:
-        from .governed_reads_envelope import attach_calc_binding_envelope
-        b = hydrate_binding(st, target)
-        return attach_calc_binding_envelope(st, dict(b, state=binding_state(st, b)))
+        from .governed_reads_envelope import resolve_calc_binding_read
+        return resolve_calc_binding_read(
+            st, target,
+            read_mode=getattr(a, "read_mode", None),
+            compact=bool(getattr(a, "compact", False)),
+        )
     if target in (st.get("baselines") or {}):
         return dict(st["baselines"][target])
     if target in st["views"]:
