@@ -274,6 +274,18 @@ Discovered live during White Rose Cycle 4 (6 K31 raster P&ID sheets + 4 K23 HMB 
 | QA-06. Complete `tx_id` idempotency with payload-hash checks | `--tx-id` attached to all mutating CLI commands with canonical request-hash ledger (`idempotency_ledger.jsonl`) + event payload-hash check in `append_event` (mismatch → exit 3 `idempotency_conflict`) | **handled** | Legacy events written before the ledger existed fall back to event-level payload hashing. |
 | Round-1 eval ergonomics | Full `query --kind entity` enriches records inline (no need to re-read bulk-fetched entities) + dedicated `batch-get` command supporting aliases and `--kind` | **handled** | — |
 
+
+## v3.4.0 Experimental Multi-Case Operating Envelopes (Run 9 Redcliff Defects)
+
+In v3.4.0, multi-case operating envelopes (`INV-25`) ship as **experimental** and disabled by default (`EXPERIMENTAL.feature_not_enabled` until a human admin opts in via `store enable-experimental --feature multicase`). Multi-case read outputs carry `experimental: true`. The following defects were confirmed in Blind Evaluation Run 9 (Redcliff Cement Works, `de71c54`) and remain open:
+
+- **Un-normalized override units passed to external calculators in `cases run` (E03.7, CP1–CP4):** Validity-envelope checks convert case override units (e.g., `kg/min` and `t/h` to `kg/s`), but `cases run` passes raw un-normalized numeric override values to external calculators instead of converting them to the declared base/contract unit.
+- **Missing compatible-unit envelope conversion (`kW` → `MW`) (E03.8, CP1–CP4):** Envelope derivation does not convert compatible output units (such as `kW` to `MW`) into the declared envelope rule's target unit.
+- **`@cases` selector fails in `recompute` (E09.3, E13.1, E16.5, E19.5, E30):** `bind-calc` accepts `calc:<binding>@cases`, but `recompute` fails (`GATE.invalid_request`, downstream calculator exit 1), leaving downstream bindings `STALE` in `validate --strict`.
+- **Empty dynamic case set does not trigger `missing_declared_inputs` (E10.4, CP2):** Running `cases run` on a binding whose dynamic case set resolves to zero cases exits `0` (`ok: true`, `Δ=0`) instead of rejecting with `INV-24.missing_declared_inputs` / `INV-25.missing_declared_inputs`.
+- **Out-of-validity-envelope case approval not rejected (E14.3):** `approve <case_id> --decision approved` succeeds on an out-of-validity-envelope case instead of rejecting with `INV-24.outside_validity_envelope` (`governed-reads accept` on the case and envelope does reject it).
+- **Pre-acceptance governing read `pending_proposals` empty after per-case rerun (E19.4b, CP4):** Reading a multi-case binding with `read_mode: "governing"` after rerunning an uprated case and before acceptance returns an empty `pending_proposals` object.
+
 ## References
 
 - [EIA-649, National Consensus Standard for Configuration Management](https://ncsx.pppl.gov/Project_Control/EIA649.pdf)

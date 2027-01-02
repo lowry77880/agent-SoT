@@ -265,28 +265,15 @@ class TestCalcQualContract(unittest.TestCase):
                  "calc-qual", "publish", "calculator:agent_hx", "--version", "0.1.0", "--code-sha256", SHA_DRAFT,
                  "--method-basis", "LMTD draft", "--validity-envelope", json.dumps(ENV_V1),
                  "--reference-cases", json.dumps(REF_CASES), "--role", "contributor", "--actor", "sorrel.agent")
-            jrun(self, "--root", str(projA), "--principals-file", pf, "--principal-token", "tok-agent",
-                 "bind-calc", "--id", "calc.draft_run", "--input-set", "set-v1",
-                 "--tool", "calculator:agent_hx", "--tool-version", "0.1.0",
-                 "--calculator-id", "calculator:agent_hx", "--calculator-version", "0.1.0",
-                 "--code-sha256", SHA_DRAFT, "--calc-inputs", json.dumps({"velocity": {"value": 2.0, "unit": "m/s"}}),
-                 "--input", json.dumps({"id": "eq.line_101"}), "--result", json.dumps({"duty_kw": 420}),
-                 "--role", "contributor", "--actor", "sorrel.agent", "--rationale", "draft agent calc run")
-            r_dr = jrun(self, "--root", str(projA), "read", "calc.draft_run")["result"]
-            self.assertTrue(r_dr["provisional"])
-            self.assertEqual(r_dr["inline_status"], "provisional")
-            self.assertEqual(r_dr["root_causes"][0]["kind"], "unqualified_calculator")
-            # CLI/MCP parity on provisional binding read
-            is_err_m, m_dr = mcp_call(projA, "read", {"target": "calc.draft_run"})
-            self.assertFalse(is_err_m, m_dr)
-            self.assertEqual(m_dr["result"]["inline_status"], "provisional")
-            self.assertEqual(m_dr["result"]["root_causes"][0]["kind"], "unqualified_calculator")
-            # Verify refused on unqualified result!
-            p_unq_v = run_sot("--root", str(projA), "--principals-file", pf, "--principal-token", "tok-app",
-                              "propose", "--type", "approval.recorded", "--subject", "eq.line_101",
-                              "--role", "approver", "--actor", "claire.approver", "--rationale", "try verify draft",
-                              "--evidence", "note:vv-3", "--payload", json.dumps({"decision": "approved", "scope": "calc.draft_run", "binding_id": "calc.draft_run"}))
-            assert_rejected_result(self, p_unq_v, "INV-24.unqualified_calculator")
+            # Draft/unqualified calculator is rejected at calc.bound bind time (prevents orphaned stale bindings)
+            p_draft_bind = run_sot("--root", str(projA), "--principals-file", pf, "--principal-token", "tok-agent",
+                                   "bind-calc", "--id", "calc.draft_run", "--input-set", "set-v1",
+                                   "--tool", "calculator:agent_hx", "--tool-version", "0.1.0",
+                                   "--calculator-id", "calculator:agent_hx", "--calculator-version", "0.1.0",
+                                   "--code-sha256", SHA_DRAFT, "--calc-inputs", json.dumps({"velocity": {"value": 2.0, "unit": "m/s"}}),
+                                   "--input", json.dumps({"id": "eq.line_101"}), "--result", json.dumps({"duty_kw": 420}),
+                                   "--role", "contributor", "--actor", "sorrel.agent", "--rationale", "draft agent calc run")
+            assert_rejected_result(self, p_draft_bind, "INV-24.unqualified_calculator")
 
             # ── Step 3: Library publishes & qualifies v2 -> sync opens review alert, NO project results change! ──
             jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-eng",
@@ -906,21 +893,14 @@ class TestCalcQualContract(unittest.TestCase):
                  "calc-qual", "publish", "calculator:local_draft", "--version", "0.1.0", "--code-sha256", SHA_DRAFT,
                  "--method-basis", "Draft", "--validity-envelope", json.dumps(ENV_V1),
                  "--reference-cases", json.dumps(REF_CASES), "--role", "contributor", "--actor", "alex.author")
-            jrun(self, "--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
-                 "bind-calc", "--id", "calc.unq", "--input-set", "set-v1",
-                 "--tool", "calculator:local_draft", "--tool-version", "0.1.0",
-                 "--calculator-id", "calculator:local_draft", "--calculator-version", "0.1.0",
-                 "--code-sha256", SHA_DRAFT, "--calc-inputs", json.dumps({"velocity": {"value": 2.0, "unit": "m/s"}}),
-                 "--input", "id:eq.line_101", "--result", json.dumps({"dp_bar": 0.2}),
-                 "--role", "contributor", "--actor", "alex.author", "--rationale", "draft run")
-            p_vv_unq = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-app",
-                               "propose", "--type", "vv.recorded", "--subject", "calc.unq",
-                               "--role", "approver", "--actor", "claire.approver", "--rationale", "try vv unq",
-                               "--evidence", "note:vv-unq", "--payload", json.dumps({"method": "analysis", "result": "pass"}))
-            assert_rejected_result(self, p_vv_unq, "INV-24.unqualified_calculator")
-            is_err, m_ap = mcp_call(proj, "approve", {"subject": "calc.unq", "decision": "approved", "role": "approver", "actor": "claire.approver", "rationale": "try mcp app"}, pfile=pf, token="tok-app")
-            self.assertTrue(is_err)
-            assert_rejected_result(self, m_ap, "INV-24.unqualified_calculator")
+            p_bind_unq = run_sot("--root", str(proj), "--principals-file", pf, "--principal-token", "tok-eng",
+                                 "bind-calc", "--id", "calc.unq", "--input-set", "set-v1",
+                                 "--tool", "calculator:local_draft", "--tool-version", "0.1.0",
+                                 "--calculator-id", "calculator:local_draft", "--calculator-version", "0.1.0",
+                                 "--code-sha256", SHA_DRAFT, "--calc-inputs", json.dumps({"velocity": {"value": 2.0, "unit": "m/s"}}),
+                                 "--input", "id:eq.line_101", "--result", json.dumps({"dp_bar": 0.2}),
+                                 "--role", "contributor", "--actor", "alex.author", "--rationale", "draft run")
+            assert_rejected_result(self, p_bind_unq, "INV-24.unqualified_calculator")
 
             # Live withdrawal without sync -> direct vv.recorded & approve on calc.ok reject with INV-24.version_withdrawn!
             jrun(self, "--root", str(lib), "--principals-file", pf, "--principal-token", "tok-qual",

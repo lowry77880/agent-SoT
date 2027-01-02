@@ -136,7 +136,7 @@ class TestRedTeamRound3Regressions(unittest.TestCase):
             "--payload", json.dumps({"decision": "approved"}), "--rationale", "agent approve policy",
             principals_file=self.pfile, token="tok-agent-reviewer",
         )
-        assert_rejected_result(self, r2_ag, "FR-22.authority_role_denied")
+        assert_rejected_result(self, r2_ag, "FR-22.human_principal_required")
 
         # Positive control: token-bound human admin installs policy, second human admin approves, first updates
         ev_pol_ok = [{
@@ -367,7 +367,7 @@ class TestRedTeamRound3Regressions(unittest.TestCase):
             },
         ]
         r_w = run_cli(self.store, "append", "-", principals_file=self.pfile, token="tok-agent-active", stdin_text=json.dumps(ev_wb))
-        assert_rejected_result(self, r_w, "FR-22.authority_role_denied")
+        assert_rejected_result(self, r_w, "FR-22.human_principal_required")
 
         ev_bl = [
             {

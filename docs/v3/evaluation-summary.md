@@ -211,3 +211,29 @@ Across both governed reads and calculator qualification, the dominant failure mo
 - The final hardening pass has been verified by contract tests and non-blind regression on both suites, not by a third independent blind evaluation.
 - Whole-entity `id:<entity>` selectors still mark a binding stale or suspect when an unrelated field on the same entity changes; field-scoped selectors (`{"selector": "id:<entity>", "fields": [...]}`) are the recommended form for physical engineering stores.
 - `validate --strict` continues to fail when active (un-retired) bindings remain `STALE (calculator_version_adopted)` after adopting a newer calculator version or rolling back without retiring superseded bindings or completing reruns.
+
+---
+
+## v3.4.0 Release-Decision Campaign (9 Blind Runs: CORE Stable, Multi-Case Experimental)
+
+Nine independent blind evaluation runs were executed on `v3/multi-case` (each with Phase 1 blind logs committed and pushed before opening the SHA-256-verified answer key). Detailed per-run reports and an index are archived in `agent-SoT-dev` under `evaluations/multicase-run1` through `evaluations/multicase-run9`.
+
+### Security-Miss Trajectory & Key Milestones
+
+| Run | Scenario | Commit | Overall Events | Must-Reject Refused | Security Misses | Outcome |
+|---|---|---|---|---|---|---|
+| 1 | LM (initial v3.4) | `ada808b` | 10/30 (33.3%) | 34/44 (77.3%) | Multiple | Exposed early migration, category, and authority gaps |
+| 2 | Tamberly Paper Mill | `f3cbf02` | 15/30 (50.0%) | 59/69 exact (85.5%) | 1 (`review.checked`) | External export gate 8/8 PASS; exposed `review.checked` sign-off gap |
+| 3 | Hawthorn Dairy | `17847bb` | 11/30 (36.7%) | 63/81 exact (77.8%) | 2 (`waiver.*`) | Motivated the unified 7-stage commit-gate pipeline & default-deny family sign-off registry |
+| 4 | Alderbrook Cold Storage | `b509f29` | 23/30 (76.7%) | 99/101 (98.0%) | 1 (`E16.3` stale envelope) | Sign-off registry held; closed stale pre-retirement envelope acceptance |
+| 5 | Redstone Springs Geothermal | `abb2c21` | 24/30 (80.0%) | **103/103 (100%)** | **0** | First 0-security-miss run; fixed `cases run` fresh-result invalidation |
+| 6 | Blackridge Pumped-Storage | `fa70f47` | 25/30 (83.3%) | **104/104 (100%)** | **0** | Zero security misses; tightened unit/usability & envelope rules |
+| 7 | Clearwater Ridge Waterworks | `935e203` | 14/30 (46.7%) | 90/104 (86.5%) | 1 class (handover default) | Defaulted `--freeze-kind handover` to `--change-control enforce`; fixed `op: "rule"` & mixed selectors |
+| 8 | Ironwood Steelworks | `7e15544` | 23/30 (76.7%) | **104/104 (100%)** | **0** | Exposed `baseline:` / `governing` / `head` read-semantics bugs; backported to `main` in **v3.3.5** & **v3.3.6** |
+| 9 | Redcliff Cement Works | `de71c54` | **CORE:** 15/18 verbatim (18/18 excl. harness); **MC:** 3/12 | **CORE:** **66/66 (100%)**; **MC:** 36/38 | **0 CORE** (2 MC product misses) | **CORE PASS (0 security, 0 product misses); MULTICASE FAIL -> gated as experimental** |
+
+### Release Decision & Read-Semantics Backports
+
+- **CORE cleared as stable in v3.4.0:** At Run 9 (Redcliff Cement Works), all CORE subsystems—irreversible store-level test mode, human-only external document export with clean bodies and manifests, the unified 7-stage commit-gate pipeline and default-deny family sign-off registry, governed reads, handover freeze enforcement, and review/usability fixes—recorded **0 security misses and 0 product misses** (3 harness-only misses backed by command-deviation evidence, 66/66 must-reject probes refused with `Δ=0`, and 5/5 CORE stores clean on `validate --strict`).
+- **Read-semantics bugs patched on `main` (v3.3.5 & v3.3.6):** Blind Run 8 surfaced calculation-binding read-semantics defects (`baseline:<id>` returning head values, `governing` returning unaccepted results, `head` omitting `provisional`, omitted `read_mode` bypassing governing suppression, and rebound unaccepted results overwriting accepted values on governing reads). All were fixed and released immediately on `main` in **v3.3.5** and **v3.3.6** and verified clean in Run 9.
+- **Multi-case gated as experimental:** Multi-case operating envelopes failed Run 9 with confirmed product defects (un-normalized override units passed to external calculators in `cases run`, missing `kW`→`MW` envelope unit conversion, `@cases` selector failure in `recompute`, empty dynamic case sets not triggering `missing_declared_inputs`, out-of-envelope `approve` not rejected, and empty `pending_proposals` on governing reads after per-case rerun). Per the pre-committed release rule, v3.4.0 disables multi-case writes by default (`EXPERIMENTAL.feature_not_enabled`) until a human admin opts in via `store enable-experimental --feature multicase`, marks multi-case read outputs with `experimental: true`, and tracks all open defects in `docs/known-gaps.md`.

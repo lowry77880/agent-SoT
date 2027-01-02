@@ -429,6 +429,8 @@ def render_json(st, view_id, renderer, snap, vs, full=False):
         for k, e in sorted(snap["entities"].items())
     }
     base["selected"] = picked
+    from .test_mode import is_test_mode
+    if is_test_mode(st): base["test_mode"] = True
     base["bindings"] = [_binding_brief(st, b) for b in sorted(active_bs, key=lambda x: x["id"])]
     return base
 
@@ -453,7 +455,8 @@ def render(st, view_id, set_id=None, fmt=None, full=False, read_mode=None):
     snap = resolve_head(st) if set_id == "@head" else resolve(st, set_id)
     if fmt == "json":
         return json.dumps(render_json(st, view_id, renderer, snap, vs, full=full), indent=2, ensure_ascii=False)
-    head = [f"<!-- live projection: {view_id} | renderer={renderer} | input_set={set_id} | "
+    from .test_mode import TEST_MODE_BANNER, is_test_mode
+    head = ([TEST_MODE_BANNER, ""] if is_test_mode(st) else []) + [f"<!-- live projection: {view_id} | renderer={renderer} | input_set={set_id} | "
             f"input_set_hash={short(snap['input_set_hash'])} | derived, not a primary record -->", ""]
     plugin = get_plugin_renderer(renderer)
     if plugin:

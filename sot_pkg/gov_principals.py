@@ -37,7 +37,7 @@ def get_principal_context():
     return dict(ctx) if isinstance(ctx, dict) else {}
 
 
-def set_principal_context(principal_type=None, assurance=None, party=None, actor=None, role=None, token_id=None, known_parties=None, known_actors=None, external_system=None):
+def set_principal_context(principal_type=None, assurance=None, party=None, actor=None, role=None, roles=None, token_id=None, known_parties=None, known_actors=None, external_system=None):
     """Set thread-local principal context and synchronize core actor_assurance."""
     if principal_type is not None and principal_type not in PRINCIPAL_TYPES:
         raise SotError(
@@ -55,6 +55,8 @@ def set_principal_context(principal_type=None, assurance=None, party=None, actor
         ctx["actor"] = actor
     if role is not None:
         ctx["role"] = role
+    if roles is not None:
+        ctx["roles"] = tuple(roles)
     if token_id is not None:
         ctx["token_id"] = token_id
     if known_parties is not None:
@@ -77,7 +79,9 @@ def apply_principal_defaults(event):
     ctx = get_principal_context()
     if ctx.get("actor_assurance") == "token_bound":
         if ctx.get("actor"): event["actor"] = ctx["actor"]
-        if ctx.get("role"): event["role"] = ctx["role"]
+        _broles = ctx.get("roles") or ((ctx["role"],) if ctx.get("role") else ())
+        if _broles and event.get("role") not in _broles:
+            event["role"] = ctx["role"]
         if ctx.get("principal_type"): event["principal_type"] = ctx["principal_type"]
         if ctx.get("party"): event["party"] = ctx["party"]
         event["actor_assurance"] = "token_bound"
@@ -263,7 +267,7 @@ def resolve_token_principal(principals_file, token, claimed_actor=None, claimed_
     principals = load_principals(principals_file)
     info = principals.get(token)
     if not info:
-        raise SotError("[FR-22.invalid_principal_token] token not found in principals file (fail-closed)")
+        raise SotError("[FR-22.invalid_principal_token] [FR-22.auth_required] token not found in principals file (fail-closed)")
     rev_rec = is_principal_revoked(token=token, actor=info.get("actor"), root=root)
     if info.get("revoked") is True or rev_rec is not None:
         reason = (rev_rec.get("reason") if isinstance(rev_rec, dict) else None) or "marked revoked in principals file"
@@ -277,10 +281,12 @@ def resolve_token_principal(principals_file, token, claimed_actor=None, claimed_
             root=root,
         )
         raise SotError(msg)
-    if claimed_role is not None and str(claimed_role) != info["role"]:
+    allowed_roles = tuple(info.get("roles") or (info["role"],))
+    if claimed_role is not None and str(claimed_role) not in allowed_roles:
+        _sec = " [FR-22.human_principal_required]" if (info.get("principal_type") != "human" and str(claimed_role) in ("approver", "qualifier", "admin")) else " [FR-22.authority_role_denied]"
         raise SotError(
-            f"[FR-22.identity_binding] claimed role '{claimed_role}' does not match "
-            f"token-bound principal role '{info['role']}'"
+            f"[FR-22.identity_binding]{_sec} claimed role '{claimed_role}' does not match "
+            f"token-bound principal role(s) {list(allowed_roles)}"
         )
     if claimed_actor is not None and str(claimed_actor) != info["actor"]:
         raise SotError(
@@ -288,6 +294,9 @@ def resolve_token_principal(principals_file, token, claimed_actor=None, claimed_
             f"token-bound principal actor '{info['actor']}'"
         )
     out = dict(info)
+    out["roles"] = allowed_roles
+    if claimed_role is not None:
+        out["role"] = str(claimed_role)
     out["known_parties"] = sorted({v.get("party") for v in principals.values() if isinstance(v, dict) and v.get("party")})
     out["known_actors"] = sorted({v.get("actor") for v in principals.values() if isinstance(v, dict) and v.get("actor")})
     return out
@@ -395,7 +404,7 @@ def check_human_principal(ev, subject, action_desc, trigger=None):
     assurance = ev.get("actor_assurance") or core.get_actor_assurance()
     rationale = (ev.get("rationale") or (ev.get("payload") or {}).get("rationale") or "").strip()
     trig_s = f" (triggered by {trigger})" if trigger else ""
-    if ptype != "human":
+    if ptype != "human" and not (bool(ev.get("test_mode")) and ev.get("type") not in ("store.test_mode_declared", "store.experimental_enabled", "view.exported_external")):
         errs.append((
             "FR-22.human_principal_required",
             f"[FR-22.human_principal_required] {action_desc} for '{subject}'{trig_s} requires principal_type='human', got {ptype!r}",

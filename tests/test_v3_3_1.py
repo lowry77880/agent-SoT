@@ -108,7 +108,7 @@ class TestV331Contract(unittest.TestCase):
             self.assertEqual(config["project"]["dependencies"], [])
             self.assertIn("sot_pkg", config["tool"]["setuptools"]["packages"])
             self.assertEqual(config["project"]["scripts"]["sot"], "sot_pkg.console:main")
-            self.assertRegex(config["project"]["version"], r"^3\.3\.\d+$")
+            self.assertRegex(config["project"]["version"], r"^3\.\d+\.\d+$")
         else:
             text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
             self.assertIn("dependencies = []", text)

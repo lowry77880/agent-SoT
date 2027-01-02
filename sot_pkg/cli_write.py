@@ -215,9 +215,11 @@ def cmd_propose(a):
         payload.setdefault("summary", a.rationale)
     elif a.type == "calc.retired":
         if a.subject not in st["bindings"]: raise SotError(f"cannot retire unknown binding {a.subject}")
-    elif a.type == "view.updated":
-        if a.subject not in st["views"]:
-            raise SotError(f"cannot update unknown view {a.subject}")
+    elif a.type in ("view.defined", "view.updated"):
+        if a.type == "view.updated" and a.subject not in st["views"]: raise SotError(f"cannot update unknown view {a.subject}")
+        if not a.input_set and isinstance(payload, dict) and payload.get("input_set"): a.input_set = str(payload["input_set"])
+        _rend = payload.get("renderer") if isinstance(payload, dict) else None
+        if _rend is not None and _rend not in available_renderers(): raise SotError(f"[GATE.invalid_renderer] unknown renderer {_rend!r} for {a.type}; valid renderers: {', '.join(sorted(available_renderers()))}")
     elif a.type == "input_set.defined":
         if a.subject in st["input_sets"]:
             raise SotError(f"input set {a.subject} already exists (input sets are immutable)")
@@ -267,13 +269,7 @@ def cmd_propose(a):
         )
         esv = {a.subject: a.expected_subject_version} if getattr(a, "expected_subject_version", None) is not None else None
         sealed_batch = append_events_batch([ev] + inh_evs, dry_run=a.dry_run, expected_head=getattr(a, "expected_head", None), expected_subject_versions=esv)
-        print(json.dumps({
-            "dry_run": a.dry_run,
-            "appended": not a.dry_run,
-            "event": sealed_batch[0],
-            "inherited_bindings": [s["subject"] for s in sealed_batch[1:]],
-            "inherited_map": id_map,
-        }, indent=2, ensure_ascii=False))
+        print(json.dumps({"dry_run": a.dry_run, "appended": not a.dry_run, "event": sealed_batch[0], "inherited_bindings": [s["subject"] for s in sealed_batch[1:]], "inherited_map": id_map}, indent=2, ensure_ascii=False))
         return 0
     req_warnings = []
     if a.type in ("entity.created", "entity.revised"):
@@ -294,6 +290,7 @@ def cmd_propose(a):
     esv = {a.subject: a.expected_subject_version} if getattr(a, "expected_subject_version", None) is not None else None
     sealed = append_event(ev, dry_run=a.dry_run, expected_head=getattr(a, "expected_head", None), expected_subject_versions=esv)
     out = {"dry_run": a.dry_run, "appended": not a.dry_run, "event": sealed}
+    if not evidence and a.type in ("entity.created", "entity.revised", "requirement.defined", "decision.recorded", "calc.bound", "fact.accepted", "case.defined", "case.activated", "baseline.created"): out["warnings"] = [f"[WARN.missing_evidence] {a.type} on '{a.subject}' has no --evidence (validate --strict will flag it)"]
     if req_warnings: out["requirement_warnings"] = req_warnings
     if prov_warnings: out["provenance_warnings"] = prov_warnings
     cr_ref_id = (not a.dry_run and a.type == "entity.revised" and isinstance(payload, dict) and payload.get("change_request_ref")) or None
@@ -365,7 +362,7 @@ def cmd_bind_calc(a):
         eng_obj["path"] = tool_path
     def _jarg(v): return load_json_arg(v) if v else None
     in_contracts, out_contract = _jarg(getattr(a, "input_contracts", None)), _jarg(getattr(a, "output_contract", None))
-    _rm = getattr(a, "read_mode", None); _ci = _jarg(getattr(a, "calc_inputs", None)); payload = {**({"read_mode": _rm, "provisional": _rm == "head"} if _rm else {}), **({"calculator_id": _cid, "calculator_version": _cver} if _cid else {}), **({"code_sha256": _csha} if _csha else {}), **({"calc_inputs": _ci} if _ci is not None else {}), "purpose": a.purpose or "", "engine": eng_obj,
+    _rm = getattr(a, "read_mode", None); _ci = _jarg(getattr(a, "calc_inputs", None)); _cs = getattr(a, "case_set", None); _er = _jarg(getattr(a, "envelope_rules", None)); payload = {**({"case_set": _cs, "envelope_rules": _er or {}} if _cs else {}), **({"read_mode": _rm, "provisional": _rm == "head"} if _rm else {}), **({"calculator_id": _cid, "calculator_version": _cver} if _cid else {}), **({"code_sha256": _csha} if _csha else {}), **({"calc_inputs": _ci} if _ci is not None else {}), "purpose": a.purpose or "", "engine": eng_obj,
                "inputs": selectors, "expects": a.expects if a.expects is not None else (st["bindings"][a.id].get("expects", []) if record_run and a.id in st["bindings"] else []), "input_set_hash": snap["input_set_hash"],
                "input_hash": __import__("sot_pkg.calcs_dag", fromlist=["compute_binding_input_hash"]).compute_binding_input_hash({**st, "_pending_bind_cid": _cid}, a.input_set, selectors, exclude_binding_id=a.id, read_mode=getattr(a, "read_mode", None), explicit=bool(a.inputs))[0],
                "run_state": "complete" if result is not None else "pending_run", "result": result}
@@ -419,7 +416,7 @@ def cmd_validate(a):
                "views": len(st["views"]), "issues_open": len(open_issues(st)), "issues_resolved": len(resolved_issues(st)),
                "errors": errors, "warnings": blocking_warnings, "info": info_notices,
                "blocking_warnings_count": len(blocking_warnings), "legacy_warnings_count": len(legacy_warnings),
-               "hash_chain_intact": not any("hash" in e or "prev_hash" in e for e in errors), "materialized": materialized}
+               "hash_chain_intact": not any("hash" in e or "prev_hash" in e for e in errors), "materialized": materialized, "test_mode": bool(st.get("test_mode"))}
         if getattr(a, "as_of", None): out["as_of"] = a.as_of
         if getattr(a, "effective_at", None): out["effective_at"] = a.effective_at
         print(json.dumps(out, indent=2, ensure_ascii=False))
@@ -530,12 +527,12 @@ def cmd_recompute(a):
             b = st["bindings"][b_init["id"]]
             eng = b.get("engine") or {}
             epath = eng.get("path")
-            if not epath:
-                actions.append({"binding": b["id"], "action": "skipped", "reason": "no_engine_path"})
-                continue
-            script_abs = os.path.realpath(os.path.join(core.ROOT, epath))
-            if not script_abs.startswith(calcs_dir + os.sep) or not os.path.isfile(script_abs):
-                actions.append({"binding": b["id"], "action": "skipped", "reason": f"script_not_in_calcs:{epath}"})
+            script_abs = os.path.realpath(os.path.join(core.ROOT, epath)) if epath else None
+            if not script_abs or not os.path.isfile(script_abs):
+                from .cases_dag import _resolve_calculator_script
+                script_abs = _resolve_calculator_script(st, eng.get("name"), calculator_id=b.get("calculator_id"), calculator_version=b.get("calculator_version"))
+            if not script_abs or not os.path.isfile(script_abs):
+                actions.append({"binding": b["id"], "action": "skipped", "reason": "no_engine_path" if not epath else f"script_not_in_calcs:{epath}"})
                 continue
             bs = binding_state(modes.view(b)[0], b)
             if not a.force and bs["freshness"] == "fresh":
@@ -567,7 +564,7 @@ def cmd_recompute(a):
                 "role": a.role,
                 "timestamp": now_iso(),
                 "rationale": a.rationale,
-                "evidence": _evidence(a.evidence) if a.evidence else [{"kind": "calc_run", "ref": f"{eng_info['path']}@{eng_info['version']}"}],
+                "evidence": _evidence(a.evidence) if a.evidence else [{"kind": "calc_run", "ref": f"{eng_info.get('path') or eng_info.get('name')}@{eng_info['version']}"}],
                 "parents": [b["history"][-1]],
                 "input_set": input_set,
                 "status": status,

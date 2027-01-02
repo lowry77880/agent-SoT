@@ -731,3 +731,75 @@ python3 sot.py --root <legacy> calc-qual migrate
 python3 sot.py --root <legacy> --principals-file <p> --principal-token <tok-admin> \
   calc-qual migrate --apply --role admin --actor lead-admin --rationale "opt in to calculator qualification"
 ```
+
+
+## 14. Multi-Case Operating Envelopes (`INV-25`) & Store-Level Test Mode (`INV-26`)
+
+```bash
+# 1. Define & activate sparse operating cases (base facts remain stored once)
+python3 sot.py --root <store> case define case.feed-lean --category feedstock --overrides '{"stream.feed-01":{"reactant_wt_pct":37.0}}' --role contributor --rationale "Lean feed"
+python3 sot.py --root <store> --principals-file <pf> --principal-token <approver_tok> case activate case.feed-lean --reason "Approved feedstock basis"
+
+# 2. Define a dynamic case set (auto-tracks newly activated matching cases)
+python3 sot.py --root <store> case-set define cset.feedstock --mode dynamic --categories feedstock --role contributor --rationale "All active feedstock cases"
+
+# 3. Bind ONE multi-case calculation and execute only stale/missing cases
+python3 sot.py --root <store> bind-calc --id b-reactor -s baseline-v1 --tool reactor_hmb --tool-version 1.0 --input id:stream.feed-01 --case-set cset.feedstock --envelope-rules '{"heat_duty":{"op":"max","unit":"kW"}}' --role admin --rationale "Multi-case reactor balance"
+python3 sot.py --root <store> cases run b-reactor --role contributor
+python3 sot.py --root <store> cases envelope b-reactor
+
+# 4. Downstream sizing reads derived envelope without hard-coding cases (works across input sets)
+python3 sot.py --root <store> bind-calc --id b-hx -s alt-set --tool hx_sizing --tool-version 1.0 --input calc:b-reactor@envelope:heat_duty --role admin --rationale "Size HX from peak duty"
+# Legacy cross-input-set binding read (fail-closed on unknown/ambiguous targets):
+python3 sot.py --root <store> bind-calc --id b-down -s alt-set --tool down --tool-version 1.0 --input calc:baseline-v1/b-leg --role admin --rationale "Cross-set read"
+
+# 5. Irreversible store-level test mode (INV-26) and human-only external view export
+python3 sot.py --root <store> --principals-file <pf> --principal-token <human_admin_tok> store declare-test-mode --rationale "Autonomous study sandbox"
+python3 sot.py --root <store> --principals-file <pf> --principal-token <human_admin_tok> view export view.agent_brief --external --output /tmp/external_brief.md
+```
+
+
+### Explicit envelope rules
+
+Every new multi-case binding must declare an explicit operation (`min`, `max`, `range`, or `rule`) for each numeric/quantity output it aggregates. List those outputs in `--envelope-rules`; listing a subset selects only those outputs. No rule is inferred, and `max` is never assumed. For minimum-governed quantities such as NPSH available, minimum flow, or minimum wall thickness, declare `min`.
+
+If a new binding omits `envelope_rules`, passes `{}`, or lists a field without an operation, the commit gate rejects it with `INV-25.envelope_rule_required` and names the missing fields. Add the named fields with the intended operations and submit the binding again.
+
+Existing bindings recorded before this requirement still replay. For an existing or migrated binding, a field without a rule remains in the envelope with its `per_case_values`, `aggregate: null`, `value: null`, and `reason: "no_envelope_rule"`. The envelope is incomplete and cannot be accepted. `validate --strict` reports a warning with `INV-25.no_envelope_rule`, the binding ID, and the affected fields.
+
+```bash
+python3 sot.py --root <store> validate --strict --json
+python3 sot.py --root <store> cases envelope b-reactor
+
+# Migrate with explicit rules (recommended)
+python3 sot.py --root <store> cases migrate --apply --case-set cset.old --binding-id calc.old_multi --envelope-rules '{"npsh_available":{"op":"min","unit":"m"}}' --role approver --rationale "Migrate legacy cases"
+
+# Migration without rules leaves the gap open; it does not choose an aggregation
+python3 sot.py --root <store> cases migrate --apply --case-set cset.old --binding-id calc.old_multi --role approver --rationale "Migrate legacy cases"
+python3 sot.py --root <store> issues
+
+# Supply explicit rules for an existing or migrated binding
+python3 sot.py --root <store> bind-calc --id calc.old_multi -s baseline-v1 --tool reactor_hmb --tool-version 1.0 --input id:stream.feed-01 --case-set cset.old --rebind --envelope-rules '{"heat_duty":{"op":"max","unit":"kW"}}' --role admin --rationale "Declare envelope rules"
+```
+
+MCP `cases_migrate` accepts the same optional mapping as `envelope_rules` or `rules`. If migration creates a binding and no rules are given, it records an open issue `issue.envelope_rules.<binding-id>` and an `envelope_rule_gap` in the binding event. Rebinding with explicit `--envelope-rules` resolves that issue.
+
+## 15. Unified Calculator Input Contract, Review Decisions, and Read Modes (v3.4.1)
+
+### Unified Calculator Stdin Payload
+Both single-case (`recompute`) and multi-case (`cases run`) calculator invocations pass resolved selector inputs at top-level `"inputs"`. The legacy `"selected_inputs"` key is kept only as a deprecated alias pointing to the same object (`"_deprecated_aliases": {"selected_inputs": "inputs"}`).
+
+- **Declared-input guard:** If a binding declares `inputs` selectors and any declared input resolves empty (e.g. missing entity or `calc:<id>@cases` with 0 cases), execution is rejected with `INV-24.missing_declared_inputs` / `INV-25.missing_declared_inputs` rather than committing a zero/default result.
+- **Single-case downstream execution:** Use `sot.py recompute -s <input_set> --binding <id> --role contributor --rationale "..."` (not `cases run`, which is for multi-case bindings with a `case_set`).
+
+### Review Workflow & Assumption Disposition
+- `review.assumption_dispositioned` requires payload field `decision` with valid values `"accepted"` or `"returned"` (not `"accept"` or `disposition`), plus `assumption_key` (alias `assumption_id`) and non-empty `basis`.
+- Review transition sequence: `review.checked` (independent checker) -> `review.issued_for_review` -> `review.approved` (distinct approver) -> `review.issued`.
+
+### Read Modes & Per-Case Acceptance
+- `--read-mode baseline:<id>` replays the frozen baseline state for entities, calc bindings, and `calc:<id>@...` selectors.
+- `--read-mode governing` returns only accepted values (unaccepted fields, bindings, and case/envelope selectors return `null` with `candidate-only`).
+- `--read-mode head` returns head values and marks unaccepted values `provisional`.
+- Accept per-case results with `governed-reads accept <binding> --field result --operating-case <case_id>` (never `--field case:<case_id>`).
+- `case define` accepts `--parent` as an alias of `--extends`.
+- `view.defined` / `view.updated` validates `renderer` against the store's registered renderers (e.g. `agent_brief`, `assumptions`, `authority`, `baselines`, `changes`, `requirements`, `schedule`, `staleness`, `status_board`, `suspect`, `traceability`, `waivers`).

@@ -52,7 +52,15 @@ def cmd_baseline(a):
             raise SotError(f"baseline '{bid}' already exists")
         head_id, _, head_seq, _ = state_head(st)
         actor = a.actor or f"{a.role}.agent"
+        fk_norm = str(getattr(a, "freeze_kind", None) or "").strip().lower()
         cc_mode = getattr(a, "change_control", None)
+        cc_defaulted = False
+        if str(cc_mode or "").lower() == "off" and fk_norm in ("handover", "handover_freeze"):
+            if not str(getattr(a, "rationale", None) or "").strip():
+                raise SotError(
+                    "[INV-06.handover_change_control_off_requires_rationale] "
+                    "handover baseline with --change-control off requires a non-empty --rationale"
+                )
         cc_obj = None
         if cc_mode:
             cc_obj = {
@@ -61,6 +69,11 @@ def cmd_baseline(a):
                 "fields": _csv_list(getattr(a, "fields", None)) or ["*"],
                 "subjects": _csv_list(getattr(a, "subjects", None)) or ["*"],
             }
+            if cc_defaulted:
+                cc_obj["defaulted"] = True
+            if str(cc_mode).lower() == "off" and fk_norm in ("handover", "handover_freeze"):
+                cc_obj["explicit_off"] = True
+                cc_obj["off_rationale"] = str(getattr(a, "rationale", None) or "").strip()
             if getattr(a, "discipline", None):
                 cc_obj["discipline"] = a.discipline
         payload = {

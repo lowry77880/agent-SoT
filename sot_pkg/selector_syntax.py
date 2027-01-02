@@ -75,3 +75,11 @@ def validate_selector_syntax(inputs):
             prefix, _, target = value.partition(":")
             if prefix not in ("id", "kind", "tag", "calc", "set") or not target.strip():
                 bad_selector(value)
+            if prefix == "calc" and "@" in target:
+                from .cases import parse_calc_selector
+                if parse_calc_selector(value) is None:
+                    bad_selector(value)
+            elif prefix == "calc" and "/" in target:
+                iset_p, _, b_p = target.partition("/")
+                if not iset_p.strip() or not b_p.strip() or "/" in b_p:
+                    bad_selector(value)

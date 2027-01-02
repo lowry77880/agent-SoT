@@ -121,7 +121,20 @@
         "calculator.adoption_review_opened",
         "calculator.withdrawal_propagated",
         "calculator.qualification_evidence_captured",
-        "calculator_qualification.migrated"
+        "calculator_qualification.migrated",
+        "cases.migrated",
+        "case.defined",
+        "case.override_updated",
+        "case.activated",
+        "case.retired",
+        "case.reactivated",
+        "case_set.defined",
+        "case_set.updated",
+        "case.not_applicable_declared",
+        "calc.case_run_recorded",
+        "store.test_mode_declared",
+        "store.experimental_enabled",
+        "view.exported_external"
       ]
     },
     "subject": {
@@ -2103,6 +2116,32 @@
           "type": "string"
         }
       }
+    },
+    "review_assumption_dispositioned_payload": {
+      "type": "object",
+      "required": [
+        "assumption_key",
+        "decision",
+        "basis"
+      ],
+      "properties": {
+        "assumption_key": {
+          "type": "string",
+          "description": "Key of the assumption being dispositioned (alias: assumption_id)"
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "accepted",
+            "returned"
+          ],
+          "description": "Valid disposition decisions: 'accepted' or 'returned'"
+        },
+        "basis": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     }
   },
   "allOf": [
@@ -3422,6 +3461,74 @@
                   "null"
                 ],
                 "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "vv.recorded"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "purpose": {
+                "type": "string"
+              },
+              "plan_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "method": {
+                "type": "string"
+              },
+              "result": {
+                "type": "string",
+                "enum": [
+                  "pass",
+                  "fail",
+                  "indeterminate",
+                  "waived"
+                ]
+              },
+              "outcome": {
+                "type": "string"
+              },
+              "evidence": {
+                "type": "array"
+              },
+              "targets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "cases": {
+                "type": "array"
+              },
+              "data": {
+                "type": "object"
+              },
+              "binding_id": {
+                "type": "string"
+              },
+              "operating_case": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Optional operating case ID (or '@envelope') for per-case verification."
               }
             }
           }

@@ -134,10 +134,13 @@ def verify_library_version_pin(lib_v, pinned_sha256, pinned_qual_event_id, cid, 
 
 def _to_unit_val(raw, target_unit, st=None):
     """Extract numeric value from raw scalar or {value, unit} dict and convert to target_unit when units are given."""
-    from .quantities import build_unit_table, convert_quantity
-    val, unit = raw, None
-    if isinstance(raw, dict) and "value" in raw:
-        val, unit = raw.get("value"), raw.get("unit")
+    from .quantities import build_unit_table, convert_quantity, normalize_quantity_dict
+    norm = normalize_quantity_dict(raw)
+    val, unit = norm, None
+    if isinstance(norm, dict) and "v" in norm:
+        val, unit = norm.get("v"), norm.get("unit")
+    elif isinstance(norm, dict) and "value" in norm:
+        val, unit = norm.get("value"), norm.get("unit")
     if not isinstance(val, (int, float)) or isinstance(val, bool):
         return None, unit, "non-numeric input value"
     fval = float(val)

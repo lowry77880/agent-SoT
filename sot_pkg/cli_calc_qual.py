@@ -316,7 +316,7 @@ def cmd_cq_migrate(a):
 
 def _attach_cq_args(sub, ap):
     if sub == "register":
-        ap.add_argument("calculator_id")
+        ap.add_argument("calculator_id", help="calculator entity ID (required prefix 'calculator:', e.g. calculator:reactor_hmb)")
         ap.add_argument("--title")
         ap.add_argument("--description")
         ap.add_argument("--discipline")
@@ -327,9 +327,9 @@ def _attach_cq_args(sub, ap):
         ap.add_argument("--version", required=True)
         ap.add_argument("--code-sha256", dest="code_sha256", required=True)
         ap.add_argument("--method-basis", dest="method_basis", required=True)
-        ap.add_argument("--validity-envelope", dest="validity_envelope", required=True)
-        ap.add_argument("--reference-cases", dest="reference_cases", required=True)
-        ap.add_argument("--known-limits", dest="known_limits")
+        ap.add_argument("--validity-envelope", dest="validity_envelope", required=True, help="validity envelope bounds as inline JSON or @file.json")
+        ap.add_argument("--reference-cases", dest="reference_cases", required=True, help="reference test cases as inline JSON array or @file.json")
+        ap.add_argument("--known-limits", dest="known_limits", help="known limits as inline JSON array or @file.json")
         ap.add_argument("--role"); ap.add_argument("--actor"); ap.add_argument("--rationale"); ap.add_argument("--dry-run", action="store_true")
         return cmd_cq_publish
     if sub in ("submit-review", "qualify"):

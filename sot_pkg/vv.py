@@ -23,13 +23,13 @@ def check_claim(st, ev, independent=True):
         return ["vv.recorded payload must be an object"]
     if sub_rec["category"] == "binding":
         errs = []
-        allowed_b = {"purpose", "plan_id", "method", "result", "outcome", "evidence", "targets", "cases", "data", "binding_id"}
+        allowed_b = {"purpose", "plan_id", "method", "result", "outcome", "evidence", "targets", "cases", "data", "binding_id", "operating_case"}
         if set(p) - allowed_b:
             errs.append("vv.recorded contains unsupported payload fields; verifier and version pins are recorded by the store")
         return errs
     req = sub_rec["record"]
     errs = []
-    if set(p) - {"purpose", "plan_id", "method", "result", "evidence", "targets", "cases", "data"}:
+    if set(p) - {"purpose", "plan_id", "method", "result", "evidence", "targets", "cases", "data", "operating_case"}:
         errs.append("vv.recorded contains unsupported payload fields; verifier and version pins are recorded by the store")
     if "data" in p:
         errs.append("vv.recorded fields belong directly in the payload, not in data")

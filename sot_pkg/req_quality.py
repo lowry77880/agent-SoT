@@ -195,7 +195,7 @@ def check_requirement_lifecycle_rules(ev, base_st, mdoc=None):
     p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
 
     if t == "requirement.agreed":
-        is_human = ev.get("principal_type") == "human" and ev.get("actor_assurance") == "token_bound"
+        is_human = __import__("sot_pkg.signoff_registry", fromlist=["is_effective_human_principal"]).is_effective_human_principal(base_st, ev)
         if not is_human:
             raise SotError(
                 f"[FR-33.agent_cannot_agree_requirement] requirement.agreed on '{sid}' requires a "
@@ -208,7 +208,7 @@ def check_requirement_lifecycle_rules(ev, base_st, mdoc=None):
             raise SotError(f"[INV-11.requirement_deleted] cannot agree tombstoned requirement '{sid}'")
 
     elif t == "requirement.deleted":
-        is_human = ev.get("principal_type") == "human" and ev.get("actor_assurance") == "token_bound"
+        is_human = __import__("sot_pkg.signoff_registry", fromlist=["is_effective_human_principal"]).is_effective_human_principal(base_st, ev)
         if not is_human:
             raise SotError(
                 f"[FR-33.agent_cannot_delete_requirement] requirement.deleted on '{sid}' requires a "
@@ -263,7 +263,7 @@ def check_requirement_lifecycle_rules(ev, base_st, mdoc=None):
         pdata = p.get("data") if isinstance(p.get("data"), dict) else {}
         st_val = str(pdata.get("status") or "open").strip().lower()
         if st_val != "open":
-            is_human = ev.get("principal_type") == "human" and ev.get("actor_assurance") == "token_bound"
+            is_human = __import__("sot_pkg.signoff_registry", fromlist=["is_effective_human_principal"]).is_effective_human_principal(base_st, ev)
             if not is_human:
                 raise SotError(
                     f"[FR-33.agent_cannot_close_clarification_query] creating closed/dispositioned "
@@ -291,7 +291,7 @@ def check_requirement_lifecycle_rules(ev, base_st, mdoc=None):
             closing_status = "status" in pdata and str(pdata.get("status") or "").strip().lower() != "open"
             setting_disp = "disposition" in pdata and bool(str(pdata.get("disposition") or "").strip())
             if closing_status or setting_disp:
-                is_human = ev.get("principal_type") == "human" and ev.get("actor_assurance") == "token_bound"
+                is_human = __import__("sot_pkg.signoff_registry", fromlist=["is_effective_human_principal"]).is_effective_human_principal(base_st, ev)
                 if not is_human:
                     raise SotError(
                         f"[FR-33.agent_cannot_close_clarification_query] closing or dispositioning "
@@ -424,7 +424,7 @@ def check_baseline_readiness(ev, base_st, mdoc=None):
     p = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
 
     if t == "baseline.signed":
-        is_human = ev.get("principal_type") == "human" and ev.get("actor_assurance") == "token_bound"
+        is_human = __import__("sot_pkg.signoff_registry", fromlist=["is_effective_human_principal"]).is_effective_human_principal(base_st, ev)
         if not is_human:
             raise SotError(f"[INV-06.human_signature_required] baseline.signed on '{sid}' requires a token-bound human principal")
         bl = (base_st.get("baselines") or {}).get(sid)

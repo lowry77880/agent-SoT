@@ -237,6 +237,9 @@ def resolve_field(st, entity_id, field, read_mode=None, stage=None, operating_ca
 
     ent = (st.get("entities") or {}).get(entity_id)
     if not isinstance(ent, dict):
+        from .cases_dag import binding_as_governed_entity
+        ent = binding_as_governed_entity(st, entity_id, operating_case=operating_case)
+    if not isinstance(ent, dict):
         res = {
             "entity_id": entity_id, "field": field, "value": None, "unit": None,
             "read_mode": mode, "fact_version": None, "governing_source": None,
@@ -258,7 +261,7 @@ def resolve_field(st, entity_id, field, read_mode=None, stage=None, operating_ca
         hist_f = [h for h in hist_f if h.get("operating_case") == operating_case]
     active_hist = [h for h in hist_f if h.get("event_id") not in disps]
 
-    # Head mode: newest recorded non-disposed value (marked provisional if not accepted as governing)
+    # Head mode: newest recorded non-disposed value
     if mode == "head":
         latest = active_hist[-1] if active_hist else (hist[-1] if hist else None)
         raw = latest["raw"] if latest is not None else d.get(field)

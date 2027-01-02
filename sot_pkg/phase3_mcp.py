@@ -121,7 +121,7 @@ def build_v3_phase3_mcp_tools(role_prop):
             "inputSchema": {"type": "object", "required": ["co_id", "role", "rationale"],
                             "properties": {"co_id": {"type": "string"}, **wprops}},
         },
-    ] + __import__("sot_pkg.phase4_mcp", fromlist=["phase4_tool_definitions"]).phase4_tool_definitions() + __import__("sot_pkg.phase5_mcp", fromlist=["phase5_tool_definitions"]).phase5_tool_definitions() + __import__("sot_pkg.governed_reads_mcp", fromlist=["GOVERNED_READS_MCP_TOOLS"]).GOVERNED_READS_MCP_TOOLS + __import__("sot_pkg.calc_qual_mcp", fromlist=["CALC_QUAL_MCP_TOOLS"]).CALC_QUAL_MCP_TOOLS
+    ] + __import__("sot_pkg.phase4_mcp", fromlist=["phase4_tool_definitions"]).phase4_tool_definitions() + __import__("sot_pkg.phase5_mcp", fromlist=["phase5_tool_definitions"]).phase5_tool_definitions() + __import__("sot_pkg.governed_reads_mcp", fromlist=["GOVERNED_READS_MCP_TOOLS"]).GOVERNED_READS_MCP_TOOLS + __import__("sot_pkg.calc_qual_mcp", fromlist=["CALC_QUAL_MCP_TOOLS"]).CALC_QUAL_MCP_TOOLS + __import__("sot_pkg.cases_mcp", fromlist=["CASES_MCP_TOOLS"]).CASES_MCP_TOOLS
 
 
 def phase3_tool_args_to_argv(name, args):
@@ -221,5 +221,8 @@ def phase3_tool_args_to_argv(name, args):
     from .calc_qual_mcp import CALC_QUAL_MCP_NAMES, build_calc_qual_mcp_argv
     if name in CALC_QUAL_MCP_NAMES:
         return build_calc_qual_mcp_argv(name, args)
+    from .cases_mcp import CASES_MCP_NAMES, build_cases_mcp_argv
+    if name in CASES_MCP_NAMES:
+        return build_cases_mcp_argv(name, args)
     from .governed_reads_mcp import build_governed_reads_mcp_argv
     return build_governed_reads_mcp_argv(name, args)

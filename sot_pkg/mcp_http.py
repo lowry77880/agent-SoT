@@ -270,13 +270,19 @@ def load_principals(principals_file):
         if not isinstance(tok, str) or not tok.strip() or not isinstance(info, dict):
             raise SotError("mcp --http: invalid principal entry in --principals-file")
         role = info.get("role")
+        roles_raw = info.get("roles")
+        roles_list = []
+        if isinstance(roles_raw, list):
+            roles_list = [str(r).strip() for r in roles_raw if isinstance(r, str) and r.strip()]
+        if isinstance(role, str) and role.strip() and role.strip() not in roles_list:
+            roles_list.insert(0, role.strip())
         actor = info.get("actor")
-        if not isinstance(role, str) or not role.strip() or not isinstance(actor, str) or not actor.strip():
-            raise SotError(f"mcp --http: principal entry must include non-empty 'actor' and 'role'")
+        if not roles_list or not isinstance(actor, str) or not actor.strip():
+            raise SotError(f"mcp --http: principal entry must include non-empty 'actor' and 'role' (or 'roles')")
         ptype = str(info.get("principal_type") or "agent").strip().lower()
         if ptype not in ("human", "agent"):
             raise SotError(f"mcp --http: principal_type must be 'human' or 'agent', got {ptype!r}")
-        entry = {"actor": actor.strip(), "role": role.strip(), "principal_type": ptype}
+        entry = {"actor": actor.strip(), "role": roles_list[0], "roles": tuple(roles_list), "principal_type": ptype}
         if info.get("party"): entry["party"] = str(info["party"]).strip()
         if info.get("revoked") is True: entry["revoked"] = True
         if info.get("external_system"): entry["external_system"] = str(info["external_system"]).strip()
@@ -618,7 +624,7 @@ def make_http_server(host="127.0.0.1", port=0, token=None, read_only=False, poll
                 method = m.get("method") if isinstance(m, dict) else None
                 from .gov_principals import clear_principal_context, set_principal_context
                 if pr:
-                    set_principal_context(principal_type=pr.get("principal_type", "agent"), assurance="token_bound", party=pr.get("party"), actor=pr["actor"], role=pr["role"], external_system=pr.get("external_system"))
+                    set_principal_context(principal_type=pr.get("principal_type", "agent"), assurance="token_bound", party=pr.get("party"), actor=pr["actor"], role=pr["role"], roles=pr.get("roles"), external_system=pr.get("external_system"))
                 else:
                     clear_principal_context()
                 try:

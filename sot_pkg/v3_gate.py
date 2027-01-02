@@ -107,7 +107,10 @@ def run_v3_precommit_checks(base_st, sealed_list, mdoc=None):
             raise AcceptanceConflictError(msg)
         from .core import SotError
         raise SotError(msg)
+    from .test_mode import validate_test_mode_events; validate_test_mode_events(base_st, sealed_list)
+    from .experimental import validate_experimental_events; validate_experimental_events(base_st, sealed_list)
     from .calc_qual_events import validate_calc_qual_events; validate_calc_qual_events(base_st, sealed_list)
+    from .cases_events import validate_cases_events; validate_cases_events(base_st, sealed_list)
     check_human_only_field_bypass(base_st, sealed_list, mdoc=mdoc)
 
 
@@ -185,4 +188,18 @@ def validate_v3_state(st, mdoc=None):
             f"[INV-09.expiring_soon] {es['kind']} '{es['id']}' expires at {es['expires_at']} "
             f"({es['days_remaining']} days remaining)"
         )
+    from .cases_envelope_rules import envelope_rule_warnings
+    warnings.extend(envelope_rule_warnings(st))
+    for bid, bl in sorted((st.get("baselines") or {}).items()):
+        if not isinstance(bl, dict):
+            continue
+        fk = str(bl.get("freeze_kind") or "").lower()
+        _cc = bl.get("change_control")
+        _cc_mode = str(_cc.get("mode") if isinstance(_cc, dict) else (_cc or "")).lower()
+        if fk in ("handover", "handover_freeze") and _cc_mode == "off":
+            _rat = str((_cc.get("off_rationale") if isinstance(_cc, dict) else "") or "").strip()
+            warnings.append(
+                f"[INV-06.handover_change_control_off] handover baseline '{bid}' explicitly sets change_control='off'"
+                + (f" (rationale: {_rat})" if _rat else "")
+            )
     return errors, warnings

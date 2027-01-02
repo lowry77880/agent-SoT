@@ -65,7 +65,7 @@ PHASE3_SELF_EVIDENCING_RULES = {
     "calculator.adoption_review_opened": "Opens a project adoption review item for a newly published library version.",
     "calculator.withdrawal_propagated": "Propagates a library calculator withdrawal to dependent project bindings.",
     "calculator.qualification_evidence_captured": "Captures adopted calculator qualification evidence in the project log at handover freeze.",
-    "calculator_qualification.migrated": "Opt-in calculator qualification migration record (INV-24).",
+    "calculator_qualification.migrated": "Opt-in calculator qualification migration record (INV-24).", "cases.migrated": "Opt-in multi-case envelope migration (INV-25).", "case.defined": "Operating case definition with sparse overrides.", "case.override_updated": "Operating case override update.", "case.activated": "Human approval activating an operating case.", "case.retired": "Human approval retiring an operating case.", "case.reactivated": "Human approval reactivating an operating case.", "case_set.defined": "Operating case set definition.", "case_set.updated": "Governed case set update.", "case.not_applicable_declared": "Human-approved case N/A disposition.", "calc.case_run_recorded": "Per-case calculation execution record.", "store.test_mode_declared": "Irreversible test mode declaration.", "store.experimental_enabled": "Human-admin opt-in enabling an experimental store feature.", "view.exported_external": "Human-authorized external view export manifest.",
 }
 
 

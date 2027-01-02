@@ -75,7 +75,7 @@ EVENT_POLICY_ACTIONS = {
     "calculator.registered": "assert", "calculator.version_published": "assert", "calculator.submitted_for_review": "assert",
     "calculator.qualified": "approve", "calculator.deprecated": "approve", "calculator.withdrawn": "approve",
     "calculator.adopted": "approve", "calculator.adoption_declined": "approve", "calculator.adoption_review_opened": "assert",
-    "calculator.withdrawal_propagated": "assert", "calculator.qualification_evidence_captured": "assert", "calculator_qualification.migrated": "approve",
+    "calculator.withdrawal_propagated": "assert", "calculator.qualification_evidence_captured": "assert", "calculator_qualification.migrated": "approve", "cases.migrated": "approve", "case.defined": "assert", "case.override_updated": "assert", "case.activated": "approve", "case.retired": "approve", "case.reactivated": "approve", "case_set.defined": "assert", "case_set.updated": "approve", "case.not_applicable_declared": "approve", "calc.case_run_recorded": "assert", "store.test_mode_declared": "approve", "store.experimental_enabled": "approve", "view.exported_external": "approve",
     "milestone.labeled": "baseline",
 
     # Sources, requirements, facts, and baselines
@@ -193,7 +193,7 @@ ANY_PRINCIPAL_REASONS = {
     "calculator.adopted": "Adopts a qualified calculator version pointer and hash into a project.", "calculator.adoption_declined": "Declines adopting a newer calculator version with a recorded reason.",
     "calculator.adoption_review_opened": "Opens a project adoption review item for a newly published library version.", "calculator.withdrawal_propagated": "Propagates a library calculator withdrawal to dependent project bindings.",
     "calculator.qualification_evidence_captured": "Captures adopted calculator qualification records in the project log at handover freeze (INV-24).",
-    "calculator_qualification.migrated": "Opt-in calculator qualification migration record (INV-24).",
+    "calculator_qualification.migrated": "Opt-in calculator qualification migration record (INV-24).", "cases.migrated": "Opt-in multi-case operating envelope migration (INV-25).", "case.defined": "Defines an operating_case with sparse overrides.", "case.override_updated": "Updates sparse overrides on an operating_case.", "case.activated": "Activates a draft operating_case.", "case.retired": "Retires an operating_case.", "case.reactivated": "Reactivates a retired operating_case.", "case_set.defined": "Defines a dynamic or explicit case_set.", "case_set.updated": "Updates a case_set.", "case.not_applicable_declared": "Marks an operating_case N/A for a multi-case binding.", "calc.case_run_recorded": "Records per-case calc results and updates derived envelope.", "store.test_mode_declared": "Irreversibly declares store-level test mode (INV-26).", "store.experimental_enabled": "Enables an experimental feature on this store.", "view.exported_external": "Records human-authorized external document export (INV-26).",
 }
 
 _KIND_DEFAULTS = {
@@ -252,7 +252,7 @@ _KIND_DEFAULTS = {
     "calculator.registered": "store", "calculator.version_published": "store", "calculator.submitted_for_review": "store",
     "calculator.qualified": "store", "calculator.deprecated": "store", "calculator.withdrawn": "store",
     "calculator.adopted": "store", "calculator.adoption_declined": "store", "calculator.adoption_review_opened": "store",
-    "calculator.withdrawal_propagated": "store", "calculator.qualification_evidence_captured": "store", "calculator_qualification.migrated": "store",
+    "calculator.withdrawal_propagated": "store", "calculator.qualification_evidence_captured": "store", "calculator_qualification.migrated": "store", "cases.migrated": "store", "case.defined": "store", "case.override_updated": "store", "case.activated": "store", "case.retired": "store", "case.reactivated": "store", "case_set.defined": "store", "case_set.updated": "store", "case.not_applicable_declared": "store", "calc.case_run_recorded": "store", "store.test_mode_declared": "store", "store.experimental_enabled": "store", "view.exported_external": "store",
 }
 
 _PID_KINDS = frozenset({"equipment", "line_spec", "process_line", "valve", "instrument", "control_loop"})

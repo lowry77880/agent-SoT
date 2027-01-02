@@ -4,10 +4,8 @@ Exposes the exact tool contract returned by `sot.py schema --json` over stdio MC
 Usage:
     python3 sot.py [--root <dir>] mcp
 """
-import contextlib
-import io
-import json
-import os
+import contextlib; import io; from .mcp_parity import translating as _translating
+import json; import os
 import sys
 import threading
 import urllib.parse
@@ -37,6 +35,7 @@ def _add_rep(argv, flag, vals):
     for v in vals:
         argv.extend([flag, str(v)])
 
+@_translating
 def _tool_args_to_argv(name, args):
     """Translate an MCP tool call (name, arguments) into sot_pkg.cli.main argv."""
     from .pid_mcp import pid_tool_args_to_argv; from .phase3_mcp import phase3_tool_args_to_argv
@@ -104,7 +103,7 @@ def _tool_args_to_argv(name, args):
         _add_opt(argv, "--id", a.get("id"))
         _add_opt(argv, "--input-set", a.get("input_set"))
         _add_opt(argv, "--tool", a.get("tool"))
-        _add_opt(argv, "--tool-version", a.get("tool_version")); _add_opt(argv, "--calculator-id", a.get("calculator_id")); _add_opt(argv, "--calculator-version", a.get("calculator_version")); _add_opt(argv, "--code-sha256", a.get("code_sha256")); _add_opt(argv, "--calc-inputs", json.dumps(a["calc_inputs"]) if isinstance(a.get("calc_inputs"), dict) else a.get("calc_inputs"))
+        _add_opt(argv, "--tool-version", a.get("tool_version")); _add_opt(argv, "--calculator-id", a.get("calculator_id")); _add_opt(argv, "--calculator-version", a.get("calculator_version")); _add_opt(argv, "--code-sha256", a.get("code_sha256")); _add_opt(argv, "--calc-inputs", json.dumps(a["calc_inputs"]) if isinstance(a.get("calc_inputs"), dict) else a.get("calc_inputs")); _add_opt(argv, "--case-set", a.get("case_set")); _add_opt(argv, "--envelope-rules", json.dumps(a["envelope_rules"]) if isinstance(a.get("envelope_rules"), dict) else a.get("envelope_rules"))
         _add_opt(argv, "--role", a.get("role"))
         _add_opt(argv, "--actor", a.get("actor"))
         _add_opt(argv, "--purpose", a.get("purpose"))
@@ -407,9 +406,9 @@ def _capture_stdio(out_buf, err_buf):
 def _invoke_tool(name, arguments):
     from .cli import main as cli_main
 
-    argv = _tool_args_to_argv(name, arguments)
-    if argv is None:
-        return None, f"unknown tool: {name}"
+    from .signoff_registry import safe_tool_args_to_argv
+    argv, _unk, _aerr = safe_tool_args_to_argv(name, arguments, _tool_args_to_argv, _lean_error)
+    if _aerr is not None or _unk is not None: return _aerr, _unk
 
     out_buf = io.StringIO()
     err_buf = io.StringIO()
@@ -490,7 +489,6 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None, profile=None)
     if not isinstance(method, str):
         return _err(req_id, -32600, "Invalid Request: missing method"), []
 
-    # Notifications (no id) produce no response
     if req_id is None and method.startswith("notifications/"):
         return None, []
 
@@ -562,8 +560,9 @@ def handle_mcp_message_with_notifications(msg, subscriptions=None, profile=None)
     if req_id is None:
         return None, []
     return _err(req_id, -32601, f"Method not found: {method}"), []
-
 def _invoke_profile_tool(name, arguments, profile=None):
+    from .signoff_registry import check_mcp_protected_args_err; _perr = check_mcp_protected_args_err(name, arguments, _lean_error)
+    if _perr is not None: return _perr, None
     from .mcp_profiles import LEAN_TOOLS, dispatch_lean_tool, resolve_mcp_profile
     if name in {t["name"] for t in LEAN_TOOLS} or resolve_mcp_profile(profile) == "lean":
         from .cli import main as cli_main

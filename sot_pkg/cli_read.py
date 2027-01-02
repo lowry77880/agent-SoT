@@ -414,6 +414,9 @@ def _resolve_single_read(a, st, snap, set_id, target, suspect_items=None):
         return body
     if target in st["entities"]:
         raise SotError(f"{target} exists but is not a member of input set {set_id}")
+    if isinstance(target, str) and target.startswith("calc:") and "@" in target:
+        from .cases_dag import resolve_multicase_selector_read
+        return resolve_multicase_selector_read(st, target, input_set=set_id, read_mode=getattr(a, "read_mode", None))
     if target in st["bindings"]:
         from .governed_reads_envelope import resolve_calc_binding_read
         return resolve_calc_binding_read(

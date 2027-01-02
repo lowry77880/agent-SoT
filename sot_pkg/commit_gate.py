@@ -133,41 +133,58 @@ def enforce_principal_identity(ev, base_st, *, is_import=False):
         bound_role = ctx["role"]
         bound_ptype = ctx.get("principal_type", "agent")
         bound_party = ctx.get("party")
+        def _deny_identity_base(rule, ev, msg, actor_mismatch=False):
+            from .identity_errors import specific_agent_error
+            specific = specific_agent_error(base_st, ev, bound_actor, bound_ptype, actor_mismatch=actor_mismatch)
+            if specific:
+                _deny(specific[0], ev, specific[1])
+            _deny(rule, ev, msg)
 
+        _deny_identity = _deny_identity_base
+        _deny_actor_identity = lambda rule, ev, msg: _deny_identity_base(rule, ev, msg, actor_mismatch=True)
+
+
+        from .signoff_registry import requires_human_principal
+        _needs_human = requires_human_principal(base_st, ev_out, gov_store=True)
+        _sec_tag = ""
+        if _needs_human and bound_ptype != "human":
+            _sec_tag = " [FR-22.human_principal_required]"
         if ev_out.get("actor") is not None and str(ev_out["actor"]) != bound_actor:
-            _deny(
+            _deny_actor_identity(
                 "FR-22.identity_binding", ev_out,
-                f"[FR-22.identity_binding] event actor '{ev_out['actor']}' does not match "
+                f"[FR-22.identity_binding]{_sec_tag} event actor '{ev_out['actor']}' does not match "
                 f"token-bound principal '{bound_actor}' (fail-closed)",
             )
-        if ev_out.get("role") is not None and str(ev_out["role"]) != bound_role:
-            _deny(
+        bound_roles = tuple(ctx.get("roles") or (bound_role,))
+        if ev_out.get("role") is not None and str(ev_out["role"]) not in bound_roles:
+            _role_tag = _sec_tag or (" [FR-22.authority_role_denied]" if _needs_human else "")
+            _deny_identity(
                 "FR-22.identity_binding", ev_out,
-                f"[FR-22.identity_binding] event role '{ev_out['role']}' does not match "
-                f"token-bound principal role '{bound_role}' (fail-closed)",
+                f"[FR-22.identity_binding]{_role_tag} event role '{ev_out['role']}' does not match "
+                f"token-bound principal role(s) {list(bound_roles)} (fail-closed)",
             )
         if ev_out.get("principal_type") is not None and str(ev_out["principal_type"]) != bound_ptype:
-            _deny(
+            _deny_identity(
                 "FR-22.identity_binding", ev_out,
                 f"[FR-22.identity_binding] event principal_type '{ev_out['principal_type']}' does not match "
                 f"token-bound principal_type '{bound_ptype}' (fail-closed)",
             )
         if ev_out.get("actor_assurance") is not None and str(ev_out["actor_assurance"]) != "token_bound":
-            _deny(
+            _deny_identity(
                 "FR-22.identity_binding", ev_out,
                 f"[FR-22.identity_binding] event actor_assurance '{ev_out['actor_assurance']}' does not match 'token_bound'",
             )
         ev_party = ev_out.get("party") or payload.get("party")
         if bound_party:
             if ev_party is not None and str(ev_party) != bound_party:
-                _deny(
+                _deny_identity(
                     "FR-22.identity_binding", ev_out,
                     f"[FR-22.identity_binding] event party '{ev_party}' does not match "
                     f"token-bound principal party '{bound_party}' (fail-closed)",
                 )
             ev_out["party"] = bound_party
         elif ev_party and bound_ptype == "agent":
-            _deny(
+            _deny_identity(
                 "FR-22.identity_binding", ev_out,
                 f"[FR-22.identity_binding] agent principal '{bound_actor}' without bound party cannot forge party '{ev_party}'",
             )
@@ -249,110 +266,18 @@ def _policy_explicitly_grants_anonymous(policy, ev, base_st):
 
 def prepare_and_gate_events(base_st, event_list, *, expected_head=None, expected_subject_versions=None,
                             is_import=False, preserve_sealed=False):
-    """Run ALL identity, schema, provenance, authority, change-control, governance, and validation checks."""
-    from .cli_lifecycle import run_v2_precommit_checks
-    from .governance import AuthorityError, ChangeControlError, check_authority_events, check_change_control_events
-    from .predicates import evaluate_requirement_predicates
-    from .schema_check import validate, validate_event_schema
-
-    check_expected_head_state(base_st, expected_head)
-    if expected_subject_versions:
-        check_expected_subject_versions(base_st, expected_subject_versions)
-
-    _, base_head_hash, base_head_seq, _ = state_head(base_st)
-    prev = state_head_prev(base_st)
-    sealed_list = []
-    gov_eval_list = []
-
-    from .role_registry import validate_event_role
-    _mdoc_gate = _load_manifest_dict()
-    for ev in event_list:
-        validate_event_role(ev.get("role"), base_st=base_st, mdoc=_mdoc_gate)
-        checked_ev, gov_ev = enforce_principal_identity(ev, base_st, is_import=is_import)
-        if preserve_sealed:
-            s = checked_ev
-            gs = gov_ev
-        else:
-            s = seal(checked_ev, prev)
-            gs = s
-        from .signoff_registry import enforce_protected_payload_keys
-        enforce_protected_payload_keys(base_st, s)
-        try:
-            validate_event_schema(s)
-        except Exception as _sve:
-            if s.get("type") == "consumer.classified" and isinstance(s.get("payload"), dict) and s["payload"].get("consumer_class") == "display_only":
-                from .governed_reads_events import ALLOWED_DISPLAY_ONLY_DEF_KEYS
-                _defn = s["payload"].get("definition")
-                if isinstance(_defn, dict) and (set(_defn.keys()) - ALLOWED_DISPLAY_ONLY_DEF_KEYS):
-                    raise SotError(f"[INV-23.display_only_forbids_calculation] display_only definition contains disallowed key(s): {sorted(set(_defn.keys()) - ALLOWED_DISPLAY_ONLY_DEF_KEYS)}") from _sve
-            raise
-        sealed_list.append(s)
-        gov_eval_list.append(gs)
-        prev = s
-
-    ign_reqs = {s["subject"] for s in sealed_list if s.get("type") == "requirement.defined"} or None
+    """Run the unified 7-stage commit-gate pipeline (CLI, MCP, and batch)."""
+    from .gate_pipeline import run_gate_pipeline
     mdoc = _load_manifest_dict()
-
-    if (not is_import and isinstance(mdoc, dict)
-            and str(mdoc.get("require_expected_version", "off")).lower() == "enforce"
-            and not expected_subject_versions and not expected_head):
-        unguarded = [s["subject"] for s in sealed_list if s.get("type") == "entity.revised"]
-        if unguarded:
-            raise SotError(f"stale-read protection: revision of {unguarded[0]} requires --expected-version/--if-match or --expected-head")
-
-    fp_viols = check_field_provenance_events(base_st, sealed_list, mdoc)
-    if fp_viols:
-        subj = fp_viols[0].get("subject") or (sealed_list[0].get("subject") if sealed_list else "unknown")
-        raise FieldProvenanceError(subj, fp_viols)
-
-    from .signoff_registry import assert_events_classified_and_protected
-    assert_events_classified_and_protected(base_st, gov_eval_list)
-    auth_errs, _ = check_authority_events(base_st, gov_eval_list, mdoc)
-    from .policy_actions import EVENT_POLICY_ACTIONS
-    for _ev in gov_eval_list:
-        if _ev.get("type") not in EVENT_POLICY_ACTIONS:
-            raise SotError(f"[INV-17.unmapped_event] event type {_ev.get('type')!r} has no policy action mapping (fail-closed)")
-    if auth_errs:
-        subj = auth_errs[0].get("subject") or (sealed_list[0].get("subject") if sealed_list else "unknown")
-        raise AuthorityError(subj, auth_errs)
-
-    cc_errs, _ = check_change_control_events(base_st, gov_eval_list, mdoc)
-    if cc_errs:
-        subj = cc_errs[0].get("subject") or (sealed_list[0].get("subject") if sealed_list else "unknown")
-        raise ChangeControlError(subj, cc_errs)
-
-    run_v2_precommit_checks(base_st, gov_eval_list, mdoc)
-    from .v3_gate import run_v3_precommit_checks; run_v3_precommit_checks(base_st, gov_eval_list, mdoc)
-
-    if not is_import and isinstance(base_st, dict) and base_st.get("governance_enabled") is True:
-        ctx = get_principal_context()
-        if ctx.get("actor_assurance") != "token_bound":
-            from .governance import load_authority_policy
-            pol = load_authority_policy(mdoc=mdoc, st=base_st)
-            if isinstance(pol, dict) and pol.get("mode") == "enforce":
-                for _ev in gov_eval_list:
-                    if not _policy_explicitly_grants_anonymous(pol, _ev, base_st):
-                        _deny(
-                            "FR-22.auth_required", _ev,
-                            f"[FR-22.auth_required] unauthenticated write '{_ev.get('type')}' rejected: "
-                            "governance is enabled with policy mode 'enforce' and no token-bound principal was provided (fail-closed)",
-                        )
-
-    base_req_viols = evaluate_requirement_predicates(base_st["entities"], st=base_st)
-    touched_subjects = {s["subject"] for s in sealed_list}
-    cand_st = clone_and_apply(base_st, sealed_list)
-    errors, _ = validate(
-        cand_st,
-        ignore_req_violations=ign_reqs,
-        new_events=sealed_list,
-        base_head_seq=base_head_seq,
-        base_head_hash=base_head_hash,
-        base_req_violations=base_req_viols,
-        touched_subjects=touched_subjects,
+    return run_gate_pipeline(
+        base_st,
+        event_list,
+        mdoc,
+        expected_head=expected_head,
+        expected_subject_versions=expected_subject_versions,
+        is_import=is_import,
+        preserve_sealed=preserve_sealed,
     )
-    if errors:
-        raise SotError("event validation failed (log unchanged):\n  " + "\n  ".join(errors))
-    return sealed_list, cand_st
 
 
 def write_sealed_events_to_log(sealed_list, st, *, _gate_token=None):

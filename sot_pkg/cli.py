@@ -187,7 +187,7 @@ def main(argv=None):
     b.add_argument("--id", required=True)
     b.add_argument("--input-set", "-s", required=True)
     b.add_argument("--tool", required=True); b.add_argument("--read-mode", default=None, help="governed read mode pinned on binding: governing | head | baseline:<id>")
-    b.add_argument("--tool-version", required=True); b.add_argument("--calculator-id", dest="calculator_id"); b.add_argument("--calculator-version", dest="calculator_version"); b.add_argument("--code-sha256", dest="code_sha256"); b.add_argument("--calc-inputs", dest="calc_inputs")
+    b.add_argument("--tool-version", required=True); b.add_argument("--calculator-id", dest="calculator_id"); b.add_argument("--calculator-version", dest="calculator_version"); b.add_argument("--code-sha256", dest="code_sha256"); b.add_argument("--calc-inputs", dest="calc_inputs"); b.add_argument("--case-set", dest="case_set"); b.add_argument("--envelope-rules", dest="envelope_rules")
     b.add_argument("--purpose")
     b.add_argument("--input", dest="inputs", action="append", default=[], help="input selector: '*', 'id:<entity_id>', 'kind:<kind>', 'tag:<tag>', 'requirements', 'calc:<binding_id>', or JSON")
     b.add_argument("--expect", dest="expects", action="append", default=[], help="expected input key 'entity_id:field' checked in bound input set (input keys, not output names)")
@@ -388,7 +388,7 @@ def main(argv=None):
     ini.add_argument("--input-set", default="baseline-v1", help="initial default input set id (default: baseline-v1)")
     ini.add_argument("--role", default="admin", help="acting role for genesis events (default: admin)")
     ini.add_argument("--actor", help="actor id for genesis events")
-    ini.add_argument("--force", action="store_true", help="overwrite existing store files if present"); ini.add_argument("--v3", action="store_true", help="enable v3 schema_version 3.0 and v3 governance")
+    ini.add_argument("--force", action="store_true", help="overwrite existing store files if present"); ini.add_argument("--v3", action="store_true", help="enable v3 schema_version 3.0 and v3 governance"); ini.add_argument("--test-mode", dest="test_mode", action="store_true", help="irreversibly declare store-level test mode at genesis (INV-26)")
     ini.add_argument("--json", action="store_true", help="emit JSON metadata")
 
     iss = sp.add_parser("issues", help="list and filter store issues")
@@ -543,7 +543,7 @@ def main(argv=None):
 
     from .cli_claims import attach_claims_args, register_claims_subcommands; from .cli_artifacts import attach_alpha4_args, register_artifact_subcommands; from .gov_cli import register_gov_cli, run_with_principal; from .cli_cr_reads import attach_cr_read_args, register_cr_read_subcommands; from .source_index import register_source_subcommand; from .cli_refs import register_ref_subcommands
     attach_temporal_and_stage_args(read_p=r, view_ps=_view_ps, val_p=vl, prop_p=p); register_lifecycle_subparsers(sp); attach_claims_args(read_p=r, query_p=q, delta_p=dl, cmp_p=cm, mcp_p=mcpp); register_claims_subcommands(sp); attach_alpha4_args(prop_p=p, val_p=vl); register_artifact_subcommands(sp); register_gov_cli(sp, ap); register_source_subcommand(sp); register_ref_subcommands(sp); from .cli_review import register_review_subparsers; register_review_subparsers(sp); register_cr_read_subcommands(sp); attach_cr_read_args(sp, read_p=r, query_p=q)
-    a = ap.parse_args(argv)
+    from .mcp_parity import parse_cli; a = parse_cli(ap, argv)
     from .batch_propose import validate_cli_args as _validate_batch_args; _validate_batch_args(a, ap)
     if getattr(a, "global_as_of", None): os.environ["SOT_AS_OF"] = a.global_as_of
     if a.root:

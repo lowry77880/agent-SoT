@@ -18,6 +18,7 @@ from .cli_phase4 import PHASE4_VERB_SUBS, build_phase4_subparser, register_phase
 from .cli_phase5 import PHASE5_VERB_SUBS, build_phase5_subparser, register_phase5_subparsers
 from .cli_governed_reads import GOVERNED_READS_VERB_SUBS, build_governed_reads_subparser, register_governed_reads_subparsers
 from .cli_calc_qual import CALC_QUAL_VERB_SUBS, build_calc_qual_subparser, register_calc_qual_subparsers
+from .cli_cases import CASES_VERB_SUBS, build_cases_subparser, register_cases_subparsers
 from .pid_render import render_instrument_index, render_line_list
 from .views_v3 import (
     resolve_view_state,
@@ -436,6 +437,7 @@ def register_v3_subparsers(sp):
     register_phase5_subparsers(sp)
     register_governed_reads_subparsers(sp)
     register_calc_qual_subparsers(sp)
+    register_cases_subparsers(sp)
 
 
 def _strip_global_opts(argv):
@@ -472,7 +474,7 @@ def maybe_dispatch_v3(argv):
         ("source", "register"), ("source", "diff"), ("source", "disposition"),
         ("source", "disposition-change"),
         ("view", "render-v3"), ("view", "verify-stamp"), ("baseline", "sign"),
-    ) + SLICE2_VERB_SUBS + PHASE3_VERB_SUBS + PHASE4_VERB_SUBS + PHASE5_VERB_SUBS + GOVERNED_READS_VERB_SUBS:
+    ) + SLICE2_VERB_SUBS + PHASE3_VERB_SUBS + PHASE4_VERB_SUBS + PHASE5_VERB_SUBS + GOVERNED_READS_VERB_SUBS + CASES_VERB_SUBS:
         return None
 
     ap = argparse.ArgumentParser(prog=f"sot.py {verb} {sub}")
@@ -486,6 +488,8 @@ def maybe_dispatch_v3(argv):
         ap, fn = build_phase5_subparser(key)
     elif key in GOVERNED_READS_VERB_SUBS:
         ap, fn = build_governed_reads_subparser(key)
+    elif key in CASES_VERB_SUBS:
+        ap, fn = build_cases_subparser(key)
     elif key == ("source", "register"):
         ap.add_argument("doc_id")
         ap.add_argument("--file", required=True)
@@ -558,7 +562,7 @@ def maybe_dispatch_v3(argv):
         fn = cmd_baseline_sign
 
     try:
-        args = ap.parse_args(rest[2:])
+        from .mcp_parity import parse_cli; args = parse_cli(ap, rest[2:])
         if root_dir:
             set_root(root_dir)
         if ptoken:
@@ -575,6 +579,7 @@ def maybe_dispatch_v3(argv):
                 party=info.get("party"),
                 actor=info["actor"],
                 role=info["role"],
+                roles=info.get("roles"),
                 token_id=info.get("token_id"),
                 known_parties=info.get("known_parties"),
                 known_actors=info.get("known_actors"),

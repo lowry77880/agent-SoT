@@ -4,6 +4,22 @@
 
 All notable changes to `agent-SoT` are documented in this file.
 
+## [3.4.0] - 2027-01-01
+
+CORE ships as **stable** (0 security misses and 0 product misses in Blind Run 9, Redcliff Cement Works); Multi-Case Operating Envelopes ship as **experimental** behind human-admin opt-in.
+
+### Added (CORE — Stable)
+- **Unified 7-Stage Commit-Gate Pipeline & Family Sign-Off Governance:** All CLI, MCP, and atomic batch writes execute through one fail-closed 7-stage pipeline (`sot_pkg/gate_pipeline.py`) backed by a default-deny family sign-off registry (`sot_pkg/signoff_registry.py`) and protected payload key checks.
+- **Store-Level Test Mode (`INV-26`, FR-22) & External Release Path:** Irreversible `store.test_mode_declared` (`store declare-test-mode` or `init --v3 --test-mode`) permits agent sign-offs stamped with `principal_type: "agent"` and `test_mode: true` while preserving separation of duties, watermarking internal renders (`TEST MODE`), and marking handover freezes `test_only: true`. Human-only `view export --external` / MCP `view_export_external` records `view.exported_external` with clean watermark-free document bodies and SHA-256-verified manifests.
+- **Unified Calculator Input Contract, Review Decisions & Usability Fixes:** Single canonical calculator input payload (`inputs` with deprecated `selected_inputs` alias) plus missing-declared-inputs guard; validated review decision values with actionable hints; default `--change-control enforce` on `--freeze-kind handover`; consistent rejection rule codes and CLI help polish.
+- **Burned-Scenario Acceptance Suite:** Encoded blind evaluation scenarios in `tests/acceptance/` and wired them into CI across Python 3.10–3.13.
+
+### Added (Experimental — Opt-In Only)
+- **Multi-Case Operating Envelopes (`INV-25`, §3.14 — Experimental):** Sparse acyclic `operating_case` overrides, dynamic/explicit `case_set` membership, `cases run`/`cases envelope`, cross-input-set calculation selectors, and `cases migrate`. Disabled by default (`EXPERIMENTAL.feature_not_enabled`); a human admin must opt in via `store enable-experimental --feature multicase` (classified `human_only`/`admin` in the sign-off registry). Multi-case read outputs carry `experimental: true`. Open Run 9 defects are documented in `docs/known-gaps.md`.
+
+### Documentation
+- Updated `docs/paper.md` in place for v3.4.0, added the 9-run blind evaluation summary to `docs/v3/evaluation-summary.md`, documented experimental multi-case defects in `docs/known-gaps.md`, and archived Runs 1–9 with a summary index in `agent-SoT-dev`.
+
 ## [3.3.6] - 2027-01-01
 
 ### Fixed

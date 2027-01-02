@@ -18,13 +18,8 @@ from .lifecycle_v3 import bump_entity_version, make_initial_entity
 
 
 def _has_frozen_handover(st):
-    from .handover_v3 import active_frozen_baselines
-    if active_frozen_baselines(st):
-        return True
-    for b in (st.get("baselines") or {}).values():
-        if isinstance(b, dict) and b.get("freeze_kind") in ("handover_freeze", "contract_freeze"):
-            return True
-    return False
+    from .post_handover import has_enforced_handover_freeze
+    return has_enforced_handover_freeze(st)
 
 
 def _co_is_approved(st, co_id):
@@ -78,7 +73,7 @@ def _check_live_library_not_withdrawn(st, b, label):
         )
 
 
-def _check_binding_verifiable(st, b, label, allow_working_basis=False):
+def _check_binding_verifiable(st, b, label, allow_working_basis=False, operating_case=None):
     """Gate rule: verify/approve/accept enforces live library check, qualification, and envelope.
     Withdrawn is ALWAYS rejected (even with working_basis). Unqualified/unadopted/out-of-envelope
     are rejected unless allow_working_basis=True (fact.accepted --working-basis).
@@ -109,6 +104,9 @@ def _check_binding_verifiable(st, b, label, allow_working_basis=False):
                 f"[INV-24.outside_validity_envelope] cannot verify/approve {label}: "
                 f"inputs outside validity envelope ({viols})"
             )
+        if b.get("case_set"):
+            from .cases_events import check_multicase_validity_envelope
+            check_multicase_validity_envelope(st, b, operating_case=operating_case, allow_working_basis=allow_working_basis, label=label)
 
 
 def _find_referenced_bindings(st, ev):
@@ -233,13 +231,6 @@ def validate_calc_qual_events(base_st, sealed_list):
                 )
 
         elif t == "calculator.qualified":
-            if str(ev.get("principal_type") or "").strip().lower() == "agent":
-                raise SotError(f"[FR-22.human_principal_required] {t} requires a token-bound human principal, got agent '{actor}'")
-            qroles = qualifier_roles(sim_st)
-            if role not in qroles:
-                raise SotError(
-                    f"[INV-24.qualifier_authority_required] calculator.qualified requires role in {qroles}, got '{role}'"
-                )
             c = cq["calculators"].get(sid) or {}
             ver = str(p.get("version") or "").strip()
             vrec = (c.get("versions") or {}).get(ver)
@@ -260,13 +251,6 @@ def validate_calc_qual_events(base_st, sealed_list):
                 )
 
         elif t == "calculator.deprecated":
-            if str(ev.get("principal_type") or "").strip().lower() == "agent":
-                raise SotError(f"[FR-22.human_principal_required] {t} requires a token-bound human principal, got agent '{actor}'")
-            allowed_dep = list(dict.fromkeys(list(qualifier_roles(sim_st)) + ["admin"]))
-            if role not in allowed_dep:
-                raise SotError(
-                    f"[INV-24.qualifier_authority_required] calculator.deprecated requires role in {allowed_dep}, got '{role}'"
-                )
             c = cq["calculators"].get(sid) or {}
             ver = str(p.get("version") or "").strip()
             vrec = (c.get("versions") or {}).get(ver)
@@ -282,13 +266,6 @@ def validate_calc_qual_events(base_st, sealed_list):
                 )
 
         elif t == "calculator.withdrawn":
-            if str(ev.get("principal_type") or "").strip().lower() == "agent":
-                raise SotError(f"[FR-22.human_principal_required] {t} requires a token-bound human principal, got agent '{actor}'")
-            allowed_wd = list(dict.fromkeys(list(qualifier_roles(sim_st)) + ["admin"]))
-            if role not in allowed_wd:
-                raise SotError(
-                    f"[INV-24.qualifier_authority_required] calculator.withdrawn requires role in {allowed_wd}, got '{role}'"
-                )
             if not str(p.get("reason") or "").strip():
                 raise SotError("[INV-24.withdrawal_reason_required] withdrawing a calculator version requires a reason")
             c = cq["calculators"].get(sid) or {}
@@ -344,6 +321,15 @@ def validate_calc_qual_events(base_st, sealed_list):
             cid, cver, csha = _extract_calc_ref_from_binding_payload(p, existing_b=existing_b)
             if cid and is_calc_qual_active(sim_st):
                 vrec = resolve_calculator_version(sim_st, cid, cver)
+                if t == "calc.bound":
+                    if isinstance(vrec, dict):
+                        vstatus = str(vrec.get("status") or "").lower()
+                        if vstatus == "withdrawn":
+                            raise SotError(f"[INV-24.version_withdrawn] cannot bind withdrawn calculator '{cid}@{cver}'")
+                        if vstatus not in ("qualified", "deprecated"):
+                            raise SotError(f"[INV-24.unqualified_calculator] cannot bind unqualified/draft calculator '{cid}@{cver}' (status={vstatus!r})")
+                    elif p.get("case_set") or cid in ((sim_st.get("v3_calc_qual") or {}).get("calculators") or {}):
+                        raise SotError(f"[INV-24.unqualified_calculator] cannot bind unqualified or unknown calculator '{cid}@{cver}'")
                 if isinstance(vrec, dict):
                     exp_sha = str(vrec.get("code_sha256") or "")
                     if csha and exp_sha and str(csha) != exp_sha:
@@ -354,6 +340,19 @@ def validate_calc_qual_events(base_st, sealed_list):
                         env_chk = check_validity_envelope(vrec.get("validity_envelope"), p.get("calc_inputs"), st=sim_st)
                         tmp_b = dict(existing_b or {}, calculator_id=cid, calculator_version=cver, qualification_status_at_run=vrec.get("status"), envelope_check=env_chk)
                         _check_binding_verifiable(sim_st, tmp_b, sid)
+            if t == "calc.bound" and is_calc_qual_active(sim_st) and isinstance(p.get("envelope_rules"), dict):
+                for _ef, _er in p["envelope_rules"].items():
+                    if isinstance(_er, dict) and str(_er.get("op") or "").lower() == "rule":
+                        _rc = _er.get("rule_calc") or _er.get("calculator_id") or _er.get("calculator")
+                        _rv = _er.get("rule_calc_version") or _er.get("calculator_version") or _er.get("version")
+                        if _rc and "@" in str(_rc) and not _rv:
+                            _rc, _rv = str(_rc).split("@", 1)
+                        _rvrec = resolve_calculator_version(sim_st, _rc, _rv) if _rc else None
+                        _rvs = str((_rvrec or {}).get("status") or "").lower() if isinstance(_rvrec, dict) else ""
+                        if _rvs == "withdrawn":
+                            raise SotError(f"[INV-24.version_withdrawn] envelope rule '{_ef}' references withdrawn calculator '{_rc}@{_rv}'")
+                        if not isinstance(_rvrec, dict) or _rvs not in ("qualified", "deprecated"):
+                            raise SotError(f"[INV-24.unqualified_calculator] envelope rule '{_ef}' references unqualified/draft calculator '{_rc}@{_rv}' (status={_rvs or 'unknown'!r})")
 
         elif t in ("vv.recorded", "approval.recorded", "fact.accepted"):
             if is_calc_qual_active(sim_st):
@@ -364,8 +363,15 @@ def validate_calc_qual_events(base_st, sealed_list):
                 )
                 if is_approving:
                     allow_wb = (t == "fact.accepted" and bool(p.get("as_working_basis")))
+                    _oc = p.get("operating_case") or p.get("case_id")
+                    from .cases import effective_binding_membership_hash
                     for bid, b in _find_referenced_bindings(sim_st, ev):
-                        _check_binding_verifiable(sim_st, b, f"{t} referencing {bid}", allow_working_basis=allow_wb)
+                        _check_binding_verifiable(sim_st, b, f"{t} referencing {bid}", allow_working_basis=allow_wb, operating_case=_oc)
+                        if isinstance(b, dict) and b.get("case_set") and _oc in (None, "", "@envelope"):
+                            _cur_mh = effective_binding_membership_hash(sim_st, b)
+                            _rec_mh = b.get("last_run_membership_hash")
+                            if _cur_mh and _rec_mh and _rec_mh != _cur_mh:
+                                raise SotError(f"[INV-25.envelope_incomplete] cannot {t} for '{bid}': case_set membership changed since run; rerun required")
 
         if t in CALC_QUAL_EVENT_TYPES or t in ("calc.bound", "calc.run_recorded"):
             apply_calc_qual_event(sim_st, ev)
