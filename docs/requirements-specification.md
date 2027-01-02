@@ -97,7 +97,7 @@ Status values in the **Trace** column:
 
 | ID | Requirement ("shall") | Priority | Rationale | Verification | Trace |
 |---|---|---|---|---|---|
-| `SOT-PRV-001` | Every committed event shall record actor, role, principal type, timestamp, rationale, and supporting evidence references. | Must | Eliminates orphan numbers whose origin and authority cannot be reconstructed (Brief FM-3, FM-7). | test | **Verified:** `tests/test_sot.py`, `tests/test_v3_slice2_policy.py`, `tests/test_timestamp_compat.py` |
+| `SOT-PRV-001` | Every committed event shall record actor, role, principal type, timestamp, rationale, and supporting evidence references. | Must | Eliminates orphan numbers whose origin and authority cannot be reconstructed (Brief FM-3, FM-7). | test | **Partial:** `tests/test_sot.py`, `tests/test_v3_slice2_policy.py`, `tests/test_timestamp_compat.py`; remaining gap in `docs/known-gaps.md` (REQ-GAP-1) |
 | `SOT-PRV-002` | The store shall record engineering decisions with rationale, considered alternatives, and rejection reasons in queryable structured form so rejected options remain visible. | Must | Prevents discarded design options from resurfacing without revisiting why they failed (Brief FM-3, FM-4). | test | **Verified:** `tests/test_sot.py`, `tests/test_v1_4.py`, `tests/test_v3_phase3.py` |
 | `SOT-PRV-003` | The store shall register controlled external source documents by content hash and bind extracted requirements to verifiable verbatim clause pointers. | Must | Anchors requirements directly to trustworthy source text rather than untraceable paraphrases (Brief FM-7). | test | **Verified:** `tests/test_v3_slice1.py`, `tests/test_v3_slice1_rework.py` |
 | `SOT-PRV-004` | The store shall diff consecutive source document revisions, classify clause changes (unchanged, moved, reworded, substantive, added, deleted), and flag affected verifications as suspect. | Must | Detects upstream basis-of-design drift automatically (Brief FM-2). | test | **Verified:** `tests/test_v3_slice1.py`, `tests/test_v3_slice1_rework.py` |
@@ -111,7 +111,7 @@ Status values in the **Trace** column:
 
 | ID | Requirement ("shall") | Priority | Rationale | Verification | Trace |
 |---|---|---|---|---|---|
-| `SOT-GOV-001` | The store shall bind every governed write to an authenticated principal token and reject payload-supplied actor, role, or external-system spoofing. | Must | Stops agents or callers from impersonating human approvers or other systems (Brief FM-6). | test | **Verified:** `tests/test_cr_governance.py`, `tests/test_security_auth_fail_closed.py`, `tests/test_v3_phase4.py` |
+| `SOT-GOV-001` | The store shall bind every governed write to an authenticated principal token and reject payload-supplied actor, role, or external-system spoofing. | Must | Stops agents or callers from impersonating human approvers or other systems (Brief FM-6). | test | **Partial:** `tests/test_cr_governance.py`, `tests/test_security_auth_fail_closed.py`, `tests/test_v3_phase4.py`; remaining gap in `docs/known-gaps.md` (REQ-GAP-2) |
 | `SOT-GOV-002` | The store shall classify every registered write type in a single default-deny governance registry (standard, sign-off, or human-only) so newly added event types cannot bypass authorization. | Must | Closed structural sign-off leaks uncovered in Blind Runs 2–3 where individual event types were omitted from ad-hoc checks. | test | **Verified:** `tests/test_v3_3_3_signoff_gate.py`, `tests/test_v3_4_run6_consolidation.py` |
 | `SOT-GOV-003` | In production stores, the commit gate shall reject any agent principal attempting a human-only judgement call (approvals, reviews, verifications, qualifications, governing acceptances, waivers, freezes, change orders) across every write path including batches. | Must | Enforces human legal and technical accountability structurally rather than by convention (Brief FM-6). | test | **Verified:** `tests/test_v3_3_2.py`, `tests/test_v3_3_3_signoff_gate.py`, `tests/test_v3_3_4_security_patch.py`, `tests/acceptance/test_multicaseh.py` |
 | `SOT-GOV-004` | The store shall enforce separation of duties so the same actor cannot originate and check, check and approve, self-qualify a calculator, or self-approve a policy update. | Must | Prevents single-actor rubber-stamping in both production and test-mode stores (Brief FM-6). | test | **Verified:** `tests/test_review_chain.py`, `tests/test_v3_calc_qual.py`, `tests/test_v3_4_run6_consolidation.py` |
@@ -226,8 +226,8 @@ Status values in the **Trace** column:
 |---|---|---:|---:|---:|---:|---|
 | Record Integrity & Event Log | `SOT-LOG` | 8 | 8 | 0 | 0 | CORE (Stable) |
 | Single-Source Facts, Units & Spatial/Connectivity | `SOT-DAT` | 8 | 8 | 0 | 0 | CORE (Stable) |
-| Provenance, Lineage, Evidence & Provisional | `SOT-PRV` | 7 | 7 | 0 | 0 | CORE (Stable) |
-| Governance, Sign-Off & Separation of Duties | `SOT-GOV` | 8 | 7 | 0 | 1 | CORE (Stable) |
+| Provenance, Lineage, Evidence & Provisional | `SOT-PRV` | 7 | 6 | 1 | 0 | CORE (Stable) |
+| Governance, Sign-Off & Separation of Duties | `SOT-GOV` | 8 | 6 | 1 | 1 | CORE (Stable) |
 | Read Semantics & Handover Freeze | `SOT-RD` | 7 | 7 | 0 | 0 | CORE (Stable) |
 | Calculations & Qualification | `SOT-CLC` | 7 | 7 | 0 | 0 | CORE (Stable) |
 | Change Control, Views, Stamps & Deltas | `SOT-CHG` | 6 | 5 | 1 | 0 | CORE (Stable) |
@@ -235,8 +235,8 @@ Status values in the **Trace** column:
 | Interfaces, Parity, Errors & Discovery | `SOT-API` | 7 | 5 | 1 | 1 | CORE (Stable) |
 | Full Lifecycle, Assets & Brownfield | `SOT-LCY` | 6 | 5 | 0 | 1 | CORE (Stable) |
 | Multi-Case Operating Envelopes | `SOT-MC` | 9 | 3 | 1 | 5 | **EXPERIMENTAL** |
-| **Total (CORE)** | — | **69** | **64** | **2** | **3** | **All 64 CORE Must requirements verified** |
-| **Total (All Groups)** | — | **78** | **67** | **3** | **8** | — |
+| **Total (CORE)** | — | **69** | **62** | **4** | **3** | **58 of 60 CORE Must requirements verified** |
+| **Total (All Groups)** | — | **78** | **65** | **5** | **8** | — |
 
 ---
 

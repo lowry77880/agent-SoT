@@ -286,6 +286,11 @@ In v3.4.0, multi-case operating envelopes (`INV-25`) ship as **experimental** an
 - **Out-of-validity-envelope case approval not rejected (E14.3):** `approve <case_id> --decision approved` succeeds on an out-of-validity-envelope case instead of rejecting with `INV-24.outside_validity_envelope` (`governed-reads accept` on the case and envelope does reject it).
 - **Pre-acceptance governing read `pending_proposals` empty after per-case rerun (E19.4b, CP4):** Reading a multi-case binding with `read_mode: "governing"` after rerunning an uprated case and before acceptance returns an empty `pending_proposals` object.
 
+## Requirements Specification Traceability Corrections (v3.4.0)
+
+- **REQ-GAP-1 (`SOT-PRV-001`, partial):** Writes without a principal token omit `principal_type` from the committed event. A new hold item can also be committed with an empty `evidence` list; `validate --strict` reports a warning afterwards, but the committed event cannot be changed. Token-bound writes record `principal_type`. Some administrative and self-evidencing event types are exempt from separate evidence requirements; see `sot_pkg/evidence_rules.py`.
+- **REQ-GAP-2 (`SOT-GOV-001`, partial):** Token-bound writes bind the actor, role, and principal type to the authenticated principal. The default local CLI and stdio paths also accept writes without a principal token and record them as `actor_assurance: self_asserted`. This behavior is documented in [SECURITY.md](../SECURITY.md). Use authenticated principals when deploying the store as a conforming implementation.
+
 ## References
 
 - [EIA-649, National Consensus Standard for Configuration Management](https://ncsx.pppl.gov/Project_Control/EIA649.pdf)
